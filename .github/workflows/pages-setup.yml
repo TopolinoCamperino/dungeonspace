@@ -38,11 +38,15 @@ jobs:
             }
             return data.result;
           }
-          const projects = await request('GET', '?per_page=100&page=1');
-          if (!Array.isArray(projects)) throw Error('Elenco progetti non valido');
+          let exists = false;
+          for (let page = 1; ; page++) {
+            const projects = await request('GET', '?per_page=10&page=' + page);
+            if (!Array.isArray(projects)) throw Error('Elenco progetti non valido');
+            exists = projects.some(project => project.name === name);
+            if (exists || projects.length < 10) break;
+          }
           console.log('Accesso Cloudflare Pages confermato');
-          if (!projects.some(project => project.name === name)) {
-            if (projects.length >= 100) throw Error('Elenco incompleto, creazione sospesa');
+          if (!exists) {
             await request('POST', '', { name, production_branch: 'main' });
             console.log('Progetto creato');
           } else {
