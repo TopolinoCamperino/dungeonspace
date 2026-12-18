@@ -97,7 +97,11 @@ export function draw(
         across ? 0.99 : 0.29,
         0.3,
         across ? 0.29 : 0.99,
-        i === levels - 1 ? "#aa9b80" : stone[(Math.round(x + z) + i) % 6],
+        flat
+          ? "#bda98b"
+          : i === levels - 1
+            ? "#aa9b80"
+            : stone[(Math.round(x + z) + i) % 6],
       );
   }
   for (let i = 0; i < cols; i++) {
