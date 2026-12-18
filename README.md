@@ -1,5 +1,7 @@
 # DungeonSpace
 
+[Piano di sviluppo](DungeonSpace-progetto.md) · [Roadmap e issue](docs/roadmap.md) · [Decisioni tecniche](docs/adr/0001-tavolo-locale.md) · [Riferimento funzionale Roll20](roll20_documentazione_tecnica.md)
+
 Prototipo locale del tavolo condiviso. Una stanza originale a griglia quadrata, due miniature, un passaggio e turni sincronizzati. Una singola istanza Vite serve tutti i browser sullo stesso computer.
 
 ## Prova in due finestre
@@ -19,5 +21,9 @@ pnpm dev
 ## Limiti del prototipo
 
 Il server locale conserva in memoria la scena fino al riavvio. Tutti i client giocatore condividono il controllo di Lira. Il conteggio online indica le connessioni. La chiave temporanea del master cambia al riavvio. Non esporre Vite su internet. La build statica richiede un backend compatibile con le rotte /table. Auth, inviti, salvataggio Supabase, campagne e import delle mappe sono ancora da implementare.
+
+## Verifica
+
+Eseguire `pnpm exec playwright install chromium --only-shell` e poi `pnpm verify`. Se Vite è già attivo, usare un altro checkout per i test. La porta 5187 separata non evita il blocco del secondo processo. Fermare il server della demo cancella la partita in memoria.
 
 Per i test e la pubblicazione vedere [CONTRIBUTING.md](CONTRIBUTING.md).
