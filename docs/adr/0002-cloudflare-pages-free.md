@@ -17,4 +17,8 @@ Il frontend deve restare sempre su Cloudflare Pages **Free**. Escludere upgrade,
 
 Controllare il piano attivo e i [limiti ufficiali di Pages](https://developers.cloudflare.com/pages/platform/limits/). Al momento della decisione il piano Free consente 500 build mensili, una per volta, fino a 20.000 file per sito e 25 MiB per file. Controllare il consumo mensile e confrontare il contenuto di `dist/` con le soglie aggiornate. Se una verifica fallisce, bloccare il rilascio.
 
-Questa decisione definisce la configurazione futura. Il repository non crea risorse Cloudflare né abilita il deploy.
+## Configurazione del progetto
+
+Il workflow [Configura Cloudflare Pages](../../.github/workflows/pages-setup.yml) verifica l’accesso tramite i secret GitHub Actions `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN` con permesso Pages Edit sull’account scelto. Crea `dungeonspace` in modalità Direct Upload se assente, verifica il branch di produzione `main` e riporta il sottodominio assegnato. Se il progetto esiste, lo controlla senza modificarlo.
+
+Il primo avvio avviene dal branch di configurazione. Dopo il merge è possibile ripetere il controllo da Actions su main. Il workflow non esegue checkout, build o deploy e non gestisce piani o fatturazione. L’indirizzo assegnato diventa utilizzabile con la prima pubblicazione. Prima di attivare i rilasci verificare il piano Free dal pannello Cloudflare.
