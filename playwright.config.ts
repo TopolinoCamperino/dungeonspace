@@ -2,10 +2,18 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   workers: 1,
-  use: {
-    baseURL: "http://127.0.0.1:5187",
-    launchOptions: { args: ["--enable-unsafe-swiftshader"] },
-  },
+  use: { baseURL: "http://127.0.0.1:5187" },
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        browserName: "chromium",
+        launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+      },
+    },
+    { name: "firefox", use: { browserName: "firefox" } },
+    { name: "webkit", use: { browserName: "webkit" } },
+  ],
   webServer: {
     command: "pnpm dev --port 5187 --strictPort",
     url: "http://127.0.0.1:5187",
