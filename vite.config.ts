@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import { randomUUID } from "node:crypto";
 import type { ServerResponse } from "node:http";
-import { command, initial } from "./packages/domain/game";
+import { command, initial } from "./packages/domain/game.ts";
 
 export default defineConfig({
   server: { cors: false },
@@ -51,6 +51,10 @@ export default defineConfig({
             return;
           }
           res.setHeader("Content-Type", "application/json");
+          if (req.method === "GET" && req.url === "/revision") {
+            res.end(JSON.stringify(game.revision));
+            return;
+          }
           if (req.method === "GET" && req.url === "/role") {
             res.end(JSON.stringify(role));
             return;
@@ -79,16 +83,14 @@ export default defineConfig({
             publish();
             res.end(JSON.stringify(game));
           } catch (err) {
-            res
-              .writeHead(409)
-              .end(
-                JSON.stringify({
-                  error:
-                    err instanceof Error && !(err instanceof SyntaxError)
-                      ? err.message
-                      : "Richiesta non valida",
-                }),
-              );
+            res.writeHead(409).end(
+              JSON.stringify({
+                error:
+                  err instanceof Error && !(err instanceof SyntaxError)
+                    ? err.message
+                    : "Richiesta non valida",
+              }),
+            );
           }
         });
       },

@@ -5,13 +5,14 @@ test("il server verifica ruolo e revisione", async ({ request }) => {
       data: { revision, action: { type } },
       headers: { authorization: "Bearer " + key },
     });
-  expect(await (await send(0, "falso")).json()).toHaveProperty(
+  const rev = await (await request.get("/table/revision")).json();
+  expect(await (await send(rev, "falso")).json()).toHaveProperty(
     "error",
     "Azione non consentita",
   );
-  const pair = await Promise.all([send(0, "test-dm"), send(0, "test-dm")]);
+  const pair = await Promise.all([send(rev, "test-dm"), send(rev, "test-dm")]);
   expect(pair.map((r) => r.status()).sort()).toEqual([200, 409]);
-  expect(await (await send(1, "test-dm", "reset")).json()).toHaveProperty(
+  expect(await (await send(rev + 1, "test-dm", "reset")).json()).toHaveProperty(
     "open",
     false,
   );
