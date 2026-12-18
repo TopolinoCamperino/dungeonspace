@@ -64,9 +64,16 @@ function App() {
       setGpu(false);
       return;
     }
-    return draw(canvas.current, game, flat, angle, (x, y) =>
+    const element = canvas.current;
+    const lost = () => setGpu(false);
+    element.addEventListener("webglcontextlost", lost);
+    const dispose = draw(element, game, flat, angle, (x, y) =>
       send({ type: "move", x, y }),
     );
+    return () => {
+      element.removeEventListener("webglcontextlost", lost);
+      dispose();
+    };
   }, [game, flat, angle, gpu, live]);
   if (!game) return <p>Connessione al tavolo…</p>;
   const t = game.tokens[game.turn];
@@ -105,7 +112,6 @@ function App() {
               <canvas
                 aria-label="Mappa tattica"
                 ref={canvas}
-                onWebGLContextLost={() => setGpu(false)}
               />
             ) : (
               <div
