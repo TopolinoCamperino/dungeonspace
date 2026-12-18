@@ -8,7 +8,7 @@ Con Docker e Supabase CLI 2.122.1, eseguire `supabase start` dalla radice del pr
 
 1. Un amministratore invita il primo proprietario tramite Supabase Auth. Dal SQL editor dell’istanza locale eseguire `select ds_private.bootstrap('<uuid utente>', 'Titolo');` sostituendo l’UUID con quello di Auth. Il ruolo proprietario deriva da campaigns.owner_id.
 2. Con la sessione del proprietario chiamare `invite_member(cid, email_address, member_role, lifetime)`. La durata predefinita è un giorno, il massimo sette. I DM possono invitare giocatori. Solo il proprietario nomina i DM.
-3. Per nuovi account usare l’invito amministrativo di Auth. Trasmettere il codice della campagna al destinatario in privato. Conservare solo invite_id per `revoke_invite(cid, invitation)`. L’utente con email confermata chiama `redeem_invite(code)`. L’invio email e l’interfaccia sono ancora da collegare.
+3. Per nuovi account usare l’invito amministrativo di Auth. Trasmettere il codice della campagna al destinatario in privato. Conservare solo invite_id per `revoke_invite(cid, invitation)`. L’utente con email confermata chiama `redeem_invite(code)`. Il portale /access gestisce il login e la generazione e il riscatto del codice. Il primo invito Auth viene inviato dal pannello amministrativo.
 4. Il proprietario chiama `remove_member(cid, member)` per revocare l’accesso alla campagna. Le altre campagne rimangono accessibili. Il JWT Auth resta valido, le policy rileggono l’appartenenza a ogni accesso. Per disconnettere un account globalmente serve un intervento Auth separato.
 
 ## Dati privati

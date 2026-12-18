@@ -27,3 +27,9 @@ Il server locale conserva in memoria la scena fino al riavvio. Tutti i client gi
 Eseguire `pnpm exec playwright install chromium --only-shell` e poi `pnpm verify`. Se Vite è già attivo, usare un altro checkout per i test. La porta 5187 separata non evita il blocco del secondo processo. Fermare il server della demo cancella la partita in memoria.
 
 Per i test e la pubblicazione vedere [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Accesso su invito
+
+La build statica apre il portale delle campagne. In sviluppo usare /access per il portale e / per la demo Vite. Definire in .env.local le variabili VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY con URL e chiave pubblicabile del progetto. Ogni variabile VITE è visibile al client. Usare soltanto la chiave pubblicabile con prefisso sb_publishable_.
+
+Configurare Site URL e autorizzare il percorso /access del sito nelle destinazioni Auth. Disabilitare le iscrizioni pubbliche. Il primo accesso richiede l’invito amministrativo di Supabase Auth. Per gli accessi successivi si riceve un link via email. Il proprietario o il master genera nel portale un codice di campagna da inviare privatamente al destinatario. È possibile revocarlo dalla schermata di generazione. Il riscatto aggiunge la campagna all’elenco. Il tavolo remoto è previsto in DS-05.

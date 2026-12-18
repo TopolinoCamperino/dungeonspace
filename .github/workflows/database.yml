@@ -15,3 +15,4 @@ jobs:
           version: 2.122.1
       - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,postgres-meta,inbucket,supavisor
       - run: bash scripts/test-invites.sh
+      - run: node scripts/test-auth.mjs

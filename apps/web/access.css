@@ -1,0 +1,83 @@
+.portal {
+  display: grid;
+  grid-template-columns: minmax(0, 540px);
+  justify-content: center;
+  align-content: center;
+  padding: 32px 16px;
+  background: radial-gradient(ellipse at top, #234447, #101519 75%);
+  min-height: 100dvh;
+}
+.portal article {
+  border: 1px solid #495958;
+  background: #142024;
+  padding: clamp(20px, 5vw, 40px);
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 20px 60px #0005;
+}
+.portal .brand,
+.portal small {
+  color: #f2c578;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.portal h1 {
+  font-size: 32px;
+  margin: 26px 0 16px;
+}
+.portal p,
+.portal summary {
+  line-height: 1.55;
+  color: #c5d6d3;
+}
+.portal form,
+.portal label {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.portal input,
+.portal select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  background: #0f171b;
+  border: 1px solid #56706d;
+  border-radius: 6px;
+  color: white;
+  font: inherit;
+  padding: 12px;
+}
+.portal button {
+  padding: 10px 15px;
+  height: auto;
+  cursor: pointer;
+}
+.portal form button {
+  background: #efc687;
+  color: #19201f;
+  font-weight: 650;
+}
+.portal .identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.portal .campaign {
+  padding: 20px 0;
+  border-top: 1px solid #405456;
+}
+.portal h2 {
+  margin: 8px 0;
+}
+.portal summary {
+  cursor: pointer;
+}
+.portal [role="status"] {
+  color: #87e3ca;
+}
+.portal :focus-visible {
+  outline: 2px solid #f2c578;
+  outline-offset: 3px;
+}

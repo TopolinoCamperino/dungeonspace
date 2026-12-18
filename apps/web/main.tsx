@@ -109,10 +109,7 @@ function App() {
           </nav>
           <div className="stage">
             {gpu ? (
-              <canvas
-                aria-label="Mappa tattica"
-                ref={canvas}
-              />
+              <canvas aria-label="Mappa tattica" ref={canvas} />
             ) : (
               <div
                 aria-label="Pianta semplificata"
@@ -243,4 +240,13 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const root = createRoot(document.getElementById("root")!);
+if (
+  import.meta.env.DEV &&
+  location.pathname === "/" &&
+  !location.hash.includes("access_token=")
+) {
+  root.render(<App />);
+} else {
+  void import("./access").then(({ Access }) => root.render(<Access />));
+}

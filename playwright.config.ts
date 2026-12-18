@@ -17,6 +17,10 @@ export default defineConfig({
   webServer: {
     command: "pnpm dev --port 5187 --strictPort",
     url: "http://127.0.0.1:5187",
-    env: { DS_TEST: "1" },
+    env: {
+      DS_TEST: "1",
+      VITE_SUPABASE_URL: "https://ds-test.supabase.co",
+      VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    },
   },
 });
