@@ -32,8 +32,14 @@ jobs:
           [[ "$SUPABASE_PROJECT_ID" =~ ^[a-z0-9]+$ ]]
           test "$(ls supabase/migrations)" = 20261219000100_campaign_access.sql
           supabase link --project-ref "$SUPABASE_PROJECT_ID"
-          supabase migration list --linked
-          supabase db push --linked --dry-run
-          supabase db push --linked --yes
-          supabase migration list --linked | tee "$RUNNER_TEMP/history"
-          grep -Eq '20261219000100[[:space:]]*\|[[:space:]]*20261219000100' "$RUNNER_TEMP/history"
+          check_history() {
+            supabase migration list --linked > "$RUNNER_TEMP/history" || exit 1
+            tr -d '\140' < "$RUNNER_TEMP/history" | grep -E '20261219000100[[:space:]]*\|[[:space:]]*20261219000100'
+          }
+          if check_history; then
+            echo "DS-02 già presente sul progetto"
+          else
+            supabase db push --linked --dry-run
+            supabase db push --linked --yes
+            check_history
+          fi
