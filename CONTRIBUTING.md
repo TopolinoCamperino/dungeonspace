@@ -10,6 +10,6 @@ Usare `pnpm verify` per il solo collaudo. Aggiungere i test delle policy e delle
 
 `pnpm verify` esegue Oxlint, test unitari, controllo Supabase, tipi, build e Chromium. La CI aggiunge Firefox e WebKit. Per riprodurre le prove aggiuntive installare i browser con `pnpm exec playwright install firefox webkit` ed eseguire `pnpm e2e:extra`. Chromium deve mostrare il 3D. Sugli altri browser senza WebGL2 la prova attraversa la porta sulla pianta semplificata.
 
-Con la prima migrazione DS-02 dovrà aggiungere la CLI Supabase, avviare un database locale isolato da zero anche in CI e includere i test SQL in `supabase/tests`. In presenza di migrazioni `pnpm test:db` blocca la consegna se i test mancano o il comando locale fallisce. Non azzera database esistenti.
+Con DS-02, pnpm test:db applica le migrazioni in PostgreSQL embedded. La CI aggiunge una prova su Supabase locale da zero e due riscatti concorrenti. Vedere [Accesso alle campagne](supabase/README.md).
 
 Prima del commit controllare `git diff --cached`, inclusi file di configurazione, fixture e URL. Prima della consegna esaminare anche i commit intermedi con `git log -p origin/main..HEAD` per escludere credenziali, chiavi privilegiate, dati privati e asset riservati. Se un segreto è stato registrato, fermarsi, revocarlo e rimuoverlo dalla storia da pubblicare. Lo script controlla solo alcuni formati. Per uno SHA già presente sul branch remoto salta il push. Per ripetere i test usare `pnpm verify`.
