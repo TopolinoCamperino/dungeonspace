@@ -272,6 +272,7 @@ export function Sheets({
           <label>
             Assegnazione
             <select
+              aria-label="Assegnazione"
               value={sheet.player}
               onChange={(e) => edit({ ...sheet, player: e.target.value })}
             >
