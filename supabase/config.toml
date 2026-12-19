@@ -1,0 +1,15 @@
+project_id = "dungeonspace"
+[api]
+enabled = true
+schemas = ["public"]
+[db]
+major_version = 17
+[auth]
+enabled = true
+enable_signup = false
+site_url = "http://127.0.0.1:5173"
+[auth.email]
+enable_signup = false
+enable_confirmations = true
+[db.seed]
+enabled = false

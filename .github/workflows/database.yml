@@ -1,0 +1,17 @@
+name: Supabase locale
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,postgres-meta,inbucket,supavisor
+      - run: bash scripts/test-invites.sh

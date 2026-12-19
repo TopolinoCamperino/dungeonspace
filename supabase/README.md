@@ -1,0 +1,22 @@
+# Accesso alle campagne
+
+DS-02 introduce lo schema e le funzioni del backend. La demo Vite resta locale. Il progetto remoto richiede una distribuzione separata delle migrazioni e delle impostazioni Auth e Realtime.
+
+## Installazione locale
+
+Con Docker e Supabase CLI 2.122.1, eseguire `supabase start` dalla radice del progetto su una nuova istanza. Verificare che le iscrizioni pubbliche siano disabilitate e disattivare **Allow public access** nelle impostazioni Realtime prima di esporre un ambiente. Il file di configurazione locale non aggiorna il servizio remoto.
+
+1. Un amministratore invita il primo proprietario tramite Supabase Auth. Dal SQL editor dell’istanza locale eseguire `select ds_private.bootstrap('<uuid utente>', 'Titolo');` sostituendo l’UUID con quello di Auth. Il ruolo proprietario deriva da campaigns.owner_id.
+2. Con la sessione del proprietario chiamare `invite_member(cid, email_address, member_role, lifetime)`. La durata predefinita è un giorno, il massimo sette. I DM possono invitare giocatori. Solo il proprietario nomina i DM.
+3. Per nuovi account usare l’invito amministrativo di Auth. Trasmettere il codice della campagna al destinatario in privato. Conservare solo invite_id per `revoke_invite(cid, invitation)`. L’utente con email confermata chiama `redeem_invite(code)`. L’invio email e l’interfaccia sono ancora da collegare.
+4. Il proprietario chiama `remove_member(cid, member)` per revocare l’accesso alla campagna. Le altre campagne rimangono accessibili. Il JWT Auth resta valido, le policy rileggono l’appartenenza a ogni accesso. Per disconnettere un account globalmente serve un intervento Auth separato.
+
+## Dati privati
+
+Il bucket campaign-private riserva i percorsi `<campaign_id>/...` a proprietario e DM. Le scritture passano dal servizio autorizzato. Su Realtime usare solo Broadcast privati con topic `campaign:<channel_id>`. Il server deve rileggere il canale corrente prima di ogni invio e pubblicare solo notifiche di aggiornamento. Alla rimozione il canale cambia per evitare nuovi invii alle vecchie sottoscrizioni. I membri rimasti devono acquisire il nuovo identificativo. Nessuna chiave amministrativa nel browser.
+
+## Verifiche
+
+`pnpm test:db` esegue le migrazioni in un database PostgreSQL in memoria con schemi minimi di Auth, Storage e Realtime. Il job Supabase locale avvia uno stack vuoto e prova anche due riscatti concorrenti. Lo script test-invites.sh crea utenti sintetici e va eseguito soltanto sul runner temporaneo. Per le prove transazionali locali usare `psql -X -v ON_ERROR_STOP=1 -f supabase/tests/access.sql` con la connessione locale.
+
+Il rollback dei test SQL è automatico. Per annullare una futura distribuzione preservare prima i dati e preparare una migrazione compensativa.
