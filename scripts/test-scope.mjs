@@ -187,6 +187,69 @@ export async function verifyScope({
   await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
   await guest.reload();
   await expect(hero(guest)).toContainText("4 · 5");
+  const sid = await rpc("schedule_session", {
+    starts_at: new Date().toISOString(),
+    tz: "UTC",
+    meeting: "",
+    memo: "",
+  });
+  const change = (previous, destination, recap = null) =>
+    rpc("change_session", { sid, previous, destination, recap });
+  await change("planned", "active");
+  const rival = (await rpc("pieces", {})).find((p) => p.label === "Prova");
+  const board = () => rpc("read_board", {});
+  await rpc("board_action", {
+    expected: (await board()).version,
+    action: "move",
+    piece: rival.id,
+    cx: 6,
+    cy: 5,
+  });
+  await rpc("board_combat", {
+    expected: (await board()).version,
+    action: "initiative",
+    piece: rival.id,
+    sid,
+    points: 8,
+    rid: crypto.randomUUID(),
+  });
+  await expect(
+    master.getByRole("button", { name: "Inizia scontro" }),
+  ).toBeVisible({ timeout: 12000 });
+  await expect(
+    master.locator(".board-token").filter({ hasText: "Prova" }),
+  ).toContainText("7 · 6", { timeout: 12000 });
+  const apply = async (kind, points) => {
+    await master.getByLabel("Azione su Esploratrice").selectOption(kind);
+    await master.getByLabel("Valore", { exact: true }).fill(String(points));
+    await master
+      .getByRole("button", { name: "Applica a Esploratrice" })
+      .click();
+  };
+  await apply("initiative", 17);
+  await master.getByRole("button", { name: "Inizia scontro" }).click();
+  await expect(guest.getByText("Turno di Esploratrice")).toBeVisible({
+    timeout: 12000,
+  });
+  await apply("damage", 2);
+  const hp = Number(model.data.fields.PF) - 2 + " PF";
+  await expect(hero(guest)).toContainText(hp, { timeout: 12000 });
+  const next = master.getByRole("button", { name: "Turno successivo" });
+  await next.click();
+  await expect(guest.getByText("Turno di Prova")).toBeVisible({
+    timeout: 12000,
+  });
+  await change("active", "paused");
+  await expect(master.getByText("Sessione in pausa")).toBeVisible({
+    timeout: 12000,
+  });
+  await change("paused", "active");
+  await next.click({ timeout: 12000 });
+  await expect(master.getByText("Round 2")).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText("Round 2")).toBeVisible();
+  await expect(hero(guest)).toContainText(hp);
+  await change("active", "closed", "Round completato");
   await rpc("share_view", {
     recipient: player.user.id,
     version: generation,

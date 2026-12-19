@@ -14,6 +14,12 @@ La beta richiede un account invitato e l’appartenenza a una campagna. La **Map
 4. Il controllore vede la propria pedina nelle zone rivelate. **Mostra agli altri** condivide nome e posizione con chi vede la zona del centro della pedina. I PF rimangono riservati al master e al controllore.
 5. Seleziona una pedina e spostala di una casella ortogonale con i pulsanti o sulla mappa. Il master apre le porte numerate. La geometria resta riservata al master. Le posizioni si aggiornano ogni 2,5 secondi. Dopo una disconnessione controlla la posizione prima di ripetere un comando.
 
+### Combattimento
+
+Come master, avvia una sessione dalla campagna. Sulla mappa seleziona almeno due pedine già posizionate e assegna a ciascuna un’iniziativa. **Inizia scontro** fissa l’ordine fino a **Fine scontro**. Per un altro scontro nella stessa sessione controlla i valori precedenti e aggiornali se necessario.
+
+Il master può muovere tutte le pedine, applicare danni e cure alla scheda selezionata e passare al **Turno successivo**. I giocatori possono muovere solo la propria pedina di turno. L’ordine mostra a ciascuno solo le pedine visibili. Una pausa dalla campagna sospende lo scontro e conserva turno e round. Chiudere la sessione conclude lo scontro.
+
 ## Demo locale
 
 Una stanza originale a griglia quadrata, due miniature, un passaggio e turni sincronizzati. Una singola istanza Vite serve tutti i browser sullo stesso computer.

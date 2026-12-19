@@ -94,3 +94,91 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await expect(page.locator("svg image")).toHaveCount(0);
   await expect(hero).toHaveCount(0);
 });
+
+test("il master avanza il turno e applica il danno alla pedina scelta", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("table:dm", "board:room");
+    localStorage.setItem(
+      "sb-ds-test-auth-token",
+      JSON.stringify({
+        user: { id: "dm", email: "dm@example.test" },
+        access_token: "test",
+        refresh_token: "fixture",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        token_type: "bearer",
+      }),
+    );
+  });
+  let version = 1,
+    hp = 12,
+    current = "hero";
+  await page.route("https://ds-test.supabase.co/**", (route) => {
+    const request = route.request();
+    if (request.url().endsWith("/board_combat")) {
+      const d = request.postDataJSON();
+      if (d.expected !== String(version) || d.sid !== "session" || !d.rid)
+        return route.fulfill({ status: 409 });
+      if (d.action === "next") current = "enemy";
+      else if (d.action === "damage" && d.piece === "enemy") hp -= d.points;
+      version++;
+      return route.fulfill({ status: 204 });
+    }
+    if (!request.url().endsWith("/read_board"))
+      return route.fulfill({ json: [] });
+    return route.fulfill({
+      json: {
+        version: String(version),
+        dm: true,
+        generation: 1,
+        width: 640,
+        height: 480,
+        step: 32,
+        edges: [],
+        opened: [],
+        image: "map",
+        png: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAAAAACPAi4CAAAAG0lEQVR4nO3BAQEAAAABIP6f9sCCKg0AAADANSB/AALgZmIoAAAAAElFTkSuQmCC",
+        combat: {
+          sid: "session",
+          round: 3,
+          current,
+          paused: false,
+          order: [
+            { id: "hero", score: 18 },
+            { id: "enemy", score: 12 },
+          ],
+        },
+        tokens: [
+          {
+            id: "enemy",
+            label: "Custode",
+            control: true,
+            hp: String(hp),
+            position: { x: 10, y: 6, shared: true },
+          },
+          {
+            id: "hero",
+            label: "Lira",
+            control: true,
+            hp: "11",
+            position: { x: 5, y: 4, shared: true },
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/access");
+  await expect(page.locator(".board-token").first()).toContainText("Lira");
+  await expect(page.getByRole("status")).toHaveText("Turno di Lira");
+  const enemy = page.getByRole("button", { name: /Custode/ }).first();
+  await enemy.click();
+  await page.getByLabel("Valore", { exact: true }).fill("4");
+  await page.getByRole("button", { name: "Applica a Custode" }).click();
+  await expect(enemy).toContainText("8 PF");
+  await page.getByRole("button", { name: "Turno successivo" }).click();
+  await expect(enemy).toHaveAttribute("aria-current", "step");
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText("Turno di Custode");
+  await expect(enemy).toContainText("8 PF");
+});

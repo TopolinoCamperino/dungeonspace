@@ -138,6 +138,42 @@
 .board-panel summary {
   cursor: pointer;
 }
+.board .turn-primary {
+  background: var(--lichen);
+  color: var(--ink);
+  font-weight: 650;
+  width: 100%;
+}
+.board-turn {
+  margin-bottom: 16px;
+}
+.board .board-turn [role="status"] {
+  color: var(--paper);
+  font: 20px Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.board .board-token[aria-current] {
+  border: 2px solid var(--lichen);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.board-rank {
+  display: inline-block;
+  margin-right: 10px;
+  font: bold 19px Georgia, serif;
+}
+.board .board-health {
+  grid-template-columns: minmax(0, 1fr) 90px;
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+}
+.board .board-health label {
+  margin: 0;
+  align-content: end;
+  overflow-wrap: anywhere;
+}
+.board .board-health button {
+  grid-column: 1 / -1;
+}
 @media (hover: hover) {
   .board button:enabled:hover {
     border-color: var(--lichen);

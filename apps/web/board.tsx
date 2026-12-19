@@ -13,6 +13,13 @@ type Token = {
   position: { x: number; y: number; shared: boolean } | null;
 };
 type Snapshot = Plan & {
+  combat?: {
+    sid: string;
+    paused: boolean;
+    round: number;
+    current: string | null;
+    order: { id: string; score: number }[];
+  };
   version: string;
   generation: number;
   dm: boolean;
@@ -44,6 +51,16 @@ export function Board({
   const [zoom, scale] = useState(1);
   const cached = useRef<{ image: string; png: string } | null>(null);
   const token = board?.tokens.find((t) => t.id === selected);
+  const fight = board?.combat;
+  const running = !!fight?.round;
+  const active = board?.tokens.find((t) => t.id === fight?.current);
+  const ranks = new Map(fight?.order.map((row, i) => [row.id, { ...row, i }]));
+  const ordered = [...(board?.tokens ?? [])].sort(
+    (a, b) =>
+      (ranks.get(a.id)?.i ?? Infinity) - (ranks.get(b.id)?.i ?? Infinity),
+  );
+  const [kind, choose] = useState("initiative");
+  const pendingRead = useRef(false);
   useEffect(() => {
     let active = true;
     let timer: number;
@@ -68,6 +85,10 @@ export function Board({
         cached.current = data ? { image: data.image, png } : null;
         set(data ? { ...data, png } : null);
         fail(false);
+        if (pendingRead.current) {
+          pendingRead.current = false;
+          wait(false);
+        }
       } catch {
         if (!active) return;
         cached.current = null;
@@ -102,33 +123,50 @@ export function Board({
 
   async function act(action: string, params: Record<string, number> = {}) {
     if (!board || busy) return;
+    const combat = [
+      "start",
+      "end",
+      "next",
+      "initiative",
+      "damage",
+      "heal",
+    ].includes(action);
+    if (combat && !fight) return;
     wait(true);
     warn("");
     try {
       const { error } = await db
-        .rpc("board_action", {
+        .rpc(combat ? "board_combat" : "board_action", {
           cid,
           expected: board.version,
           action,
-          piece: action === "door" ? null : selected,
+          piece: ["door", "start", "end", "next"].includes(action)
+            ? null
+            : selected,
+          ...(combat ? { sid: fight?.sid, rid: crypto.randomUUID() } : {}),
           ...params,
         })
         .abortSignal(AbortSignal.timeout(10000));
       if (error)
         warn(
           error.code === "PT409"
-            ? "La scena è cambiata. Verifica la posizione prima di riprovare."
-            : "Azione non confermata. Controlla la casella, la vista e i permessi.",
+            ? "La scena è cambiata. Controlla lo stato prima di riprovare."
+            : combat
+              ? "Verifica la sessione, l’iniziativa e i PF della scheda."
+              : "Azione non confermata. Controlla la casella, la vista e i permessi.",
         );
+      return !error;
     } catch {
-      warn("Conferma assente. Controlla la posizione dopo la riconnessione.");
+      warn("Conferma assente. Controlla lo stato dopo la riconnessione.");
     } finally {
+      pendingRead.current = true;
       refresh((n) => n + 1);
-      wait(false);
     }
   }
   const pos = token?.position;
-  const canMove = token?.control && !busy;
+  const allowed =
+    !fight?.paused && (!running || board?.dm || selected === fight?.current);
+  const canMove = token?.control && allowed && !busy;
   return (
     <div className="board">
       <header>
@@ -296,6 +334,14 @@ export function Board({
                         }
                       >
                         <title>{t.label}</title>
+                        {t.id === fight?.current && (
+                          <path
+                            d="M0 -.63 .63 0 0 .63 -.63 0Z"
+                            fill="none"
+                            stroke="#cdcf83"
+                            strokeWidth=".055"
+                          />
+                        )}
                         <circle
                           r=".43"
                           fill="#121610"
@@ -326,7 +372,62 @@ export function Board({
             </div>
           </div>
           <div className="portal board-panel">
-            <h2>Pedine</h2>
+            <h2>{running ? "Round " + fight?.round : "Pedine"}</h2>
+            {fight && (
+              <div className="board-turn">
+                <p role="status">
+                  {fight.paused
+                    ? "Sessione in pausa"
+                    : running
+                      ? active
+                        ? "Turno di " + active.label
+                        : "Attendi il prossimo turno"
+                      : board.dm
+                        ? "Imposta l’iniziativa di almeno due pedine sulla mappa."
+                        : "Sessione attiva"}
+                </p>
+                {board.dm &&
+                  !fight.paused &&
+                  (running ? (
+                    <>
+                      <button
+                        className="turn-primary"
+                        disabled={busy}
+                        onClick={() => act("next")}
+                      >
+                        Turno successivo
+                      </button>
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "Concludere lo scontro e tornare al movimento libero?",
+                            )
+                          )
+                            void act("end");
+                        }}
+                      >
+                        Fine scontro
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="turn-primary"
+                      disabled={busy || ranks.size < 2}
+                      onClick={() => act("start")}
+                    >
+                      Inizia scontro
+                    </button>
+                  ))}
+              </div>
+            )}
+            {!fight && board.dm && (
+              <p>
+                Avvia una sessione dalla campagna per gestire iniziativa e PF.
+              </p>
+            )}
+            {message && <p role="alert">{message}</p>}
             {!board.tokens.length && (
               <p>
                 {board.dm
@@ -334,17 +435,23 @@ export function Board({
                   : "Nessuna pedina visibile nelle zone rivelate."}
               </p>
             )}
-            {board.tokens.map((t) => (
+            {ordered.map((t) => (
               <button
                 className="board-token"
                 key={t.id}
                 aria-pressed={t.id === selected}
+                aria-current={t.id === fight?.current ? "step" : undefined}
                 onClick={() => {
                   pick(t.id);
                   warn("");
                 }}
               >
                 <span>
+                  {ranks.has(t.id) && (
+                    <strong className="board-rank" aria-label="Iniziativa">
+                      {ranks.get(t.id)?.score}
+                    </strong>
+                  )}
                   {t.label}
                   {t.hp != null ? " · " + t.hp + " PF" : ""}
                   {t.scene && <small>{t.scene}</small>}
@@ -352,7 +459,50 @@ export function Board({
                 <span>{coords(t.position)}</span>
               </button>
             ))}
-            {token?.control && (
+            {token && pos && fight && board.dm && !fight.paused && (
+              <form
+                className="board-health"
+                key={token.id + fight.sid + running}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget,
+                    values = new FormData(form);
+                  if (
+                    await act(String(values.get("kind")), {
+                      points: Number(values.get("points")),
+                    })
+                  )
+                    (
+                      form.elements.namedItem("points") as HTMLInputElement
+                    ).value = "";
+                }}
+              >
+                <label>
+                  Azione su {token.label}
+                  <select
+                    name="kind"
+                    value={running && kind === "initiative" ? "damage" : kind}
+                    onChange={(e) => choose(e.target.value)}
+                  >
+                    {!running && <option value="initiative">Iniziativa</option>}
+                    <option value="damage">Danno</option>
+                    <option value="heal">Cura</option>
+                  </select>
+                </label>
+                <label>
+                  Valore
+                  <input
+                    type="number"
+                    name="points"
+                    required
+                    min={!running && kind === "initiative" ? -1000 : 1}
+                    max={1000}
+                  />
+                </label>
+                <button disabled={busy}>Applica a {token.label}</button>
+              </form>
+            )}
+            {token?.control && allowed && (
               <>
                 <p>
                   {pos
@@ -424,20 +574,22 @@ export function Board({
                     <button disabled={busy} onClick={() => act("share")}>
                       {pos.shared ? "Nascondi agli altri" : "Mostra agli altri"}
                     </button>
-                    <button disabled={busy} onClick={() => act("remove")}>
+                    <button
+                      disabled={busy || (running && ranks.has(token.id))}
+                      onClick={() => act("remove")}
+                    >
                       Ritira dalla mappa
                     </button>
                   </>
                 )}
               </>
             )}
-            {message && <p role="alert">{message}</p>}
             {board.dm &&
               board.edges.map(
                 (e, i) =>
                   ["door", "secret"].includes(e.kind) && (
                     <button
-                      disabled={busy}
+                      disabled={busy || fight?.paused}
                       key={i}
                       onClick={() => act("door", { door: i })}
                     >
