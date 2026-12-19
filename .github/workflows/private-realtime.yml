@@ -1,0 +1,38 @@
+name: Canali privati della beta
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/02-private-realtime]
+    paths: [.github/workflows/private-realtime.yml]
+permissions: {}
+concurrency: dungeonspace-private-realtime
+jobs:
+  verify:
+    if: github.repository == 'TopolinoCamperino/dungeonspace' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/02-private-realtime')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Limita Realtime ai canali privati e verifica la configurazione
+        env:
+          REF: ${{ secrets.SUPABASE_PROJECT_ID }}
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const {REF,TOKEN}=process.env;
+          if(!/^[a-z0-9]{20}$/.test(REF)||!TOKEN)throw Error('Configurazione mancante');
+          async function request(path,method='GET',body){
+            const r=await fetch('https://api.supabase.com/v1/projects/'+REF+path,{
+              method,redirect:'error',signal:AbortSignal.timeout(25000),
+              headers:{Authorization:'Bearer '+TOKEN,'Content-Type':'application/json'},
+              body:body&&JSON.stringify(body)
+            });
+            if(!r.ok)throw Error('Management API '+method+' HTTP '+r.status);
+            return r.status===204?null:r.json();
+          }
+          const cfg=await request('/config/auth');
+          if(cfg.site_url!=='https://dungeonspace.pages.dev'||!cfg.disable_signup)throw Error('Verificare il progetto della beta');
+          const rt='/config/realtime';
+          if((await request(rt)).private_only!==true)await request(rt,'PATCH',{private_only:true});
+          if((await request(rt)).private_only!==true)throw Error('Verifica canali non riuscita');
+          console.log('Realtime privato confermato');
+          JS

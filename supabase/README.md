@@ -1,6 +1,6 @@
 # Accesso alle campagne
 
-DS-02 introduce lo schema e le funzioni del backend. La demo Vite resta locale. Il progetto remoto richiede una distribuzione separata delle migrazioni e delle impostazioni Auth e Realtime.
+DS-02 introduce lo schema e le funzioni del backend. La demo Vite resta locale. Il workflow Beta Pages Free verifica le migrazioni e le impostazioni Auth. Il workflow Canali privati della beta usa l’API di gestione per verificare e applicare private_only esclusivamente sul progetto della beta con registrazioni chiuse. La prova del 19 dicembre sulla prima campagna è nella [run di inizializzazione](https://github.com/TopolinoCamperino/dungeonspace/actions/runs/50504462494).
 
 ## Installazione locale
 
