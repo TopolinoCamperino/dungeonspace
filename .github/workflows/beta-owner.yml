@@ -1,0 +1,72 @@
+name: Prima campagna privata
+on:
+  push:
+    branches: [codex/02-beta-owner]
+    paths: [.github/workflows/beta-owner.yml]
+permissions:
+  contents: read
+concurrency: dungeonspace-first-owner
+jobs:
+  bootstrap:
+    if: github.repository == 'TopolinoCamperino/dungeonspace'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1469af9e76da819b896a5e1d886444c5488f1c92
+          persist-credentials: false
+      - name: Controlla il destinatario e prepara la campagna una sola volta
+        env:
+          REF: ${{ secrets.SUPABASE_PROJECT_ID }}
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import {execFileSync} from "node:child_process";
+          import {createHash} from "node:crypto";
+          const {REF,TOKEN}=process.env;
+          const email=execFileSync('git',['show','-s','--format=%ae','HEAD'],{encoding:'utf8'}).trim();
+          if(!/^[a-z0-9._+@-]+$/.test(email)||createHash('sha256').update(email).digest('hex')!=='956a9ffdb55125b0a04c7a22ee2fd9421b6952f9ba9f991f937464b09d5afbff')throw Error('Destinatario non valido');
+          if(!/^[a-z0-9]{20}$/.test(REF)||!TOKEN)throw Error('Configurazione mancante');
+          const site='https://dungeonspace.pages.dev';
+          async function api(path,body){
+            const r=await fetch('https://api.supabase.com/v1/projects/'+REF+path,{
+              method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(25000),
+              headers:{Authorization:'Bearer '+TOKEN,'Content-Type':'application/json'},
+              body:body&&JSON.stringify(body)
+            });
+            if(!r.ok)throw Error('Management API '+path.split('/')[1]+' HTTP '+r.status);
+            return r.json();
+          }
+          const config=await api('/config/auth');
+          if(config.site_url!==site||!config.disable_signup)throw Error('Impostazioni Auth inattese');
+          const sql=query=>api('/database/query',{query});
+          const title='TestingMaurizio';
+          const lookup=async()=>await sql("select id, email_confirmed_at is not null as confirmed, invited_at is not null as invited from auth.users where lower(email)='"+email+"' and deleted_at is null");
+          const existing=await sql("select owner_id from public.campaigns where name='"+title+"'");
+          let users=await lookup();
+          if(existing.length&&(existing.length!==1||existing[0].owner_id!==users[0]?.id))throw Error('Campagna omonima');
+          if(!users.length){
+            const meta=(await api('/api-keys?reveal=false')).find(k=>k.type==='secret');
+            if(!meta?.id)throw Error('Chiave server non disponibile');
+            const key=(await api('/api-keys/'+encodeURIComponent(meta.id)+'?reveal=true')).api_key;
+            if(!key?.startsWith('sb_secret_'))throw Error('Chiave server non valida');
+            const response=await fetch('https://'+REF+'.supabase.co/auth/v1/invite?redirect_to='+encodeURIComponent(site+'/access'),{
+              method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),
+              headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email})
+            });
+            if(!response.ok){
+              const data=await response.json().catch(()=>({}));
+              const code=/^[a-z_]{1,60}$/.test(data.error_code)?data.error_code:'unknown';
+              throw Error('Auth invite HTTP '+response.status+' '+code);
+            }
+            console.log('Invito accettato da Supabase Auth');
+            users=await lookup();
+          }else console.log('Account preesistente, nessun invio duplicato');
+          const u=users[0];
+          if(users.length!==1||!u||! /^[0-9a-f-]{36}$/.test(u.id)||(!u.invited&&!u.confirmed))throw Error('Account non verificabile');
+          if(!existing.length)await sql("select ds_private.bootstrap('"+u.id+"'::uuid,'"+title+"') where not exists(select from public.campaigns where name='"+title+"')");
+          const rows=await sql("select id from public.campaigns where name='"+title+"' and owner_id='"+u.id+"'::uuid");
+          if(rows.length!==1)throw Error('Verifica campagna fallita');
+          console.log('Campagna e proprietario verificati',u.confirmed?'confermato':'invito in attesa');
+          JS
