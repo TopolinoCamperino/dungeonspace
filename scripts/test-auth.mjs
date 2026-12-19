@@ -88,7 +88,7 @@ await call(
   player.access_token,
   true,
 );
-await playtest({ call, account, owner, player, cid });
+const second = await playtest({ call, account, owner, player, cid });
 console.log("Auth, invito e accesso PostgREST verificati");
 function command(
   session,
@@ -138,13 +138,14 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await server.listen();
     await command(owner, 4, { type: "reset" });
     await command(owner, 5, { type: "assign", member: player.user.id });
-    async function open(session) {
+    async function open(session, lobby = false) {
       const page = await browser.newPage();
       await page.addInitScript(
         (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
         { ...session, expires_at: Math.floor(Date.now() / 1000) + 1800 },
       );
       await page.goto("http://127.0.0.1:5191/access");
+      if (lobby) return page;
       await page.getByText("Apri tavolo").click({ timeout: 15000 });
       await expect(page.getByTestId("pos0")).toHaveText("F5", {
         timeout: 10000,
@@ -153,6 +154,19 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     }
     const master = await open(owner),
       guest = await open(player);
+    const other = await open(second, true);
+    await other.getByText("Diario e documenti", { exact: true }).click();
+    await other.getByText("Vista giocatore", { exact: true }).click();
+    await other
+      .getByText(/^Sessioni/)
+      .first()
+      .click();
+    await expect(other.getByText("Riepilogo", { exact: true })).toBeVisible();
+    await expect(other.getByText("private-note", { exact: false })).toHaveCount(
+      0,
+    );
+    await expect(other.getByText("Segno", { exact: true })).toHaveCount(0);
+    await expect(other.getByAltText("Vista condivisa")).toHaveCount(0);
     await guest.context().setOffline(true);
     await master.getByText("Apri porta", { exact: true }).click();
     await expect(master.getByText("Porta aperta")).toBeVisible();
@@ -173,6 +187,33 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await guest.reload();
     await expect(guest.getByTestId("pos0")).toHaveText("G5");
     await expect(guest.getByText("Attendi il turno di Lira.")).toBeVisible();
+    await master.getByRole("button", { name: "Campagne" }).click();
+    await master.getByText("Schede personaggio", { exact: true }).click();
+    await master.getByText(/Creazione guidata/).click();
+    await master.getByRole("button", { name: "Esploratrice" }).click();
+    await master
+      .getByLabel("Assegnazione", { exact: true })
+      .selectOption(player.user.id);
+    await master
+      .getByLabel("Motivo della modifica")
+      .fill("Assegnazione PG pronto");
+    await master.getByRole("button", { name: "Salva scheda" }).click();
+    await expect(master.getByText("Esploratrice · v1")).toBeVisible();
+    await guest.getByRole("button", { name: "Campagne" }).click();
+    await guest.getByText("Schede personaggio", { exact: true }).click();
+    await guest.getByText("Esploratrice · v1").click();
+    await guest.getByText("Avanza al livello 2").click();
+    await expect(guest.getByLabel("Scelte pendenti")).toHaveValue(/Livello 2/);
+    await guest.getByLabel("Motivo della modifica").fill("Livello 2");
+    await guest.getByRole("button", { name: "Salva scheda" }).click();
+    await expect(guest.getByText("Esploratrice · v2")).toBeVisible();
+    await guest.getByText("Diario e documenti", { exact: true }).click();
+    await expect(guest.getByText("Segno", { exact: true })).toBeVisible();
+    await guest.getByText("Vista giocatore", { exact: true }).click();
+    await expect(guest.getByAltText("Vista condivisa")).toBeAttached();
+    console.log(
+      "Tre browser autenticati, PG, vista individuale e diario verificati",
+    );
   } finally {
     await browser.close();
     await server.close();
