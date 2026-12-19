@@ -60,7 +60,10 @@ export async function verifyScope({
     },
   );
   for (const page of [master, guest]) {
-    await page.getByText("Compendio", { exact: true }).click();
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Compendio" })
+      .click();
     await page.getByLabel("Cerca per nome").fill("Lume");
     await expect(page.getByText("Aggiornato", { exact: true })).toBeVisible();
     await expect(page.getByText("Archivio", { exact: true })).toHaveCount(0);
@@ -143,7 +146,8 @@ export async function verifyScope({
     timeout: 15000,
   });
   await master.getByText("Piano · originale").click();
-  const svg = master.locator(".portal svg").first();
+  await master.setViewportSize({ width: 1440, height: 1160 });
+  const svg = master.locator('img[alt="Mappa privata"] + svg');
   await expect(svg).toBeVisible();
   await expect(master.getByText("Salva bozza")).toBeEnabled();
   const box = await svg.boundingBox();

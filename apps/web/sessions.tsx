@@ -19,10 +19,12 @@ const labels = {
   closed: "Conclusa",
 };
 export function Sessions({
+  onChange,
   db,
   cid,
   dm,
 }: {
+  onChange?: () => void;
   db: SupabaseClient;
   cid: string;
   dm: boolean;
@@ -60,7 +62,10 @@ export function Sessions({
       const { error } = await db.rpc(method, { cid, ...args });
       if (error)
         warn("Modifica non riuscita. Controlla i dati e la sessione attiva.");
-      else form?.reset();
+      else {
+        form?.reset();
+        onChange?.();
+      }
     } finally {
       wait(false);
       reload((n) => n + 1);

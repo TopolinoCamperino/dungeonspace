@@ -73,6 +73,8 @@ export function Journal({
   ));
   return (
     <details
+      id="diario"
+      tabIndex={-1}
       onToggle={(e) => {
         toggle(e.currentTarget.open);
         set([]);
