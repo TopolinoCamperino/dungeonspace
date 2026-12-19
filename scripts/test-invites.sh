@@ -16,6 +16,7 @@ psql -X -v ON_ERROR_STOP=1 -f supabase/tests/combat.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/maps.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/plans.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/published.sql
+psql -X -v ON_ERROR_STOP=1 -f supabase/tests/fog.sql
 token=$(psql -XqAt -v ON_ERROR_STOP=1 <<'SQL'
 insert into auth.users(id,email,email_confirmed_at) values
 ('20000000-0000-0000-0000-000000000001','owner@example.test',now()),
