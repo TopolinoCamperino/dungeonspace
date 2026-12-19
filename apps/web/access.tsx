@@ -12,7 +12,7 @@ const client =
   url && key?.startsWith("sb_publishable_") ? createClient(url, key) : null;
 
 type Campaign = { id: string; name: string; owner_id: string };
-type Member = { campaign_id: string; role: string };
+type Member = { user_id: string; campaign_id: string; role: string };
 
 import { lazy, Suspense } from "react";
 const Table = lazy(async () => ({ default: (await import("./table")).Table }));
@@ -152,10 +152,7 @@ function Lobby({
     async function load() {
       const [campaigns, roles] = await Promise.all([
         db.from("campaigns").select("id,name,owner_id").order("name"),
-        db
-          .from("memberships")
-          .select("campaign_id,role")
-          .eq("user_id", user.id),
+        db.from("memberships").select("campaign_id,role,user_id"),
       ]);
       if (!active) return;
       setList(campaigns.data ?? []);
@@ -181,6 +178,31 @@ function Lobby({
     } finally {
       setBusy(false);
     }
+  }
+  function manage(method: string, c: Campaign, member?: string) {
+    if (
+      method === "delete_campaign"
+        ? prompt(
+            "Eliminare definitivamente scena, cronologia e inviti? Scrivi il nome della campagna.",
+          ) !== c.name
+        : !confirm(
+            (method === "remove_member"
+              ? "Rimuovere il membro "
+              : "Trasferire la proprietà e diventare master? Nuovo proprietario ") +
+              member,
+          )
+    )
+      return;
+    void perform(async () => {
+      const { error } = await db.rpc(method, {
+        cid: c.id,
+        ...(member ? { member } : { title: c.name }),
+      });
+      if (error) throw error;
+      setInvite(undefined);
+      update((n) => n + 1);
+      setMessage("Campagna aggiornata.");
+    });
   }
   return (
     <>
@@ -212,7 +234,9 @@ function Lobby({
         const role =
           c.owner_id === user.id
             ? "owner"
-            : members.find((m) => m.campaign_id === c.id)?.role;
+            : members.find(
+                (m) => m.campaign_id === c.id && m.user_id === user.id,
+              )?.role;
         return (
           <div key={c.id} className="campaign">
             <small>
@@ -224,6 +248,40 @@ function Lobby({
             </small>
             <h2>{c.name}</h2>
             <button onClick={() => open(c.id)}>Apri tavolo</button>
+            {role === "owner" && (
+              <details>
+                <summary>Gestisci campagna</summary>
+                {members
+                  .filter((m) => m.campaign_id === c.id)
+                  .map((m) => (
+                    <div key={m.user_id}>
+                      <p>
+                        {m.role === "dm" ? "Master" : "Giocatore"} · {m.user_id}
+                      </p>
+                      <button
+                        disabled={busy}
+                        onClick={() => manage("remove_member", c, m.user_id)}
+                      >
+                        Rimuovi
+                      </button>
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          manage("transfer_campaign", c, m.user_id)
+                        }
+                      >
+                        Trasferisci proprietà
+                      </button>
+                    </div>
+                  ))}
+                <button
+                  disabled={busy}
+                  onClick={() => manage("delete_campaign", c)}
+                >
+                  Elimina campagna
+                </button>
+              </details>
+            )}
             {(role === "owner" || role === "dm") && (
               <details>
                 <summary>Invita un partecipante</summary>
