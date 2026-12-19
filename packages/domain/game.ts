@@ -1,10 +1,9 @@
-export const cols = 12,
-  rows = 8,
-  wall = 6,
-  gate = 4;
+import { crypt, route, type Cell } from "./geometry";
+export type { Cell };
+export const { cols, rows, wall, gate } = crypt;
 export const names = ["Lira", "Varek"];
 export type Role = "dm" | "player";
-export type Cell = { x: number; y: number };
+
 export type Game = {
   revision: number;
   open: boolean;
@@ -36,22 +35,13 @@ export function apply(g: Game, role: Role, a: Action): Game {
     throw Error("Azione non consentita");
   const { x, y } = a,
     from = g.tokens[g.turn];
-  if (
-    !Number.isInteger(x) ||
-    !Number.isInteger(y) ||
-    x < 0 ||
-    x >= cols ||
-    y < 0 ||
-    y >= rows ||
-    Math.abs(x - from.x) + Math.abs(y - from.y) !== 1
-  )
-    throw Error("Scegli una casella adiacente in linea retta");
-  if (from.x < wall !== x < wall && (y !== gate || !g.open))
-    throw Error(
-      y === gate ? "La porta è chiusa" : "Il muro blocca il passaggio",
-    );
-  if (g.tokens.some((t) => t.x === x && t.y === y))
-    throw Error("Casella occupata");
+  route(
+    crypt,
+    from,
+    [{ x, y }],
+    g.tokens.filter((_, i) => i !== g.turn),
+    g.open,
+  );
   return {
     ...next,
     tokens: g.tokens.map((t, i) => (i === g.turn ? { x, y } : t)),
