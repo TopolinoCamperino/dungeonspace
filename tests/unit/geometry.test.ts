@@ -1,6 +1,7 @@
 import { test, expect } from "vitest";
 import {
   calibrate,
+  calibrate3D,
   route,
   crypt,
   geometry,
@@ -30,4 +31,14 @@ test("costo, ostacoli intermedi, spigoli e ingombro", () => {
   expect(
     route(crypt, from, path, [], true, { ...options, override: "Scatto" }).cost,
   ).toBe(15);
+});
+test("quota e coordinate v1 restano reversibili su dieci celle e al bordo", () => {
+  const c = calibrate3D({ x: 17.5, y: -1, z: 32 }, 64.25);
+  for (const p of [
+    { x: 10000, y: 0, z: -500 },
+    { x: 12000, y: 8000, z: 2400 },
+  ])
+    expect(c.units(c.pixels(p))).toEqual(p);
+  expect(() => c.pixels({ x: 0, y: 0, z: 0.1 })).toThrow();
+  expect(() => c.units({ x: 0, y: 0, z: Infinity })).toThrow();
 });
