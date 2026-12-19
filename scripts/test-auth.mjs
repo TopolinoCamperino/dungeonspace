@@ -213,6 +213,32 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await guest.getByText("Vista giocatore", { exact: true }).click();
     await expect(guest.getByAltText("Vista condivisa")).toBeAttached();
     await verifyScope({ master, guest, owner, player, cid, call, expect });
+    const manage = (page) =>
+      page.getByText("Gestisci campagna", { exact: true });
+    const memberRow = (page, id) =>
+      page
+        .locator(".campaign details > div")
+        .filter({ has: page.locator("p").filter({ hasText: id }) });
+    await expect(manage(guest)).toHaveCount(0);
+    await manage(master).click();
+    master.once("dialog", (d) => d.accept());
+    await memberRow(master, player.user.id)
+      .getByText("Trasferisci proprietà")
+      .click();
+    await expect(manage(master)).toHaveCount(0);
+    await expect(master.locator(".campaign > small")).toHaveText("Master");
+    await guest.reload();
+    await manage(guest).click();
+    guest.once("dialog", (d) => d.accept());
+    await memberRow(guest, second.user.id)
+      .getByText("Rimuovi", { exact: true })
+      .click();
+    await expect(memberRow(guest, second.user.id)).toHaveCount(0);
+    await other.getByText("Aggiorna elenco").click();
+    await expect(other.locator(".campaign")).toHaveCount(0);
+    assert.deepEqual(await call(list, null, second.access_token), []);
+    assert.deepEqual(await call(list, null, owner.access_token), [{ id: cid }]);
+    console.log("Trasferimento, rimozione e ruoli verificati");
     console.log(
       "Tre browser autenticati, PG, vista individuale e diario verificati",
     );
