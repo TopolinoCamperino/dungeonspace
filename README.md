@@ -28,6 +28,10 @@ pnpm dev
 
 Il server locale conserva in memoria la scena fino al riavvio. Tutti i client giocatore condividono il controllo di Lira. Il conteggio online indica le connessioni. La chiave temporanea del master cambia al riavvio. Non esporre Vite su internet. La build statica usa Supabase. Il master può caricare un PNG autorizzato nel portale e importare la geometria UVTT.
 
+## Hosting previsto
+
+Il frontend userà [Cloudflare Pages esclusivamente sul piano gratuito](docs/adr/0002-cloudflare-pages-free.md). La pubblicazione resta sospesa finché le rotte locali del tavolo dipendono da Vite.
+
 ## Verifica
 
 Eseguire `pnpm exec playwright install chromium --only-shell` e poi `pnpm verify`. Se Vite è già attivo, usare un altro checkout per i test. La porta 5187 separata non evita il blocco del secondo processo. Fermare il server della demo cancella la partita in memoria.

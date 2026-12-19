@@ -1,0 +1,45 @@
+name: Distribuzione Supabase DS-02
+on:
+  push:
+    branches: [codex/02-db-release]
+    paths: [.github/workflows/db-release.yml]
+permissions:
+  contents: read
+concurrency: dungeonspace-db-release
+jobs:
+  release:
+    if: github.repository == 'TopolinoCamperino/dungeonspace'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: adf95888c4748e71b0ead48767cb7fad83ccd183
+          persist-credentials: false
+          sparse-checkout: supabase
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Controlla il progetto e applica solo DS-02
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_DB_PASSWORD"
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          [[ "$SUPABASE_PROJECT_ID" =~ ^[a-z0-9]+$ ]]
+          test "$(ls supabase/migrations)" = 20261219000100_campaign_access.sql
+          supabase link --project-ref "$SUPABASE_PROJECT_ID"
+          check_history() {
+            supabase migration list --linked > "$RUNNER_TEMP/history" || exit 1
+            tr -d '\140' < "$RUNNER_TEMP/history" | grep -E '20261219000100[[:space:]]*\|[[:space:]]*20261219000100'
+          }
+          if check_history; then
+            echo "DS-02 già presente sul progetto"
+          else
+            supabase db push --linked --dry-run
+            supabase db push --linked --yes
+            check_history
+          fi

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "lume-14",
+    "edition": 2014,
+    "name": "Lume delle maree",
+    "text": "Una conchiglia opaca illumina la casella.",
+    "aliases": [
+      "Conchiglia"
+    ]
+  },
+  {
+    "id": "lume-24",
+    "edition": 2024,
+    "name": "Lume delle maree",
+    "text": "La conchiglia rivela una traccia di sale.",
+    "reprint": "lume-14"
+  },
+  {
+    "id": "lume-blu",
+    "edition": 2024,
+    "name": "Lume azzurro",
+    "parent": "lume-24"
+  }
+]

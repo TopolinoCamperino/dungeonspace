@@ -2,7 +2,7 @@ import { playtest } from "./test-session.mjs";
 // Only synthetic identities on the disposable local CLI stack.
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
-const { ANON_KEY, SERVICE_ROLE_KEY } = JSON.parse(
+const { ANON_KEY, SERVICE_ROLE_KEY, PUBLISHABLE_KEY } = JSON.parse(
   execFileSync("supabase", ["status", "-o", "json"], { encoding: "utf8" }),
 );
 assert.ok(ANON_KEY && SERVICE_ROLE_KEY);
@@ -121,3 +121,60 @@ const resumed = await call(
 assert.equal(resumed.turn, 1);
 assert.equal(resumed.revision, 4);
 console.log("Ripresa del tavolo e deduplicazione verificate");
+if (process.env.DS_BROWSER_RECOVERY === "1") {
+  const { createServer } = await import("vite");
+  const { chromium, expect } = await import("@playwright/test");
+  assert.ok(
+    PUBLISHABLE_KEY?.startsWith("sb_publishable_"),
+    "Chiave pubblicabile della CLI assente",
+  );
+  process.env.VITE_SUPABASE_URL = "http://127.0.0.1:54321";
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = PUBLISHABLE_KEY;
+  const server = await createServer({
+    server: { host: "127.0.0.1", port: 5191, strictPort: true },
+  });
+  const browser = await chromium.launch();
+  try {
+    await server.listen();
+    await command(owner, 4, { type: "reset" });
+    await command(owner, 5, { type: "assign", member: player.user.id });
+    async function open(session) {
+      const page = await browser.newPage();
+      await page.addInitScript(
+        (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
+        { ...session, expires_at: Math.floor(Date.now() / 1000) + 1800 },
+      );
+      await page.goto("http://127.0.0.1:5191/access");
+      await page.getByText("Apri tavolo").click({ timeout: 15000 });
+      await expect(page.getByTestId("pos0")).toHaveText("F5", {
+        timeout: 10000,
+      });
+      return page;
+    }
+    const master = await open(owner),
+      guest = await open(player);
+    await guest.context().setOffline(true);
+    await master.getByText("Apri porta", { exact: true }).click();
+    await expect(master.getByText("Porta aperta")).toBeVisible();
+    const start = Date.now();
+    await guest.context().setOffline(false);
+    await expect(guest.getByText("Porta aperta")).toBeVisible({
+      timeout: 22000,
+    });
+    console.log("Ripresa dopo rete assente in ms", Date.now() - start);
+    await guest.getByText("→", { exact: true }).click();
+    await expect(master.getByTestId("pos0")).toHaveText("G5", {
+      timeout: 22000,
+    });
+    await master.getByText("Prossimo turno", { exact: false }).click();
+    await expect(guest.getByText("Attendi il turno di Lira.")).toBeVisible({
+      timeout: 22000,
+    });
+    await guest.reload();
+    await expect(guest.getByTestId("pos0")).toHaveText("G5");
+    await expect(guest.getByText("Attendi il turno di Lira.")).toBeVisible();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}

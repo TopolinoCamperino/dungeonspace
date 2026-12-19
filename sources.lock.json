@@ -1,0 +1,15 @@
+{
+  "source": "ds-sample",
+  "path": "catalog/sample.json",
+  "adapter": "synthetic-v1",
+  "revision": "1",
+  "sha256": "bd08a464ecfaaae04ae64e50f0abc1cd1ac593891093a64588e1648fbc364e79",
+  "holder": "DungeonSpace",
+  "evidence": "Campione sintetico creato nel repository, nessun materiale esterno",
+  "scope": "test",
+  "expires": null,
+  "attribution": "DungeonSpace",
+  "changes": "Prima versione",
+  "revoked": false,
+  "count": 3
+}
