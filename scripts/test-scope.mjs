@@ -40,10 +40,10 @@ export async function verifyScope({
       "-c",
       `
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only) values
- ('demo','1',2014,'old','Lume','Archivio',false),
- ('demo','1',2024,'new','Lume','Aggiornato',false),
- ('demo','1',2024,'hidden','Lume','Riservato al master',true);
- insert into ds_private.campaign_sources values('${cid}','demo','1',2024);`,
+ ('XPHB','1',2014,'old','Lume','Archivio',false),
+ ('XPHB','1',2024,'new','Lume','Aggiornato',false),
+ ('XPHB','1',2024,'hidden','Lume','Riservato al master',true);
+ insert into ds_private.campaign_sources values('${cid}','XPHB','1',2024);`,
     ],
     {
       env: {

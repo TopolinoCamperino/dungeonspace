@@ -76,7 +76,7 @@ export function selectBooks(files) {
   return { scope: "private-review", revision, hashes, books, entries };
 }
 
-async function stage() {
+export async function fetchBooks() {
   const files = {};
   for (const path of Object.keys(hashes)) {
     const response = await fetch(origin + path, {
@@ -86,7 +86,11 @@ async function stage() {
     if (!response.ok) throw Error(path + " HTTP " + response.status);
     files[path] = verified(path, Buffer.from(await response.arrayBuffer()));
   }
-  const result = selectBooks(files);
+  return selectBooks(files);
+}
+
+async function stage() {
+  const result = await fetchBooks();
   const root = join(homedir(), ".dungeonspace", "review");
   await mkdir(root, { recursive: true, mode: 0o700 });
   const dir = await mkdtemp(join(root, "beta-"));

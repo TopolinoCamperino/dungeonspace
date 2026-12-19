@@ -5,6 +5,7 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "catalog:review": "node scripts/beta-books.mjs",
+    "catalog:check": "node scripts/check-beta-catalog.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run tests/unit",
