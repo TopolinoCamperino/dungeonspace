@@ -148,6 +148,18 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
     const request = route.request();
     if (request.url().includes("/campaigns?"))
       return route.fulfill({ json: [{ name: "L’abbazia sommersa" }] });
+    if (request.url().includes("/sheets?"))
+      return route.fulfill({
+        json: [
+          { sheet_id: "hero", data: { fields: { Nome: "Lira", PF: "11" } } },
+          {
+            sheet_id: "enemy",
+            data: { fields: { Nome: "Custode", PF: String(hp) } },
+          },
+        ],
+      });
+    if (request.url().includes("/memberships?"))
+      return route.fulfill({ json: [{ user_id: "player" }] });
     if (request.url().endsWith("/messages"))
       return route.fulfill({
         json: [
@@ -240,4 +252,16 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
   await page.reload();
   await expect(page.getByRole("status")).toHaveText("Turno di Custode");
   await expect(enemy).toContainText("8 PF");
+  await page.getByRole("button", { name: "Scheda", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Personaggio", exact: true })
+    .selectOption("enemy", { timeout: 5000 });
+  await expect(page.locator(".field-sheet dd")).toHaveText("8");
+  await page.getByRole("button", { name: "Diario", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Visibilità", exact: true })
+    .selectOption("player", { timeout: 5000 });
+  await expect(page.locator('#diario select[name="viewer"]')).toHaveValue(
+    "player",
+  );
 });

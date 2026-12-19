@@ -374,7 +374,7 @@ export async function verifyScope({
   await panel(guest, "Scheda");
   await expect(guest.locator(".field-sheet option")).toHaveCount(2);
   await guest
-    .getByLabel("Personaggio", { exact: true })
+    .getByRole("combobox", { name: "Personaggio", exact: true })
     .selectOption(model.sheet_id);
   await expect(
     guest
@@ -419,7 +419,7 @@ export async function verifyScope({
   await master.getByLabel("Titolo", { exact: true }).fill("Il passaggio");
   await master.getByLabel("Testo", { exact: true }).fill("La porta è aperta.");
   await master
-    .getByLabel("Visibilità", { exact: true })
+    .getByRole("combobox", { name: "Visibilità", exact: true })
     .selectOption(second.user.id);
   await panel(master, "Registra voce");
   await expect(master.getByText("Il passaggio", { exact: true })).toBeVisible();
