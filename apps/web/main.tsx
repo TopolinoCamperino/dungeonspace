@@ -150,11 +150,33 @@ function App() {
           </div>
           <footer>
             <span>12 × 8 · 5 ft</span>
-            {gpu && <div>
-             <button aria-label="Allontana" disabled={zoom<=0.6} onClick={()=>setZoom(z=>Math.max(0.6,z-0.2))}>−</button>
-             <button aria-label="Ripristina camera" onClick={()=>{setZoom(1);rotate(-0.33)}}>{Math.round(zoom*100)}%</button>
-             <button aria-label="Avvicina" disabled={zoom>=1.8} onClick={()=>setZoom(z=>Math.min(1.8,z+0.2))}>+</button>
-            </div>
+            {gpu && (
+              <div>
+                <button
+                  aria-label="Allontana"
+                  disabled={zoom <= 0.6}
+                  onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
+                >
+                  −
+                </button>
+                <button
+                  aria-label="Ripristina camera"
+                  onClick={() => {
+                    setZoom(1);
+                    rotate(-0.33);
+                  }}
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <button
+                  aria-label="Avvicina"
+                  disabled={zoom >= 1.8}
+                  onClick={() => setZoom((z) => Math.min(1.8, z + 0.2))}
+                >
+                  +
+                </button>
+              </div>
+            )}
             {!flat && gpu && (
               <div>
                 <button
