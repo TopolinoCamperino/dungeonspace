@@ -105,3 +105,20 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   await page.getByText("Esci").click();
   await expect(page.getByText("Invia link di accesso")).toBeVisible();
 });
+test("portale mobile da tastiera senza scorrimento orizzontale", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.goto("/access");
+  const email = page.getByRole("textbox").first();
+  await expect(email).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(email).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Invia link di accesso")).toBeFocused();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
