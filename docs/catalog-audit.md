@@ -1,0 +1,7 @@
+# Verifica delle fonti · 19 dicembre 2026
+
+La rilettura dell’[indice alla revisione fissata](https://github.com/5etools-mirror-3/5etools-src/blob/01b77a4f43acd1de2822250d1046f1a4d83334ec/data/generated/gendata-maps.json) con la formula del [piano](../DungeonSpace-progetto.md) conferma 2.312 immagini, 989 mapPlayer, 2.298 record con grid, 1.711 griglie quadrate di cui 1.658 con passo positivo, 828 mapRegions e 1.015 mapParent. Verificata anche la [revisione dell’archivio immagini](https://github.com/5etools-mirror-3/5etools-img/commit/3eebc33c11495623b6b5022c041fa086897e3822).
+
+Il [README del codice sorgente](https://github.com/5etools-mirror-3/5etools-src/blob/01b77a4f43acd1de2822250d1046f1a4d83334ec/README.md) dichiara MIT. Nessun testo o immagine di terzi è stato abilitato. Per futuri candidati confrontare il contenuto puntuale con lo [SRD 5.2.1](https://www.dndbeyond.com/srd) e registrare provenienza, attribuzioni e modifiche secondo la [licenza indicata](https://creativecommons.org/licenses/by/4.0/).
+
+Il campione nel manifesto ha ambito test. ReleaseStore pubblica su disco in una cartella dedicata con nome derivato dall’hash e seleziona la versione attiva tramite rinomina atomica. Il test di migrazione verifica il mantenimento dei riferimenti, il rifiuto degli ID orfani, il ritiro fra processi e il ritorno alla versione precedente. Il contenuto di test rimane separato dalla beta.
