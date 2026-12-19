@@ -1,3 +1,4 @@
+import { useEffectEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -187,8 +188,13 @@ export function Table({ remote }: { remote?: Remote }) {
       warn("Connessione interrotta");
     }
   }
+  const drawing = useRef<ReturnType<typeof draw> | null>(null);
+  const choose = useEffectEvent(
+    (x: number, y: number) => void send({ type: "move", x, y }),
+  );
+  const ready = !!game;
   useEffect(() => {
-    if (!game || !canvas.current || !gpu) return;
+    if (!ready || !canvas.current || !gpu) return;
     if (
       !canvas.current.getContext("webgl2", { alpha: true, antialias: true })
     ) {
@@ -198,14 +204,17 @@ export function Table({ remote }: { remote?: Remote }) {
     const element = canvas.current;
     const lost = () => setGpu(false);
     element.addEventListener("webglcontextlost", lost);
-    const dispose = draw(element, game, flat, angle, zoom, (x, y) =>
-      send({ type: "move", x, y }),
-    );
+    const view = draw(element, flat, angle, zoom, (x, y) => choose(x, y));
+    drawing.current = view;
     return () => {
       element.removeEventListener("webglcontextlost", lost);
-      dispose();
+      drawing.current = null;
+      view.dispose();
     };
-  }, [game, flat, angle, zoom, gpu, live, pending]);
+  }, [ready, flat, angle, zoom, gpu]);
+  useEffect(() => {
+    if (game) drawing.current?.update(game);
+  }, [game, flat, angle, zoom, gpu]);
   if (!game)
     return (
       <p>

@@ -3,7 +3,6 @@ import { cols, rows, wall, gate, type Game } from "../domain/game";
 
 export function draw(
   canvas: HTMLCanvasElement,
-  g: Game,
   flat: boolean,
   angle: number,
   zoom: number,
@@ -131,86 +130,99 @@ export function draw(
       glow.position.set(x, 1.38, z);
       scene.add(glow);
     }
-  const dx = g.open ? 0.5 : 0,
-    dz = g.open ? 0 : 0.5;
-  box(
-    wall + dx,
-    0.51,
-    gate + dz,
-    g.open ? 1 : 0.15,
-    1.02,
-    g.open ? 0.15 : 1,
-    "#965735",
-  );
-  box(
-    wall + dx,
-    1.05,
-    gate + dz,
-    g.open ? 1 : 0.17,
-    0.08,
-    g.open ? 0.17 : 1,
-    g.open ? "#65dab2" : "#ffba61",
-    true,
-  );
-  const active = g.tokens[g.turn];
-  for (const [x, y] of [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ]) {
-    const a = active.x + x,
-      b = active.y + y;
-    if (a < 0 || b < 0 || a >= cols || b >= rows) continue;
-    if (active.x < wall !== a < wall && (!g.open || b !== gate)) continue;
-    if (g.tokens.some((t) => t.x === a && t.y === b)) continue;
-    mesh(
-      new T.RingGeometry(0.08, 0.115, 24),
-      a + 0.5,
-      0.015,
-      b + 0.5,
-      "#f8db94",
+  const fixed = scene.children.length;
+  function update(g: Game) {
+    for (const child of scene.children.slice(fixed)) {
+      scene.remove(child);
+      if (child instanceof T.Mesh && child.geometry !== cube)
+        child.geometry.dispose();
+    }
+    const dx = g.open ? 0.5 : 0,
+      dz = g.open ? 0 : 0.5;
+    box(
+      wall + dx,
+      0.51,
+      gate + dz,
+      g.open ? 1 : 0.15,
+      1.02,
+      g.open ? 0.15 : 1,
+      "#965735",
+    );
+    box(
+      wall + dx,
+      1.05,
+      gate + dz,
+      g.open ? 1 : 0.17,
+      0.08,
+      g.open ? 0.17 : 1,
+      g.open ? "#65dab2" : "#ffba61",
       true,
-    ).rotation.x = -Math.PI / 2;
-  }
-  g.tokens.forEach((t, i) => {
-    const x = t.x + 0.5,
-      z = t.y + 0.5,
-      c = i ? "#f07b58" : "#56d8ca";
-    mesh(new T.CylinderGeometry(0.39, 0.43, 0.13, 32), x, 0.08, z, "#22232a");
-    mesh(
-      new T.TorusGeometry(0.36, 0.043, 8, 32),
-      x,
-      0.16,
-      z,
-      c,
-      true,
-    ).rotation.x = Math.PI / 2;
-    if (g.turn === i)
+    );
+    const active = g.tokens[g.turn];
+    for (const [x, y] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const a = active.x + x,
+        b = active.y + y;
+      if (a < 0 || b < 0 || a >= cols || b >= rows) continue;
+      if (active.x < wall !== a < wall && (!g.open || b !== gate)) continue;
+      if (g.tokens.some((t) => t.x === a && t.y === b)) continue;
       mesh(
-        new T.RingGeometry(0.44, 0.48, 40),
-        x,
-        0.03,
-        z,
-        "#ffdc86",
+        new T.RingGeometry(0.08, 0.115, 24),
+        a + 0.5,
+        0.015,
+        b + 0.5,
+        "#f8db94",
         true,
       ).rotation.x = -Math.PI / 2;
-    mesh(
-      new T.CylinderGeometry(0.13, 0.27, 0.54, 8),
-      x,
-      0.44,
-      z,
-      i ? "#a2402d" : "#176469",
-    );
-    mesh(new T.IcosahedronGeometry(0.22, 1), x, 0.82, z, c);
-    box(x, 0.82, z + 0.175, 0.24, 0.1, 0.07, "#23272c");
-    box(x + 0.26, 0.56, z + 0.1, 0.045, 0.84, 0.045, "#c79355");
-    mesh(new T.OctahedronGeometry(0.1), x + 0.26, 1, z + 0.1, c, true);
-  });
+    }
+    g.tokens.forEach((t, i) => {
+      const x = t.x + 0.5,
+        z = t.y + 0.5,
+        c = i ? "#f07b58" : "#56d8ca";
+      mesh(new T.CylinderGeometry(0.39, 0.43, 0.13, 32), x, 0.08, z, "#22232a");
+      mesh(
+        new T.TorusGeometry(0.36, 0.043, 8, 32),
+        x,
+        0.16,
+        z,
+        c,
+        true,
+      ).rotation.x = Math.PI / 2;
+      if (g.turn === i)
+        mesh(
+          new T.RingGeometry(0.44, 0.48, 40),
+          x,
+          0.03,
+          z,
+          "#ffdc86",
+          true,
+        ).rotation.x = -Math.PI / 2;
+      mesh(
+        new T.CylinderGeometry(0.13, 0.27, 0.54, 8),
+        x,
+        0.44,
+        z,
+        i ? "#a2402d" : "#176469",
+      );
+      mesh(new T.IcosahedronGeometry(0.22, 1), x, 0.82, z, c);
+      box(x, 0.82, z + 0.175, 0.24, 0.1, 0.07, "#23272c");
+      box(x + 0.26, 0.56, z + 0.1, 0.045, 0.84, 0.045, "#c79355");
+      mesh(new T.OctahedronGeometry(0.1), x + 0.26, 1, z + 0.1, c, true);
+    });
+    render.render(scene, cam);
+  }
+  let lastWidth = 0,
+    lastHeight = 0;
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || (lastWidth === w && lastHeight === h)) return;
+    lastWidth = w;
+    lastHeight = h;
     const aspect = w / h;
     const size = Math.max(flat ? 4.7 : 6.3, (flat ? 6.7 : 7.95) / aspect);
     cam.left = -size * aspect;
@@ -240,13 +252,16 @@ export function draw(
     );
     if (p) choose(Math.floor(p.x), Math.floor(p.z));
   };
-  return () => {
-    obs.disconnect();
-    canvas.onclick = null;
-    scene.traverse((o) => {
-      if (o instanceof T.Mesh) o.geometry.dispose();
-    });
-    mats.forEach((m) => m.dispose());
-    render.dispose();
+  return {
+    update,
+    dispose: () => {
+      obs.disconnect();
+      canvas.onclick = null;
+      scene.traverse((o) => {
+        if (o instanceof T.Mesh) o.geometry.dispose();
+      });
+      mats.forEach((m) => m.dispose());
+      render.dispose();
+    },
   };
 }
