@@ -301,7 +301,7 @@ Scenario comune con un DM, cinque giocatori, 40 token, 300 segmenti e mappa da 4
 
 ### Gestione operativa
 
-- Ambienti locale, test e produzione separati. Hosting statico HTTPS e progetto Supabase in regione vicina al gruppo. Usare dati sintetici nelle anteprime. Conservare segreti nei gestori degli ambienti e fornire un file di esempio privo di credenziali.
+- Ambienti locale, test e produzione separati. Hosting statico HTTPS su [Cloudflare Pages, esclusivamente piano Free](docs/adr/0002-cloudflare-pages-free.md) e progetto Supabase in regione vicina al gruppo. Usare dati sintetici nelle anteprime. Conservare segreti nei gestori degli ambienti e fornire un file di esempio privo di credenziali.
 - Prima della beta misurare storage delle varianti, traffico in uscita, connessioni simultanee, messaggi e minuti CPU per mappa. Stimare il costo mensile da tali consumi e dalle tariffe del piano scelto. Impostare allarmi di spesa e quote per caricamento.
 - Backup separati di database e file, con verifica periodica di ripristino in ambiente isolato. Obiettivi iniziali di perdita massima di 24 ore in caso di disastro e ripristino entro 4 ore, da confermare con una prova. Salvare ogni azione confermata durante il normale funzionamento.
 - Migrazioni additive compatibili con il client precedente. Provare il ritorno alla build precedente e conservare una copia prima di interventi distruttivi. Registrare errori con ID richiesta e versione, escludendo chat, note, token di invito e contenuti protetti.
