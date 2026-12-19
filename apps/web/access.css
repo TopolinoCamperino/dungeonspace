@@ -1,3 +1,13 @@
+.portal .alignment canvas {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.portal .alignment input[type="range"] {
+  accent-color: #efc687;
+  padding: 0;
+}
 .portal {
   display: grid;
   grid-template-columns: minmax(0, 540px);

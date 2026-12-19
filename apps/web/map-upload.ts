@@ -5,7 +5,7 @@ const size = (n: number) =>
   (n / 1048576).toLocaleString("it-IT", { maximumFractionDigits: 2 }) + " MiB";
 export class MapProblem extends Error {}
 
-async function read(
+export async function readMap(
   file: FormDataEntryValue | null,
   label: string,
   reduce: boolean,
@@ -70,6 +70,20 @@ async function encode(file: Blob) {
     raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(raw);
 }
+export function drawVariant(
+  ctx: CanvasRenderingContext2D,
+  bitmap: ImageBitmap,
+  matrix: ReturnType<typeof registration>,
+  ratio = 1,
+) {
+  ctx.save();
+  ctx.fillStyle = "#10161e";
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.scale(ratio, ratio);
+  ctx.transform(...matrix);
+  ctx.drawImage(bitmap, 0, 0);
+  ctx.restore();
+}
 async function render(
   bitmap: ImageBitmap,
   w: number,
@@ -85,11 +99,7 @@ async function render(
     throw new MapProblem("Memoria insufficiente per elaborare la mappa.");
   ctx.imageSmoothingQuality = "high";
   if (variant) {
-    ctx.fillStyle = "#10161e";
-    ctx.fillRect(0, 0, w, h);
-    ctx.scale(ratio, ratio);
-    ctx.transform(...variant);
-    ctx.drawImage(bitmap, 0, 0);
+    drawVariant(ctx, bitmap, variant, ratio);
   } else ctx.drawImage(bitmap, 0, 0, w, h);
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
@@ -102,13 +112,17 @@ async function render(
   );
 }
 export async function prepareMap(data: FormData) {
+  if (data.has("automatic") && !data.has("scale"))
+    throw new MapProblem(
+      "Completa i punti di riferimento o passa ai valori manuali.",
+    );
   const reduce = data.has("reduce");
-  const original = await read(data.get("original"), "Originale DM", reduce);
+  const original = await readMap(data.get("original"), "Originale DM", reduce);
   let variant: typeof original | undefined;
   try {
     const v = data.get("variant");
     if (v instanceof File && v.name) {
-      variant = await read(v, "PNG giocatori", reduce);
+      variant = await readMap(v, "PNG giocatori", reduce);
       if (v.size === original.file.size && (await same(v, original.file)))
         throw new MapProblem(
           "La variante deve essere diversa dall’originale. Puoi lasciarla vuota.",
