@@ -1,3 +1,4 @@
+import { Maps } from "./maps";
 import { Chat } from "./chat";
 import { Pieces } from "./pieces";
 import { Sheets } from "./sheets";
@@ -254,6 +255,7 @@ function Lobby({
             </small>
             <h2>{c.name}</h2>
             <button onClick={() => open(c.id)}>Apri tavolo</button>
+            {(role === "owner" || role === "dm") && <Maps db={db} cid={c.id} />}
             <Chat db={db} cid={c.id} />
             <Pieces db={db} cid={c.id} dm={role === "owner" || role === "dm"} />
             <Sheets
