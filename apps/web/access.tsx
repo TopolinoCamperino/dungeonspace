@@ -1,3 +1,4 @@
+import { Pieces } from "./pieces";
 import { Sheets } from "./sheets";
 import { Journal } from "./journal";
 import { Sessions } from "./sessions";
@@ -252,6 +253,7 @@ function Lobby({
             </small>
             <h2>{c.name}</h2>
             <button onClick={() => open(c.id)}>Apri tavolo</button>
+            <Pieces db={db} cid={c.id} dm={role === "owner" || role === "dm"} />
             <Sheets
               db={db}
               cid={c.id}
