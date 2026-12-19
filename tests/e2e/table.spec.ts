@@ -84,3 +84,53 @@ test("la camera conserva turno e posizione e recupera dalla perdita WebGL", asyn
   await expect(pos).toHaveText(start);
   await expect(page.getByText(round)).toBeVisible();
 });
+test("clic dopo rotazione e ridimensionamento sincronizza F5 → G5", async ({
+  browser,
+  browserName,
+  request,
+}) => {
+  test.skip(browserName !== "chromium", "WebGL2 richiesto");
+  for (const type of ["reset", "door"]) {
+    const revision = await (await request.get("/table/revision")).json();
+    const res = await request.post("/table/command", {
+      data: { revision, action: { type } },
+      headers: { authorization: "Bearer test-dm" },
+    });
+    expect(res.ok()).toBe(true);
+  }
+  const master = await browser.newPage();
+  const player = await browser.newPage();
+  try {
+    await master.goto("/#test-dm");
+    await player.goto("/");
+    await expect(player.getByTestId("pos0")).toHaveText("F5");
+    await player.getByLabel("Avvicina").click();
+    await player.getByLabel("Ruota a destra").click();
+    await player.setViewportSize({ width: 1060, height: 840 });
+    await expect(master.getByTestId("pos0")).toHaveText("F5");
+    const canvas = player.locator("canvas");
+    const box = await canvas.boundingBox();
+    if (!box) throw Error("Mappa assente");
+    const aspect = box.width / box.height;
+    const scale = (1.2 * box.height) / (2 * Math.max(6.3, 7.95 / aspect));
+    const angle = 0.07;
+    const right = (Math.cos(angle) - Math.sin(angle)) / 2;
+    const down =
+      (((Math.sin(angle) + Math.cos(angle)) / 2) * 19) / Math.hypot(19, 15);
+    await canvas.click({
+      position: {
+        x: box.width / 2 + scale * right,
+        y: box.height / 2 + scale * down,
+      },
+    });
+    await expect(master.getByTestId("pos0")).toHaveText("G5");
+    await player.getByRole("button", { name: "2D" }).click();
+    await expect(player.getByTestId("pos0")).toHaveText("G5");
+    await expect(master.getByText("Round 1")).toBeVisible();
+    await master.getByText("Prossimo turno", { exact: false }).click();
+    await expect(player.getByText("Attendi il turno di Lira.")).toBeVisible();
+  } finally {
+    await master.close();
+    await player.close();
+  }
+});
