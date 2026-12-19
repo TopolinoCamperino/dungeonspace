@@ -1,3 +1,4 @@
+import { Editor } from "./editor";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 async function image(file: FormDataEntryValue | null) {
@@ -138,8 +139,18 @@ export function Maps({ cid, db }: { cid: string; db: SupabaseClient }) {
           )}
         </div>
       ))}
-      {src && (
-        <img alt="Anteprima privata" style={{ maxWidth: "100%" }} src={src} />
+      {src && selected && !selected.preview ? (
+        <Editor
+          key={selected.mid}
+          cid={cid}
+          mid={selected.mid}
+          src={src}
+          db={db}
+        />
+      ) : (
+        src && (
+          <img alt="Anteprima privata" style={{ maxWidth: "100%" }} src={src} />
+        )
       )}
     </details>
   );
