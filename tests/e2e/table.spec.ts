@@ -1,7 +1,14 @@
 import { test, expect } from "@playwright/test";
-test("master 2D e giocatore 3D condividono porta, posizione e turno", async ({
+test("master e giocatore condividono porta, posizione e turno anche senza WebGL", async ({
   browser,
+  request,
 }, info) => {
+  const revision = await (await request.get("/table/revision")).json();
+  const reset = await request.post("/table/command", {
+    data: { revision, action: { type: "reset" } },
+    headers: { authorization: "Bearer test-dm" },
+  });
+  expect(reset.ok()).toBe(true);
   const dm = await browser.newPage();
   const player = await browser.newPage();
   await dm.goto("/#test-dm");
@@ -9,17 +16,26 @@ test("master 2D e giocatore 3D condividono porta, posizione e turno", async ({
   await expect(dm.getByText("Master", { exact: true })).toBeVisible();
   await expect(player.getByText(/2 online/)).toBeVisible();
   await expect(player.getByText("Apri porta")).toHaveCount(0);
-  await expect(player.locator("canvas")).toBeVisible();
+  const webgl = await player.evaluate(
+    () => !!document.createElement("canvas").getContext("webgl2"),
+  );
+  if (info.project.name === "chromium") expect(webgl).toBe(true);
   await expect(dm.getByRole("button", { name: "2D" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await player.getByRole("button", { name: "2D" }).click();
-  await player.getByRole("button", { name: "3D" }).click();
-  await expect(player.getByRole("button", { name: "3D" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  if (webgl) {
+    await expect(player.locator("canvas")).toBeVisible();
+    await player.getByRole("button", { name: "2D" }).click();
+    await player.getByRole("button", { name: "3D" }).click();
+    await expect(player.getByRole("button", { name: "3D" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  } else {
+    await expect(player.getByLabel("Pianta semplificata")).toBeVisible();
+    await expect(player.getByRole("button", { name: "3D" })).toBeDisabled();
+  }
   await player.getByText("→", { exact: true }).click();
   await expect(player.getByRole("status")).toContainText("chiusa");
   await dm.getByText("Apri porta").click();
