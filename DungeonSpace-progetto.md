@@ -247,7 +247,7 @@ Stime indicative in settimane di calendario per due persone a tempo pieno, da ag
 
 ### Prime sette issue e dipendenze funzionali
 
-La sequenza delle PR fotografa il prototipo. La PR #4 ha anticipato la sincronizzazione locale senza DS-02 e la PR #5 dipende da quella stanza. Per completare DS-05 servono comunque identità e permessi. La tabella indica i prerequisiti per chiudere le issue.
+La sequenza delle PR fotografa il prototipo. La PR #4 ha anticipato la sincronizzazione locale senza DS-02 e la PR #5 dipende da quella stanza. Il ramo codex/05-live-room ha preceduto DS-04. Il servizio locale in memoria usa /table/command e /table/events. La beta usa Supabase Auth e le RPC read_table e table_command con verifica di appartenenza, revisione e identificativo della richiesta. Vedere [ADR 0003](docs/adr/0003-beta-privata.md). La tabella indica i prerequisiti per chiudere le issue.
 
 | ID | Branch | Dipende da | Risultato verificabile |
 |---|---|---|---|
@@ -255,7 +255,7 @@ La sequenza delle PR fotografa il prototipo. La PR #4 ha anticipato la sincroniz
 | DS-02 | `codex/02-campaign-access` | 01 | Migrazioni, invito monouso, test incrociato fra campagne |
 | DS-03 | `codex/03-scene-schema` | 01 | Schema v1, trasformazioni reversibili, test di collisione |
 | DS-04 | `codex/04-scene-views` | 03 | Stessa scena in due viste, selezione stabile e camera locale |
-| DS-05 | `codex/05-live-room` | 02, 03 | Stanza locale disponibile, comandi persistenti e idempotenti da completare |
+| DS-05 | `codex/05-live-room` | 02, 03 | Stanza locale nella #4, persistenza e idempotenza nella #46 |
 | DS-06 | `codex/06-door-state` | 04, 05 | Turno minimo persistente, porta sincronizzata, blocco e passaggio verificati in due browser |
 | DS-07 | `codex/07-catalog-import` | 02 | Import ripetibile, collisioni tra edizioni e controllo diritti |
 
