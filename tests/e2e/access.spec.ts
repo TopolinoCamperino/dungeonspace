@@ -41,10 +41,30 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
         return route.fulfill({ status: 403, json: { message: "invalid" } });
       return route.fulfill({ json: "campaign" });
     }
+    if (path.endsWith("read_table"))
+      return route.fulfill({
+        json: {
+          revision: 7,
+          turn: 0,
+          round: 3,
+          tokens: [
+            { x: 6, y: 4 },
+            { x: 9, y: 2 },
+          ],
+          open: true,
+        },
+      });
     if (path.endsWith("campaigns"))
       return route.fulfill({
         json: accepted
-          ? [{ id: "campaign", name: "La cripta", owner_id: "other" }]
+          ? [
+              {
+                id: "campaign",
+                name: "La cripta",
+                channel_id: "test",
+                owner_id: "other",
+              },
+            ]
           : [],
       });
     if (path.endsWith("memberships"))
@@ -63,6 +83,11 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   }
   await expect(page.getByText("La cripta")).toBeVisible();
   await expect(page.getByText("Invita un partecipante")).toHaveCount(0);
+  await page.getByText("Apri tavolo").click();
+  await expect(page.getByText("Round 3")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Round 3")).toBeVisible();
+  await page.getByRole("button", { name: "Campagne" }).click();
   await page.getByText("Esci").click();
   await expect(page.getByText("Invia link di accesso")).toBeVisible();
 });

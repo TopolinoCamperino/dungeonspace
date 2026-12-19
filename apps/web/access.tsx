@@ -14,15 +14,51 @@ const client =
 type Campaign = { id: string; name: string; owner_id: string };
 type Member = { campaign_id: string; role: string };
 
+import { lazy, Suspense } from "react";
+const Table = lazy(async () => ({ default: (await import("./table")).Table }));
 export function Access() {
+  const [cid, selectCampaign] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null | undefined>();
+  function open(id: string | null) {
+    selectCampaign(id);
+    if (session)
+      try {
+        const key = "table:" + session.user.id;
+        if (id) sessionStorage.setItem(key, id);
+        else sessionStorage.removeItem(key);
+      } catch {
+        /* session only */
+      }
+  }
   useEffect(() => {
     if (!client) return;
-    const { data } = client.auth.onAuthStateChange((_event, current) =>
-      setSession(current),
-    );
+    const { data } = client.auth.onAuthStateChange((_event, current) => {
+      if (!current) selectCampaign(null);
+      else if (_event === "INITIAL_SESSION" || _event === "SIGNED_IN") {
+        try {
+          selectCampaign(sessionStorage.getItem("table:" + current.user.id));
+        } catch {
+          selectCampaign(null);
+        }
+      }
+      setSession(current);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
+  if (cid && client && session)
+    return (
+      <Suspense fallback={<p>Caricamento…</p>}>
+        <Table
+          key={session.user.id + cid}
+          remote={{
+            db: client,
+            cid,
+            uid: session.user.id,
+            back: () => open(null),
+          }}
+        />
+      </Suspense>
+    );
   return (
     <main className="portal">
       <article>
@@ -32,7 +68,12 @@ export function Access() {
         ) : session === undefined ? (
           <p>Verifica della sessione…</p>
         ) : session ? (
-          <Lobby key={session.user.id} db={client} session={session} />
+          <Lobby
+            open={open}
+            key={session.user.id}
+            db={client}
+            session={session}
+          />
         ) : (
           <Login db={client} />
         )}
@@ -86,7 +127,15 @@ function Login({ db }: { db: SupabaseClient }) {
   );
 }
 
-function Lobby({ db, session }: { db: SupabaseClient; session: Session }) {
+function Lobby({
+  db,
+  session,
+  open,
+}: {
+  open: (id: string) => void;
+  db: SupabaseClient;
+  session: Session;
+}) {
   const [list, setList] = useState<Campaign[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [refresh, update] = useState(0);
@@ -174,6 +223,7 @@ function Lobby({ db, session }: { db: SupabaseClient; session: Session }) {
                   : "Giocatore"}
             </small>
             <h2>{c.name}</h2>
+            <button onClick={() => open(c.id)}>Apri tavolo</button>
             {(role === "owner" || role === "dm") && (
               <details>
                 <summary>Invita un partecipante</summary>
