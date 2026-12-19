@@ -1,5 +1,7 @@
 # DungeonSpace
 
+[Obiettivo della beta per i primi test](docs/beta-base.md) · [Stile definitivo · Il Grimorio Sommerso](DESIGN.md)
+
 [Piano di sviluppo](DungeonSpace-progetto.md) · [Roadmap e issue](docs/roadmap.md) · [Demo locale](docs/adr/0001-tavolo-locale.md) · [Architettura della beta](docs/adr/0003-beta-privata.md) · [Riferimento funzionale Roll20](roll20_documentazione_tecnica.md)
 
 [Beta privata](https://dungeonspace.pages.dev/access) · [Esito delle verifiche](docs/beta-review.md) · [Distribuzione](docs/beta.md)
