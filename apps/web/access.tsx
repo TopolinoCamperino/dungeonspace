@@ -256,17 +256,6 @@ function Lobby({
             </small>
             <h2>{c.name}</h2>
             <button onClick={() => open(c.id)}>Apri tavolo</button>
-            {(role === "owner" || role === "dm") && <Maps db={db} cid={c.id} />}
-            <Fog
-              db={db}
-              cid={c.id}
-              dm={role === "owner" || role === "dm"}
-              players={members
-                .filter((m) => m.campaign_id === c.id && m.role === "player")
-                .map((m) => m.user_id)}
-            />
-            <Chat db={db} cid={c.id} />
-            <Pieces db={db} cid={c.id} dm={role === "owner" || role === "dm"} />
             <Sheets
               db={db}
               cid={c.id}
@@ -275,6 +264,7 @@ function Lobby({
                 .filter((m) => m.campaign_id === c.id && m.role === "player")
                 .map((m) => m.user_id)}
             />
+            <Chat db={db} cid={c.id} />
             <Journal
               db={db}
               cid={c.id}
@@ -283,6 +273,16 @@ function Lobby({
                 .filter((m) => m.campaign_id === c.id && m.role === "player")
                 .map((m) => m.user_id)}
             />
+            <Fog
+              db={db}
+              cid={c.id}
+              dm={role === "owner" || role === "dm"}
+              players={members
+                .filter((m) => m.campaign_id === c.id && m.role === "player")
+                .map((m) => m.user_id)}
+            />
+            <Pieces db={db} cid={c.id} dm={role === "owner" || role === "dm"} />
+            {(role === "owner" || role === "dm") && <Maps db={db} cid={c.id} />}
             <Sessions
               db={db}
               cid={c.id}
