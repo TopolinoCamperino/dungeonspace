@@ -26,6 +26,14 @@ La copia privata contiene anche i rimandi irrisolti per l’ispezione. Prima di 
 
 La vista privata `beta_entries` filtra anche le assegnazioni di campagne esistenti. Solo XPHB, XDMG e XMM con regole 2024 e versione attiva possono alimentare il compendio e le nuove sessioni. Per i primi test XDMG e XMM sono riservati a master e proprietario. Il giocatore può consultare le voci pubbliche XPHB. Le sessioni storiche conservano i riferimenti registrati. L’esportazione usa la stessa risposta filtrata della ricerca. Le assegnazioni storiche restano memorizzate per un eventuale ripristino.
 
+## Consultazione e download
+
+Applicare la migrazione `20261220030100_compendium_pages.sql` prima del client aggiornato. In **Compendio** scegliere un manuale o una categoria, oppure cercare parte del nome. I risultati sono ordinati per nome e chiave di origine. Ogni pagina contiene fino a 25 voci. Il selettore centrale consente di saltare direttamente a una pagina. Aprire il codice del manuale per leggere versione e identificativo.
+
+**Esporta risultati** richiede di nuovo tutte le corrispondenze autorizzate con gli stessi filtri in una singola lettura e salva `compendio.json`. Le autorizzazioni al momento del download possono differire da quelle dell’ultima ricerca. Il file contiene anche la categoria. L’operazione non include la copia di revisione o i rimandi grezzi. La funzione precedente `compendium` resta disponibile per i client esistenti con il limite di 100 risultati.
+
+`pnpm catalog:check` confronta tutte le pagine con l’esportazione completa in memoria sia per il proprietario (2.983 voci, 120 pagine) sia per il giocatore (1.656 voci, 67 pagine). Questi conteggi riguardano il collaudo privato, senza distribuzione dei dati.
+
 ## Verifiche precedenti
 
 La rilettura dell’[indice alla revisione fissata](https://github.com/5etools-mirror-3/5etools-src/blob/01b77a4f43acd1de2822250d1046f1a4d83334ec/data/generated/gendata-maps.json) con la formula del [piano](../DungeonSpace-progetto.md) conferma 2.312 immagini, 989 mapPlayer, 2.298 record con grid, 1.711 griglie quadrate di cui 1.658 con passo positivo, 828 mapRegions e 1.015 mapParent. Verificata anche la [revisione dell’archivio immagini](https://github.com/5etools-mirror-3/5etools-img/commit/3eebc33c11495623b6b5022c041fa086897e3822).

@@ -43,6 +43,8 @@ export async function verifyScope({
  ('XPHB','1',2014,'old','Lume','Archivio',false),
  ('XPHB','1',2024,'new','Lume','Aggiornato',false),
  ('XPHB','1',2024,'hidden','Lume','Riservato al master',true);
+ insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
+ select 'XPHB','1',2024,'bulk-'||n,'Indice sintetico','Fixture',false,'feat' from generate_series(1,1020) n;
  insert into ds_private.campaign_sources values('${cid}','XPHB','1',2024);`,
     ],
     {
@@ -71,9 +73,26 @@ export async function verifyScope({
   let raw = "";
   for await (const part of stream) raw += part.toString();
   assert.deepEqual(
-    JSON.parse(raw),
+    JSON.parse(raw).map(({ category, ...row }) => {
+      assert.equal(category, "reference");
+      return row;
+    }),
     await rpc("compendium", { query: "Lume" }, player),
   );
+  await guest.getByLabel("Cerca per nome").fill("Indice sintetico");
+  await expect(guest.getByText("1020 voci · Pagina 1 di 41")).toBeVisible();
+  await guest.getByLabel("Vai alla pagina").selectOption("41");
+  await expect(guest.locator(".catalog li")).toHaveCount(20);
+  const all = guest.waitForEvent("download");
+  await guest.getByText(/Esporta risultati/).click();
+  const exported = await (await all).createReadStream();
+  const chunks = [];
+  for await (const chunk of exported) chunks.push(chunk);
+  const records = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  assert.equal(records.length, 1020);
+  assert.equal(new Set(records.map((r) => r.entry)).size, 1020);
+  assert.ok(records.every((r) => r.category === "feat" && r.source === "XPHB"));
+  console.log("Esportazione autenticata di 1020 voci verificata");
   const images = await master.evaluate(() =>
     ["#123456", "#abcdef"].map((color) => {
       const c = document.createElement("canvas");

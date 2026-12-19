@@ -7,37 +7,7 @@ import { fetchBooks, revision } from "./beta-books.mjs";
 const owner = "10000000-0000-0000-0000-000000000001";
 const player = "10000000-0000-0000-0000-000000000002";
 const sheet = "10000000-0000-0000-0000-000000000003";
-const kinds = {
-  spell: "Incantesimo",
-  monster: "Mostro",
-  item: "Oggetto",
-  background: "Background",
-  feat: "Talento",
-  race: "Specie",
-  baseitem: "Equipaggiamento",
-  itemGroup: "Gruppo di oggetti",
-  magicvariant: "Variante magica",
-  itemMastery: "Padronanza",
-  itemProperty: "Proprietà",
-  condition: "Condizione",
-  disease: "Malattia",
-  status: "Stato",
-  action: "Azione",
-  variantrule: "Regola",
-  reward: "Ricompensa",
-  optionalfeature: "Capacità opzionale",
-  skill: "Abilità",
-  language: "Lingua",
-  object: "Oggetto ambientale",
-  trap: "Trappola",
-  hazard: "Pericolo",
-  sense: "Senso",
-  facility: "Struttura",
-  class: "Classe",
-  subclass: "Sottoclasse",
-  classFeature: "Capacità di classe",
-  subclassFeature: "Capacità di sottoclasse",
-};
+import kinds from "../packages/domain/catalog-kinds.json" with { type: "json" };
 
 const { entries, references } = await fetchBooks();
 console.log("Rimandi in revisione privata", references.counts);
@@ -119,6 +89,33 @@ try {
   const login = (id) =>
     query("select set_config('request.jwt.claim.sub',$1,false)", id);
   await login(owner);
+  async function checkPages(expected) {
+    const browse = async (page, download = false) =>
+      (
+        await query(
+          "select public.compendium_page($1,page=>$2,download=>$3) as result",
+          cid,
+          page,
+          download,
+        )
+      )[0].result;
+    const all = await browse(1, true);
+    assert.equal(all.total, expected.length);
+    assert.equal(all.rows.length, expected.length);
+    assert.deepEqual(
+      new Set(all.rows.map((r) => r.entry)),
+      new Set(expected.map((r) => r.entry)),
+    );
+    const pages = [];
+    for (let page = 1; page <= Math.ceil(all.total / all.size); page++) {
+      const current = await browse(page);
+      assert.equal(current.total, all.total);
+      pages.push(...current.rows);
+    }
+    assert.deepEqual(pages, all.rows);
+    console.log("Pagine ed esportazione verificate", all.rows.length, "voci");
+  }
+  await checkPages(rows);
   assert.equal(
     (await query("select * from public.session_options($1)", cid)).length,
     3,
@@ -134,6 +131,7 @@ try {
     assert(matches.some((r) => r.source === source && r.version === revision));
   }
   await login(player);
+  await checkPages(rows.filter((r) => r.source === "XPHB"));
   for (const kind of new Set(
     rows.filter((r) => r.source === "XPHB").map((r) => r.category),
   )) {
