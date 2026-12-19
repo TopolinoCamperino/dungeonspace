@@ -1,3 +1,4 @@
+import { Combat } from "./combat";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Row = {
@@ -140,6 +141,14 @@ export function Sessions({
               </p>
             )}
             {dm && r.notes && <p>Note master · {r.notes}</p>}
+            {dm && r.status !== "planned" && (
+              <Combat
+                db={db}
+                cid={cid}
+                sid={r.id}
+                active={r.status === "active"}
+              />
+            )}
             {r.summary && <p>{r.summary}</p>}
             {dm &&
               r.status !== "closed" &&
