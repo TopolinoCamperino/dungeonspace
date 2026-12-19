@@ -34,6 +34,32 @@ Applicare la migrazione `20261220030100_compendium_pages.sql` prima del client a
 
 `pnpm catalog:check` confronta tutte le pagine con l’esportazione completa in memoria sia per il proprietario (2.983 voci, 120 pagine) sia per il giocatore (1.656 voci, 67 pagine). Questi conteggi riguardano il collaudo privato, senza distribuzione dei dati.
 
+## Pacchetto candidato per la beta privata
+
+`pnpm catalog:stage` richiede Node 24 o 26, Python con `pypdf==6.21.4` e accesso alla rete. Impostare `DS_PYTHON` se l’eseguibile si chiama diversamente da `python`. Il comando prepara una nuova cartella in `~/.dungeonspace/staging` senza leggere credenziali Supabase o scrivere sul servizio. Richiede le migrazioni locali fino a `20261220030100_compendium_pages.sql`.
+
+La fonte di ogni nome e valore di gioco rimane 5etools-src alla revisione fissata. La sezione `beta` di `sources.lock.json` identifica il [PDF inglese ufficiale SRD 5.2.1](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf), la [licenza](https://creativecommons.org/licenses/by/4.0/legalcode), il titolare e le impronte del documento, dell’attribuzione e dei record selezionati. Il PDF serve per confrontare i dati, individuare la pagina di riscontro ed estrarre l’attribuzione prescritta a pagina 1. L’attribuzione e le modifiche accompagnano ogni descrizione anche nel JSON esportato.
+
+Il controllo richiede `srd52 === true`, la fonte attesa, il titolo su una riga distinta nella sezione pertinente e un solo blocco con i valori corrispondenti. Normalizza spazi, maiuscole e apostrofi. Non importa descrizioni editoriali, immagini, alias, traduzioni o collegamenti annidati. I campi elencati si aggiungono al nome e al tipo della voce.
+
+| Manuale | Categoria | Voci | Campi verificati |
+|---|---|---:|---|
+| XPHB | Classi | 12 | Dado vita |
+| XPHB | Specie | 9 | Velocità in piedi |
+| XPHB | Background | 4 | Solo nome e tipo |
+| XPHB | Talenti | 17 | Categoria |
+| XPHB | Incantesimi | 318 | Livello e scuola |
+| XDMG | Oggetti | 199 | Rarità |
+| XMM | Creature | 306 | CA, PF medi e grado di sfida |
+
+Il pacchetto contiene 865 voci delle 2.983 in revisione. Il collaudo esegue due attivazioni in PGlite, confronta le voci e gli incantesimi accessibili dal proprietario e dal giocatore, ritira la versione e verifica che la sua riattivazione fallisca. Il proprietario vede 865 voci, il giocatore 360. Il controllo automatico riguarda esclusivamente questi campi. La revisione del pacchetto resta distinta dalla sua attivazione.
+
+### Controllo amministrativo
+
+1. Esaminare `manifest.json`, inclusi provenienza, pagina SRD, modifiche, attribuzione e permessi di ciascuna voce. Conservare la cartella fuori dal web e da Git. Eseguire `pnpm catalog:verify PERCORSO_CARTELLA` con il codice revisionato. Il comando ricostruisce entrambi gli script SQL dai record verificati e li confronta col contenuto su disco.
+2. Solo dopo revisione, su una connessione amministrativa dedicata all’ambiente privato, impostare `set ds.beta_campaign = 'UUID_DELLA_CAMPAGNA';` con l’UUID effettivo e caricare `activate.sql` nella stessa connessione. Controllare prima l’identità della campagna e le assegnazioni esistenti. Lo script usa una transazione, conserva le versioni esistenti e rifiuta l’attivazione se uno dei tre manuali è già assegnato con versione diversa.
+3. Verificare ricerca, selezione di un incantesimo ed esportazione con account distinti. In caso di ritiro, `withdraw.sql` disabilita quella versione **per tutte le campagne**. Le assegnazioni restano memorizzate. Il ritiro non cancella le copie già scaricate o i dati storici nelle schede. Una modifica del manifesto blocca le nuove verifiche ma non interviene sui database remoti.
+
 ## Verifiche precedenti
 
 La rilettura dell’[indice alla revisione fissata](https://github.com/5etools-mirror-3/5etools-src/blob/01b77a4f43acd1de2822250d1046f1a4d83334ec/data/generated/gendata-maps.json) con la formula del [piano](../DungeonSpace-progetto.md) conferma 2.312 immagini, 989 mapPlayer, 2.298 record con grid, 1.711 griglie quadrate di cui 1.658 con passo positivo, 828 mapRegions e 1.015 mapParent. Verificata anche la [revisione dell’archivio immagini](https://github.com/5etools-mirror-3/5etools-img/commit/3eebc33c11495623b6b5022c041fa086897e3822).

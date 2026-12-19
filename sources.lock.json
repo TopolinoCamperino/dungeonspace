@@ -11,5 +11,20 @@
   "attribution": "DungeonSpace",
   "changes": "Prima versione",
   "revoked": false,
-  "count": 3
+  "count": 3,
+  "beta": {
+    "adapter": "srd521-index-v1",
+    "revision": "01b77a4f43acd1de2822250d1046f1a4d83334ec",
+    "scope": "private-beta",
+    "holder": "Wizards of the Coast LLC",
+    "evidence": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+    "sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+    "attributionSha256": "f2e3568c8377f47c48dab84d64d1fc08aed723f0efabcb8a26e91c761cb59171",
+    "license": "https://creativecommons.org/licenses/by/4.0/legalcode",
+    "changes": "Selezione dei nomi e di singoli dati di gioco, etichette italiane e formattazione per DungeonSpace. Testi descrittivi e immagini esclusi.",
+    "expires": null,
+    "revoked": false,
+    "projectionSha256": "fe67382a697cb55e7c6c8c80be48fb332c3cc88b514f1d8fc2d6f98cf52e2950",
+    "count": 865
+  }
 }

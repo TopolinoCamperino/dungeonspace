@@ -10,7 +10,7 @@ const origin =
   "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/" +
   revision +
   "/data/";
-const hashes = {
+export const hashes = {
   ...Object.fromEntries(
     Object.entries(extra).map(([path, spec]) => [path, spec.sha256]),
   ),
