@@ -1,3 +1,4 @@
+import { Compendium } from "./compendium";
 import { useState, useEffect, type FormEvent } from "react";
 import {
   createClient,
@@ -248,6 +249,7 @@ function Lobby({
             </small>
             <h2>{c.name}</h2>
             <button onClick={() => open(c.id)}>Apri tavolo</button>
+            <Compendium db={db} cid={c.id} />
             {role === "owner" && (
               <details>
                 <summary>Gestisci campagna</summary>
