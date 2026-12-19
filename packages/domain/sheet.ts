@@ -1,0 +1,65 @@
+export const stats = [
+  "Forza",
+  "Destrezza",
+  "Costituzione",
+  "Intelligenza",
+  "Saggezza",
+  "Carisma",
+];
+export const manual = [
+  "Abilità",
+  "Salvezze",
+  "Equipaggiamento",
+  "Attacchi",
+  "Incantesimi",
+  "Slot",
+  "Risorse",
+  "Condizioni",
+  "Riposi",
+  "Salvezze contro morte",
+];
+export const values = [
+  "Livello",
+  "CA",
+  "PF",
+  "PF massimi",
+  "PF temporanei",
+  "Velocità",
+  "Iniziativa",
+];
+export function explain(
+  score: number,
+  bonuses: { id: string; amount: number }[] = [],
+) {
+  if (!Number.isInteger(score) || score < 1 || score > 30)
+    throw Error("Punteggio non valido");
+  const unique = new Map<string, number>();
+  for (const b of bonuses) {
+    if (
+      !Number.isInteger(b.amount) ||
+      !b.id ||
+      (unique.has(b.id) && unique.get(b.id) !== b.amount)
+    )
+      throw Error("Bonus incoerente");
+    unique.set(b.id, b.amount);
+  }
+  const base = Math.floor((score - 10) / 2);
+  return {
+    base,
+    total: [...unique.values()].reduce((a, b) => a + b, base),
+    sources: [...unique.keys()],
+  };
+}
+export function proficiency(level: number) {
+  if (!Number.isInteger(level) || level < 1 || level > 20)
+    throw Error("Livello non valido");
+  return 2 + Math.floor((level - 1) / 4);
+}
+export function rest(fields: Record<string, string>) {
+  return {
+    ...fields,
+    PF: fields["PF massimi"],
+    "PF temporanei": "0",
+    Riposi: [fields.Riposi, "Riposo lungo"].filter(Boolean).join("\n"),
+  };
+}

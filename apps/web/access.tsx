@@ -1,3 +1,4 @@
+import { Sheets } from "./sheets";
 import { Journal } from "./journal";
 import { Sessions } from "./sessions";
 import { Compendium } from "./compendium";
@@ -251,6 +252,14 @@ function Lobby({
             </small>
             <h2>{c.name}</h2>
             <button onClick={() => open(c.id)}>Apri tavolo</button>
+            <Sheets
+              db={db}
+              cid={c.id}
+              uid={user.id}
+              players={members
+                .filter((m) => m.campaign_id === c.id && m.role === "player")
+                .map((m) => m.user_id)}
+            />
             <Journal
               db={db}
               cid={c.id}
