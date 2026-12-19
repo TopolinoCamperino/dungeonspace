@@ -1,3 +1,4 @@
+import { joined } from "../../packages/domain/registration";
 import { ImportPlan } from "./import-plan";
 import { lazy, Suspense } from "react";
 const Preview = lazy(async () => ({
@@ -48,6 +49,9 @@ export function Editor({
   const [three, view] = useState(false);
   const [snapshot, saved] = useState<Plan>();
   const edge = plan.edges[index];
+  const partner = edge
+    ? plan.edges.findIndex((e, i) => i !== index && joined(edge, e) !== null)
+    : -1;
   useEffect(() => {
     let current = true;
     void db.rpc("plan_draft", { cid, mid }).then(({ data, error }) => {
@@ -314,6 +318,22 @@ export function Editor({
             }}
           >
             Dividi a metà
+          </button>
+          <button
+            disabled={partner < 0}
+            onClick={() => {
+              const merged = joined(edge, plan.edges[partner]);
+              if (!merged) return;
+              apply({
+                ...plan,
+                edges: plan.edges
+                  .map((e, i) => (i === index ? merged : e))
+                  .filter((_, i) => i !== partner),
+              });
+              pick(partner < index ? index - 1 : index);
+            }}
+          >
+            Unisci muro contiguo
           </button>
           <button
             onClick={() => {

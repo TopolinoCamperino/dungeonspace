@@ -1,3 +1,4 @@
+import { registration } from "../../packages/domain/registration";
 import { Editor } from "./editor";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -82,9 +83,34 @@ export function Maps({ cid, db }: { cid: string; db: SupabaseClient }) {
           wait(true);
           warn(false);
           try {
-            const png = await image(d.get("original")),
-              player_png = await image(d.get("variant"));
-            if (!png) throw Error();
+            const png = await image(d.get("original"));
+            let player_png = await image(d.get("variant"));
+            if (!png || png === player_png) throw Error();
+            if (player_png) {
+              const original = new Image(),
+                variant = new Image();
+              original.src = "data:image/png;base64," + png;
+              variant.src = "data:image/png;base64," + player_png;
+              await Promise.all([original.decode(), variant.decode()]);
+              const output = document.createElement("canvas");
+              output.width = original.naturalWidth;
+              output.height = original.naturalHeight;
+              const ctx = output.getContext("2d");
+              if (!ctx) throw Error();
+              ctx.fillStyle = "#10161e";
+              ctx.fillRect(0, 0, output.width, output.height);
+              ctx.setTransform(
+                ...registration(
+                  Number(d.get("scale")),
+                  Number(d.get("angle")),
+                  Number(d.get("dx")),
+                  Number(d.get("dy")),
+                ),
+              );
+              ctx.drawImage(variant, 0, 0);
+              player_png = output.toDataURL("image/png").split(",")[1];
+              if (player_png.length > 2796204) throw Error();
+            }
             const { error } = await db.rpc("save_map", {
               cid,
               heading: d.get("title"),
@@ -114,6 +140,43 @@ export function Maps({ cid, db }: { cid: string; db: SupabaseClient }) {
           Variante senza segreti (facoltativa)
           <input type="file" name="variant" accept="image/png" />
         </label>
+        <details>
+          <summary>Allinea la variante all’originale</summary>
+          <p>
+            Rotazione attorno all’angolo superiore sinistro. Le aree esterne
+            restano coperte.
+          </p>
+          <label>
+            Scala
+            <input
+              type="number"
+              step="any"
+              min="0.05"
+              max="20"
+              name="scale"
+              defaultValue="1"
+            />
+          </label>
+          <label>
+            Rotazione in gradi
+            <input
+              type="number"
+              min="-360"
+              max="360"
+              step="any"
+              name="angle"
+              defaultValue="0"
+            />
+          </label>
+          <label>
+            Spostamento orizzontale in pixel
+            <input type="number" name="dx" defaultValue="0" />
+          </label>
+          <label>
+            Spostamento verticale in pixel
+            <input type="number" name="dy" defaultValue="0" />
+          </label>
+        </details>
         <label>
           Autore, licenza e usi consentiti
           <input name="rights" required minLength={3} maxLength={500} />
