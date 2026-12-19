@@ -71,9 +71,11 @@ async function verifyAlignment(page: Page, affine: boolean) {
     await expect(form.getByLabel("Confronto delle mappe")).toHaveCount(0);
     await mark(original, 100, 130);
     await mark(variant, 40, 180);
-    await expect(form.getByRole("status")).toContainText(
-      "Scala X 2.000 · Scala Y 1.000",
-    );
+    const status = form.getByRole("status");
+    await expect(status).toContainText("Scala X 2.000 · Scala Y");
+    // I due canvas possono arrotondare diversamente l’altezza in pixel CSS.
+    const scaleY = (await status.innerText()).match(/Scala Y ([\d.]+)/);
+    expect(Number(scaleY?.[1])).toBeCloseTo(1, 2);
     await expect(form.getByLabel(/Confermo l’allineamento/)).not.toBeChecked();
   }
   await form.getByRole("slider").press("End");
