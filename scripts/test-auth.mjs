@@ -1,3 +1,4 @@
+import { verifyScope } from "./test-scope.mjs";
 import { playtest } from "./test-session.mjs";
 // Only synthetic identities on the disposable local CLI stack.
 import { execFileSync } from "node:child_process";
@@ -211,6 +212,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(guest.getByText("Segno", { exact: true })).toBeVisible();
     await guest.getByText("Vista giocatore", { exact: true }).click();
     await expect(guest.getByAltText("Vista condivisa")).toBeAttached();
+    await verifyScope({ master, guest, owner, player, cid, call, expect });
     console.log(
       "Tre browser autenticati, PG, vista individuale e diario verificati",
     );
