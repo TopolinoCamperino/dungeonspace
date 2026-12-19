@@ -40,7 +40,7 @@ export function Fog({
           mid: scene.mid,
           preview: true,
         });
-        if (!variant.data) throw Error();
+        if (!variant.data) throw new Error();
         const image = new Image();
         image.src = "data:image/png;base64," + variant.data;
         await image.decode();
@@ -51,7 +51,7 @@ export function Fog({
         cid,
         preview: dm ? recipient : null,
       });
-      if (error) throw error();
+      if (error) throw error;
       if (current) show(data ? "data:image/png;base64," + data : "");
     }
     void load().catch(() => {
