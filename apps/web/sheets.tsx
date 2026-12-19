@@ -45,6 +45,9 @@ export function Sheets({
   uid: string;
   players: string[];
 }) {
+  const [spells, offer] = useState<
+    { entry: string; source: string; version: string; label: string }[]
+  >([]);
   const [visible, toggle] = useState(false),
     [list, set] = useState<Sheet[]>([]),
     [sheet, edit] = useState<Sheet>(),
@@ -55,6 +58,9 @@ export function Sheets({
   useEffect(() => {
     if (!visible) return;
     let active = true;
+    void db.rpc("available_spells", { cid }).then(({ data }) => {
+      if (active) offer(data ?? []);
+    });
     void db.rpc("sheets", { cid }).then(({ data, error }) => {
       if (active) {
         set(data ?? []);
@@ -125,16 +131,84 @@ export function Sheets({
       {!sheet ? (
         <>
           <button onClick={() => edit(fresh(uid))}>Nuova scheda</button>
+          <details>
+            <summary>Creazione guidata · livello 1</summary>
+            <p>
+              Scegli un profilo sintetico. Personalizza nome e valori, scegli il
+              giocatore e registra il motivo della creazione.
+            </p>
+            {["Esploratrice", "Sentinella"].map((name, i) => (
+              <button
+                key={name}
+                onClick={() => {
+                  const s = fresh(uid);
+                  Object.assign(s.data.fields, {
+                    Nome: name,
+                    Forza: i ? "16" : "10",
+                    Destrezza: i ? "10" : "16",
+                    Costituzione: "14",
+                    CA: i ? "16" : "14",
+                    PF: i ? "12" : "10",
+                    "PF massimi": i ? "12" : "10",
+                    "PF temporanei": "0",
+                    Velocità: "9",
+                    Iniziativa: i ? "0" : "3",
+                    Attacchi: i ? "Lancia" : "Arco",
+                    Scelte:
+                      "Verifica abilità, equipaggiamento e risorse con il master.",
+                  });
+                  edit(s);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </details>
           {list.map((s) => (
-            <button
-              key={s.sheet_id}
-              onClick={() => {
-                edit(s);
-                history([]);
-              }}
-            >
-              {String(s.data.fields.Nome)} · v{s.revision}
-            </button>
+            <div key={s.sheet_id}>
+              <button
+                onClick={() => {
+                  edit(s);
+                  history([]);
+                }}
+              >
+                {String(s.data.fields.Nome)} · v{s.revision}
+              </button>
+              {spells.length > 0 && (
+                <details>
+                  <summary>Importa incantesimo</summary>
+                  {spells.map((sp) => (
+                    <button
+                      key={JSON.stringify(sp)}
+                      disabled={busy}
+                      onClick={async () => {
+                        wait(true);
+                        try {
+                          const { error } = await db.rpc("learn_spell", {
+                            cid,
+                            sid: s.sheet_id,
+                            expected: s.revision,
+                            source_id: sp.source,
+                            release_id: sp.version,
+                            spell: sp.entry,
+                          });
+                          warn(
+                            error
+                              ? "Importazione rifiutata. Verifica la fonte e la versione."
+                              : "",
+                          );
+                          update((n) => n + 1);
+                        } finally {
+                          wait(false);
+                        }
+                      }}
+                    >
+                      {sp.label} · {sp.source} v{sp.version}
+                    </button>
+                  ))}
+                </details>
+              )}
+            </div>
           ))}
         </>
       ) : (
@@ -166,6 +240,35 @@ export function Sheets({
         >
           <small>Manuale v1 · revisione {sheet.revision}</small>
           {field("Nome")}
+          {[1, 2, 3, 4].includes(Number(fields.Livello)) && (
+            <button
+              type="button"
+              onClick={() =>
+                change({
+                  ...fields,
+                  Livello: String(Number(fields.Livello) + 1),
+                  Scelte: [
+                    fields.Scelte,
+                    "Livello " +
+                      (Number(fields.Livello) + 1) +
+                      " · verifica PF, capacità e risorse.",
+                  ]
+                    .filter(Boolean)
+                    .join("\n"),
+                })
+              }
+            >
+              Avanza al livello {Number(fields.Livello) + 1}
+            </button>
+          )}
+          <label>
+            Scelte pendenti
+            <textarea
+              maxLength={3000}
+              value={String(fields.Scelte ?? "")}
+              onChange={(e) => change({ ...fields, Scelte: e.target.value })}
+            />
+          </label>
           <label>
             Assegnazione
             <select
