@@ -2,7 +2,9 @@
 
 18 dicembre 2026 · [Piano di sviluppo](../DungeonSpace-progetto.md) · [Decisioni tecniche](adr/0001-tavolo-locale.md) · [Issue aperte](https://github.com/TopolinoCamperino/dungeonspace/issues)
 
-## Da dove partire
+[Stato delle prove e decisione sulla beta](beta-review.md)
+
+## Sequenza di lavoro iniziale
 
 1. **Consolidare il prototipo.** DS-08 coordina le revisioni. DS-09 riunisce i documenti. DS-01 completa i controlli di consegna. L'installazione da lockfile su Node 26.13.1 e pnpm 11.25.0 ha superato 4 test unitari, tipi, build e 4 test Chromium su `b78666d`.
 2. **Proteggere la partita.** Dopo DS-01, avviare DS-02 per identità e permessi e DS-03 per la geometria. DS-04 può avanzare sulla scena. DS-05 richiede entrambi i contratti. DS-06 verifica la ripresa in due browser.
