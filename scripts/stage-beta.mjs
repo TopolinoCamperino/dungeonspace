@@ -122,11 +122,58 @@ export async function rehearse(bundle, rows) {
         `set role authenticated;select set_config('request.jwt.claim.sub','${id}',false);`,
       );
       const {
-        rows: [{ data, spells }],
+        rows: [{ data, spells, choices }],
       } = await db.query(`select
+        public.sheet_origins(current_setting('ds.beta_campaign')::uuid) as choices,
         public.compendium_page(current_setting('ds.beta_campaign')::uuid,download=>true) as data,
         (select count(*)::int from public.available_spells(current_setting('ds.beta_campaign')::uuid)) as spells`);
       assert.equal(data.total, expected.length);
+      const options = expected.filter(
+        (r) =>
+          r.source === "XPHB" &&
+          !r.dm_only &&
+          ["class", "race", "background", "feat"].includes(r.category),
+      );
+      assert.equal(choices.length, options.length);
+      for (const { ref, category } of choices) {
+        assert(
+          options.some(
+            (r) =>
+              r.entry === ref.entry &&
+              r.category === category &&
+              r.label === ref.label,
+          ),
+        );
+        assert.equal(ref.version, bundle.version);
+      }
+      if (id === player && choices.length) {
+        const origins = Object.fromEntries(
+          choices.map((c) => [c.category, c.ref]),
+        );
+        const payload = {
+          formula: "manual-v1",
+          fields: { Nome: "Prova" },
+          origins,
+        };
+        const {
+          rows: [{ sid }],
+        } = await db.query("select gen_random_uuid() as sid");
+        await db.query(
+          "select public.save_sheet(current_setting('ds.beta_campaign')::uuid,$1,0,$2,$3,'Test')",
+          [sid, player, JSON.stringify(payload)],
+        );
+        const saved = await db.query(
+          "select data from public.sheets(current_setting('ds.beta_campaign')::uuid) where sheet_id=$1",
+          [sid],
+        );
+        assert.deepEqual(saved.rows[0].data.origins, origins);
+        console.log(
+          "Opzioni PG verificate",
+          choices.length,
+          "categorie salvate",
+          Object.keys(origins).length,
+        );
+      }
       assert.equal(
         spells,
         expected.filter((r) => r.category === "spell").length,

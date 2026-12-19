@@ -44,7 +44,9 @@ export async function verifyScope({
  ('XPHB','1',2024,'new','Lume','Aggiornato',false),
  ('XPHB','1',2024,'hidden','Lume','Riservato al master',true);
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
- select 'XPHB','1',2024,'bulk-'||n,'Indice sintetico','Fixture',false,'feat' from generate_series(1,1020) n;
+ select 'XPHB','1',2024,'bulk-'||n,'Indice sintetico','Fixture',false,'skill' from generate_series(1,1020) n;
+ insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
+ select 'XPHB','1',2024,k,'Prova '||k,'Fixture',false,k from unnest(array['class','race','background','feat']) as t(k);
  insert into ds_private.campaign_sources values('${cid}','XPHB','1',2024);`,
     ],
     {
@@ -91,8 +93,19 @@ export async function verifyScope({
   const records = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   assert.equal(records.length, 1020);
   assert.equal(new Set(records.map((r) => r.entry)).size, 1020);
-  assert.ok(records.every((r) => r.category === "feat" && r.source === "XPHB"));
+  assert.ok(records.every((r) => r.category === "skill" && r.source === "XPHB"));
   console.log("Esportazione autenticata di 1020 voci verificata");
+  await guest.getByText("Schede personaggio", { exact: true }).click();
+  await guest.getByText("Esploratrice · v2").click();
+  const slots = { Classe: "class", Specie: "race", Background: "background", Talento: "feat" };
+  for (const [name, kind] of Object.entries(slots))
+    await guest.getByRole("combobox", { name, exact: true }).selectOption({ label: "Prova " + kind });
+  await guest.getByLabel("Motivo della modifica").fill("Origini 2024");
+  await guest.getByRole("button", { name: "Salva scheda" }).click();
+  await expect(guest.getByText("Esploratrice · v3")).toBeVisible();
+  const [saved] = await rpc("sheets", {}, player);
+  for (const kind of Object.values(slots))
+    assert.equal(saved.data.origins[kind].label, "Prova " + kind);
   const images = await master.evaluate(() =>
     ["#123456", "#abcdef"].map((color) => {
       const c = document.createElement("canvas");

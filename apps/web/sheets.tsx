@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SheetOrigins, OriginHistory, type Origins } from "./sheet-origins";
+import "./sheets.css";
 import {
   stats,
   manual,
@@ -16,7 +18,7 @@ type Sheet = {
   author: string;
   reason: string;
   player: string;
-  data: { formula: string; fields: Fields };
+  data: { formula: string; fields: Fields; origins?: Origins };
 };
 function fresh(uid: string): Sheet {
   return {
@@ -141,6 +143,7 @@ export function Sheets({
   }
   return (
     <details
+      className="character-sheets"
       onToggle={(e) => {
         toggle(e.currentTarget.open);
         history([]);
@@ -148,15 +151,23 @@ export function Sheets({
       }}
     >
       <summary>Schede personaggio</summary>
-      {error && <p role="alert">{error}</p>}
+      {!sheet && error && <p role="alert">{error}</p>}
       {!sheet ? (
         <>
-          <button onClick={() => edit(fresh(uid))}>Nuova scheda</button>
+          <button
+            className="sheet-primary"
+            onClick={() => {
+              warn("");
+              edit(fresh(uid));
+            }}
+          >
+            Nuova scheda
+          </button>
           <details>
             <summary>Creazione guidata · livello 1</summary>
             <p>
-              Scegli un profilo sintetico. Personalizza nome e valori, scegli il
-              giocatore e registra il motivo della creazione.
+              Scegli un profilo di esempio. Personalizza nome e valori, scegli
+              il giocatore e registra il motivo della creazione.
             </p>
             {["Esploratrice", "Sentinella"].map((name, i) => (
               <button
@@ -234,6 +245,7 @@ export function Sheets({
         </>
       ) : (
         <form
+          className="character-editor"
           onSubmit={async (e) => {
             e.preventDefault();
             if (stats.some((name) => !modifiers(name)))
@@ -249,7 +261,13 @@ export function Sheets({
                 motive: new FormData(e.currentTarget).get("reason"),
               });
               if (error) {
-                warn("Salvataggio rifiutato. Controlla permessi e versione.");
+                warn(
+                  error.code === "PT422"
+                    ? "Una scelta non è più disponibile. Aggiorna le opzioni e modifica la voce archiviata."
+                    : error.code === "PT409"
+                      ? "La scheda è cambiata. Annulla e riapri la versione aggiornata prima di riprovare."
+                      : "Salvataggio rifiutato. Controlla permessi e dati.",
+                );
                 return;
               }
               warn("");
@@ -263,6 +281,14 @@ export function Sheets({
         >
           <small>Manuale v1 · revisione {sheet.revision}</small>
           {field("Nome")}
+          <SheetOrigins
+            db={db}
+            cid={cid}
+            origins={sheet.data.origins}
+            change={(origins) =>
+              edit({ ...sheet, data: { ...sheet.data, origins } })
+            }
+          />
           {[1, 2, 3, 4].includes(Number(fields.Livello)) && (
             <button
               type="button"
@@ -306,7 +332,10 @@ export function Sheets({
               ))}
             </select>
           </label>
-          {stats.map(field)}
+          <fieldset>
+            <legend>Caratteristiche</legend>
+            <div className="score-grid">{stats.map(field)}</div>
+          </fieldset>
           <details open={stats.some((name) => !modifiers(name)) || undefined}>
             <summary>Bonus e malus · v1</summary>
             <p>
@@ -334,7 +363,14 @@ export function Sheets({
               </label>
             ))}
           </details>
-          {[...values, ...manual].map(field)}
+          <fieldset>
+            <legend>Livello e combattimento</legend>
+            <div className="score-grid">{values.map(field)}</div>
+          </fieldset>
+          <fieldset>
+            <legend>Abilità e risorse</legend>
+            <div className="origin-grid">{manual.map(field)}</div>
+          </fieldset>
           <button
             type="button"
             disabled={!fields["PF massimi"]}
@@ -346,12 +382,16 @@ export function Sheets({
             Motivo della modifica
             <input name="reason" required maxLength={300} />
           </label>
-          <button disabled={busy}>Salva scheda</button>
+          {error && <p role="alert">{error}</p>}
+          <button className="sheet-primary" disabled={busy}>
+            Salva scheda
+          </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => {
               edit(undefined);
+              warn("");
               history([]);
               update((n) => n + 1);
             }}
@@ -379,6 +419,7 @@ export function Sheets({
                 <summary>
                   v{s.revision} · {s.reason} · {s.author}
                 </summary>
+                <OriginHistory origins={s.data.origins} />
                 {Object.entries(s.data.fields).map(([k, v]) => (
                   <p key={k}>
                     {k} · {String(v)}

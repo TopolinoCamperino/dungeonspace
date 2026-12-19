@@ -67,3 +67,9 @@ La rilettura dell’[indice alla revisione fissata](https://github.com/5etools-m
 Il [README del codice sorgente](https://github.com/5etools-mirror-3/5etools-src/blob/01b77a4f43acd1de2822250d1046f1a4d83334ec/README.md) dichiara MIT. Nessun testo o immagine di terzi è stato abilitato. Per futuri candidati confrontare il contenuto puntuale con lo [SRD 5.2.1](https://www.dndbeyond.com/srd) e registrare provenienza, attribuzioni e modifiche secondo la [licenza indicata](https://creativecommons.org/licenses/by/4.0/).
 
 Il campione nel manifesto ha ambito test. ReleaseStore pubblica su disco in una cartella dedicata con nome derivato dall’hash e seleziona la versione attiva tramite rinomina atomica. Il test di migrazione verifica il mantenimento dei riferimenti, il rifiuto degli ID orfani, il ritiro fra processi e il ritorno alla versione precedente. Il contenuto di test rimane separato dalla beta.
+
+## Origini e classe nella scheda
+
+Applicare la migrazione 20261220040100 prima di aggiornare il client. In Schede personaggio → Nuova scheda, il gruppo Origini e classe propone le sole voci XPHB attive e visibili ai giocatori della campagna. Si può scegliere una voce per categoria (classe, specie, background, talento) o lasciare i campi vuoti. Inserire a mano valori e bonus. La beta non calcola gli effetti delle scelte.
+
+Ogni revisione conserva etichetta, identificatore, fonte, edizione e versione. Una voce ritirata resta consultabile nella cronologia e può rimanere invariata sulla stessa scheda per lo stesso giocatore. Prima di copiare o riassegnare la scheda, sostituirla o rimuoverla. Se il catalogo cambia durante la compilazione, usare Aggiorna opzioni e correggere le scelte rifiutate. La prova locale del pacchetto verifica anche il salvataggio e la rilettura di una voce per ciascuna categoria disponibile.
