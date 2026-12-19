@@ -87,3 +87,34 @@ await call(
   true,
 );
 console.log("Auth, invito e accesso PostgREST verificati");
+function command(
+  session,
+  expected,
+  payload,
+  request = crypto.randomUUID(),
+  fail = false,
+) {
+  return call(
+    "rest/v1/rpc/table_command",
+    { cid, expected, payload, request },
+    session.access_token,
+    fail,
+  );
+}
+await command(owner, 0, { type: "assign", member: player.user.id });
+await command(owner, 1, { type: "door" });
+const request = crypto.randomUUID();
+const move = { type: "move", x: 6, y: 4 };
+const moved = await command(player, 2, move, request);
+assert.deepEqual(moved.tokens[0], { x: 6, y: 4 });
+await command(owner, 3, { type: "turn" });
+assert.deepEqual(await command(player, 2, move, request), moved);
+await command(player, 4, { type: "door" }, crypto.randomUUID(), true);
+const resumed = await call(
+  "rest/v1/rpc/read_table",
+  { cid },
+  player.access_token,
+);
+assert.equal(resumed.turn, 1);
+assert.equal(resumed.revision, 4);
+console.log("Ripresa del tavolo e deduplicazione verificate");
