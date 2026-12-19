@@ -6,6 +6,7 @@ export function draw(
   g: Game,
   flat: boolean,
   angle: number,
+  zoom: number,
   choose: (x: number, y: number) => void,
 ) {
   const render = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -20,6 +21,7 @@ export function draw(
     center.z + distance * Math.cos(angle),
   );
   if (flat) cam.up.set(0, 0, -1);
+  cam.zoom = zoom;
   cam.lookAt(center);
   scene.add(new T.HemisphereLight(0xfff8ea, 0x645e76, 1.65));
   const sun = new T.DirectionalLight(0xffedcd, 2);

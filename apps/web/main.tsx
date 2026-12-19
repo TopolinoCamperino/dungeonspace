@@ -22,6 +22,7 @@ function App() {
   const [role, setRole] = useState<Role>("player");
   const [live, setLive] = useState(false);
   const [flat, setFlat] = useState(!!location.hash);
+  const [zoom, setZoom] = useState(1);
   const [angle, rotate] = useState(-0.33);
   const [error, warn] = useState("");
   const [gpu, setGpu] = useState(true);
@@ -67,14 +68,14 @@ function App() {
     const element = canvas.current;
     const lost = () => setGpu(false);
     element.addEventListener("webglcontextlost", lost);
-    const dispose = draw(element, game, flat, angle, (x, y) =>
+    const dispose = draw(element, game, flat, angle, zoom, (x, y) =>
       send({ type: "move", x, y }),
     );
     return () => {
       element.removeEventListener("webglcontextlost", lost);
       dispose();
     };
-  }, [game, flat, angle, gpu, live]);
+  }, [game, flat, angle, zoom, gpu, live]);
   if (!game) return <p>Connessione al tavolo…</p>;
   const t = game.tokens[game.turn];
   return (
@@ -148,7 +149,12 @@ function App() {
             )}
           </div>
           <footer>
-            <span>12 × 8 · 5 ft per casella</span>
+            <span>12 × 8 · 5 ft</span>
+            {gpu && <div>
+             <button aria-label="Allontana" disabled={zoom<=0.6} onClick={()=>setZoom(z=>Math.max(0.6,z-0.2))}>−</button>
+             <button aria-label="Ripristina camera" onClick={()=>{setZoom(1);rotate(-0.33)}}>{Math.round(zoom*100)}%</button>
+             <button aria-label="Avvicina" disabled={zoom>=1.8} onClick={()=>setZoom(z=>Math.min(1.8,z+0.2))}>+</button>
+            </div>
             {!flat && gpu && (
               <div>
                 <button

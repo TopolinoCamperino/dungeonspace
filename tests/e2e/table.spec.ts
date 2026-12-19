@@ -60,3 +60,27 @@ test("pianta accessibile senza WebGL", async ({ page }) => {
     page.getByLabel("Pianta semplificata").getByRole("button"),
   ).toHaveCount(96);
 });
+test("la camera conserva turno e posizione e recupera dalla perdita WebGL", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "WebGL2 richiesto");
+  await page.goto("/");
+  const pos = page.getByTestId("pos0");
+  await expect(pos).toBeVisible();
+  const start = await pos.innerText();
+  const round = await page.getByText(/^Round /).innerText();
+  await page.getByLabel("Avvicina").click();
+  await page.getByLabel("Ruota a destra").click();
+  await page.setViewportSize({ width: 980, height: 740 });
+  await page.getByLabel("Ripristina camera").click();
+  await expect(page.getByLabel("Ripristina camera")).toHaveText("100%");
+  await page
+    .locator("canvas")
+    .evaluate((canvas) => canvas.dispatchEvent(new Event("webglcontextlost")));
+  await expect(
+    page.getByLabel("Pianta semplificata").getByRole("button"),
+  ).toHaveCount(96);
+  await expect(pos).toHaveText(start);
+  await expect(page.getByText(round)).toBeVisible();
+});
