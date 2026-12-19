@@ -1,3 +1,4 @@
+import { ImportPlan } from "./import-plan";
 import { lazy, Suspense } from "react";
 const Preview = lazy(async () => ({
   default: (await import("./preview")).Preview,
@@ -352,6 +353,14 @@ export function Editor({
       >
         Salva bozza
       </button>
+      <ImportPlan
+        step={plan.step}
+        apply={(next) => {
+          apply(next);
+          pick(-1);
+          mark(undefined);
+        }}
+      />
       <button onClick={() => view(!three)}>
         {three ? "Chiudi anteprima" : "Anteprima 3D"}
       </button>
