@@ -1,3 +1,4 @@
+import { playtest } from "./test-session.mjs";
 // Only synthetic identities on the disposable local CLI stack.
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -24,7 +25,8 @@ async function call(path, body, jwt = ANON_KEY, expectFailure = false) {
     return;
   }
   if (!res.ok) throw Error(path + " HTTP " + res.status);
-  return res.json();
+  const raw = await res.text();
+  return raw ? JSON.parse(raw) : null;
 }
 async function account(email) {
   const link = await call(
@@ -86,6 +88,7 @@ await call(
   player.access_token,
   true,
 );
+await playtest({ call, account, owner, player, cid });
 console.log("Auth, invito e accesso PostgREST verificati");
 function command(
   session,
