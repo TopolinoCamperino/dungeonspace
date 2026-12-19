@@ -1,0 +1,44 @@
+begin;
+insert into auth.users(id,email,email_confirmed_at)
+select ('30000000-0000-0000-0000-00000000000'||n)::uuid,'table'||n||'@example.test',now() from generate_series(1,3) n;
+select set_config('test.table',ds_private.bootstrap('30000000-0000-0000-0000-000000000001','Test')::text,true);
+insert into public.profiles(id) values ('30000000-0000-0000-0000-000000000002');
+insert into public.memberships values(current_setting('test.table')::uuid,'30000000-0000-0000-0000-000000000002','player');
+set local role authenticated;
+do $$
+declare cid uuid:=current_setting('test.table')::uuid;
+owner_id text:='30000000-0000-0000-0000-000000000001';
+player text:='30000000-0000-0000-0000-000000000002';
+model uuid:=gen_random_uuid();rid uuid:=gen_random_uuid();sid uuid;a uuid;b uuid;pc uuid;
+begin
+ perform set_config('request.jwt.claim.sub',owner_id,true);
+ sid:=public.schedule_session(cid,now(),'UTC','','');
+ perform public.change_session(cid,sid,'planned','active');
+ perform public.save_sheet(cid,model,0,player::uuid,'{"formula":"manual-v1","fields":{"Nome":"Nira","PF":"12","PF temporanei":"2"}}','Inizio');
+ pc:=public.place_piece(cid,'A',model);
+ a:=public.place_piece(cid,'A',model,true);
+ b:=public.place_piece(cid,'A',model,true);
+ perform public.combat_command(cid,sid,pc,gen_random_uuid(),'initiative',12,'Partenza');
+ perform public.combat_command(cid,sid,a,rid,'damage',6,'Colpo');
+ perform public.combat_command(cid,sid,a,rid,'damage',6,'Colpo');
+ perform public.write_journal(cid,'diary','Turno','Scudo',true);
+ perform public.combat_command(cid,sid,pc,gen_random_uuid(),'resource',2,'Slot');
+ rid:=gen_random_uuid();
+ perform public.combat_command(cid,sid,pc,rid,'resource',-1,'Slot');
+ perform public.combat_command(cid,sid,pc,rid,'resource',-1,'Slot');
+ begin perform public.combat_command(cid,sid,pc,gen_random_uuid(),'resource',-2,'Slot');raise exception 'overspend';exception when invalid_parameter_value then null;end;
+ perform public.combat_command(cid,sid,pc,gen_random_uuid(),'concentration',1,'Scudo');
+ perform public.combat_command(cid,sid,pc,gen_random_uuid(),'reaction',1,'Parata');
+ perform public.combat_command(cid,sid,b,gen_random_uuid(),'attack',16,'Lancia');
+ perform public.combat_command(cid,sid,a,gen_random_uuid(),'heal',1,'Cura');
+ perform public.combat_command(cid,sid,a,gen_random_uuid(),'correction',8,'Rettifica');
+ perform public.combat_command(cid,sid,pc,gen_random_uuid(),'mastery',1,'Spinta');
+ perform public.change_session(cid,sid,'active','paused');
+ begin perform public.combat_command(cid,sid,a,gen_random_uuid(),'heal',1,'Cura');raise exception 'paused';exception when invalid_parameter_value then null;end;
+ perform public.change_session(cid,sid,'paused','active');
+ if (select count(*) from public.combat_log(cid,sid))<>10 or (select hp from public.pieces(cid) where id=a) is distinct from '8' or (select hp from public.pieces(cid) where id=b) is distinct from '12' then raise exception 'retry';end if;
+ if (select sum(points) from public.combat_log(cid,sid) where kind='resource')<>1 or not exists(select from public.combat_log(cid,sid) where kind='concentration' and reason='Scudo') or not exists(select from public.read_journal(cid) where body='Scudo') then raise exception 'resume';end if;
+ perform set_config('request.jwt.claim.sub',player,true);
+ begin perform public.combat_command(cid,sid,a,gen_random_uuid(),'heal',1,'Cura');raise exception 'dm';exception when insufficient_privilege then null;end;
+end $$;
+rollback;
