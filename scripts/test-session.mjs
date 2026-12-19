@@ -20,10 +20,25 @@ export async function playtest({ call, account, owner, player, cid }) {
       meeting: "",
       memo: "private-note",
     });
-  const sid = await schedule();
+  const candidates = await Promise.all([schedule(), schedule()]);
+  const starts = await Promise.allSettled(
+    candidates.map((sid) =>
+      rpc("change_session", {
+        sid,
+        previous: "planned",
+        destination: "active",
+      }),
+    ),
+  );
+  assert.equal(starts.filter((s) => s.status === "fulfilled").length, 1);
+  const sid = candidates[starts.findIndex((s) => s.status === "fulfilled")];
+  assert.equal(
+    (await rpc("session_list")).filter((s) => s.status === "active").length,
+    1,
+  );
   const change = (previous, destination, recap = null) =>
     rpc("change_session", { sid, previous, destination, recap });
-  await change("planned", "active");
+
   const png =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
   const safe =
@@ -73,7 +88,6 @@ export async function playtest({ call, account, owner, player, cid }) {
   await change("paused", "active");
   assert.equal((await rpc("pieces", {}, player))[0].hp, "10");
   await change("active", "closed", "Riepilogo");
-  await schedule();
   const dates = await rpc("session_list", {}, second);
   assert.equal(dates.length, 2);
   assert.ok(dates.every((s) => s.notes === null));
