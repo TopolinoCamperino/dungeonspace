@@ -2,19 +2,27 @@
 
 ## Tre manuali della beta
 
-Con Node 24 o 26 eseguire `pnpm catalog:review` da una postazione privata. Il comando verifica le impronte SHA-256 dei sette file di [5etools-src](https://github.com/5etools-mirror-3/5etools-src/tree/01b77a4f43acd1de2822250d1046f1a4d83334ec/data) prima di creare una cartella nuova in `~/.dungeonspace/review`. Il file `review.json` rimane fuori dal repository, dalla build e da Supabase. Non inserirlo in una cartella servita dal web.
+Con Node 24 o 26 eseguire `pnpm catalog:review` da una postazione privata. Il comando verifica le impronte SHA-256 di 37 file di [5etools-src](https://github.com/5etools-mirror-3/5etools-src/tree/01b77a4f43acd1de2822250d1046f1a4d83334ec/data) prima di creare una cartella nuova in `~/.dungeonspace/review`. Il file `review.json` rimane fuori dal repository, dalla build e da Supabase. Non inserirlo in una cartella servita dal web.
 
-| Fonte | Capitoli | Incantesimi | Mostri | Oggetti |
-|---|---:|---:|---:|---:|
-| XPHB | 12 | 391 | 0 | 123 |
-| XDMG | 12 | 0 | 0 | 584 |
-| XMM | 5 | 0 | 503 | 1 |
+| Fonte | Capitoli | Incantesimi | Mostri | Oggetti diretti | Totale voci strutturate |
+|---|---:|---:|---:|---:|---:|
+| XPHB | 12 | 391 | 15 | 123 | 1.656 |
+| XDMG | 12 | 0 | 2 | 584 | 808 |
+| XMM | 5 | 0 | 503 | 1 | 519 |
 
-Il controllo confronta ID e numero di capitoli con l’indice. XMM è uscito nel 2025 e appartiene alla famiglia di regole 2024. Le tre colonne di voci strutturate contano soltanto i record diretti degli elenchi importati. Il filtro conserva il percorso e la posizione originali. I rimandi nei capitoli e i campi ereditati rimangono grezzi. Nessun recupero di fonti aggiuntive, immagini o traduzioni. Prima di abilitare voci nel compendio verificare campi, riferimenti, attribuzione e visibilità per ruolo. La copia di revisione non è una release del catalogo.
+Il controllo confronta ID e numero di capitoli con l’indice. XMM è uscito nel 2025 e appartiene alla famiglia di regole 2024. Il totale esclude i capitoli e comprende anche equipaggiamento, gruppi e varianti di oggetti, opzioni dei personaggi e regole. XPHB include 12 classi, 48 sottoclassi, 283 capacità di classe, 309 di sottoclasse, 16 background, 10 specie e 77 talenti. Per le varianti magiche la provenienza e la pagina sono in `inherits`. Il controllo rifiuta le copie non risolte. Ogni voce conserva percorso e indice originali, con identificatore univoco nella revisione.
+
+## Controllo dei rimandi
+
+In `review.json`, `references.links` indica la voce o il manuale di partenza, il percorso JSON nel file di origine, la posizione nella stringa e lo stato. Solo un abbinamento univoco ha una destinazione. Le capacità vengono distinte per classe, eventuale sottoclasse, livello e fonti. Le chiavi delle 1.602 voci iniziali sono conservate.
+
+Alla revisione fissata risultano 16.035 occorrenze risolte, 31 senza corrispondenza (21 oggetti e 10 regole), 129 esterne, 46 prive di fonte, 105 di tipi non supportati e nessuna ambigua. Il controllo copre i tag testuali riconosciuti e i riferimenti strutturati alle capacità di classe e sottoclasse. Per i rimandi ai libri verifica il manuale, senza validare la sezione interna. Rimangono da esaminare le altre strutture annidate e le eccezioni. Nessun recupero automatico di fonti aggiuntive, immagini o traduzioni.
+
+La copia privata contiene anche i rimandi irrisolti per l’ispezione. Prima di abilitare voci nel compendio verificare campi, riferimenti, attribuzione e visibilità per ruolo. La risoluzione di un collegamento non autorizza la pubblicazione.
 
 ## Prova del compendio su PostgreSQL in memoria
 
-`pnpm catalog:check` scarica nuovamente i dati verificati e applica le migrazioni a un database PGlite temporaneo. Proietta 1.602 voci in un indice con nome, tipo, pagina e, quando applicabile, livello o grado di sfida. La chiave comprende fonte, revisione, categoria e indice originale. Verifica le tre fonti come proprietario, la ricerca diretta come giocatore e l’aggiunta di un incantesimo a una scheda. Alla chiusura del processo il database viene scartato. La prova richiede rete e resta separata dalla CI sintetica.
+`pnpm catalog:check` scarica nuovamente i dati verificati e applica le migrazioni a un database PGlite temporaneo. Proietta 2.983 voci in un indice con nome, tipo, pagina e, quando applicabile, classe, sottoclasse, livello o grado di sfida. Verifica che ogni capacità di classe e sottoclasse abbia un rimando risolto, interroga le tre fonti come proprietario, prova un esempio per ogni categoria XPHB come giocatore e aggiunge un incantesimo a una scheda. Alla chiusura del processo il database viene scartato. La prova richiede rete e resta separata dalla CI sintetica.
 
 La vista privata `beta_entries` filtra anche le assegnazioni di campagne esistenti. Solo XPHB, XDMG e XMM con regole 2024 e versione attiva possono alimentare il compendio e le nuove sessioni. Per i primi test XDMG e XMM sono riservati a master e proprietario. Il giocatore può consultare le voci pubbliche XPHB. Le sessioni storiche conservano i riferimenti registrati. L’esportazione usa la stessa risposta filtrata della ricerca. Le assegnazioni storiche restano memorizzate per un eventuale ripristino.
 

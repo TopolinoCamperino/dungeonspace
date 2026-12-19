@@ -7,20 +7,77 @@ import { fetchBooks, revision } from "./beta-books.mjs";
 const owner = "10000000-0000-0000-0000-000000000001";
 const player = "10000000-0000-0000-0000-000000000002";
 const sheet = "10000000-0000-0000-0000-000000000003";
-const kinds = { spell: "Incantesimo", monster: "Mostro", item: "Oggetto" };
+const kinds = {
+  spell: "Incantesimo",
+  monster: "Mostro",
+  item: "Oggetto",
+  background: "Background",
+  feat: "Talento",
+  race: "Specie",
+  baseitem: "Equipaggiamento",
+  itemGroup: "Gruppo di oggetti",
+  magicvariant: "Variante magica",
+  itemMastery: "Padronanza",
+  itemProperty: "Proprietà",
+  condition: "Condizione",
+  disease: "Malattia",
+  status: "Stato",
+  action: "Azione",
+  variantrule: "Regola",
+  reward: "Ricompensa",
+  optionalfeature: "Capacità opzionale",
+  skill: "Abilità",
+  language: "Lingua",
+  object: "Oggetto ambientale",
+  trap: "Trappola",
+  hazard: "Pericolo",
+  sense: "Senso",
+  facility: "Struttura",
+  class: "Classe",
+  subclass: "Sottoclasse",
+  classFeature: "Capacità di classe",
+  subclassFeature: "Capacità di sottoclasse",
+};
 
-const { entries } = await fetchBooks();
-const rows = entries.map(({ kind, source, index, record }) => {
-  assert(Number.isInteger(record.page) && record.page > 0);
+const { entries, references } = await fetchBooks();
+console.log("Rimandi in revisione privata", references.counts);
+assert.equal(entries.length, 2983);
+for (const [kind, count] of [
+  ["class", 12],
+  ["subclass", 48],
+  ["race", 10],
+  ["feat", 77],
+  ["background", 16],
+]) {
+  assert.equal(
+    entries.filter((e) => e.kind === kind && e.source === "XPHB").length,
+    count,
+  );
+}
+for (const type of ["classFeature", "subclassFeature"]) {
+  const links = references.links.filter(
+    (l) => l.type === type && l.status === "resolved",
+  );
+  assert.equal(
+    new Set(links.map((l) => l.target.id)).size,
+    entries.filter((e) => e.kind === type).length,
+  );
+}
+const rows = entries.map(({ kind, source, id, label, page, record }) => {
+  assert(Number.isInteger(page) && page > 0);
   assert(!record._copy);
-  const fields = [kinds[kind], "p. " + record.page];
+  assert(kinds[kind]);
+  const fields = [kinds[kind], "p. " + page];
+  if (record.className) fields.push(record.className);
+  if (record.subclassShortName) fields.push(record.subclassShortName);
+  if (kind.endsWith("Feature")) fields.push("Livello " + record.level);
   if (kind === "spell") fields.push("Livello " + record.level);
   if (kind === "monster" && record.cr != null)
     fields.push("GS " + (record.cr.cr ?? record.cr));
   return {
     source,
-    entry: kind + "-" + index,
-    label: record.name,
+    entry: id,
+    label,
     description: fields.join(" · "),
     category: kind,
   };
@@ -77,6 +134,20 @@ try {
     assert(matches.some((r) => r.source === source && r.version === revision));
   }
   await login(player);
+  for (const kind of new Set(
+    rows.filter((r) => r.source === "XPHB").map((r) => r.category),
+  )) {
+    const sample = rows.find((r) => r.source === "XPHB" && r.category === kind);
+    const result = await query(
+      "select * from public.compendium($1,'',$2)",
+      cid,
+      sample.entry,
+    );
+    assert.equal(result.length, 1);
+    assert.equal(result[0].source, "XPHB");
+    assert.equal(result[0].version, revision);
+    assert.equal(result[0].label, sample.label);
+  }
   for (const source of ["XMM", "XDMG"]) {
     const sample = rows.find((r) => r.source === source);
     assert.equal(
