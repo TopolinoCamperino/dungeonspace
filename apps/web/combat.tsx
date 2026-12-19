@@ -58,6 +58,21 @@ export function Combat({
   function rank(id: string) {
     return list.find((e) => e.piece === id && e.kind === "initiative")?.points;
   }
+  function effects(id: string) {
+    const history = list.filter((e) => e.piece === id);
+    const balances = new Map<string, number>();
+    for (const e of history)
+      if (e.kind === "resource")
+        balances.set(e.reason, (balances.get(e.reason) ?? 0) + e.points);
+    const current = ["concentration", "reaction", "mastery"]
+      .map((kind) => history.find((e) => e.kind === kind))
+      .filter((e) => e && e.points > 0)
+      .map((e) => e && labels[e.kind] + " · " + e.reason);
+    return [
+      ...current,
+      ...Array.from(balances, ([name, n]) => name + " · " + n),
+    ].join(" / ");
+  }
   const order = [...pieces].sort(
     (a, b) =>
       (rank(b.id) ?? -1001) - (rank(a.id) ?? -1001) || a.id.localeCompare(b.id),
@@ -66,11 +81,18 @@ export function Combat({
     <details onToggle={(e) => toggle(e.currentTarget.open)}>
       <summary>Combattimento · master</summary>
       <button onClick={() => reload((v) => v + 1)}>Aggiorna incontro</button>
+      <p>
+        Risorse per incontro · inserisci il nome nel motivo e una quantità
+        positiva per caricare o negativa per consumare. Mantieni lo stesso nome.
+        Per concentrazione, maestria e reazione usa 1 per attivare e 0 per
+        terminare.
+      </p>
       <ol>
         {order.map((p) => (
           <li key={p.id}>
             {rank(p.id) ?? "–"} · {p.scene} · {p.label} {p.id.slice(0, 6)} · PF{" "}
             {p.hp}
+            <p>{effects(p.id)}</p>
           </li>
         ))}
       </ol>
