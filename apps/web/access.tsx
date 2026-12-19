@@ -1,3 +1,4 @@
+import { Sessions } from "./sessions";
 import { Compendium } from "./compendium";
 import { useState, useEffect, type FormEvent } from "react";
 import {
@@ -249,6 +250,11 @@ function Lobby({
             </small>
             <h2>{c.name}</h2>
             <button onClick={() => open(c.id)}>Apri tavolo</button>
+            <Sessions
+              db={db}
+              cid={c.id}
+              dm={role === "owner" || role === "dm"}
+            />
             <Compendium db={db} cid={c.id} />
             {role === "owner" && (
               <details>
