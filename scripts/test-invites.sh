@@ -5,6 +5,7 @@ export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGDATABASE=postgres PGPASSW
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/access.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/table.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/owner.sql
+psql -X -v ON_ERROR_STOP=1 -f supabase/tests/compendium.sql
 token=$(psql -XqAt -v ON_ERROR_STOP=1 <<'SQL'
 insert into auth.users(id,email,email_confirmed_at) values
 ('20000000-0000-0000-0000-000000000001','owner@example.test',now()),
