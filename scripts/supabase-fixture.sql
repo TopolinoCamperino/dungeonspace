@@ -14,3 +14,4 @@ alter table storage.objects enable row level security;
 alter table realtime.messages enable row level security;
 grant usage on schema auth,storage,realtime to authenticated;
 grant select on storage.objects,realtime.messages to authenticated;
+create function realtime.send(jsonb,text,text,boolean) returns void language plpgsql as $$begin return; end$$;
