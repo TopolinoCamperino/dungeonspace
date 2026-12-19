@@ -1,0 +1,36 @@
+name: Prova BETA integrata
+on:
+  push:
+    branches: [codex/30-beta-rehearsal]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - run: |
+          npm install -g pnpm@11.25.0
+          root=$(node scripts/rehearse-beta.mjs)
+          cd "$root"
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium --only-shell
+          pnpm exec playwright install --with-deps firefox webkit
+          pnpm verify
+          pnpm e2e:extra
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,postgres-meta,inbucket,supavisor
+          for suite in board compendium_pages origins; do
+            PGPASSWORD=postgres psql -X -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f "supabase/tests/$suite.sql"
+          done
+          bash scripts/test-invites.sh
+          DS_BROWSER_RECOVERY=1 node scripts/test-auth.mjs

@@ -1,0 +1,144 @@
+// Assemble immutable review snapshots without touching the checkout or Git index.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+
+const base = "a30f482ddea81ccfe2db9998a288ea18a1af6404";
+const entrance = "cdbddd908e6cf6f120696bb0b680c1f1bb82e4d9";
+const table = "4b239f0ca0c9b37abe13d4d490127f7134ebe8ab";
+const catalog = "ceaf6b67e034f1e45c3894a94c4982fa932d5c15";
+const git = (...args) =>
+  execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
+for (const sha of [entrance, table, catalog])
+  git("merge-base", "--is-ancestor", base, sha);
+mkdirSync(".local", { recursive: true });
+const root = mkdtempSync(".local/beta-").replaceAll("\\", "/");
+function extract(sha, ...paths) {
+  execFileSync("tar", ["-xf", "-", "-C", root], {
+    input: git("archive", sha, "--", ...paths),
+  });
+}
+const source = (sha, file) => git("show", sha + ":" + file).toString();
+function edit(file, transform) {
+  const path = root + "/" + file;
+  const before = readFileSync(path, "utf8").replaceAll("\r\n", "\n");
+  const after = transform(before);
+  assert.notEqual(after, before, file);
+  writeFileSync(path, after);
+}
+function part(text, start, end) {
+  const i = text.indexOf(start),
+    j = text.indexOf(end, i + start.length);
+  assert(i >= 0 && j > i, start);
+  return text.slice(i, j);
+}
+function swap(text, from, to) {
+  assert.equal(text.split(from).length, 2, from.slice(0, 70));
+  return text.replace(from, () => to);
+}
+
+extract(table);
+const paths = git(
+  "diff",
+  "--name-only",
+  base,
+  catalog,
+  "--",
+  "apps",
+  "packages",
+  "scripts",
+  "supabase",
+  "tests",
+  "package.json",
+  "sources.lock.json",
+)
+  .toString()
+  .trim()
+  .split("\n");
+extract(catalog, ...paths.filter((p) => p !== "scripts/test-scope.mjs"));
+extract(entrance, "apps/web/access.css", "apps/web/cartography.svg");
+
+// Keep the board router and dashboard, including loading and failure states.
+edit("apps/web/access.tsx", (text) => {
+  const login = source(entrance, "apps/web/access.tsx");
+  const tail = "function Lobby(";
+  const form =
+    part(login, "<article>", "{!client ?") +
+    part(text, "{!client ?", "function Login(") +
+    part(login, "function Login(", tail);
+  text = swap(
+    text,
+    part(text, '<main className="portal">', tail),
+    '<main className="portal entrance">\n      ' + form,
+  );
+  const hint = part(login, "{loaded && !list.length", "      <button").replace(
+    "loaded &&",
+    "!loading && !failed &&",
+  );
+  return swap(
+    text,
+    "{loading && <p>Caricamento campagne…</p>}",
+    "{loading && <p>Caricamento campagne…</p>}\n      " + hint.trim(),
+  );
+});
+edit("apps/web/editor.tsx", (s) =>
+  swap(
+    s,
+    "<svg\n",
+    '<svg\n            aria-label="Griglia di modifica della mappa"\n',
+  ),
+);
+edit("apps/web/compendium.tsx", (s) =>
+  swap(s, "<details\n", '<details\n      id="catalogo"\n      tabIndex={-1}\n'),
+);
+edit("tests/e2e/access.spec.ts", (s) => {
+  const tests = source(entrance, "tests/e2e/access.spec.ts");
+  return (
+    part(s, "import ", 'test("il login') +
+    tests.slice(tests.indexOf('test("guida'))
+  );
+});
+
+// Use the paginated role checks and sheet setup before entering the board.
+edit("scripts/test-scope.mjs", (s) => {
+  const sheet = source(catalog, "scripts/test-scope.mjs");
+  const start = " insert into ds_private.catalog",
+    end = "  const images =";
+  const nav = part(
+    s,
+    '    await page\n      .getByRole("navigation")',
+    '    await page.getByLabel("Cerca per nome")',
+  );
+  const combined = swap(
+    part(sheet, start, end),
+    '    await page.getByText("Compendio", { exact: true }).click();\n',
+    nav,
+  );
+  s = swap(s, part(s, start, end), combined);
+  s = swap(
+    s,
+    `master.locator('img[alt="Mappa privata"] + svg')`,
+    'master.getByLabel("Griglia di modifica della mappa")',
+  );
+  const marker = '  await panel(guest, "Scheda");';
+  return swap(
+    s,
+    marker,
+    `  const restored = (await rpc("sheets", {}, player)).find(row => row.sheet_id === model.sheet_id);
+  assert.deepEqual(restored.data.origins, saved.data.origins);
+  assert.equal(Number(restored.data.fields.PF), Number(model.data.fields.PF) - 2);
+  assert.equal(restored.revision, model.revision + 1);
+` + marker,
+  );
+});
+// The signed-in playtest must exercise the bundled client against local Supabase.
+edit("scripts/test-auth.mjs", (s) => {
+  s = swap(s, "const { createServer }", "const { build, preview }");
+  s = swap(
+    s,
+    "const server = await createServer({\n    server:",
+    "await build();\n  const server = await preview({\n    preview:",
+  );
+  return swap(s, "    await server.listen();\n", "");
+});
+console.log(root);
