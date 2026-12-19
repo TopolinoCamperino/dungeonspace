@@ -369,6 +369,70 @@ export async function verifyScope({
   await guest.reload();
   await expect(guest.getByText("Round 2")).toBeVisible();
   await expect(hero(guest)).toContainText(hp);
+  const panel = (page, name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await panel(guest, "Scheda");
+  await expect(guest.locator(".field-sheet option")).toHaveCount(2);
+  await guest
+    .getByLabel("Personaggio", { exact: true })
+    .selectOption(model.sheet_id);
+  await expect(
+    guest
+      .locator(".field-sheet dl div")
+      .filter({ has: guest.getByText("PF", { exact: true }) })
+      .locator("dd"),
+  ).toHaveText(hp.split(" ")[0]);
+  await panel(other, "Scheda");
+  await expect(other.locator(".field-sheet option")).toHaveText(["Vedetta"]);
+  await panel(guest, "Chat");
+  await panel(other, "Chat");
+  const send = async (text) => {
+    await guest.getByLabel("Messaggio o tiro").fill(text);
+    await panel(guest, "Invia");
+  };
+  await send("/r 1d20+3");
+  const roll = (page) =>
+    page
+      .getByRole("log")
+      .locator("section")
+      .filter({ hasText: "/r 1d20+3" })
+      .first()
+      .locator("strong");
+  await expect(roll(guest)).toHaveText(/^\d+$/, wait);
+  const total = await roll(guest).innerText();
+  assert.ok(Number(total) >= 4 && Number(total) <= 23);
+  for (const client of [other, master])
+    await expect(roll(client)).toHaveText(total, wait);
+  await guest.getByText("Opzioni di tiro e visibilità").click();
+  await guest.getByLabel("Solo io e i master").check();
+  await send("Messaggio privato della Vedetta");
+  await expect(master.getByRole("log")).toContainText(
+    "Messaggio privato della Vedetta",
+    wait,
+  );
+  assert.ok(
+    !(await rpc("messages", {}, second)).some(
+      (m) => m.content === "Messaggio privato della Vedetta",
+    ),
+  );
+  await panel(master, "Diario");
+  await master.getByLabel("Titolo", { exact: true }).fill("Il passaggio");
+  await master.getByLabel("Testo", { exact: true }).fill("La porta è aperta.");
+  await master
+    .getByLabel("Visibilità", { exact: true })
+    .selectOption(second.user.id);
+  await panel(master, "Registra voce");
+  await expect(master.getByText("Il passaggio", { exact: true })).toBeVisible();
+  await panel(other, "Diario");
+  await expect(other.getByText("Il passaggio", { exact: true })).toBeVisible();
+  assert.ok(
+    !(await rpc("read_journal", {}, player)).some(
+      (d) => d.title === "Il passaggio",
+    ),
+  );
+  console.log(
+    "Schede, tiro condiviso, messaggio riservato e diario individuale verificati",
+  );
   const fresh = await open(second, true);
   await enter(fresh);
   await expect(fresh.getByText("Round 2")).toBeVisible(wait);

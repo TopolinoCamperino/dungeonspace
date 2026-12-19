@@ -61,6 +61,7 @@ export function Access() {
       <Suspense fallback={<p>Caricamento…</p>}>
         {cid.startsWith("board:") ? (
           <Board
+            uid={session.user.id}
             key={session.user.id + cid}
             db={client}
             cid={cid.slice(6)}

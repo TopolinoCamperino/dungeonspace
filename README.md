@@ -14,6 +14,12 @@ La beta richiede un account invitato e l’appartenenza a una campagna. La **Map
 4. Il controllore vede la propria pedina nelle zone rivelate. **Mostra agli altri** condivide nome e posizione con chi vede la zona del centro della pedina. I PF rimangono riservati al master e al controllore.
 5. Seleziona una pedina e spostala di una casella ortogonale con i pulsanti o sulla mappa. Il master apre le porte numerate. La geometria resta riservata al master. Le posizioni si aggiornano ogni 2,5 secondi. Dopo una disconnessione controlla la posizione prima di ripetere un comando.
 
+### Strumenti del tavolo
+
+Usa **Seleziona** per scegliere una pedina e muoverla, **Sposta** per trascinare la vista ingrandita e **Misura** per indicare due caselle. La distanza in linea retta tra i centri non tiene conto di muri o costo di movimento. **Griglia** cambia solo la tua visualizzazione.
+
+Su schermi stretti passa da **Turni** a **Chat**, **Scheda** o **Diario** sotto la mappa. In chat scrivi ad esempio `/r 1d20+3` e apri le opzioni per riservare il tiro ai master e a te. La scheda sul tavolo è consultabile. Per modificarla torna a **Campagne**. Il master può condividere singole voci del diario con un giocatore o con tutto il gruppo.
+
 ### Combattimento
 
 Come master, avvia una sessione dalla campagna. Sulla mappa seleziona almeno due pedine già posizionate e assegna a ciascuna un’iniziativa. **Inizia scontro** fissa l’ordine fino a **Fine scontro**. Per un altro scontro nella stessa sessione controlla i valori precedenti e aggiornali se necessario.

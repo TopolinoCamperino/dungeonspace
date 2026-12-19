@@ -1,4 +1,8 @@
 .board {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
   --ink: #10140f;
   --paper: #f2e8cf;
   --lichen: #cdcf83;
@@ -6,6 +10,23 @@
   background: var(--ink);
   color: var(--paper);
   min-height: 100dvh;
+}
+.board-brand {
+  font:
+    24px Georgia,
+    serif;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-right: 1px solid var(--line);
+  padding-right: 20px;
+}
+.board h1 {
+  font-size: 23px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 40vw;
 }
 .board header {
   background: var(--ink);
@@ -24,7 +45,8 @@
   letter-spacing: -0.02em;
 }
 .board main {
-  grid-template-columns: minmax(0, 1fr) minmax(310px, 24vw);
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 430px);
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
 .board-empty {
@@ -35,40 +57,170 @@
 .board-area {
   position: relative;
   display: grid;
-  align-content: center;
+  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
   background: #090c08;
 }
 .board-scroll {
+  grid-column: 2;
+  grid-row: 1 / 3;
   overflow: auto;
-  max-height: calc(100dvh - 128px);
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  overscroll-behavior: contain;
 }
 .board-scroll svg {
   display: block;
+  flex: none;
+  margin-block: auto;
 }
-.board-tools {
-  justify-self: start;
-  margin: 6px 12px;
+.board-tools,
+.map-rail {
+  margin: 12px 4px;
   display: flex;
+  align-self: start;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
   background: var(--ink);
   border: 1px solid var(--line);
   border-radius: 6px;
   font-variant-numeric: tabular-nums;
 }
-.board .board-panel {
-  align-content: start;
-  background: #1c241b;
-  padding: 22px 18px;
+.map-rail svg {
   display: block;
+  margin: auto;
+}
+.board .map-rail button,
+.board .board-tools button {
+  padding: 6px 0;
+  font-size: 21px;
+  border-color: transparent;
+}
+.board .board-tools button:nth-child(2) {
+  font-size: 14px;
+}
+.board .distance {
+  position: absolute;
+  bottom: 12px;
+  left: 70px;
+  background: var(--ink);
+  border: 1px solid var(--lichen);
+  padding: 10px;
+  pointer-events: none;
+}
+.board .board-panel {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.15fr) auto minmax(0, 1fr);
+  background: linear-gradient(160deg, #1c241b, var(--ink) 70%);
+  padding: 0;
+  overflow-wrap: anywhere;
   min-width: 0;
   min-height: 0;
   border-left: 1px solid var(--line);
-  height: calc(100dvh - 68px);
-  overflow: auto;
   --brass: var(--lichen);
   overscroll-behavior: contain;
+}
+.turns,
+.board-book {
+  overflow: auto;
+  scrollbar-color: var(--line) transparent;
+  padding: 14px 16px;
+  overscroll-behavior: contain;
+}
+.board .board-switch {
+  display: flex;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+.board .board-switch button {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  border-radius: 0;
+  font:
+    18px Georgia,
+    serif;
+  padding: 8px 3px;
+}
+.board button[aria-pressed="true"] {
+  background: var(--lichen);
+  color: var(--ink);
+}
+.board-book > div > details,
+.board-book .roll-options {
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+.board-book > div > details > summary {
+  display: none;
+}
+.board-book form,
+.board-book label {
+  margin: 0;
+  gap: 6px;
+}
+.board-book .chat-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+.board-book .chat-form button {
+  grid-area: 1/2;
+  margin: 0;
+}
+.board-book .chat-form .roll-options {
+  grid-column: 1/-1;
+}
+.board-book .chat-form .roll-options:has(input:checked) summary::after {
+  content: " · Riservato";
+  color: var(--lichen);
+}
+.board-book .roll-options summary {
+  padding: 4px;
+  font-size: 14px;
+}
+.board .board-panel :is(input, textarea, select, .chat-log section, section) {
+  border-color: #747961;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 3px;
+  accent-color: var(--lichen);
+}
+.board .board-panel :is(summary, small) {
+  color: var(--paper);
+}
+.board .board-panel summary::marker {
+  color: var(--lichen);
+}
+.board-book .chat-log section {
+  padding: 10px 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.board-book .chat-log p {
+  margin: 4px 0;
+  color: var(--paper);
+}
+.board-book .chat-log strong {
+  color: var(--lichen);
+  font-size: 20px;
+}
+.field-sheet dl div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.field-sheet dt {
+  color: #bcc4aa;
+}
+.field-sheet dd {
+  margin: 0;
+  white-space: pre-wrap;
 }
 .board h2 {
   margin: 0 0 16px;
@@ -93,6 +245,24 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
   min-height: 52px;
+}
+.board-token .participant {
+  flex: 1;
+}
+.board-token .counter {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid;
+  border-radius: 50%;
+  font:
+    20px Georgia,
+    serif;
+}
+.board-token[aria-current] .counter {
+  outline: 1px solid;
+  outline-offset: 3px;
 }
 .board-token span:last-child {
   flex: none;
@@ -145,12 +315,29 @@
   width: 100%;
 }
 .board-turn {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+}
+.board .board-turn button {
+  font:
+    16px Georgia,
+    serif;
+  padding: 8px;
+}
+.board .board-turn button:first-of-type {
+  flex: 1;
+  width: auto;
+  font-weight: bold;
 }
 .board .board-turn [role="status"] {
   color: var(--paper);
-  font: 20px Georgia, serif;
+  font:
+    20px Georgia,
+    serif;
   overflow-wrap: anywhere;
+  width: 100%;
+  margin: 0 0 8px;
 }
 .board .board-token[aria-current] {
   border: 2px solid var(--lichen);
@@ -159,7 +346,9 @@
 .board-rank {
   display: inline-block;
   margin-right: 10px;
-  font: bold 19px Georgia, serif;
+  font:
+    bold 19px Georgia,
+    serif;
 }
 .board .board-health {
   grid-template-columns: minmax(0, 1fr) 90px;
@@ -181,21 +370,70 @@
 }
 @media (max-width: 780px) {
   .board main {
-    display: block;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
   .board .board-panel {
-    height: auto;
+    grid-template-rows: auto minmax(0, 1fr);
     border: none;
   }
-  .board-scroll {
-    max-height: 58dvh;
+  .board-switch {
+    grid-row: 1;
+  }
+  .board-brand {
+    display: none;
+  }
+  .board h1 {
+    font-size: 18px;
+    max-width: calc(100vw - 165px);
+  }
+  .board header span {
+    font-size: 13px;
   }
   .board header {
-    padding: 8px 12px;
+    padding: 4px 10px;
+    gap: 4px;
   }
+  .board-area {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .board-scroll {
+    grid-area: 1/1/2/3;
+  }
+  .map-rail,
   .board-tools {
-    position: static;
-    width: max-content;
-    margin: 6px;
+    justify-self: start;
+    flex-direction: row;
+    margin: 2px 0;
+  }
+  .board .distance {
+    bottom: 54px;
+    left: 8px;
+  }
+  .board .board-switch {
+    padding: 3px;
+  }
+  .board .board-switch button {
+    font-size: 16px;
+  }
+}
+@media (max-width: 330px) {
+  .board .board-tools button:nth-child(2) {
+    display: none;
+  }
+}
+@media (max-height: 440px) {
+  .board {
+    height: auto;
+    grid-template-rows: auto 620px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .board button {
+    transition: transform 110ms;
+  }
+  .board button:enabled:active {
+    transform: scale(0.98);
   }
 }

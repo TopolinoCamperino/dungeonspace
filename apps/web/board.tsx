@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Chat } from "./chat";
+import { FieldJournal, FieldSheets } from "./board-notes";
 import type { Plan } from "./editor";
 import "./board.css";
 
@@ -32,12 +33,20 @@ type Snapshot = Plan & {
 };
 const coords = (p: Token["position"]) =>
   p ? p.x + 1 + " · " + (p.y + 1) : "Da collocare";
+type Cell = { x: number; y: number };
+const modes = {
+  Seleziona: "M5 3l14 10-7 1-3 7Z",
+  Sposta: "M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4",
+  Misura: "M2 16L16 2l6 6L8 22ZM6 12l3 3m1-7 3 3m1-7 3 3",
+};
 
 export function Board({
+  uid,
   db,
   cid,
   back,
 }: {
+  uid: string;
   db: SupabaseClient;
   cid: string;
   back: () => void;
@@ -49,6 +58,43 @@ export function Board({
   const [failed, fail] = useState(false);
   const [tick, refresh] = useState(0);
   const [zoom, scale] = useState(1);
+  const [name, title] = useState("");
+  const [grid, showGrid] = useState(true);
+  const [mode, tool] = useState<keyof typeof modes>("Seleziona");
+  const [points, measure] = useState<Cell[]>([]);
+  const [pane, show] = useState("Auto");
+  const drag = useRef<Cell | null>(null);
+  const [media] = useState(() => matchMedia("(max-width: 780px)"));
+  const [mobile, resize] = useState(media.matches);
+  const tab = pane === "Auto" ? (mobile ? "Turni" : "Chat") : pane;
+  const [start, end] = points;
+  useEffect(() => {
+    const change = () => {
+      resize(media.matches);
+      show("Auto");
+    };
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, [media]);
+  useEffect(() => {
+    let active = true;
+    void db
+      .from("campaigns")
+      .select("name")
+      .eq("id", cid)
+      .then(({ data }) => {
+        if (active) title(data?.[0]?.name ?? "");
+      });
+    return () => {
+      active = false;
+    };
+  }, [cid, db]);
+  useEffect(() => {
+    measure([]);
+    pick("");
+    tool("Seleziona");
+    scale(1);
+  }, [board?.image]);
   const cached = useRef<{ image: string; png: string } | null>(null);
   const token = board?.tokens.find((t) => t.id === selected);
   const fight = board?.combat;
@@ -170,8 +216,24 @@ export function Board({
   return (
     <div className="board">
       <header>
-        <button onClick={back}>Campagne</button>
-        <h1>Mappa di campagna</h1>
+        <div className="board-brand">
+          <svg
+            width="32"
+            height="36"
+            viewBox="0 0 36 40"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            aria-hidden="true"
+          >
+            <path d="M3 36V19a15 15 0 1 1 30 0v17M8 36V19a10 10 0 1 1 20 0v17M13 12v19l-1-2m6-19v21l-1-2m6-17v19l-1-2M8 18h20M8 24h20M1 22h7m20 0h7M1 29h7m20 0h7M18 2v7M6 7l5 5m19-5-5 5" />
+          </svg>
+          DungeonSpace
+        </div>
+        <button onClick={back} aria-label="Campagne">
+          ‹ Campagne
+        </button>
+        <h1>{(board && name) || "Mappa di campagna"}</h1>
         {board && (
           <span>
             {board.dm ? "Master" : "Giocatore"} · Scena {board.generation}
@@ -197,6 +259,54 @@ export function Board({
       ) : (
         <main>
           <div className="board-area">
+            <div
+              className="map-rail"
+              role="group"
+              aria-label="Strumenti della mappa"
+            >
+              {(Object.keys(modes) as (keyof typeof modes)[]).map((label) => (
+                <button
+                  key={label}
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={mode === label}
+                  onClick={() => {
+                    tool(label);
+                    measure([]);
+                  }}
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    aria-hidden="true"
+                  >
+                    <path d={modes[label]} />
+                  </svg>
+                </button>
+              ))}
+              <button
+                title="Griglia"
+                aria-label="Griglia"
+                aria-pressed={grid}
+                onClick={() => showGrid(!grid)}
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  aria-hidden="true"
+                >
+                  <path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18" />
+                </svg>
+              </button>
+            </div>
             <div className="board-tools">
               <button
                 aria-label="Riduci mappa"
@@ -205,7 +315,9 @@ export function Board({
               >
                 −
               </button>
-              <span>{zoom * 100}%</span>
+              <button title="Ripristina zoom" onClick={() => scale(1)}>
+                {zoom * 100}%
+              </button>
               <button
                 aria-label="Ingrandisci mappa"
                 disabled={zoom === 4}
@@ -214,15 +326,56 @@ export function Board({
                 +
               </button>
             </div>
-            <div className="board-scroll">
+            {mode === "Misura" && (
+              <div className="distance" aria-live="polite">
+                {end
+                  ? "In linea retta · " +
+                    Math.hypot(end.x - start.x, end.y - start.y).toLocaleString(
+                      "it-IT",
+                      { maximumFractionDigits: 1 },
+                    ) +
+                    " caselle"
+                  : start
+                    ? "Indica la seconda casella"
+                    : "Indica la prima casella"}
+              </div>
+            )}
+            <div
+              className="board-scroll"
+              onPointerDown={(e) => {
+                if (mode !== "Sposta") return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                drag.current = {
+                  x: e.clientX + e.currentTarget.scrollLeft,
+                  y: e.clientY + e.currentTarget.scrollTop,
+                };
+              }}
+              onPointerMove={(e) => {
+                if (mode === "Sposta" && drag.current)
+                  e.currentTarget.scrollTo(
+                    drag.current.x - e.clientX,
+                    drag.current.y - e.clientY,
+                  );
+              }}
+              onLostPointerCapture={() => {
+                drag.current = null;
+              }}
+              style={{ touchAction: mode === "Sposta" ? "none" : "auto" }}
+            >
               <svg
                 aria-label="Mappa tattica"
                 viewBox={"0 0 " + board.width + " " + board.height}
                 style={{
                   width: zoom * 100 + "%",
-                  cursor: canMove ? "crosshair" : "default",
+                  cursor:
+                    mode === "Sposta"
+                      ? "grab"
+                      : mode === "Misura" || canMove
+                        ? "crosshair"
+                        : "default",
                 }}
                 onClick={(e) => {
+                  if (mode === "Sposta") return;
                   const rect = e.currentTarget.getBoundingClientRect();
                   const cx = Math.floor(
                     ((e.clientX - rect.left) * board.width) /
@@ -234,11 +387,20 @@ export function Board({
                       rect.height /
                       board.step,
                   );
+                  if (mode === "Misura") {
+                    measure([
+                      ...(points.length === 1 ? points : []),
+                      { x: cx, y: cy },
+                    ]);
+                    return;
+                  }
                   const hit = board.tokens.find(
                     (t) => t.position?.x === cx && t.position.y === cy,
                   );
-                  if (hit) pick(hit.id);
-                  else if (canMove) void act("move", { cx, cy });
+                  if (hit) {
+                    pick(hit.id);
+                    if (mobile) show("Turni");
+                  } else if (canMove) void act("move", { cx, cy });
                 }}
               >
                 <image
@@ -261,7 +423,7 @@ export function Board({
                     />
                   </pattern>
                 </defs>
-                <rect width="100%" height="100%" fill="url(#cells)" />
+                {grid && <rect width="100%" height="100%" fill="url(#cells)" />}
                 {board.edges.map((e, i) => (
                   <line
                     key={i}
@@ -368,238 +530,304 @@ export function Board({
                       </g>
                     ),
                 )}
+                {start && (
+                  <g
+                    transform={"scale(" + board.step + ")"}
+                    stroke="#f8efad"
+                    fill="#10140f"
+                    strokeWidth=".065"
+                  >
+                    {end && (
+                      <line
+                        x1={start.x + 0.5}
+                        y1={start.y + 0.5}
+                        x2={end.x + 0.5}
+                        y2={end.y + 0.5}
+                        strokeDasharray=".12 .08"
+                      />
+                    )}
+                    {points.map((p, i) => (
+                      <circle key={i} cx={p.x + 0.5} cy={p.y + 0.5} r=".14" />
+                    ))}
+                  </g>
+                )}
               </svg>
             </div>
           </div>
-          <div className="portal board-panel">
-            <h2>{running ? "Round " + fight?.round : "Pedine"}</h2>
-            {fight && (
-              <div className="board-turn">
-                <p role="status">
-                  {fight.paused
-                    ? "Sessione in pausa"
-                    : running
-                      ? active
-                        ? "Turno di " + active.label
-                        : "Attendi il prossimo turno"
-                      : board.dm
-                        ? "Imposta l’iniziativa di almeno due pedine sulla mappa."
-                        : "Sessione attiva"}
-                </p>
-                {board.dm &&
-                  !fight.paused &&
-                  (running ? (
-                    <>
+          <div className="portal board-panel" key={String(board.dm)}>
+            <div className="turns" hidden={mobile && tab !== "Turni"}>
+              <h2>{running ? "Round " + fight?.round : "Pedine"}</h2>
+              {fight && (
+                <div className="board-turn">
+                  <p role="status">
+                    {fight.paused
+                      ? "Sessione in pausa"
+                      : running
+                        ? active
+                          ? "Turno di " + active.label
+                          : "Attendi il prossimo turno"
+                        : board.dm
+                          ? "Imposta l’iniziativa di almeno due pedine sulla mappa."
+                          : "Sessione attiva"}
+                  </p>
+                  {board.dm &&
+                    !fight.paused &&
+                    (running ? (
+                      <>
+                        <button
+                          className="turn-primary"
+                          disabled={busy}
+                          onClick={() => act("next")}
+                        >
+                          Turno successivo
+                        </button>
+                        <button
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              confirm(
+                                "Concludere lo scontro e tornare al movimento libero?",
+                              )
+                            )
+                              void act("end");
+                          }}
+                        >
+                          Fine scontro
+                        </button>
+                      </>
+                    ) : (
                       <button
                         className="turn-primary"
-                        disabled={busy}
-                        onClick={() => act("next")}
+                        disabled={busy || ranks.size < 2}
+                        onClick={() => act("start")}
                       >
-                        Turno successivo
-                      </button>
-                      <button
-                        disabled={busy}
-                        onClick={() => {
-                          if (
-                            confirm(
-                              "Concludere lo scontro e tornare al movimento libero?",
-                            )
-                          )
-                            void act("end");
-                        }}
-                      >
-                        Fine scontro
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      className="turn-primary"
-                      disabled={busy || ranks.size < 2}
-                      onClick={() => act("start")}
-                    >
-                      Inizia scontro
-                    </button>
-                  ))}
-              </div>
-            )}
-            {!fight && board.dm && (
-              <p>
-                Avvia una sessione dalla campagna per gestire iniziativa e PF.
-              </p>
-            )}
-            {message && <p role="alert">{message}</p>}
-            {!board.tokens.length && (
-              <p>
-                {board.dm
-                  ? "Crea una scheda e aggiungila in Pedine delle scene dalla campagna."
-                  : "Nessuna pedina visibile nelle zone rivelate."}
-              </p>
-            )}
-            {ordered.map((t) => (
-              <button
-                className="board-token"
-                key={t.id}
-                aria-pressed={t.id === selected}
-                aria-current={t.id === fight?.current ? "step" : undefined}
-                onClick={() => {
-                  pick(t.id);
-                  warn("");
-                }}
-              >
-                <span>
-                  {ranks.has(t.id) && (
-                    <strong className="board-rank" aria-label="Iniziativa">
-                      {ranks.get(t.id)?.score}
-                    </strong>
-                  )}
-                  {t.label}
-                  {t.hp != null ? " · " + t.hp + " PF" : ""}
-                  {t.scene && <small>{t.scene}</small>}
-                </span>
-                <span>{coords(t.position)}</span>
-              </button>
-            ))}
-            {token && pos && fight && board.dm && !fight.paused && (
-              <form
-                className="board-health"
-                key={token.id + fight.sid + running}
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const form = e.currentTarget,
-                    values = new FormData(form);
-                  if (
-                    await act(String(values.get("kind")), {
-                      points: Number(values.get("points")),
-                    })
-                  )
-                    (
-                      form.elements.namedItem("points") as HTMLInputElement
-                    ).value = "";
-                }}
-              >
-                <label>
-                  Azione su {token.label}
-                  <select
-                    name="kind"
-                    value={running && kind === "initiative" ? "damage" : kind}
-                    onChange={(e) => choose(e.target.value)}
-                  >
-                    {!running && <option value="initiative">Iniziativa</option>}
-                    <option value="damage">Danno</option>
-                    <option value="heal">Cura</option>
-                  </select>
-                </label>
-                <label>
-                  Valore
-                  <input
-                    type="number"
-                    name="points"
-                    required
-                    min={!running && kind === "initiative" ? -1000 : 1}
-                    max={1000}
-                  />
-                </label>
-                <button disabled={busy}>Applica a {token.label}</button>
-              </form>
-            )}
-            {token?.control && allowed && (
-              <>
-                <p>
-                  {pos
-                    ? "Muovi di una casella in orizzontale o verticale."
-                    : "Seleziona una casella sulla mappa o inserisci colonna e riga."}
-                </p>
-                {pos ? (
-                  <div className="board-pad">
-                    {(
-                      [
-                        ["Su", 0, -1],
-                        ["Sinistra", -1, 0],
-                        ["Giù", 0, 1],
-                        ["Destra", 1, 0],
-                      ] as const
-                    ).map(([label, x, y]) => (
-                      <button
-                        key={label}
-                        disabled={busy}
-                        onClick={() =>
-                          act("move", { cx: pos.x + x, cy: pos.y + y })
-                        }
-                      >
-                        {label}
+                        Inizia scontro
                       </button>
                     ))}
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const d = new FormData(e.currentTarget);
-                      void act("move", {
-                        cx: Number(d.get("x")) - 1,
-                        cy: Number(d.get("y")) - 1,
-                      });
-                    }}
-                  >
-                    <label>
-                      Colonna
-                      <input
-                        name="x"
-                        required
-                        type="number"
-                        min="1"
-                        max={Math.floor(board.width / board.step)}
-                      />
-                    </label>
-                    <label>
-                      Riga
-                      <input
-                        name="y"
-                        required
-                        type="number"
-                        min="1"
-                        max={Math.floor(board.height / board.step)}
-                      />
-                    </label>
-                    <button disabled={busy}>Colloca pedina</button>
-                  </form>
-                )}
-                {board.dm && pos && (
-                  <>
-                    <p>
-                      {pos.shared
-                        ? "Nome e posizione visibili a chi vede la zona."
-                        : "Visibile solo al master e al controllore nella zona rivelata."}
-                    </p>
-                    <button disabled={busy} onClick={() => act("share")}>
-                      {pos.shared ? "Nascondi agli altri" : "Mostra agli altri"}
-                    </button>
-                    <button
-                      disabled={busy || (running && ranks.has(token.id))}
-                      onClick={() => act("remove")}
-                    >
-                      Ritira dalla mappa
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-            {board.dm &&
-              board.edges.map(
-                (e, i) =>
-                  ["door", "secret"].includes(e.kind) && (
-                    <button
-                      disabled={busy || fight?.paused}
-                      key={i}
-                      onClick={() => act("door", { door: i })}
-                    >
-                      {board.opened.includes(i) ? "Chiudi" : "Apri"} porta{" "}
-                      {e.kind === "secret" ? "segreta " : ""}
-                      {i + 1}
-                    </button>
-                  ),
+                </div>
               )}
-            <Chat db={db} cid={cid} />
+              {!fight && board.dm && (
+                <p>
+                  Avvia una sessione dalla campagna per gestire iniziativa e PF.
+                </p>
+              )}
+              {message && <p role="alert">{message}</p>}
+              {!board.tokens.length && (
+                <p>
+                  {board.dm
+                    ? "Crea una scheda e aggiungila in Pedine delle scene dalla campagna."
+                    : "Nessuna pedina visibile nelle zone rivelate."}
+                </p>
+              )}
+              {ordered.map((t) => (
+                <button
+                  className="board-token"
+                  key={t.id}
+                  aria-pressed={t.id === selected}
+                  aria-current={t.id === fight?.current ? "step" : undefined}
+                  onClick={() => {
+                    pick(t.id);
+                    tool("Seleziona");
+                    measure([]);
+                    warn("");
+                  }}
+                >
+                  <span className="counter" aria-hidden="true">
+                    {t.label.slice(0, 1)}
+                  </span>
+                  <span className="participant">
+                    {ranks.has(t.id) && (
+                      <strong className="board-rank" aria-label="Iniziativa">
+                        {ranks.get(t.id)?.score}
+                      </strong>
+                    )}
+                    {t.label}
+                    {t.hp != null ? " · " + t.hp + " PF" : ""}
+                    {t.scene && <small>{t.scene}</small>}
+                    {!board.dm && t.control && <small>La tua pedina</small>}
+                  </span>
+                  <span>{coords(t.position)}</span>
+                </button>
+              ))}
+              {token && pos && fight && board.dm && !fight.paused && (
+                <form
+                  className="board-health"
+                  key={token.id + fight.sid + running}
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget,
+                      values = new FormData(form);
+                    if (
+                      await act(String(values.get("kind")), {
+                        points: Number(values.get("points")),
+                      })
+                    )
+                      (
+                        form.elements.namedItem("points") as HTMLInputElement
+                      ).value = "";
+                  }}
+                >
+                  <label>
+                    Azione su {token.label}
+                    <select
+                      name="kind"
+                      value={running && kind === "initiative" ? "damage" : kind}
+                      onChange={(e) => choose(e.target.value)}
+                    >
+                      {!running && (
+                        <option value="initiative">Iniziativa</option>
+                      )}
+                      <option value="damage">Danno</option>
+                      <option value="heal">Cura</option>
+                    </select>
+                  </label>
+                  <label>
+                    Valore
+                    <input
+                      type="number"
+                      name="points"
+                      required
+                      min={!running && kind === "initiative" ? -1000 : 1}
+                      max={1000}
+                    />
+                  </label>
+                  <button disabled={busy}>Applica a {token.label}</button>
+                </form>
+              )}
+              {token?.control && allowed && (
+                <>
+                  <p>
+                    {pos
+                      ? "Muovi di una casella in orizzontale o verticale."
+                      : "Seleziona una casella sulla mappa o inserisci colonna e riga."}
+                  </p>
+                  {pos ? (
+                    <div className="board-pad">
+                      {(
+                        [
+                          ["Su", 0, -1],
+                          ["Sinistra", -1, 0],
+                          ["Giù", 0, 1],
+                          ["Destra", 1, 0],
+                        ] as const
+                      ).map(([label, x, y]) => (
+                        <button
+                          key={label}
+                          disabled={busy}
+                          onClick={() =>
+                            act("move", { cx: pos.x + x, cy: pos.y + y })
+                          }
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const d = new FormData(e.currentTarget);
+                        void act("move", {
+                          cx: Number(d.get("x")) - 1,
+                          cy: Number(d.get("y")) - 1,
+                        });
+                      }}
+                    >
+                      <label>
+                        Colonna
+                        <input
+                          name="x"
+                          required
+                          type="number"
+                          min="1"
+                          max={Math.floor(board.width / board.step)}
+                        />
+                      </label>
+                      <label>
+                        Riga
+                        <input
+                          name="y"
+                          required
+                          type="number"
+                          min="1"
+                          max={Math.floor(board.height / board.step)}
+                        />
+                      </label>
+                      <button disabled={busy}>Colloca pedina</button>
+                    </form>
+                  )}
+                  {board.dm && pos && (
+                    <>
+                      <p>
+                        {pos.shared
+                          ? "Nome e posizione visibili a chi vede la zona."
+                          : "Visibile solo al master e al controllore nella zona rivelata."}
+                      </p>
+                      <button disabled={busy} onClick={() => act("share")}>
+                        {pos.shared
+                          ? "Nascondi agli altri"
+                          : "Mostra agli altri"}
+                      </button>
+                      <button
+                        disabled={busy || (running && ranks.has(token.id))}
+                        onClick={() => act("remove")}
+                      >
+                        Ritira dalla mappa
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+              {board.dm &&
+                board.edges.map(
+                  (e, i) =>
+                    ["door", "secret"].includes(e.kind) && (
+                      <button
+                        disabled={busy || fight?.paused}
+                        key={i}
+                        onClick={() => act("door", { door: i })}
+                      >
+                        {board.opened.includes(i) ? "Chiudi" : "Apri"} porta{" "}
+                        {e.kind === "secret" ? "segreta " : ""}
+                        {i + 1}
+                      </button>
+                    ),
+                )}
+            </div>
+            <div
+              className="board-switch"
+              role="group"
+              aria-label="Pannello di gioco"
+            >
+              {(mobile
+                ? ["Turni", "Chat", "Scheda", "Diario"]
+                : ["Chat", "Scheda", "Diario"]
+              ).map((label) => (
+                <button
+                  key={label}
+                  aria-pressed={label === tab}
+                  onClick={() => show(label)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="board-book" hidden={tab === "Turni"}>
+              <div hidden={tab !== "Chat"}>
+                <Chat db={db} cid={cid} uid={uid} embedded={tab === "Chat"} />
+              </div>
+              {tab === "Scheda" && (
+                <FieldSheets db={db} cid={cid} version={board.version} />
+              )}
+              <div hidden={tab !== "Diario"}>
+                <FieldJournal
+                  visible={tab === "Diario"}
+                  db={db}
+                  cid={cid}
+                  dm={board.dm}
+                />
+              </div>
+            </div>
           </div>
         </main>
       )}

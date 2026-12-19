@@ -81,6 +81,36 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await page.reload();
   await expect(hero).toContainText("4 · 5");
   await page.setViewportSize({ width: 360, height: 720 });
+  const tab = (name: string) => page.getByRole("button", { name, exact: true });
+  await tab("Chat").click();
+  await expect(hero).toBeHidden();
+  await page.getByLabel("Messaggio o tiro").fill("Appunto in corso");
+  await tab("Diario").click();
+  await expect(page.getByText("Registra voce")).toHaveCount(0);
+  await tab("Chat").click();
+  await expect(page.getByLabel("Messaggio o tiro")).toHaveValue(
+    "Appunto in corso",
+  );
+  await tab("Turni").click();
+  await expect(hero).toBeVisible();
+  await tab("Griglia").click();
+  await expect(page.locator("svg rect[fill='url(#cells)']")).toHaveCount(0);
+  await tab("Misura").click();
+  const map = page.getByLabel("Mappa tattica");
+  const rect = (await map.boundingBox())!;
+  for (const [x, y] of [
+    [1, 1],
+    [4, 5],
+  ])
+    await map.click({
+      position: {
+        x: (rect.width * (x + 0.5)) / 20,
+        y: (rect.height * (y + 0.5)) / 15,
+      },
+    });
+  await expect(page.getByText("In linea retta · 5 caselle")).toBeVisible();
+  await expect(hero).toContainText("4 · 5");
+  await tab("Seleziona").click();
   await page.getByLabel("Ingrandisci mappa").click();
   expect(
     await page.evaluate(
@@ -116,6 +146,21 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
     current = "hero";
   await page.route("https://ds-test.supabase.co/**", (route) => {
     const request = route.request();
+    if (request.url().includes("/campaigns?"))
+      return route.fulfill({ json: [{ name: "L’abbazia sommersa" }] });
+    if (request.url().endsWith("/messages"))
+      return route.fulfill({
+        json: [
+          {
+            sender: "dm",
+            request: "roll",
+            sent: "2026-01-01T20:20:00Z",
+            content: "/r 1d20+3",
+            mode: "normal",
+            result: { dice: [14], bonus: 3, total: 17 },
+          },
+        ],
+      });
     if (request.url().endsWith("/board_combat")) {
       const d = request.postDataJSON();
       if (d.expected !== String(version) || d.sid !== "session" || !d.rid)
@@ -171,6 +216,20 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
   await page.goto("/access");
   await expect(page.locator(".board-token").first()).toContainText("Lira");
   await expect(page.getByRole("status")).toHaveText("Turno di Lira");
+  await expect(page.getByRole("log")).toContainText("17");
+  for (const width of [1440, 768, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(
+      page.getByRole("button", {
+        name: width === 1440 ? "Chat" : "Turni",
+        exact: true,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   const enemy = page.getByRole("button", { name: /Custode/ }).first();
   await enemy.click();
   await page.getByLabel("Valore", { exact: true }).fill("4");
