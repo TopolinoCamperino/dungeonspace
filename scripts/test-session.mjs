@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 export async function playtest({ call, account, owner, player, cid }) {
   const started = performance.now();
@@ -82,4 +83,7 @@ export async function playtest({ call, account, owner, player, cid }) {
     "Sessione sintetica con due giocatori completata in ms",
     Math.round(performance.now() - started),
   );
+  if (process.env.GITHUB_ACTIONS === "true") {
+    execFileSync("bash", ["scripts/test-restore.sh"], { stdio: "inherit" });
+  }
 }
