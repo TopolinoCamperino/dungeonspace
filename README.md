@@ -2,7 +2,13 @@
 
 [Piano di sviluppo](DungeonSpace-progetto.md) · [Roadmap e issue](docs/roadmap.md) · [Decisioni tecniche](docs/adr/0001-tavolo-locale.md) · [Riferimento funzionale Roll20](roll20_documentazione_tecnica.md)
 
-Prototipo locale del tavolo condiviso. Una stanza originale a griglia quadrata, due miniature, un passaggio e turni sincronizzati. Una singola istanza Vite serve tutti i browser sullo stesso computer.
+[Beta privata](https://dungeonspace.pages.dev/access) · [Esito delle verifiche](docs/beta-review.md) · [Distribuzione](docs/beta.md)
+
+La beta richiede un account invitato e l’appartenenza a una campagna. Le sezioni della campagna comprendono schede, chat, diario, calendario, compendio e strumenti del master. Il tavolo interattivo usa ancora la scena predefinita. L’editor di mappe e le viste condivise sono separati dal tavolo.
+
+## Demo locale
+
+Una stanza originale a griglia quadrata, due miniature, un passaggio e turni sincronizzati. Una singola istanza Vite serve tutti i browser sullo stesso computer.
 
 ## Prova in due finestre
 
@@ -20,7 +26,7 @@ pnpm dev
 
 ## Limiti del prototipo
 
-Il server locale conserva in memoria la scena fino al riavvio. Tutti i client giocatore condividono il controllo di Lira. Il conteggio online indica le connessioni. La chiave temporanea del master cambia al riavvio. Non esporre Vite su internet. La build statica usa Supabase. L’importazione delle mappe resta da implementare.
+Il server locale conserva in memoria la scena fino al riavvio. Tutti i client giocatore condividono il controllo di Lira. Il conteggio online indica le connessioni. La chiave temporanea del master cambia al riavvio. Non esporre Vite su internet. La build statica usa Supabase. Il master può caricare un PNG autorizzato nel portale e importare la geometria UVTT.
 
 ## Verifica
 
