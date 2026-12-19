@@ -15,4 +15,12 @@ jobs:
           version: 2.122.1
       - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,postgres-meta,inbucket,supavisor
       - run: bash scripts/test-invites.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
       - run: node scripts/test-auth.mjs
+        env:
+          DS_BROWSER_RECOVERY: '1'
