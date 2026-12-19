@@ -103,3 +103,31 @@ export function route(
     throw Error("Movimento insufficiente");
   return { position: from, cost, override: options.override };
 }
+export type ElevatedPoint = Cell & { z: number };
+// x/y are image pixels. z uses the same scale along the vertical axis.
+export function calibrate3D(origin: ElevatedPoint, step: number) {
+  const plane = calibrate(origin, step);
+  if (!Number.isFinite(origin.z)) throw Error("Quota non valida");
+  function valid(p: ElevatedPoint) {
+    if (![p.x, p.y, p.z].every(Number.isFinite))
+      throw Error("Coordinate non valide");
+  }
+  function units(p: ElevatedPoint) {
+    valid(p);
+    const u = {
+      ...plane.units(p),
+      z: Math.round(((p.z - origin.z) * 1000) / step),
+    };
+    if (!Object.values(u).every(Number.isSafeInteger))
+      throw Error("Coordinate fuori scala");
+    return u;
+  }
+  function pixels(p: ElevatedPoint) {
+    if (![p.x, p.y, p.z].every(Number.isSafeInteger))
+      throw Error("Millesimi non validi");
+    const q = { ...plane.pixels(p), z: origin.z + (p.z * step) / 1000 };
+    valid(q);
+    return q;
+  }
+  return { units, pixels };
+}
