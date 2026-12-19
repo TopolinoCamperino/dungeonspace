@@ -36,7 +36,7 @@ export function Sessions({
     const refresh = () => reload((n) => n + 1);
     void db.rpc("session_list", { cid }).then(({ data, error }) => {
       if (active) {
-        set(data ?? []);
+        set(Array.isArray(data) ? data : []);
         if (error) warn("Calendario non disponibile.");
       }
     });
