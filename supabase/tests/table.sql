@@ -2,6 +2,7 @@ begin;
 insert into auth.users(id,email,email_confirmed_at)
 select ('30000000-0000-0000-0000-00000000000'||n)::uuid,'table'||n||'@example.test',now() from generate_series(1,3) n;
 select set_config('test.table',ds_private.bootstrap('30000000-0000-0000-0000-000000000001','Test')::text,true);
+insert into public.profiles(id) values ('30000000-0000-0000-0000-000000000002');
 insert into public.memberships values(current_setting('test.table')::uuid,'30000000-0000-0000-0000-000000000002','player');
 set local role authenticated;
 do $$
