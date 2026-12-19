@@ -94,22 +94,18 @@ export async function verifyScope({
     await form.locator('[name="title"]').fill(title);
     await form.locator('[name="rights"]').fill("Fixture locale");
     await form.locator('input[required][type="checkbox"]').check();
-    await form
-      .locator('[name="original"]')
-      .setInputFiles({
-        name: "dm.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(original, "base64"),
-      });
+    await form.locator('[name="original"]').setInputFiles({
+      name: "dm.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(original, "base64"),
+    });
   }
   await fillMap(images[0], "Piano");
-  await form
-    .locator('[name="variant"]')
-    .setInputFiles({
-      name: "player.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(images[1], "base64"),
-    });
+  await form.locator('[name="variant"]').setInputFiles({
+    name: "player.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(images[1], "base64"),
+  });
   await submit.click();
   await expect(master.getByText("Piano · originale")).toBeVisible();
   await fillMap(images[0], "Duplicato");
@@ -163,6 +159,44 @@ export async function verifyScope({
   await expect(svg.locator("line")).toHaveCount(1);
   await master.getByText("Salva bozza").click();
   await expect(master.getByText(/Bozza salvata/)).toBeVisible();
+  master.once("dialog", (d) => d.accept());
+  await master.getByRole("button", { name: "Pubblica revisione" }).click();
+  await expect(master.getByText(/Revisione pubblicata/)).toBeVisible();
+  const [{ generation }] = await rpc("scene_version", {});
+  const model = (await rpc("sheets", {}, player)).find(
+    (s) => s.data.fields.Nome === "Esploratrice",
+  );
+  await rpc("place_piece", { scene_name: "Navata", model: model.sheet_id });
+  await rpc("share_board", {
+    recipient: player.user.id,
+    version: generation,
+    png: images[1],
+    visible_zones: Array.from({ length: 64 }, (_, i) => i),
+  });
+  for (const page of [master, guest])
+    await page.getByRole("button", { name: "Mappa di campagna" }).click();
+  await master.getByRole("button", { name: /Esploratrice.*Navata/ }).click();
+  await master.getByLabel("Colonna").fill("3");
+  await master.getByLabel("Riga", { exact: true }).fill("5");
+  await master.getByRole("button", { name: "Colloca pedina" }).click();
+  const hero = (page) =>
+    page.locator(".board-token").filter({ hasText: "Esploratrice" });
+  await expect(hero(guest)).toContainText("3 · 5", { timeout: 12000 });
+  await hero(guest).click();
+  await guest.getByRole("button", { name: "Destra" }).click();
+  await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
+  await guest.reload();
+  await expect(hero(guest)).toContainText("4 · 5");
+  await rpc("share_view", {
+    recipient: player.user.id,
+    version: generation,
+    png: null,
+  });
+  await expect(guest.getByLabel("Mappa tattica")).toHaveCount(0, {
+    timeout: 12000,
+  });
+  for (const page of [master, guest])
+    await page.getByRole("button", { name: "Campagne", exact: true }).click();
   console.log(
     "Revoca dopo ricarica, export filtrato e modifica mappa verificati",
   );

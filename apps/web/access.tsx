@@ -24,6 +24,7 @@ type Member = { user_id: string; campaign_id: string; role: string };
 
 import { lazy, Suspense } from "react";
 const Table = lazy(async () => ({ default: (await import("./table")).Table }));
+const Board = lazy(async () => ({ default: (await import("./board")).Board }));
 export function Access() {
   const [cid, selectCampaign] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null | undefined>();
@@ -56,15 +57,24 @@ export function Access() {
   if (cid && client && session)
     return (
       <Suspense fallback={<p>Caricamento…</p>}>
-        <Table
-          key={session.user.id + cid}
-          remote={{
-            db: client,
-            cid,
-            uid: session.user.id,
-            back: () => open(null),
-          }}
-        />
+        {cid.startsWith("board:") ? (
+          <Board
+            key={session.user.id + cid}
+            db={client}
+            cid={cid.slice(6)}
+            back={() => open(null)}
+          />
+        ) : (
+          <Table
+            key={session.user.id + cid}
+            remote={{
+              db: client,
+              cid,
+              uid: session.user.id,
+              back: () => open(null),
+            }}
+          />
+        )}
       </Suspense>
     );
   return (
@@ -255,6 +265,9 @@ function Lobby({
                   : "Giocatore"}
             </small>
             <h2>{c.name}</h2>
+            <button onClick={() => open("board:" + c.id)}>
+              Mappa di campagna
+            </button>
             <button onClick={() => open(c.id)}>Apri tavolo</button>
             <Sheets
               db={db}
