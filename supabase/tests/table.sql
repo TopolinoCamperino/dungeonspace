@@ -27,7 +27,7 @@ begin
  perform set_config('request.jwt.claim.sub',owner_id,true);
  perform public.table_command(cid,gen_random_uuid(),3,'{"type":"turn"}');
  if public.read_table(cid)->>'turn'<>'1' then raise exception 'turn'; end if;
- perform public.remove_member(cid,player);
+ perform public.remove_member(cid,player::uuid);
  perform set_config('request.jwt.claim.sub',player,true);
  begin perform public.table_command(cid,request,2,step); raise exception 'revoked'; exception when insufficient_privilege then null; end;
 end $$;
