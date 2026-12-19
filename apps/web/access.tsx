@@ -1,0 +1,276 @@
+import { useState, useEffect, type FormEvent } from "react";
+import {
+  createClient,
+  type Session,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
+import "./access.css";
+
+const url = import.meta.env.VITE_SUPABASE_URL;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const client =
+  url && key?.startsWith("sb_publishable_") ? createClient(url, key) : null;
+
+type Campaign = { id: string; name: string; owner_id: string };
+type Member = { campaign_id: string; role: string };
+
+export function Access() {
+  const [session, setSession] = useState<Session | null | undefined>();
+  useEffect(() => {
+    if (!client) return;
+    const { data } = client.auth.onAuthStateChange((_event, current) =>
+      setSession(current),
+    );
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return (
+    <main className="portal">
+      <article>
+        <div className="brand">◇ DungeonSpace</div>
+        {!client ? (
+          <p>Accesso non configurato. Contatta il master.</p>
+        ) : session === undefined ? (
+          <p>Verifica della sessione…</p>
+        ) : session ? (
+          <Lobby key={session.user.id} db={client} session={session} />
+        ) : (
+          <Login db={client} />
+        )}
+      </article>
+    </main>
+  );
+}
+
+function Login({ db }: { db: SupabaseClient }) {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const email = String(new FormData(event.currentTarget).get("email")).trim();
+    setBusy(true);
+    try {
+      const { error } = await db.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: location.origin + "/access",
+        },
+      });
+      setMessage(
+        error && (error.status === 429 || !error.status || error.status >= 500)
+          ? "Invio temporaneamente non disponibile. Riprova tra poco."
+          : "Se hai già un account, controlla la posta e apri il link di accesso.",
+      );
+    } catch {
+      setMessage("Connessione interrotta. Riprova.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <h1>Entra nella campagna</h1>
+      <p>
+        Al primo accesso apri l’invito ricevuto via email. Se hai già accettato,
+        richiedi un link per tornare al tavolo.
+      </p>
+      <form onSubmit={send}>
+        <label>
+          Email dell’invito
+          <input type="email" name="email" autoComplete="email" required />
+        </label>
+        <button disabled={busy}>Invia link di accesso</button>
+      </form>
+      <p role="status">{message}</p>
+    </>
+  );
+}
+
+function Lobby({ db, session }: { db: SupabaseClient; session: Session }) {
+  const [list, setList] = useState<Campaign[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [refresh, update] = useState(0);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [invite, setInvite] = useState<{
+    code: string;
+    invite_id: string;
+    cid: string;
+  }>();
+  const user = session.user;
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const [campaigns, roles] = await Promise.all([
+        db.from("campaigns").select("id,name,owner_id").order("name"),
+        db
+          .from("memberships")
+          .select("campaign_id,role")
+          .eq("user_id", user.id),
+      ]);
+      if (!active) return;
+      setList(campaigns.data ?? []);
+      setMembers(roles.data ?? []);
+      if (campaigns.error || roles.error)
+        setMessage("Impossibile aggiornare le campagne. Riprova.");
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [db, user.id, refresh]);
+  async function perform(action: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await action();
+    } catch {
+      setMessage(
+        "Operazione non riuscita. Controlla la connessione e riprova.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="identity">
+        {user.email}
+        <button
+          onClick={() =>
+            perform(async () => {
+              const { error } = await db.auth.signOut({ scope: "local" });
+              if (error) throw error;
+            })
+          }
+        >
+          Esci
+        </button>
+      </div>
+      <h1>Le tue campagne</h1>
+      <button
+        disabled={busy}
+        onClick={() => {
+          setInvite(undefined);
+          update((n) => n + 1);
+        }}
+      >
+        Aggiorna elenco
+      </button>
+      <p role="status">{message}</p>
+      {list.map((c) => {
+        const role =
+          c.owner_id === user.id
+            ? "owner"
+            : members.find((m) => m.campaign_id === c.id)?.role;
+        return (
+          <div key={c.id} className="campaign">
+            <small>
+              {role === "owner"
+                ? "Proprietario"
+                : role === "dm"
+                  ? "Master"
+                  : "Giocatore"}
+            </small>
+            <h2>{c.name}</h2>
+            {(role === "owner" || role === "dm") && (
+              <details>
+                <summary>Invita un partecipante</summary>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const fields = new FormData(e.currentTarget);
+                    void perform(async () => {
+                      setInvite(undefined);
+                      const { data, error } = await db.rpc("invite_member", {
+                        cid: c.id,
+                        email_address: fields.get("recipient"),
+                        member_role: fields.get("role") ?? "player",
+                      });
+                      if (error || !data?.[0]) throw error;
+                      setInvite({ ...data[0], cid: c.id });
+                    });
+                  }}
+                >
+                  <label>
+                    Email del destinatario
+                    <input type="email" name="recipient" required />
+                  </label>
+                  {role === "owner" && (
+                    <label>
+                      Ruolo
+                      <select name="role">
+                        <option value="player">Giocatore</option>
+                        <option value="dm">Master</option>
+                      </select>
+                    </label>
+                  )}
+                  <button disabled={busy}>Genera codice</button>
+                </form>
+                {invite?.cid === c.id && (
+                  <>
+                    <p>
+                      Condividi il codice in privato. Scade dopo 24 ore. Per un
+                      nuovo account serve anche l’invito di Supabase Auth.
+                    </p>
+                    <label>
+                      Codice monouso
+                      <input
+                        readOnly
+                        value={invite.code}
+                        onFocus={(e) => e.target.select()}
+                      />
+                    </label>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        perform(async () => {
+                          const { error } = await db.rpc("revoke_invite", {
+                            cid: c.id,
+                            invitation: invite.invite_id,
+                          });
+                          if (error) throw error;
+                          setInvite(undefined);
+                          setMessage("Invito revocato.");
+                        })
+                      }
+                    >
+                      Revoca invito
+                    </button>
+                  </>
+                )}
+              </details>
+            )}
+          </div>
+        );
+      })}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const code = String(new FormData(form).get("code")).trim();
+          if (!code) return;
+          void perform(async () => {
+            const { error } = await db.rpc("redeem_invite", { code });
+            if (error) {
+              setMessage(
+                "Invito non valido per questo account, scaduto o già usato.",
+              );
+              return;
+            }
+            form.reset();
+            setMessage("Invito accettato.");
+            update((n) => n + 1);
+          });
+        }}
+      >
+        <label>
+          Codice di invito
+          <input autoComplete="off" name="code" required />
+        </label>
+        <button disabled={busy}>Accetta invito</button>
+      </form>
+    </>
+  );
+}
