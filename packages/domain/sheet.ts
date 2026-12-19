@@ -63,3 +63,16 @@ export function rest(fields: Record<string, string>) {
     Riposi: [fields.Riposi, "Riposo lungo"].filter(Boolean).join("\n"),
   };
 }
+export function adjustments(raw: string) {
+  const sources = new Map<string, number>();
+  for (const line of raw.split("\n")) {
+    if (!line.trim()) continue;
+    const match = /^(.+?)\s+([+-]?\d{1,4})$/.exec(line.trim());
+    if (!match) return null;
+    const id = match[1].normalize().toLowerCase().replace(/\s+/g, " ");
+    const amount = Number(match[2]);
+    if (sources.has(id) && sources.get(id) !== amount) return null;
+    sources.set(id, amount);
+  }
+  return Array.from(sources, ([id, amount]) => ({ id, amount }));
+}

@@ -5,6 +5,7 @@ import {
   manual,
   values,
   explain,
+  adjustments,
   rest,
   proficiency,
 } from "../../packages/domain/sheet";
@@ -75,7 +76,11 @@ export function Sheets({
   function change(values: Fields) {
     if (sheet) edit({ ...sheet, data: { ...sheet.data, fields: values } });
   }
+  const sourceKey = (name: string) => "mod-v1/" + name;
+  const modifiers = (name: string) =>
+    adjustments(String(fields[sourceKey(name)] ?? ""));
   function field(name: string) {
+    const mods = modifiers(name);
     const score = stats.includes(name),
       max = score ? 30 : name === "Livello" ? 20 : 99999,
       min = score || name === "Livello" ? 1 : -9999;
@@ -107,8 +112,24 @@ export function Sheets({
           num <= max &&
           (score ? (
             <small>
-              Modificatore {explain(num).total} · ({num} − 10) / 2 arrotondato
-              in basso
+              Base ⌊({num} − 10) / 2⌋ = {explain(num).base}
+              {mods && (
+                <>
+                  {" "}
+                  {mods
+                    .map(
+                      ({ id, amount }) =>
+                        " " +
+                        (amount >= 0 ? "+" : "") +
+                        amount +
+                        " (" +
+                        id +
+                        ")",
+                    )
+                    .join("")}{" "}
+                  · Modificatore {explain(num, mods).total}
+                </>
+              )}
             </small>
           ) : name === "Livello" ? (
             <small>
@@ -215,6 +236,8 @@ export function Sheets({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (stats.some((name) => !modifiers(name)))
+              return warn("Correggi i modificatori prima di salvare.");
             wait(true);
             try {
               const { error } = await db.rpc("save_sheet", {
@@ -283,7 +306,35 @@ export function Sheets({
               ))}
             </select>
           </label>
-          {[...stats, ...values, ...manual].map(field)}
+          {stats.map(field)}
+          <details open={stats.some((name) => !modifiers(name)) || undefined}>
+            <summary>Bonus e malus · v1</summary>
+            <p>
+              Una fonte per riga, ad esempio “Stanchezza -1”. Ogni fonte conta
+              una volta per caratteristica. Le condizioni e la loro scadenza si
+              gestiscono a mano, anche dopo un riposo.
+            </p>
+            {stats.map((name) => (
+              <label key={name}>
+                Modificatori per {name.toLowerCase()}
+                <textarea
+                  maxLength={1000}
+                  value={String(fields[sourceKey(name)] ?? "")}
+                  onChange={(e) =>
+                    change({ ...fields, [sourceKey(name)]: e.target.value })
+                  }
+                  aria-invalid={!modifiers(name)}
+                />
+                {!modifiers(name) && (
+                  <small role="alert">
+                    Indica la fonte e un intero da −9999 a 9999. Verifica
+                    eventuali valori discordanti.
+                  </small>
+                )}
+              </label>
+            ))}
+          </details>
+          {[...values, ...manual].map(field)}
           <button
             type="button"
             disabled={!fields["PF massimi"]}
