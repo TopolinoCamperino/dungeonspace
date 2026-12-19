@@ -14,4 +14,8 @@ Il registro della build riporta SHA, ID di esecuzione, numero di file, peso tota
 
 ## Controllo della pubblicazione
 
-Dopo il caricamento su Pages, la pipeline confronta la risposta di `/access` con l’indice HTML della build. Ripete la richiesta fino a 15 volte per consentire la propagazione. Il controllo non apre una sessione e non invia email. Se fallisce, il caricamento può essere già avvenuto. Verificare la distribuzione attiva e la cache prima di ripetere il rilascio. Il controllo non annulla le migrazioni.
+Dopo il caricamento su Pages, la pipeline confronta la risposta di `/access` con l’indice HTML della build e verifica anche i byte dello script principale. Ripete la richiesta fino a 15 volte per consentire la propagazione. Il controllo non apre una sessione e non invia email. Se fallisce, il caricamento può essere già avvenuto. Verificare la distribuzione attiva e la cache prima di ripetere il rilascio. Il controllo non annulla le migrazioni.
+
+## Caricare un PNG privato
+
+In **Mappe private · master** seleziona il PNG originale. Per immagini oltre 2 MiB puoi attivare **Riduci localmente le mappe oltre 2 MiB** prima di salvare. Il browser accetta fino a 32 MiB in ingresso per file, 4.096 pixel per lato e 8.388.608 pixel complessivi. Se necessario, riduce la risoluzione di originale e variante insieme fino a ottenere PNG da 2 MiB al massimo. Conserva gli originali sul dispositivo e calibra la griglia sulla copia salvata. Se la variante contiene informazioni riservate, lascia vuoto il campo.
