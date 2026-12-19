@@ -41,6 +41,19 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
         return route.fulfill({ status: 403, json: { message: "invalid" } });
       return route.fulfill({ json: "campaign" });
     }
+    if (path.endsWith("session_list"))
+      return route.fulfill({
+        json: [
+          {
+            id: "plan",
+            starts: "2099-01-01T10:00:00Z",
+            zone: "UTC",
+            status: "planned",
+            rules: "dnd-2024",
+            sources: [],
+          },
+        ],
+      });
     if (path.endsWith("read_table"))
       return route.fulfill({
         json: {
@@ -83,6 +96,7 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   }
   await expect(page.getByText("La cripta")).toBeVisible();
   await expect(page.getByText("Invita un partecipante")).toHaveCount(0);
+  await expect(page.getByText(/Sessioni · .*2099/)).toBeVisible();
   await page.getByText("Apri tavolo").click();
   await expect(page.getByText("Round 3")).toBeVisible();
   await page.reload();
