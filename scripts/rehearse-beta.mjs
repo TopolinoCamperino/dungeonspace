@@ -1,7 +1,9 @@
 // Assemble immutable review snapshots without touching the checkout or Git index.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const base = "a30f482ddea81ccfe2db9998a288ea18a1af6404";
 const entrance = "cdbddd908e6cf6f120696bb0b680c1f1bb82e4d9";
@@ -11,8 +13,7 @@ const git = (...args) =>
   execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
 for (const sha of [entrance, table, catalog])
   git("merge-base", "--is-ancestor", base, sha);
-mkdirSync(".local", { recursive: true });
-const root = mkdtempSync(".local/beta-").replaceAll("\\", "/");
+const root = mkdtempSync(join(tmpdir(), "ds-beta-"));
 function extract(sha, ...paths) {
   execFileSync("tar", ["-xf", "-", "-C", root], {
     input: git("archive", sha, "--", ...paths),
