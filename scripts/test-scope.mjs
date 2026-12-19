@@ -85,13 +85,60 @@ export async function verifyScope({
       return c.toDataURL().split(",")[1];
     }),
   );
-  await rpc("save_map", {
-    heading: "Piano",
-    license_note: "Fixture locale",
-    png: images[0],
-    player_png: images[1],
-  });
   await master.getByText("Mappe private · master", { exact: true }).click();
+  const form = master
+    .locator("form")
+    .filter({ has: master.locator('input[name="original"]') });
+  const submit = form.getByRole("button", { name: "Salva mappa privata" });
+  async function fillMap(original, title) {
+    await form.locator('[name="title"]').fill(title);
+    await form.locator('[name="rights"]').fill("Fixture locale");
+    await form.locator('input[required][type="checkbox"]').check();
+    await form
+      .locator('[name="original"]')
+      .setInputFiles({
+        name: "dm.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(original, "base64"),
+      });
+  }
+  await fillMap(images[0], "Piano");
+  await form
+    .locator('[name="variant"]')
+    .setInputFiles({
+      name: "player.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(images[1], "base64"),
+    });
+  await submit.click();
+  await expect(master.getByText("Piano · originale")).toBeVisible();
+  await fillMap(images[0], "Duplicato");
+  await submit.click();
+  await expect(
+    master.getByText(/Questo originale è già presente/),
+  ).toBeVisible();
+  const large = await master.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1200;
+    c.height = 900;
+    const ctx = c.getContext("2d");
+    const frame = ctx.createImageData(c.width, c.height);
+    let state = 123;
+    for (let i = 0; i < frame.data.length; i++) {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      frame.data[i] = i % 4 === 3 ? 255 : state >>> 24;
+    }
+    ctx.putImageData(frame, 0, 0);
+    return c.toDataURL().split(",")[1];
+  });
+  await fillMap(large, "Ridotta");
+  await submit.click();
+  await expect(master.getByText(/oltre il limite di 2 MiB/)).toBeVisible();
+  await form.locator('[name="reduce"]').check();
+  await submit.click();
+  await expect(master.getByText("Ridotta · originale")).toBeVisible({
+    timeout: 15000,
+  });
   await master.getByText("Piano · originale").click();
   const svg = master.locator(".portal svg").first();
   await expect(svg).toBeVisible();

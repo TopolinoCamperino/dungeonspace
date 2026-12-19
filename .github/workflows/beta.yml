@@ -91,10 +91,15 @@ jobs:
           set -euo pipefail
           for i in {1..15}; do
             if curl -fsS --max-time 10 "https://dungeonspace.pages.dev/access?release=$GITHUB_SHA" -o "$RUNNER_TEMP/access.html" && cmp -s dist/index.html "$RUNNER_TEMP/access.html"; then
+              entry=$(grep -oE 'src="/assets/[^"]+\.js"' dist/index.html | head -1 | cut -d'"' -f2)
+              if ! curl -fsS --max-time 20 "https://dungeonspace.pages.dev$entry" -o "$RUNNER_TEMP/entry.js" || ! cmp -s "dist$entry" "$RUNNER_TEMP/entry.js"; then
+                sleep 8
+                continue
+              fi
               echo "Il portale serve la build appena distribuita."
               exit 0
             fi
             sleep 8
           done
-          echo "::error::Il portale non serve ancora l'indice previsto. Verificare Pages prima di un nuovo rilascio."
+          echo "::error::Il portale non serve ancora l'indice o lo script previsto. Verificare Pages prima di un nuovo rilascio."
           exit 1
