@@ -43,7 +43,7 @@ jobs:
         run: |
           npm install -g pnpm@11.25.0 wrangler@4.59.1
           pnpm install --frozen-lockfile
-          test "$(ls supabase/migrations)" = "$(printf '%s\n' 20261219000100_campaign_access.sql 20261219010100_table.sql 20261219020100_owner.sql 20261219030100_compendium.sql 20261219040100_sessions.sql 20261219050100_journal.sql 20261219060100_sheets.sql 20261219070100_spells.sql 20261219080100_pieces.sql 20261219090100_chat.sql 20261219100100_combat.sql 20261219110100_maps.sql 20261219120100_plans.sql)"
+          test "$(ls supabase/migrations)" = "$(printf '%s\n' 20261219000100_campaign_access.sql 20261219010100_table.sql 20261219020100_owner.sql 20261219030100_compendium.sql 20261219040100_sessions.sql 20261219050100_journal.sql 20261219060100_sheets.sql 20261219070100_spells.sql 20261219080100_pieces.sql 20261219090100_chat.sql 20261219100100_combat.sql 20261219110100_maps.sql 20261219120100_plans.sql 20261219130100_published.sql)"
       - uses: supabase/setup-cli@v1
         if: steps.gate.outputs.ready
         with:
@@ -73,7 +73,7 @@ jobs:
           supabase migration list --linked | tr -d '\140' | grep -E '20261219000100[[:space:]]*\|[[:space:]]*20261219000100'
           supabase db push --linked --dry-run
           supabase db push --linked --yes
-          supabase migration list --linked | tr -d '\140' | grep -E '20261219120100[[:space:]]*\|[[:space:]]*20261219120100'
+          supabase migration list --linked | tr -d '\140' | grep -E '20261219130100[[:space:]]*\|[[:space:]]*20261219130100'
       - if: steps.gate.outputs.ready
         env:
           GH_TOKEN: ${{ github.token }}

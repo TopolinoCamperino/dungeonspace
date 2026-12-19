@@ -1,3 +1,7 @@
+import { lazy, Suspense } from "react";
+const Preview = lazy(async () => ({
+  default: (await import("./preview")).Preview,
+}));
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 type Point = { x: number; y: number };
@@ -40,6 +44,8 @@ export function Editor({
     [snap, align] = useState(true),
     [index, pick] = useState(-1),
     [busy, wait] = useState(false);
+  const [three, view] = useState(false);
+  const [snapshot, saved] = useState<Plan>();
   const edge = plan.edges[index];
   useEffect(() => {
     let current = true;
@@ -49,7 +55,10 @@ export function Editor({
         warn("Bozza non disponibile.");
         return;
       }
-      if (data?.length) set(data[0].data);
+      if (data?.length) {
+        set(data[0].data);
+        saved(data[0].data);
+      }
       rev(data?.[0]?.revision ?? 0);
     });
     return () => {
@@ -333,6 +342,7 @@ export function Editor({
               warn("Controlla la geometria e la versione della bozza.");
             else {
               rev(data);
+              saved(plan);
               warn("Bozza salvata · v" + data);
             }
           } finally {
@@ -342,6 +352,69 @@ export function Editor({
       >
         Salva bozza
       </button>
+      <button onClick={() => view(!three)}>
+        {three ? "Chiudi anteprima" : "Anteprima 3D"}
+      </button>
+      {three && (
+        <Suspense fallback={<p>Caricamento…</p>}>
+          <Preview src={src} plan={plan} />
+        </Suspense>
+      )}
+      {revision !== undefined && revision > 0 && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const version = Number(
+              new FormData(e.currentTarget).get("version"),
+            );
+            if (
+              !confirm(
+                "Pubblicare la revisione salvata " +
+                  version +
+                  "? Verifica prima la variante destinata ai giocatori.",
+              )
+            )
+              return;
+            wait(true);
+            try {
+              const current = await db.rpc("scene_version", { cid });
+              if (current.error) {
+                warn("Versione non disponibile.");
+                return;
+              }
+              const { error } = await db.rpc("publish_plan", {
+                cid,
+                mid,
+                version,
+                expected: current.data?.[0]?.generation ?? 0,
+              });
+              warn(
+                error
+                  ? "Pubblicazione rifiutata. Verifica variante e revisione."
+                  : "Revisione pubblicata · v" + version,
+              );
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          <label>
+            Revisione salvata da pubblicare o ripristinare
+            <input
+              key={revision}
+              type="number"
+              name="version"
+              min={1}
+              max={revision}
+              required
+              defaultValue={revision}
+            />
+          </label>
+          <button disabled={busy || snapshot !== plan}>
+            Pubblica revisione
+          </button>
+        </form>
+      )}
       <p role="status">{message}</p>
     </div>
   );
