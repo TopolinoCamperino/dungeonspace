@@ -11,3 +11,7 @@ La distribuzione usa Direct Upload statico sul progetto dungeonspace, senza Func
 Il test locale usa Vite con servizi sul loopback. La CI genera account sintetici nel servizio effimero. I segreti della beta sono usati solo nei passaggi del rilascio dedicati a ciascun provider. Non copiare le credenziali remote nei file di sviluppo.
 
 Il registro della build riporta SHA, ID di esecuzione, numero di file, peso totale e dimensione massima. A 16.000 file, 20 MiB per file o 50 MiB complessivi scatta un avviso interno. Il superamento dei limiti statici blocca il caricamento. Queste misure non coprono traffico della beta, spazio database, CPU e utilizzo di Realtime. Controllare i pannelli dei provider prima di ampliare il gruppo, sospendendo gli inviti in prossimità delle quote gratuite.
+
+## Controllo della pubblicazione
+
+Dopo il caricamento su Pages, la pipeline confronta la risposta di `/access` con l’indice HTML della build. Ripete la richiesta fino a 15 volte per consentire la propagazione. Il controllo non apre una sessione e non invia email. Se fallisce, il caricamento può essere già avvenuto. Verificare la distribuzione attiva e la cache prima di ripetere il rilascio. Il controllo non annulla le migrazioni.
