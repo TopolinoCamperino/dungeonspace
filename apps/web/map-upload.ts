@@ -1,4 +1,7 @@
-import { registration } from "../../packages/domain/registration";
+import {
+  checkedMatrix,
+  registration,
+} from "../../packages/domain/registration";
 
 const limit = 2097152;
 const size = (n: number) =>
@@ -112,7 +115,7 @@ async function render(
   );
 }
 export async function prepareMap(data: FormData) {
-  if (data.has("automatic") && !data.has("scale"))
+  if (data.has("automatic") && !data.has("matrix"))
     throw new MapProblem(
       "Completa i punti di riferimento o passa ai valori manuali.",
     );
@@ -129,12 +132,14 @@ export async function prepareMap(data: FormData) {
         );
     }
     const transform = variant
-      ? registration(
-          Number(data.get("scale")),
-          Number(data.get("angle")),
-          Number(data.get("dx")),
-          Number(data.get("dy")),
-        )
+      ? data.has("automatic")
+        ? checkedMatrix(data.getAll("matrix").map(Number))
+        : registration(
+            Number(data.get("scale")),
+            Number(data.get("angle")),
+            Number(data.get("dx")),
+            Number(data.get("dy")),
+          )
       : undefined;
     let ratio = 1;
     for (let i = 0; i < 10; i++) {

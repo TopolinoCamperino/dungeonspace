@@ -8,9 +8,11 @@ La beta richiede un account invitato e l’appartenenza a una campagna. Le sezio
 
 ## Allineare una variante giocatore
 
-In **Mappe private · master** scegli i due PNG e apri **Allinea la variante all’originale**. Con **Allinea con due punti comuni** indica due riferimenti lontani, prima A e poi B, nello stesso ordine su ciascuna immagine. Il browser calcola scala uniforme, rotazione e spostamento.
+In **Mappe private · master** scegli i due PNG e apri **Allinea la variante all’originale**. Con **Allinea con punti comuni** indica due riferimenti lontani, prima A e poi B, nello stesso ordine su ciascuna immagine. Il browser calcola scala uniforme, rotazione e spostamento.
 
-Confronta anche un terzo riferimento sul bordo opposto. Porta il cursore al 100% per controllare la variante senza l’originale. Le zone esterne restano coperte. Se le proporzioni sono deformate, correggi il file prima di caricarlo. Conferma il ritaglio e salva. Il salvataggio conserva il PNG allineato, senza i punti di lavoro.
+Se la variante è stata stirata o inclinata, attiva **Proporzioni diverse · usa tre punti**. I primi due riferimenti restano selezionati. Indica C su entrambe le immagini, lontano dalla linea tra A e B. Un triangolo ampio consente di correggere le due scale e l’inclinazione. Per un semplice ritaglio bastano due punti.
+
+Verifica un altro incrocio sul bordo opposto. La trasformazione affine non corregge la prospettiva o le deformazioni locali. Porta il cursore al 100% per controllare la variante senza l’originale. Le zone esterne restano coperte. Conferma il ritaglio e salva. Il salvataggio conserva il PNG allineato, senza i punti di lavoro.
 
 ## Demo locale
 
