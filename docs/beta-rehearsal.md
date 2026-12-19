@@ -13,3 +13,5 @@ Questa prova temporanea riunisce in una directory temporanea di sistema le revis
 - Verificare che il personaggio creato e modificato dal giocatore mantenga le quattro scelte dopo il combattimento, con una sola nuova revisione e un solo danno applicato dopo la perdita della conferma. Tenere entrambe le suite di accesso e le prove a tre client.
 
 La prova copre queste revisioni e usa un catalogo sintetico. Dopo la revisione delle PR, trasferire le verifiche di riconnessione e build nel collaudo ordinario, rimuovere la composizione temporanea e ripetere il percorso sulla build effettivamente destinata ai tester. Restano separati la verifica del pacchetto privato dei manuali, il ripristino dei dati e il via libera alla distribuzione.
+
+Nel secondo round la prova ripristina i dati in un database separato e confronta la revisione e il contenuto della scheda, il round e le posizioni di entrambe le pedine. Il confronto delle tabelle e dei PNG resta attivo. Questo controllo non ricostruisce le identità Auth e i privilegi dell’ambiente remoto.

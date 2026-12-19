@@ -100,6 +100,15 @@ edit("tests/e2e/access.spec.ts", (s) => {
   );
 });
 
+// Take the isolated snapshot after the lost acknowledgement, with combat still active.
+edit("scripts/test-session.mjs", (s) => {
+  s = swap(s, 'import { execFileSync } from "node:child_process";\n', "");
+  return swap(
+    s,
+    part(s, "  if (process.env.GITHUB_ACTIONS", "  return second;"),
+    "",
+  );
+});
 // Use the paginated role checks and sheet setup before entering the board.
 edit("scripts/test-scope.mjs", (s) => {
   const sheet = source(catalog, "scripts/test-scope.mjs");
@@ -129,6 +138,26 @@ edit("scripts/test-scope.mjs", (s) => {
   assert.deepEqual(restored.data.origins, saved.data.origins);
   assert.equal(Number(restored.data.fields.PF), Number(model.data.fields.PF) - 2);
   assert.equal(restored.revision, model.revision + 1);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    execFileSync("bash", ["scripts/test-restore.sh"], { stdio: "inherit" });
+    const snapshot = JSON.parse(execFileSync("docker", [
+      "exec", "supabase_db_dungeonspace", "psql", "-XqAt", "-U", "postgres",
+      "-d", "check_restore", "-v", "ON_ERROR_STOP=1", "-c",
+      "select jsonb_build_object('round', b.encounter->'round', 'pieces', b.positions, " +
+      "'data', s.data, 'revision', s.revision) from ds_private.published b " +
+      "join ds_private.sheets s using(campaign_id) where s.data#>>'{fields,Nome}'='Esploratrice' " +
+      "order by s.revision desc limit 1"
+    ], {encoding:"utf8"}));
+    assert.equal(snapshot.round, 2);
+    assert.equal(snapshot.revision, restored.revision);
+    assert.deepEqual(snapshot.data, restored.data);
+    // Stored coordinates start at zero. The board displays 5 · 5 and 6 · 6.
+    for (const [id, point] of [[heroId, 4], [scout, 5]]) {
+      assert.equal(snapshot.pieces[id].x, point);
+      assert.equal(snapshot.pieces[id].y, point);
+    }
+    console.log("Ripristino del secondo round, posizioni, scheda e origini verificato");
+  }
 ` + marker,
   );
 });
