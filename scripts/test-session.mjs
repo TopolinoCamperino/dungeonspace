@@ -100,4 +100,5 @@ export async function playtest({ call, account, owner, player, cid }) {
   if (process.env.GITHUB_ACTIONS === "true") {
     execFileSync("bash", ["scripts/test-restore.sh"], { stdio: "inherit" });
   }
+  return second;
 }
