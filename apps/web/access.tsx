@@ -1,3 +1,4 @@
+import { Journal } from "./journal";
 import { Sessions } from "./sessions";
 import { Compendium } from "./compendium";
 import { useState, useEffect, type FormEvent } from "react";
@@ -250,6 +251,14 @@ function Lobby({
             </small>
             <h2>{c.name}</h2>
             <button onClick={() => open(c.id)}>Apri tavolo</button>
+            <Journal
+              db={db}
+              cid={c.id}
+              dm={role === "owner" || role === "dm"}
+              players={members
+                .filter((m) => m.campaign_id === c.id && m.role === "player")
+                .map((m) => m.user_id)}
+            />
             <Sessions
               db={db}
               cid={c.id}
