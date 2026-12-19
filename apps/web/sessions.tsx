@@ -27,6 +27,7 @@ export function Sessions({
   cid: string;
   dm: boolean;
 }) {
+  const [sources, options] = useState<Row["sources"]>([]);
   const [rows, set] = useState<Row[]>([]),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
@@ -35,6 +36,10 @@ export function Sessions({
   useEffect(() => {
     let active = true;
     const refresh = () => reload((n) => n + 1);
+    if (dm)
+      void db.rpc("session_options", { cid }).then(({ data }) => {
+        if (active) options(Array.isArray(data) ? data : []);
+      });
     void db.rpc("session_list", { cid }).then(({ data, error }) => {
       if (active) {
         set(Array.isArray(data) ? data : []);
@@ -46,7 +51,7 @@ export function Sessions({
       active = false;
       window.removeEventListener("focus", refresh);
     };
-  }, [db, cid, version]);
+  }, [db, cid, version, dm]);
   async function save(method: string, args: object, form?: HTMLFormElement) {
     if (busy) return;
     wait(true);
@@ -84,17 +89,30 @@ export function Sessions({
               return;
             }
             void save(
-              "schedule_session",
+              "schedule_with_sources",
               {
                 starts_at: starts.toISOString(),
                 tz,
                 meeting: d.get("meeting"),
                 memo: d.get("memo"),
+                choices: d.getAll("sources").map((i) => sources[Number(i)]),
               },
               form,
             );
           }}
         >
+          <fieldset>
+            <legend>Regole dnd-2024 · fonti abilitate</legend>
+            {sources.length === 0 && (
+              <p>Sessione manuale senza fonti aggiuntive.</p>
+            )}
+            {sources.map((s, i) => (
+              <label key={JSON.stringify(s)}>
+                <input type="checkbox" name="sources" value={i} />
+                {s.source} · v{s.version}
+              </label>
+            ))}
+          </fieldset>
           <label>
             Inizio · {tz}
             <input required type="datetime-local" name="starts" />
