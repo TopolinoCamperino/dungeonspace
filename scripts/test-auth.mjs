@@ -212,7 +212,18 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(guest.getByText("Segno", { exact: true })).toBeVisible();
     await guest.getByText("Vista giocatore", { exact: true }).click();
     await expect(guest.getByAltText("Vista condivisa")).toBeAttached();
-    await verifyScope({ master, guest, owner, player, cid, call, expect });
+    await verifyScope({
+      master,
+      guest,
+      other,
+      owner,
+      player,
+      second,
+      cid,
+      call,
+      expect,
+      open,
+    });
     const manage = (page) =>
       page.getByText("Gestisci campagna", { exact: true });
     const memberRow = (page, id) =>
@@ -236,6 +247,10 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(memberRow(guest, second.user.id)).toHaveCount(0);
     await other.getByText("Aggiorna elenco").click();
     await expect(other.locator(".campaign")).toHaveCount(0);
+    await other.reload();
+    await expect(other.getByText("Aggiorna elenco")).toBeVisible();
+    await expect(other.locator(".campaign")).toHaveCount(0);
+    await call("rest/v1/rpc/read_board", { cid }, second.access_token, true);
     assert.deepEqual(await call(list, null, second.access_token), []);
     assert.deepEqual(await call(list, null, owner.access_token), [{ id: cid }]);
     console.log("Trasferimento, rimozione e ruoli verificati");
