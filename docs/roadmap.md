@@ -6,6 +6,8 @@
 
 ## Sequenza di lavoro iniziale
 
+**Interfaccia guidata e coerenza visiva · [DS-26](https://github.com/TopolinoCamperino/dungeonspace/issues/31)**. Applicare i [criteri di interfaccia](../DungeonSpace-progetto.md#organizzazione-dellinterfaccia) durante ciascuna fase. Partire da accesso e inviti, proseguire con campagne, preparazione della mappa, tavolo, scheda e diario. Raccogliere le difficoltà osservate in DS-23 e nelle due sessioni DS-30.
+
 1. **Consolidare il prototipo.** DS-08 coordina le revisioni. DS-09 riunisce i documenti. DS-01 completa i controlli di consegna. L'installazione da lockfile su Node 26.13.1 e pnpm 11.25.0 ha superato 4 test unitari, tipi, build e 4 test Chromium su `b78666d`.
 2. **Proteggere la partita.** Dopo DS-01, avviare DS-02 per identità e permessi e DS-03 per la geometria. DS-04 può avanzare sulla scena. DS-05 richiede entrambi i contratti. DS-06 verifica la ripresa in due browser.
 3. **Preparare la prima partita privata.** Catalogo e campagne possono procedere in parallelo dopo DS-02. La prova completa DS-23 richiede sia lo scontro sia la visibilità privata.

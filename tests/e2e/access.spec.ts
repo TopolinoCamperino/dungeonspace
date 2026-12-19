@@ -1,4 +1,24 @@
 import { test, expect } from "@playwright/test";
+test("guida il primo accesso e permette di riprovare dopo un errore", async ({
+  page,
+}) => {
+  await page.route("https://ds-test.supabase.co/**", (route) =>
+    route.fulfill({ status: 429, json: { message: "rate limit" } }),
+  );
+  await page.goto("/access");
+  await expect(
+    page.getByRole("heading", { name: "È la tua prima partita?" }),
+  ).toBeVisible();
+  const email = page.getByLabel("Email dell’invito");
+  await email.fill("player@example.test");
+  const button = page.getByRole("button", { name: "Invia link di accesso" });
+  await button.click();
+  await expect(page.getByRole("alert")).toContainText("Riprova tra poco");
+  await expect(button).toBeEnabled();
+  await expect(email).toHaveValue("player@example.test");
+  await email.fill("other@example.test");
+  await expect(page.getByRole("alert")).toBeEmpty();
+});
 test("il login non registra utenti senza invito", async ({ page }) => {
   await page.route("https://ds-test.supabase.co/**", (route) =>
     route.fulfill({ json: {} }),
@@ -87,6 +107,7 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
     return route.fulfill({ json: {} });
   });
   await page.goto("/access");
+  await expect(page.getByText(/Non hai ancora campagne/)).toBeVisible();
   for (const code of ["invalid", "valid"]) {
     await page.getByLabel("Codice di invito").fill(code);
     await page.getByText("Accetta invito").click();
@@ -95,6 +116,7 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
     );
   }
   await expect(page.getByText("La cripta")).toBeVisible();
+  await expect(page.getByText(/Non hai ancora campagne/)).toHaveCount(0);
   await expect(page.getByText("Invita un partecipante")).toHaveCount(0);
   await expect(page.getByText(/Sessioni · .*2099/)).toBeVisible();
   await page.getByText("Apri tavolo").click();

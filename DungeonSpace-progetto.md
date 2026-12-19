@@ -24,6 +24,10 @@ DungeonSpace è una webapp proprietaria per preparare e giocare campagne private
 
 ### Organizzazione dell'interfaccia
 
+**Qualità dell’interfaccia · DS-26.** Ogni flusso deve far capire dove ci si trova, quale azione compiere e come rimediare a un errore. L’identità visiva riprende la cartografia del tavolo. Titoli in carattere serif, testo operativo ad alta leggibilità, fondi petrolio, avorio per i contenuti e ottone per l’azione principale. Usare componenti e termini coerenti tra portale, editor e tavolo. Riservare il colore di allarme ai problemi, sempre accompagnato da testo.
+
+Verificare ogni passaggio con tastiera, puntatore e touch. Controllare contrasto, focus visibile, riduzione del movimento e assenza di scorrimento orizzontale nei moduli a 360 px. Provare caricamento, assenza di dati, errore e conferma con testi reali. Nelle due sessioni di beta annotare dove un nuovo giocatore ha bisogno di spiegazioni per entrare, trovare la scheda, tirare e riprendere la partita.
+
 | Area | Azioni principali | Vincolo progettuale |
 |---|---|---|
 | Home | Riprendi partita, campagne, inviti, prossime date | Ultima scena accessibile per utente |
