@@ -166,6 +166,9 @@ edit("scripts/test-auth.mjs", (s) => {
   );
   return swap(s, "    await server.listen();\n", "");
 });
+// Auth rejects example.com for emailed links. Keep the public signup probe unchanged.
+for (const file of ["scripts/test-auth.mjs", "scripts/test-session.mjs"])
+  edit(file, (s) => s.replace(/(dm|guest|second)@example\.com/g, "$1@mail.dungeonspace.dev"));
 for (const name of ["test-private-party.mjs", "party-browser.mjs", "mailbox-login.mjs"])
   writeFileSync(
     join(root, "scripts", name),

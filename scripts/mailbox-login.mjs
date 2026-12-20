@@ -21,7 +21,7 @@ async function inbox(email) {
 
 // Keep links, message bodies and browser credentials out of runner output.
 export async function login(browser, email) {
-  assert.ok(["dm", "guest", "second"].some((id) => email === id + "@example.com"));
+  assert.ok(["dm", "guest", "second"].some((id) => email === id + "@mail.dungeonspace.dev"));
   const page = await browser.newPage();
   await page.goto(callback);
   const previous = new Set(await inbox(email));
@@ -31,7 +31,12 @@ export async function login(browser, email) {
     { timeout: 10000 },
   );
   await page.getByRole("button", { name: "Invia link di accesso" }).click();
-  assert.equal((await sent).status(), 200, "Invio del link");
+  const response = await sent;
+  if (!response.ok()) {
+    const { error_code } = await response.json();
+    const code = /^[a-z_]{1,60}$/.test(error_code) ? error_code : "unknown";
+    throw Error("Invio del link " + response.status() + " " + code);
+  }
   await expect(page.getByRole("status")).toContainText("controlla la posta");
   let ids;
   await expect.poll(async () => {
