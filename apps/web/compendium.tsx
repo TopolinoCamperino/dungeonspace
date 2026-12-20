@@ -45,6 +45,8 @@ export function Compendium({ db, cid }: { db: SupabaseClient; cid: string }) {
   }
   return (
     <details
+      id="catalogo"
+      tabIndex={-1}
       onToggle={(e) => {
         toggle(e.currentTarget.open);
         set(undefined);

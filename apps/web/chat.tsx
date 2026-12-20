@@ -14,7 +14,17 @@ const styles = {
   advantage: "Vantaggio",
   disadvantage: "Svantaggio",
 };
-export function Chat({ db, cid }: { db: SupabaseClient; cid: string }) {
+export function Chat({
+  db,
+  cid,
+  embedded,
+  uid,
+}: {
+  db: SupabaseClient;
+  cid: string;
+  embedded?: boolean;
+  uid?: string;
+}) {
   const [active, toggle] = useState(false),
     [items, set] = useState<Message[]>([]),
     [version, reload] = useState(0),
@@ -24,10 +34,13 @@ export function Chat({ db, cid }: { db: SupabaseClient; cid: string }) {
   useEffect(() => {
     if (!active) return;
     let current = true;
-    const timer = setTimeout(() => reload((n) => n + 1), 10000);
+    const timer = setTimeout(
+      () => reload((n) => n + 1),
+      embedded ? 3500 : 10000,
+    );
     void db.rpc("messages", { cid }).then(({ data, error }) => {
       if (current) {
-        set(data ?? []);
+        set(Array.isArray(data) ? data : []);
         if (error) warn("Chat non disponibile.");
       }
     });
@@ -35,9 +48,10 @@ export function Chat({ db, cid }: { db: SupabaseClient; cid: string }) {
       current = false;
       clearTimeout(timer);
     };
-  }, [db, cid, active, version]);
+  }, [db, cid, active, version, embedded]);
   return (
     <details
+      open={embedded}
       onToggle={(e) => {
         toggle(e.currentTarget.open);
         set([]);
@@ -45,6 +59,7 @@ export function Chat({ db, cid }: { db: SupabaseClient; cid: string }) {
     >
       <summary>Chat e dadi</summary>
       <form
+        className="chat-form"
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
@@ -93,39 +108,48 @@ export function Chat({ db, cid }: { db: SupabaseClient; cid: string }) {
             disabled={busy}
           />
         </label>
-        <label>
-          Modalità · vantaggio solo su 1d20
-          <select name="style" disabled={busy}>
-            {Object.entries(styles).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <input type="checkbox" name="hidden" disabled={busy} />
-          Solo io e i master
-        </label>
+        <details className="roll-options" open={embedded ? undefined : true}>
+          <summary>Opzioni di tiro e visibilità</summary>
+          <label>
+            Modalità · vantaggio solo su 1d20
+            <select name="style" disabled={busy}>
+              {Object.entries(styles).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" name="hidden" disabled={busy} />
+            Solo io e i master
+          </label>
+        </details>
         <button disabled={busy}>Invia</button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {items.map((m) => (
-        <section key={m.sender + m.request}>
-          <small>
-            {new Date(m.sent).toLocaleTimeString()} · {m.sender.slice(0, 8)} ·{" "}
-            {m.whispered ? "Riservato" : "Campagna"}
-          </small>
-          <p>{m.content}</p>
-          {m.result && (
-            <p>
-              {styles[m.mode]} · [{m.result.dice.join(", ")}]{" "}
-              {m.result.bonus >= 0 ? "+" : ""}
-              {m.result.bonus} = <strong>{m.result.total}</strong>
-            </p>
-          )}
-        </section>
-      ))}
+      <div className="chat-log" aria-label="Messaggi della campagna" role="log">
+        {items.map((m) => (
+          <section key={m.sender + m.request}>
+            <small>
+              {new Date(m.sent).toLocaleTimeString("it-IT", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}{" "}
+              · {m.sender === uid ? "Tu" : m.sender.slice(0, 8)} ·{" "}
+              {m.whispered ? "Riservato" : "Campagna"}
+            </small>
+            <p>{m.content}</p>
+            {m.result && (
+              <p>
+                {styles[m.mode]} · [{m.result.dice.join(", ")}]{" "}
+                {m.result.bonus >= 0 ? "+" : ""}
+                {m.result.bonus} = <strong>{m.result.total}</strong>
+              </p>
+            )}
+          </section>
+        ))}
+      </div>
     </details>
   );
 }

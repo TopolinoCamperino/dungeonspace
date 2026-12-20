@@ -16,6 +16,16 @@ Il registro della build riporta SHA, ID di esecuzione, numero di file, peso tota
 
 Dopo il caricamento su Pages, la pipeline confronta la risposta di `/access` con l’indice HTML della build e verifica anche i byte dello script principale. Ripete la richiesta fino a 15 volte per consentire la propagazione. Il controllo non apre una sessione e non invia email. Se fallisce, il caricamento può essere già avvenuto. Verificare la distribuzione attiva e la cache prima di ripetere il rilascio. Il controllo non annulla le migrazioni.
 
+## Preparare la prima partita con due giocatori
+
+L’amministratore inizializza la campagna del proprietario e invita gli account nuovi tramite Auth, come descritto in [Accesso alle campagne](../supabase/README.md). Il portale genera i codici della campagna. Non invia email.
+
+1. Seleziona la campagna e premi **Invita al tavolo**. Inserisci l’email usata dal giocatore per accedere. Se sei proprietario, lascia il ruolo **Giocatore**.
+2. Premi **Genera codice**, poi **Copia codice** e condividilo in privato con quel giocatore. Il codice dura 24 ore ed è monouso. Con **Nuovo invito** ripeti la procedura per il secondo giocatore.
+3. Ogni giocatore accede con la propria email e inserisce il proprio codice in **Unisciti con codice**. Dopo il riscatto, aggiorna l’elenco delle campagne per vedere i nuovi membri.
+4. Se la connessione cade, riapri **Invita al tavolo** e usa **Aggiorna inviti**. Il proprietario vede tutti gli inviti attivi. Un master vede quelli generati da lui per i giocatori. L’elenco mostra destinatario, ruolo e scadenza nell’ora locale.
+5. Se hai perso il codice o sbagliato indirizzo, scegli **Revoca** e **Conferma revoca**, poi genera un nuovo codice. Dopo la chiusura del pannello il codice precedente non è recuperabile. Se il giocatore è già entrato, il proprietario può rimuoverlo da **Gestisci campagna**.
+
 ## Caricare un PNG privato
 
 In **Mappe private · master** seleziona il PNG originale. Per immagini oltre 2 MiB puoi attivare **Riduci localmente le mappe oltre 2 MiB** prima di salvare. Il browser accetta fino a 32 MiB in ingresso per file, 4.096 pixel per lato e 8.388.608 pixel complessivi. Se necessario, riduce la risoluzione di originale e variante insieme fino a ottenere PNG da 2 MiB al massimo. Conserva gli originali sul dispositivo e calibra la griglia sulla copia salvata. Se la variante contiene informazioni riservate, lascia vuoto il campo.

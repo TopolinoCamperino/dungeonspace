@@ -4,7 +4,27 @@
 
 [Beta privata](https://dungeonspace.pages.dev/access) · [Esito delle verifiche](docs/beta-review.md) · [Distribuzione](docs/beta.md)
 
-La beta richiede un account invitato e l’appartenenza a una campagna. Le sezioni della campagna comprendono schede, chat, diario, calendario, compendio e strumenti del master. Il tavolo interattivo usa ancora la scena predefinita. L’editor di mappe e le viste condivise sono separati dal tavolo.
+La beta richiede un account invitato e l’appartenenza a una campagna. La **Mappa di campagna** usa la scena pubblicata in 2D. **Apri tavolo** conserva la stanza dimostrativa 2D/3D con turni separati.
+
+## Giocare sulla mappa pubblicata
+
+1. Come master, salva una mappa con variante giocatori, calibra la griglia, disegna muri e porte e pubblica la revisione salvata. Ogni pubblicazione riparte senza posizioni, aperture o viste condivise. Le schede e le pedine restano disponibili.
+2. In **Vista giocatore** scegli un destinatario e condividi le zone visibili. Ripeti per ogni giocatore. Per le immagini condivise prima di questa versione occorre ripetere la condivisione per abilitare le pedine.
+3. In **Pedine delle scene** aggiungi le schede assegnate. Entra in **Mappa di campagna**, seleziona la pedina e indica la casella con un clic o inserendo colonna e riga a partire da 1. Il master può ritirarla e ricollocarla.
+4. Il controllore vede la propria pedina nelle zone rivelate. **Mostra agli altri** condivide nome e posizione con chi vede la zona del centro della pedina. I PF rimangono riservati al master e al controllore.
+5. Seleziona una pedina e spostala di una casella ortogonale con i pulsanti o sulla mappa. Il master apre le porte numerate. La geometria resta riservata al master. Le posizioni si aggiornano ogni 2,5 secondi. Dopo una disconnessione controlla la posizione prima di ripetere un comando.
+
+### Strumenti del tavolo
+
+Usa **Seleziona** per scegliere una pedina e muoverla, **Sposta** per trascinare la vista ingrandita e **Misura** per indicare due caselle. La distanza in linea retta tra i centri non tiene conto di muri o costo di movimento. **Griglia** cambia solo la tua visualizzazione.
+
+Su schermi stretti passa da **Turni** a **Chat**, **Scheda** o **Diario** sotto la mappa. In chat scrivi ad esempio `/r 1d20+3` e apri le opzioni per riservare il tiro ai master e a te. La scheda sul tavolo è consultabile. Per modificarla torna a **Campagne**. Il master può condividere singole voci del diario con un giocatore o con tutto il gruppo.
+
+### Combattimento
+
+Come master, avvia una sessione dalla campagna. Sulla mappa seleziona almeno due pedine già posizionate e assegna a ciascuna un’iniziativa. **Inizia scontro** fissa l’ordine fino a **Fine scontro**. Per un altro scontro nella stessa sessione controlla i valori precedenti e aggiornali se necessario.
+
+Il master può muovere tutte le pedine, applicare danni e cure alla scheda selezionata e passare al **Turno successivo**. I giocatori possono muovere solo la propria pedina di turno. L’ordine mostra a ciascuno solo le pedine visibili. Una pausa dalla campagna sospende lo scontro e conserva turno e round. Chiudere la sessione conclude lo scontro.
 
 ## Allineare una variante giocatore
 

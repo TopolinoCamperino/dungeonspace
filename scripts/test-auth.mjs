@@ -79,9 +79,22 @@ const [invite] = await call(
   { cid, email_address: email },
   owner.access_token,
 );
+const pending = (session) =>
+  call("rest/v1/rpc/pending_invites", { cid }, session.access_token);
+assert.deepEqual(await pending(player), []);
+const [outstanding] = await pending(owner);
+assert.deepEqual(Object.keys(outstanding).sort(), [
+  "expires_at",
+  "id",
+  "recipient",
+  "role",
+]);
+assert.equal(outstanding.id, invite.invite_id);
+assert.equal(outstanding.recipient, email);
 const redeem = () =>
   call("rest/v1/rpc/redeem_invite", { code: invite.code }, player.access_token);
 assert.equal(await redeem(), cid);
+assert.deepEqual(await pending(owner), []);
 assert.deepEqual(await call(list, null, player.access_token), [{ id: cid }]);
 await call(
   "rest/v1/rpc/redeem_invite",
@@ -153,6 +166,26 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
       });
       return page;
     }
+    const desk = await open(owner, true);
+    const invitations = desk.getByRole("button", { name: "Invita al tavolo" });
+    await invitations.click();
+    const recipient = "waiting@example.test";
+    await desk.getByLabel("Email del destinatario").fill(recipient);
+    await desk.getByRole("button", { name: "Genera codice" }).click();
+    await expect(desk.getByLabel("Codice per " + recipient)).toBeVisible();
+    await desk.reload();
+    await invitations.click();
+    await desk
+      .getByRole("button", { name: "Revoca invito per " + recipient })
+      .click();
+    await expect(desk.getByLabel("Codice per " + recipient)).toHaveCount(0);
+    await desk.getByRole("button", { name: "Conferma revoca" }).click();
+    await expect(desk.getByText("Invito revocato.")).toBeVisible();
+    assert.ok(
+      !(await pending(owner)).some((row) => row.recipient === recipient),
+    );
+    await desk.close();
+    console.log("Elenco privato e revoca dopo ricarica verificati");
     const master = await open(owner),
       guest = await open(player);
     const other = await open(second, true);
@@ -212,7 +245,18 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(guest.getByText("Segno", { exact: true })).toBeVisible();
     await guest.getByText("Vista giocatore", { exact: true }).click();
     await expect(guest.getByAltText("Vista condivisa")).toBeAttached();
-    await verifyScope({ master, guest, owner, player, cid, call, expect });
+    await verifyScope({
+      master,
+      guest,
+      other,
+      owner,
+      player,
+      second,
+      cid,
+      call,
+      expect,
+      open,
+    });
     const manage = (page) =>
       page.getByText("Gestisci campagna", { exact: true });
     const memberRow = (page, id) =>
@@ -236,6 +280,10 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(memberRow(guest, second.user.id)).toHaveCount(0);
     await other.getByText("Aggiorna elenco").click();
     await expect(other.locator(".campaign")).toHaveCount(0);
+    await other.reload();
+    await expect(other.getByText("Aggiorna elenco")).toBeVisible();
+    await expect(other.locator(".campaign")).toHaveCount(0);
+    await call("rest/v1/rpc/read_board", { cid }, second.access_token, true);
     assert.deepEqual(await call(list, null, second.access_token), []);
     assert.deepEqual(await call(list, null, owner.access_token), [{ id: cid }]);
     console.log("Trasferimento, rimozione e ruoli verificati");

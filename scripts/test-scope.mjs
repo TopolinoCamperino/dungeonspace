@@ -3,6 +3,9 @@ import { execFileSync } from "node:child_process";
 export async function verifyScope({
   master,
   guest,
+  other,
+  second,
+  open,
   owner,
   player,
   cid,
@@ -57,7 +60,10 @@ export async function verifyScope({
     },
   );
   for (const page of [master, guest]) {
-    await page.getByText("Compendio", { exact: true }).click();
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Compendio" })
+      .click();
     await page.getByLabel("Cerca per nome").fill("Lume");
     await expect(page.getByText("Aggiornato", { exact: true })).toBeVisible();
     await expect(page.getByText("Archivio", { exact: true })).toHaveCount(0);
@@ -75,13 +81,17 @@ export async function verifyScope({
     await rpc("compendium", { query: "Lume" }, player),
   );
   const images = await master.evaluate(() =>
-    ["#123456", "#abcdef"].map((color) => {
+    ["#123456", "#abcdef", "#000000"].map((color, i) => {
       const c = document.createElement("canvas");
       c.width = 640;
       c.height = 480;
       const ctx = c.getContext("2d");
       ctx.fillStyle = color;
       ctx.fillRect(0, 0, 640, 480);
+      if (i === 2) {
+        ctx.fillStyle = "#abcdef";
+        ctx.fillRect(80, 120, 160, 60);
+      }
       return c.toDataURL().split(",")[1];
     }),
   );
@@ -94,22 +104,18 @@ export async function verifyScope({
     await form.locator('[name="title"]').fill(title);
     await form.locator('[name="rights"]').fill("Fixture locale");
     await form.locator('input[required][type="checkbox"]').check();
-    await form
-      .locator('[name="original"]')
-      .setInputFiles({
-        name: "dm.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(original, "base64"),
-      });
+    await form.locator('[name="original"]').setInputFiles({
+      name: "dm.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(original, "base64"),
+    });
   }
   await fillMap(images[0], "Piano");
-  await form
-    .locator('[name="variant"]')
-    .setInputFiles({
-      name: "player.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(images[1], "base64"),
-    });
+  await form.locator('[name="variant"]').setInputFiles({
+    name: "player.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(images[1], "base64"),
+  });
   await submit.click();
   await expect(master.getByText("Piano · originale")).toBeVisible();
   await fillMap(images[0], "Duplicato");
@@ -140,6 +146,7 @@ export async function verifyScope({
     timeout: 15000,
   });
   await master.getByText("Piano · originale").click();
+  await master.setViewportSize({ width: 1440, height: 1160 });
   const svg = master.getByLabel("Griglia di modifica della mappa");
   await expect(svg).toBeVisible();
   await expect(master.getByText("Salva bozza")).toBeEnabled();
@@ -173,8 +180,296 @@ export async function verifyScope({
   await expect(wall).toHaveAttribute("x2", "384");
   await master.getByText("Annulla tratto").click();
   await expect(wall).toHaveAttribute("x2", "512");
+  await master.getByText("Annulla tratto").click();
+  await expect(wall).toHaveAttribute("x1", "128");
+  await master.getByLabel(/Strumento/).selectOption("door");
+  await click(0.2, 0.27);
+  await click(0.2, 0.4);
   await master.getByText("Salva bozza").click();
   await expect(master.getByText(/Bozza salvata/)).toBeVisible();
+  master.once("dialog", (d) => d.accept());
+  await master.getByRole("button", { name: "Pubblica revisione" }).click();
+  await expect(master.getByText(/Revisione pubblicata/)).toBeVisible();
+  const [{ generation }] = await rpc("scene_version", {});
+  const model = (await rpc("sheets", {}, player)).find(
+    (s) => s.data.fields.Nome === "Esploratrice",
+  );
+  const heroId = await rpc("place_piece", {
+    scene_name: "Navata",
+    model: model.sheet_id,
+  });
+  async function addPiece(name, assignee) {
+    const sheet = crypto.randomUUID();
+    await rpc("save_sheet", {
+      sid: sheet,
+      expected: 0,
+      assignee: assignee.user.id,
+      payload: { formula: "manual-v1", fields: { Nome: name, PF: "12" } },
+      motive: "Prova di gruppo",
+    });
+    return rpc("place_piece", { scene_name: "Navata", model: sheet });
+  }
+  const scout = await addPiece("Vedetta", second);
+  const enemy = await addPiece("Custode", owner);
+  await rpc("share_board", {
+    recipient: player.user.id,
+    version: generation,
+    png: images[1],
+    visible_zones: Array.from({ length: 64 }, (_, i) => i),
+  });
+  await rpc("share_board", {
+    recipient: second.user.id,
+    version: generation,
+    png: images[2],
+    visible_zones: [17, 18],
+  });
+  const enter = (page) =>
+    page.getByRole("button", { name: "Mappa di campagna" }).click();
+  for (const page of [master, guest, other]) await enter(page);
+  await master.getByRole("button", { name: /Esploratrice.*Navata/ }).click();
+  await master.getByLabel("Colonna").fill("3");
+  await master.getByLabel("Riga", { exact: true }).fill("5");
+  await master.getByRole("button", { name: "Colloca pedina" }).click();
+  const hero = (page) =>
+    page.locator(".board-token").filter({ hasText: "Esploratrice" });
+  await expect(hero(guest)).toContainText("3 · 5", { timeout: 12000 });
+  await hero(guest).click();
+  await guest.getByRole("button", { name: "Destra" }).click();
+  await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
+  await guest.reload();
+  await expect(hero(guest)).toContainText("4 · 5");
+  const sid = await rpc("schedule_session", {
+    starts_at: new Date().toISOString(),
+    tz: "UTC",
+    meeting: "",
+    memo: "",
+  });
+  const change = (previous, destination, recap = null) =>
+    rpc("change_session", { sid, previous, destination, recap });
+  await change("planned", "active");
+  const board = (who = owner) => rpc("read_board", {}, who);
+  const action = async (piece, action, coords = {}) =>
+    rpc("board_action", {
+      expected: (await board()).version,
+      action,
+      piece,
+      ...coords,
+    });
+  await action(scout, "move", { cx: 6, cy: 5 });
+  await action(enemy, "move", { cx: 7, cy: 5 });
+  await action(enemy, "share");
+  assert.ok((await board(player)).tokens.some((t) => t.id === enemy));
+  assert.deepEqual(
+    (await board(second)).tokens.map((t) => t.id),
+    [scout],
+  );
+  await action(enemy, "share");
+  await action(scout, "share");
+  await action(heroId, "share");
+  for (const [piece, points] of [
+    [scout, 8],
+    [enemy, 4],
+  ])
+    await rpc("board_combat", {
+      expected: (await board()).version,
+      action: "initiative",
+      piece,
+      sid,
+      points,
+      rid: crypto.randomUUID(),
+    });
+  const wait = { timeout: 12000 };
+  const scoutRow = (page) =>
+    page.locator(".board-token").filter({ hasText: "Vedetta" });
+  await expect(
+    master.getByRole("button", { name: "Inizia scontro" }),
+  ).toBeVisible({ timeout: 12000 });
+  await expect(scoutRow(master)).toContainText("7 · 6", wait);
+  await expect(
+    master.getByRole("button", { name: "Inizia scontro" }),
+  ).toBeEnabled(wait);
+  const apply = async (kind, points) => {
+    await master.getByLabel("Azione su Esploratrice").selectOption(kind);
+    await master.getByLabel("Valore", { exact: true }).fill(String(points));
+    await master
+      .getByRole("button", { name: "Applica a Esploratrice" })
+      .click();
+  };
+  await apply("initiative", 17);
+  await master.getByRole("button", { name: "Inizia scontro" }).click();
+  await expect(guest.getByText("Turno di Esploratrice")).toBeVisible({
+    timeout: 12000,
+  });
+  await expect(other.getByText("Turno di Esploratrice")).toBeVisible(wait);
+  await expect(scoutRow(other)).toContainText("12 PF");
+  await expect(hero(other)).not.toContainText("PF");
+  await expect(scoutRow(guest)).not.toContainText("PF");
+  const rejectedMove = async (who, piece, cx, cy) =>
+    call(
+      "rest/v1/rpc/board_action",
+      {
+        cid,
+        expected: (await board(who)).version,
+        action: "move",
+        piece,
+        cx,
+        cy,
+      },
+      who.access_token,
+      true,
+    );
+  await rejectedMove(second, scout, 5, 5);
+  await rejectedMove(second, heroId, 2, 4);
+  await rejectedMove(player, heroId, 4, 4);
+  await master.getByRole("button", { name: "Apri porta 2" }).click();
+  await expect(
+    master.getByRole("button", { name: "Chiudi porta 2" }),
+  ).toBeEnabled();
+  await guest.reload();
+  await hero(guest).click();
+  await guest.getByRole("button", { name: "Destra" }).click();
+  await expect(hero(other)).toContainText("5 · 5", wait);
+  await expect(hero(master)).toContainText("5 · 5", wait);
+  // Forward the real POST, drop its acknowledgement and replay the identical request.
+  async function lostAck(send) {
+    const statuses = [];
+    await master.route(
+      "**/rpc/board_combat",
+      async (route) => {
+        statuses.push((await route.fetch()).status());
+        statuses.push((await route.fetch()).status());
+        await route.abort("connectionreset");
+      },
+      { times: 1 },
+    );
+    await send();
+    await expect.poll(() => statuses.length, wait).toBe(2);
+    assert.ok([200, 204].includes(statuses[0]));
+    assert.equal(statuses[1], 409);
+    await expect(master.locator(".board [role=alert]")).toBeVisible(wait);
+    await master.reload();
+  }
+  await lostAck(() => apply("damage", 2));
+  const hp = Number(model.data.fields.PF) - 2 + " PF";
+  await expect(hero(guest)).toContainText(hp, { timeout: 12000 });
+  const next = master.getByRole("button", { name: "Turno successivo" });
+  await expect(hero(master)).toContainText(hp);
+  await lostAck(() => next.click());
+  await expect(guest.getByText("Turno di Vedetta")).toBeVisible({
+    timeout: 12000,
+  });
+  await expect(other.getByText("Turno di Vedetta")).toBeVisible(wait);
+  await scoutRow(other).click();
+  await other.getByRole("button", { name: "Sinistra" }).click();
+  await expect(scoutRow(guest)).toContainText("6 · 6", wait);
+  await expect(scoutRow(master)).toContainText("6 · 6", wait);
+  await change("active", "paused");
+  await expect(master.getByText("Sessione in pausa")).toBeVisible({
+    timeout: 12000,
+  });
+  await change("paused", "active");
+  await next.click({ timeout: 12000 });
+  await expect(master.getByText("Turno di Custode")).toBeVisible();
+  for (const who of [player, second]) {
+    const snapshot = await board(who);
+    assert.equal(snapshot.combat.current, null);
+    assert.equal(snapshot.combat.order.length, 2);
+    assert.ok(!JSON.stringify(snapshot).includes(enemy));
+    assert.equal(snapshot.tokens.find((t) => !t.control).hp, null);
+  }
+  await expect(other.getByText("Attendi il prossimo turno")).toBeVisible(wait);
+  await next.click();
+  await expect(master.getByText("Round 2")).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText("Round 2")).toBeVisible();
+  await expect(hero(guest)).toContainText(hp);
+  const panel = (page, name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await panel(guest, "Scheda");
+  await expect(guest.locator(".field-sheet option")).toHaveCount(2);
+  await guest
+    .getByRole("combobox", { name: "Personaggio", exact: true })
+    .selectOption(model.sheet_id);
+  await expect(
+    guest
+      .locator(".field-sheet dl div")
+      .filter({ has: guest.getByText("PF", { exact: true }) })
+      .locator("dd"),
+  ).toHaveText(hp.split(" ")[0]);
+  await panel(other, "Scheda");
+  await expect(other.locator(".field-sheet option")).toHaveText(["Vedetta"]);
+  await panel(guest, "Chat");
+  await panel(other, "Chat");
+  const send = async (text) => {
+    await guest.getByLabel("Messaggio o tiro").fill(text);
+    await panel(guest, "Invia");
+  };
+  await send("/r 1d20+3");
+  const roll = (page) =>
+    page
+      .getByRole("log")
+      .locator("section")
+      .filter({ hasText: "/r 1d20+3" })
+      .first()
+      .locator("strong");
+  await expect(roll(guest)).toHaveText(/^\d+$/, wait);
+  const total = await roll(guest).innerText();
+  assert.ok(Number(total) >= 4 && Number(total) <= 23);
+  for (const client of [other, master])
+    await expect(roll(client)).toHaveText(total, wait);
+  await guest.getByText("Opzioni di tiro e visibilità").click();
+  await guest.getByLabel("Solo io e i master").check();
+  await send("Messaggio privato della Vedetta");
+  await expect(master.getByRole("log")).toContainText(
+    "Messaggio privato della Vedetta",
+    wait,
+  );
+  assert.ok(
+    !(await rpc("messages", {}, second)).some(
+      (m) => m.content === "Messaggio privato della Vedetta",
+    ),
+  );
+  await panel(master, "Diario");
+  await master.getByLabel("Titolo", { exact: true }).fill("Il passaggio");
+  await master.getByLabel("Testo", { exact: true }).fill("La porta è aperta.");
+  await master
+    .getByRole("combobox", { name: "Visibilità", exact: true })
+    .selectOption(second.user.id);
+  await panel(master, "Registra voce");
+  await expect(master.getByText("Il passaggio", { exact: true })).toBeVisible();
+  await panel(other, "Diario");
+  await expect(other.getByText("Il passaggio", { exact: true })).toBeVisible();
+  assert.ok(
+    !(await rpc("read_journal", {}, player)).some(
+      (d) => d.title === "Il passaggio",
+    ),
+  );
+  console.log(
+    "Schede, tiro condiviso, messaggio riservato e diario individuale verificati",
+  );
+  const fresh = await open(second, true);
+  await enter(fresh);
+  await expect(fresh.getByText("Round 2")).toBeVisible(wait);
+  await expect(fresh.getByText("Turno di Esploratrice")).toBeVisible();
+  await expect(scoutRow(fresh)).toContainText("6 · 6");
+  await expect(hero(fresh)).toContainText("5 · 5");
+  await expect(hero(fresh)).not.toContainText("PF");
+  await fresh.close();
+  console.log(
+    "Tre account, porta, turni, PF privati e ritrasmissione dopo conferma persa verificati",
+  );
+  await change("active", "closed", "Round completato");
+  await rpc("share_view", {
+    recipient: player.user.id,
+    version: generation,
+    png: null,
+  });
+  await expect(guest.getByLabel("Mappa tattica")).toHaveCount(0, {
+    timeout: 12000,
+  });
+  await expect(other.getByLabel("Mappa tattica")).toBeVisible();
+  for (const page of [master, guest, other])
+    await page.getByRole("button", { name: "Campagne", exact: true }).click();
   console.log(
     "Revoca dopo ricarica, export filtrato e modifica mappa verificati",
   );

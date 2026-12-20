@@ -1,4 +1,96 @@
 import { test, expect } from "@playwright/test";
+test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "sb-ds-test-auth-token",
+      JSON.stringify({
+        user: { id: "dm", email: "elia@example.test" },
+        access_token: "test",
+        refresh_token: "fixture",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        token_type: "bearer",
+      }),
+    );
+    localStorage.setItem("recent-board:dm", "abbey");
+  });
+  let failed = false;
+  await page.route("https://ds-test.supabase.co/**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/campaigns"))
+      return failed
+        ? route.fulfill({ status: 403, json: { message: "test" } })
+        : route.fulfill({
+            json: [
+              { id: "wood", name: "Il bosco delle ceneri", owner_id: "other" },
+              { id: "abbey", name: "L’abbazia sommersa", owner_id: "dm" },
+              { id: "tower", name: "La torre d’avorio", owner_id: "other" },
+            ],
+          });
+    if (url.pathname.endsWith("/memberships"))
+      return route.fulfill({
+        json: [
+          { campaign_id: "tower", role: "dm", user_id: "dm" },
+          ...[1, 2, 3, 4].map((i) => ({
+            campaign_id: "abbey",
+            role: "player",
+            user_id: "p" + i,
+          })),
+        ],
+      });
+    if (url.pathname.endsWith("/session_list")) {
+      const { cid } = route.request().postDataJSON();
+      return route.fulfill({
+        json:
+          cid === "tower"
+            ? []
+            : [
+                {
+                  id: "s",
+                  starts: "2099-01-01T20:00:00Z",
+                  zone: "UTC",
+                  status: cid === "abbey" ? "active" : "planned",
+                  rules: "dnd-2024",
+                  sources: [],
+                },
+              ],
+      });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/access");
+  await expect(page.locator(".caption")).toContainText("Sessione in corso");
+  await expect(page.locator(".caption")).toContainText("Giocatori · 4");
+  for (const width of [1440, 768, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    for (const item of await page
+      .getByRole("navigation")
+      .locator("button,a")
+      .all())
+      expect((await item.boundingBox())?.height).toBeLessThan(56);
+  }
+  const wood = page.getByRole("button", { name: /Il bosco/ });
+  await wood.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#scelta")).toBeFocused();
+  await expect(page.locator("#scelta")).toHaveText("Il bosco delle ceneri");
+  await expect(page.getByText("Gestisci campagna")).toHaveCount(0);
+  await page.getByRole("button", { name: "Diario", exact: true }).click();
+  await expect(page.locator("#diario")).toHaveJSProperty("open", true);
+  await page.getByRole("button", { name: /Unisciti con codice/ }).click();
+  await expect(page.getByLabel("Codice di invito")).toBeFocused();
+  failed = true;
+  await page.getByText("Aggiorna elenco").click();
+  await expect(page.getByRole("alert")).toContainText("Impossibile caricare");
+  await expect(page.locator(".campaign")).toHaveCount(0);
+  failed = false;
+  await page.getByText("Aggiorna elenco").click();
+  await expect(page.locator("#scelta")).toHaveText("Il bosco delle ceneri");
+});
 test("guida il primo accesso e permette di riprovare dopo un errore", async ({
   page,
 }) => {
