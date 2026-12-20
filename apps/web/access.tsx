@@ -1,3 +1,4 @@
+import { reveal } from "./reveal";
 import { Fog } from "./fog";
 import { Maps } from "./maps";
 import { Chat } from "./chat";
@@ -245,12 +246,6 @@ function Lobby({
       : roleOf(c) === "dm"
         ? "Master"
         : "Giocatore";
-  }
-  function reveal(id: string) {
-    const target = document.getElementById(id);
-    if (target instanceof HTMLDetailsElement) target.open = true;
-    target?.focus();
-    target?.scrollIntoView({ block: "start" });
   }
   useEffect(() => {
     let active = true;

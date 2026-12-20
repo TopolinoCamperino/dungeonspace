@@ -1,3 +1,4 @@
+import { reveal } from "./reveal";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SheetOrigins, OriginHistory, type Origins } from "./sheet-origins";
@@ -143,6 +144,8 @@ export function Sheets({
   }
   return (
     <details
+      id="schede"
+      tabIndex={-1}
       className="character-sheets"
       onToggle={(e) => {
         toggle(e.currentTarget.open);
@@ -151,6 +154,9 @@ export function Sheets({
       }}
     >
       <summary>Schede personaggio</summary>
+      <button type="button" onClick={() => reveal("catalogo")}>
+        Consulta il compendio
+      </button>
       {!sheet && error && <p role="alert">{error}</p>}
       {!sheet ? (
         <>
@@ -334,6 +340,7 @@ export function Sheets({
             <div className="score-grid">{values.map(field)}</div>
           </fieldset>
           <SpellPicker
+            disabled={busy}
             db={db}
             cid={cid}
             book={sheet.data.spellbook}

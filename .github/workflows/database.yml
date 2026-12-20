@@ -13,7 +13,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.122.1
-      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,postgres-meta,inbucket,supavisor
+      - name: Configura la posta solo sul runner locale
+        run: |
+          cp scripts/supabase-mailpit.toml supabase/config.toml
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,postgres-meta,supavisor
       - run: bash scripts/test-invites.sh
       - uses: actions/setup-node@v4
         with:

@@ -141,6 +141,7 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
       }),
     );
   });
+  const damageIds: string[] = [];
   let version = 1,
     hp = 12,
     current = "hero";
@@ -178,7 +179,14 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
       if (d.expected !== String(version) || d.sid !== "session" || !d.rid)
         return route.fulfill({ status: 409 });
       if (d.action === "next") current = "enemy";
-      else if (d.action === "damage" && d.piece === "enemy") hp -= d.points;
+      else if (d.action === "damage" && d.piece === "enemy") {
+        if (!damageIds.includes(d.rid)) hp -= d.points;
+        damageIds.push(d.rid);
+        if (damageIds.length === 1) {
+          version++;
+          return route.abort("connectionreset");
+        }
+      }
       version++;
       return route.fulfill({ status: 204 });
     }
@@ -246,6 +254,14 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
   await enemy.click();
   await page.getByLabel("Valore", { exact: true }).fill("4");
   await page.getByRole("button", { name: "Applica a Custode" }).click();
+  await expect(enemy).toContainText("8 PF");
+  await expect(page.getByText(/Per riprovare, invia/)).toBeVisible();
+  await page.reload();
+  await enemy.click();
+  await page.getByLabel("Valore", { exact: true }).fill("4");
+  await page.getByRole("button", { name: "Applica a Custode" }).click();
+  await expect(page.getByText(/Per riprovare, invia/)).toHaveCount(0);
+  expect(damageIds).toEqual([damageIds[0], damageIds[0]]);
   await expect(enemy).toContainText("8 PF");
   await page.getByRole("button", { name: "Turno successivo" }).click();
   await expect(enemy).toHaveAttribute("aria-current", "step");

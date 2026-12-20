@@ -236,3 +236,45 @@ test("portale mobile da tastiera senza scorrimento orizzontale", async ({
     ),
   ).toBe(true);
 });
+
+test("il giocatore consulta il compendio e torna alla bozza da tastiera", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "sb-ds-test-auth-token",
+      JSON.stringify({
+        user: { id: "player", email: "player@example.test" },
+        access_token: "test",
+        refresh_token: "fixture",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        token_type: "bearer",
+      }),
+    ),
+  );
+  await page.route("https://ds-test.supabase.co/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/campaigns"))
+      return route.fulfill({
+        json: [{ id: "wood", name: "Il bosco", owner_id: "dm" }],
+      });
+    if (path.endsWith("/memberships"))
+      return route.fulfill({
+        json: [{ campaign_id: "wood", role: "player", user_id: "player" }],
+      });
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/access");
+  await page.getByText("Schede personaggio", { exact: true }).click();
+  await page.getByText("Nuova scheda", { exact: true }).click();
+  const name = page.getByLabel("Nome", { exact: true });
+  await name.fill("Olmo");
+  await page.getByRole("button", { name: "Consulta il compendio" }).press("Enter");
+  await expect(page.locator("#catalogo")).toBeFocused();
+  await page.getByLabel("Cerca per nome").fill("Lume");
+  await page.getByRole("button", { name: "Vai alle schede" }).press("Enter");
+  await expect(page.locator("#schede")).toBeFocused();
+  await expect(name).toBeInViewport();
+  await expect(name).toHaveValue("Olmo");
+});

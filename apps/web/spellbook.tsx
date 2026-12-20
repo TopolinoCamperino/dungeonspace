@@ -34,11 +34,13 @@ export function SpellPicker({
   db,
   cid,
   book = {},
+  disabled = false,
   change,
 }: {
   db: SupabaseClient;
   cid: string;
   book?: Spellbook;
+  disabled?: boolean;
   change: (b: Spellbook) => void;
 }) {
   const [rows, setRows] = useState<Spell[]>();
@@ -95,7 +97,7 @@ export function SpellPicker({
     change(next);
   }
   return (
-    <fieldset className="spell-picker">
+    <fieldset className="spell-picker" disabled={disabled}>
       <legend>Incantesimi</legend>
       <p>Player’s Handbook · 2024</p>
       <p>

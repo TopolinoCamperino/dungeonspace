@@ -42,9 +42,13 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
       ),
     },
   };
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   let revision = 1;
   let fail = true;
-  await page.route("https://ds-test.supabase.co/**", (route) => {
+  await page.route("https://ds-test.supabase.co/**", async (route) => {
     const req = route.request(),
       path = new URL(req.url()).pathname;
     if (path.endsWith("/campaigns"))
@@ -62,6 +66,7 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
         json: [{ sheet_id: "id", player: "owner", revision, data }],
       });
     if (path.endsWith("/save_sheet")) {
+      await gate;
       revision++;
       data = req.postDataJSON().payload;
     }
@@ -97,7 +102,14 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
     await page.getByLabel("Motivo della modifica").fill("Scelta incantesimi");
     await page.getByRole("button", { name: "Salva scheda" }).click();
   };
+  const sent = page.waitForRequest((req) => req.url().endsWith("/save_sheet"));
   await save();
+  await sent;
+  try {
+    await expect(panel.getByLabel("Luce 009")).toBeDisabled();
+  } finally {
+    release();
+  }
   await page.getByText("Lira · v2").click();
   expect(data.fields.Incantesimi).toBe("Nota precedente");
   expect(data.spellbook).toEqual({

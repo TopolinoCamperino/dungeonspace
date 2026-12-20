@@ -15,7 +15,7 @@ declare cid uuid:=current_setting('test.pending')::uuid;
  other_dm text:='36000000-0000-0000-0000-000000000003';
  player text:='36000000-0000-0000-0000-000000000004';
  outsider text:='36000000-0000-0000-0000-000000000005';
- first_id uuid; second_id uuid; ticket text; pending jsonb;
+ own_id uuid; first_id uuid; second_id uuid; ticket text; pending jsonb;
 begin
  perform set_config('request.jwt.claim.sub',owner_id,true);
  select invite_id into first_id from public.invite_member(cid,'pending5@example.test','dm');
@@ -29,6 +29,13 @@ begin
  or pending#>>'{0,recipient}' is distinct from 'pending4@example.test' then raise exception 'dm';end if;
  perform set_config('request.jwt.claim.sub',other_dm,true);
  if public.pending_invites(cid)<>'[]'::jsonb then raise exception 'other dm';end if;
+ begin
+   perform public.revoke_invite(cid,second_id);
+   raise exception 'revoked another master invitation';
+ exception when insufficient_privilege then null;end;
+ select invite_id into own_id from public.invite_member(cid,'another@example.test');
+ perform public.revoke_invite(cid,own_id);
+ if public.pending_invites(cid)<>'[]'::jsonb then raise exception 'own revocation';end if;
  perform set_config('request.jwt.claim.sub',owner_id,true);
  if jsonb_array_length(public.pending_invites(cid))<>2 or public.pending_invites(gen_random_uuid())<>'[]'::jsonb then raise exception 'owner';end if;
  perform set_config('request.jwt.claim.sub',outsider,true);

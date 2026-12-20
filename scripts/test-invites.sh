@@ -10,7 +10,9 @@ psql -X -v ON_ERROR_STOP=1 -f supabase/tests/compendium.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/sessions.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/journal.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/sheets.sql
-psql -X -v ON_ERROR_STOP=1 -f supabase/tests/spells.sql
+for suite in board compendium_pages origins spells; do
+  psql -X -v ON_ERROR_STOP=1 -f "supabase/tests/$suite.sql"
+done
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pieces.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/chat.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/combat.sql

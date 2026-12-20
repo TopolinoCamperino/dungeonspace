@@ -1,3 +1,4 @@
+import { reveal } from "./reveal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import kinds from "../../packages/domain/catalog-kinds.json";
@@ -40,6 +41,9 @@ export function Compendium({ db, cid }: Props) {
       }}
     >
       <summary>Compendio</summary>
+      <button type="button" onClick={() => reveal("schede")}>
+        Vai alle schede
+      </button>
       {active && <Index key={cid} db={db} cid={cid} />}
     </details>
   );
