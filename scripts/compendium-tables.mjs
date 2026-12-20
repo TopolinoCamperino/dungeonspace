@@ -109,6 +109,7 @@ export function progression(label, lines) {
 export function prose(lines, category) {
   const sections = [];
   let previous;
+  let previousHeading;
   let section;
   for (const line of lines) {
     const trait =
@@ -118,11 +119,17 @@ export function prose(lines, category) {
     const heading = line.size >= 11.9 ? line.text : trait?.[1];
     if (heading) {
       if (
-        section?.heading.endsWith(":") &&
+        category === "class" &&
+        section?.heading.includes(" Subclass:") &&
         !section.paragraphs.length &&
-        line.size >= 13
+        line.size === previousHeading?.size &&
+        line.font === previousHeading.font &&
+        Math.abs(line.x - previousHeading.x) < 2 &&
+        previousHeading.y - line.y > 0 &&
+        previousHeading.y - line.y < 18
       ) {
         section.heading += " " + heading;
+        previousHeading = line;
         continue;
       }
       if (
@@ -136,6 +143,7 @@ export function prose(lines, category) {
       }
       section = { heading, paragraphs: [] };
       sections.push(section);
+      previousHeading = line;
       previous = undefined;
       if (!trait) continue;
     }
