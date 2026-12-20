@@ -2,19 +2,35 @@ name: Verifica
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main') }}
+defaults:
+  run:
+    shell: bash
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 12
     steps:
+      - name: Usa Git Bash prima di WSL
+        shell: powershell
+        run: |
+          $bin = Resolve-Path "$(git --exec-path)/../../../bin"
+          if (!(Test-Path "$bin/bash.exe")) { throw "Git Bash non trovato" }
+          $bin.Path | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install --global pnpm@11.25.0
+      - run: |
+          npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium --only-shell
-      - run: pnpm exec playwright install --with-deps firefox webkit
+      - run: pnpm exec playwright install chromium --only-shell
+      - run: pnpm exec playwright install firefox webkit
       - run: pnpm verify
       - run: pnpm e2e:extra
       - run: node scripts/test-private-party.mjs --synthetic

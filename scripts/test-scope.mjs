@@ -431,9 +431,11 @@ export async function verifyScope({
   assert.equal(Number(restored.data.fields.PF), Number(model.data.fields.PF) - 2);
   assert.equal(restored.revision, model.revision + 1);
   if (process.env.GITHUB_ACTIONS === "true") {
+    const project = process.env.DS_CI_PROJECT;
+    assert.equal(project, `dungeonspace-ci-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`);
     execFileSync("bash", ["scripts/test-restore.sh"], { stdio: "inherit" });
     const snapshot = JSON.parse(execFileSync("docker", [
-      "exec", "supabase_db_dungeonspace", "psql", "-XqAt", "-U", "postgres",
+      "exec", "supabase_db_" + project, "psql", "-XqAt", "-U", "postgres",
       "-d", "check_restore", "-v", "ON_ERROR_STOP=1", "-c",
       "select jsonb_build_object('round', b.encounter->'round', 'pieces', b.positions, " +
       "'data', s.data, 'revision', s.revision) from ds_private.published b " +
