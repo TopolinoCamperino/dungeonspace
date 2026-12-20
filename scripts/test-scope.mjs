@@ -502,6 +502,12 @@ export async function verifyScope({
   await master
     .getByRole("combobox", { name: "Visibilità", exact: true })
     .selectOption(second.user.id);
+  const preview = master.getByRole("combobox", { name: "Anteprima", exact: true });
+  await preview.selectOption(player.user.id);
+  await expect(master.getByRole("textbox", { name: "Testo", exact: true })).toHaveCount(0);
+  await preview.selectOption("");
+  await expect(master.getByRole("textbox", { name: "Testo", exact: true })).toHaveValue("La porta è aperta.");
+  await expect(master.getByRole("combobox", { name: "Visibilità", exact: true })).toHaveValue(second.user.id);
   await panel(master, "Registra voce");
   await expect(master.getByText("Il passaggio", { exact: true })).toBeVisible();
   await panel(other, "Diario");
