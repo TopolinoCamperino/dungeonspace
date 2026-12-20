@@ -140,7 +140,7 @@ export async function verifyScope({
     timeout: 15000,
   });
   await master.getByText("Piano · originale").click();
-  const svg = master.locator(".portal svg").first();
+  const svg = master.getByLabel("Griglia di modifica della mappa");
   await expect(svg).toBeVisible();
   await expect(master.getByText("Salva bozza")).toBeEnabled();
   const box = await svg.boundingBox();

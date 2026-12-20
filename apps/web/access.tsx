@@ -68,9 +68,23 @@ export function Access() {
       </Suspense>
     );
   return (
-    <main className="portal">
+    <main className={session ? "portal" : "portal entrance"}>
       <article>
-        <div className="brand">◇ DungeonSpace</div>
+        <div className="brand">
+          <svg
+            width="35"
+            height="38"
+            viewBox="0 0 36 40"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            aria-hidden="true"
+          >
+            <path d="M18 2 34 11V29L18 38 2 29V11Z M2 11l6 4m26-4-6 4M8 32V19a10 10 0 0 1 20 0v13M13 30V19a5 5 0 0 1 10 0v11M10 30h16m-12 4h8" />
+            <path fill="currentColor" stroke="none" d="m18 18 2 5-2 4-2-4z" />
+          </svg>
+          DungeonSpace
+        </div>
         {!client ? (
           <p>Accesso non configurato. Contatta il master.</p>
         ) : session === undefined ? (
@@ -92,11 +106,14 @@ export function Access() {
 
 function Login({ db }: { db: SupabaseClient }) {
   const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const email = String(new FormData(event.currentTarget).get("email")).trim();
     setBusy(true);
+    setMessage("");
+    setFailed(false);
     try {
       const { error } = await db.auth.signInWithOtp({
         email,
@@ -105,12 +122,17 @@ function Login({ db }: { db: SupabaseClient }) {
           emailRedirectTo: location.origin + "/access",
         },
       });
+      const unavailable =
+        !!error &&
+        (error.status === 429 || !error.status || error.status >= 500);
+      setFailed(unavailable);
       setMessage(
-        error && (error.status === 429 || !error.status || error.status >= 500)
+        unavailable
           ? "Invio temporaneamente non disponibile. Riprova tra poco."
           : "Se hai già un account, controlla la posta e apri il link di accesso.",
       );
     } catch {
+      setFailed(true);
       setMessage("Connessione interrotta. Riprova.");
     } finally {
       setBusy(false);
@@ -118,19 +140,62 @@ function Login({ db }: { db: SupabaseClient }) {
   }
   return (
     <>
-      <h1>Entra nella campagna</h1>
-      <p>
-        Al primo accesso apri l’invito ricevuto via email. Se hai già accettato,
-        richiedi un link per tornare al tavolo.
+      <h1>Torna al tavolo</h1>
+      <p id="access-hint">
+        Hai già accettato l’invito? Ricevi via email un link per accedere senza
+        password.
       </p>
       <form onSubmit={send}>
         <label>
           Email dell’invito
-          <input type="email" name="email" autoComplete="email" required />
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="nome@esempio.it"
+            aria-describedby="access-hint"
+            readOnly={busy}
+            onChange={() => setMessage("")}
+            required
+          />
         </label>
-        <button disabled={busy}>Invia link di accesso</button>
+        <button disabled={busy} aria-busy={busy}>
+          {busy ? "Invio in corso…" : "Invia link di accesso"}
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-7-7 7 7-7 7" />
+          </svg>
+        </button>
       </form>
-      <p role="status">{message}</p>
+      <p role={failed ? "alert" : "status"}>{message}</p>
+      <div className="first-visit">
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          aria-hidden="true"
+        >
+          <rect x="2" y="5" width="20" height="15" rx="2" />
+          <path d="m3 7 9 7 9-7" />
+        </svg>
+        <div>
+          <h2>È la tua prima partita?</h2>
+          <p>
+            Apri l’invito ricevuto via email. Una volta entrato, inserisci il
+            codice del master in “Le tue campagne”.
+          </p>
+        </div>
+      </div>
     </>
   );
 }
@@ -145,6 +210,7 @@ function Lobby({
   session: Session;
 }) {
   const [list, setList] = useState<Campaign[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [refresh, update] = useState(0);
   const [message, setMessage] = useState("");
@@ -165,6 +231,7 @@ function Lobby({
       if (!active) return;
       setList(campaigns.data ?? []);
       setMembers(roles.data ?? []);
+      setLoaded(!campaigns.error && !roles.error);
       if (campaigns.error || roles.error)
         setMessage("Impossibile aggiornare le campagne. Riprova.");
     }
@@ -228,6 +295,12 @@ function Lobby({
         </button>
       </div>
       <h1>Le tue campagne</h1>
+      {loaded && !list.length && (
+        <p>
+          Non hai ancora campagne. Inserisci il codice di invito qui sotto per
+          unirti alla prima. Se ti manca il codice, chiedilo al master.
+        </p>
+      )}
       <button
         disabled={busy}
         onClick={() => {

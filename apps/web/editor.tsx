@@ -194,6 +194,7 @@ export function Editor({
         />
         {size && (
           <svg
+            aria-label="Griglia di modifica della mappa"
             viewBox={"0 0 " + size.x + " " + size.y}
             style={{
               position: "absolute",
