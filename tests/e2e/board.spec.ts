@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca", async ({
   page,
+  browserName,
 }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem("table:player", "board:room");
@@ -111,7 +112,32 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await expect(page.getByText("In linea retta · 5 caselle")).toBeVisible();
   await expect(hero).toContainText("4 · 5");
   await tab("Seleziona").click();
-  await page.getByLabel("Ingrandisci mappa").click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const enlarge = tab("Ingrandisci mappa");
+  await enlarge.click();
+  const reset = page.getByRole("button", { name: /Ripristina zoom/ });
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  await expect(reset).toHaveText("150%");
+  if (browserName === "webkit" && process.platform === "linux") {
+    // On the Linux runner Shift+Tab skips native buttons in WebKit.
+    await reset.focus();
+  } else {
+    await enlarge.focus();
+    await page.keyboard.press("Shift+Tab");
+  }
+  await expect(reset).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(reset).toHaveText("100%");
+  await expect(tab("Riduci mappa")).toBeDisabled();
+  const controls = page.locator(".map-rail button, .board-tools button");
+  await expect(controls).toHaveCount(7);
+  let right = 0;
+  for (const control of await controls.all()) {
+    const box = (await control.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(right);
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    right = box.x + box.width;
+  }
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

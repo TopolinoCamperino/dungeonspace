@@ -418,9 +418,17 @@
     font-size: 16px;
   }
 }
-@media (max-width: 330px) {
-  .board .board-tools button:nth-child(2) {
-    display: none;
+@media (max-width: 319px) {
+  .board-area {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .map-rail,
+  .board-tools {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  .board .distance {
+    bottom: 104px;
   }
 }
 @media (max-height: 440px) {
