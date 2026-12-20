@@ -1,5 +1,7 @@
 # Lavoro su DungeonSpace
 
+Per GitHub Actions seguire [la guida ai runner](docs/runner.md). Usare solo `runs-on: ubuntu-latest` standard di GitHub e Bash. Isolare i job e usare solo dati sintetici per Supabase locale. Se un job resta in coda, segnalare etichetta e URL all’amministratore. Evitare runner a pagamento o autogestiti, dati persistenti, cancellazioni di rilasci e riduzioni dei controlli. Non registrare macchine personali né condividere token con gli agenti.
+
 Prima di aprire un branch, aggiornare i riferimenti Git e controllare PR aperte, basi, dipendenze, file condivisi e CI. Dare precedenza a revisioni, correzioni e integrazioni già avviate. Durante il consolidamento consultare [il piano delle PR](docs/consolidamento-pr.md) e verificarlo su GitHub.
 
 - Riunire le modifiche correlate a un unico obiettivo verificabile con test e documentazione. Partire da `origin/main`, salvo dipendenza dichiarata.
