@@ -14,6 +14,7 @@ import {
 } from "@supabase/supabase-js";
 import "./access.css";
 import "./campaigns.css";
+import { Invitations } from "./invitations";
 import { Schedule } from "./schedule";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -166,11 +167,6 @@ function Lobby({
   const [refresh, update] = useState(0);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [invite, setInvite] = useState<{
-    code: string;
-    invite_id: string;
-    cid: string;
-  }>();
   const user = session.user;
   const recentKey = "recent-board:" + user.id;
   const [recent] = useState(() => {
@@ -262,7 +258,6 @@ function Lobby({
         ...(member ? { member } : { title: c.name }),
       });
       if (error) throw error;
-      setInvite(undefined);
       update((n) => n + 1);
       setMessage("Campagna aggiornata.");
     });
@@ -352,6 +347,11 @@ function Lobby({
                 }
               </p>
             )}
+            {roleOf(current) !== "player" && (
+              <button className="invite-link" onClick={() => reveal("inviti")}>
+                Invita al tavolo
+              </button>
+            )}
             <button
               className="resume"
               onClick={() => {
@@ -377,7 +377,6 @@ function Lobby({
                 key={c.id}
                 onClick={() => {
                   choose(c.id);
-                  setInvite(undefined);
                   setMessage("");
                   requestAnimationFrame(() => reveal("scelta"));
                 }}
@@ -400,7 +399,6 @@ function Lobby({
         <button
           disabled={busy || loading}
           onClick={() => {
-            setInvite(undefined);
             update((n) => n + 1);
           }}
         >
@@ -490,72 +488,12 @@ function Lobby({
                 </details>
               )}
               {(role === "owner" || role === "dm") && (
-                <details>
-                  <summary>Invita un partecipante</summary>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const fields = new FormData(e.currentTarget);
-                      void perform(async () => {
-                        setInvite(undefined);
-                        const { data, error } = await db.rpc("invite_member", {
-                          cid: c.id,
-                          email_address: fields.get("recipient"),
-                          member_role: fields.get("role") ?? "player",
-                        });
-                        if (error || !data?.[0]) throw error;
-                        setInvite({ ...data[0], cid: c.id });
-                      });
-                    }}
-                  >
-                    <label>
-                      Email del destinatario
-                      <input type="email" name="recipient" required />
-                    </label>
-                    {role === "owner" && (
-                      <label>
-                        Ruolo
-                        <select name="role">
-                          <option value="player">Giocatore</option>
-                          <option value="dm">Master</option>
-                        </select>
-                      </label>
-                    )}
-                    <button disabled={busy}>Genera codice</button>
-                  </form>
-                  {invite?.cid === c.id && (
-                    <>
-                      <p>
-                        Condividi il codice in privato. Scade dopo 24 ore. Per
-                        un nuovo account serve anche l’invito di Supabase Auth.
-                      </p>
-                      <label>
-                        Codice monouso
-                        <input
-                          readOnly
-                          value={invite.code}
-                          onFocus={(e) => e.target.select()}
-                        />
-                      </label>
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          perform(async () => {
-                            const { error } = await db.rpc("revoke_invite", {
-                              cid: c.id,
-                              invitation: invite.invite_id,
-                            });
-                            if (error) throw error;
-                            setInvite(undefined);
-                            setMessage("Invito revocato.");
-                          })
-                        }
-                      >
-                        Revoca invito
-                      </button>
-                    </>
-                  )}
-                </details>
+                <Invitations
+                  key={role + refresh}
+                  db={db}
+                  cid={c.id}
+                  owner={role === "owner"}
+                />
               )}
               <div className="demo-link">
                 Demo 2D/3D con turni separati{" "}
