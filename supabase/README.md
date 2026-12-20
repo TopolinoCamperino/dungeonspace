@@ -4,11 +4,11 @@ DS-02 introduce lo schema e le funzioni del backend. La demo Vite resta locale. 
 
 ## Installazione locale
 
-Con Docker e Supabase CLI 2.122.1, eseguire `supabase start` dalla radice del progetto su una nuova istanza. Verificare che le iscrizioni pubbliche siano disabilitate e disattivare **Allow public access** nelle impostazioni Realtime prima di esporre un ambiente. Il file di configurazione locale non aggiorna il servizio remoto.
+Con Docker e Supabase CLI 2.122.1, eseguire `supabase start` dalla radice del progetto su una nuova istanza. Per riprodurre le prove della preview usare la configurazione di [Mailpit](../scripts/supabase-mailpit.toml) solo in locale. Disattivare **Allow public access** nelle impostazioni Realtime prima di esporre un ambiente. Il file di configurazione locale non aggiorna il servizio remoto.
 
-1. Un amministratore invita il primo proprietario tramite Supabase Auth. Dal SQL editor dell’istanza locale eseguire `select ds_private.bootstrap('<uuid utente>', 'Titolo');` sostituendo l’UUID con quello di Auth. Il ruolo proprietario deriva da campaigns.owner_id.
+1. Registrarsi con email e password. Selezionare **Nuova campagna** nella home. La funzione `create_campaign(title)` ricava il proprietario da `auth.uid()`. Il ruolo master del creatore deriva da `campaigns.owner_id`.
 2. Con la sessione del proprietario chiamare `invite_member(cid, email_address, member_role, lifetime)`. La durata predefinita è un giorno, il massimo sette. I DM possono invitare giocatori. Solo il proprietario nomina i DM.
-3. Per nuovi account usare l’invito amministrativo di Auth. Trasmettere il codice della campagna al destinatario in privato. Conservare solo invite_id per `revoke_invite(cid, invitation)`. L’utente con email confermata chiama `redeem_invite(code)`. Il portale /access gestisce il login e la generazione e il riscatto del codice. Il primo invito Auth viene inviato dal pannello amministrativo.
+3. Trasmettere il codice della campagna al destinatario in privato. Conservare solo invite_id per `revoke_invite(cid, invitation)`. L’utente con email confermata chiama `redeem_invite(code)`. Il portale /access gestisce il login e la generazione e il riscatto del codice. In anteprima Supabase considera l’email confermata automaticamente per le prove. Seguire le precauzioni in [BETA.md](../BETA.md).
 4. Il proprietario chiama `remove_member(cid, member)` per revocare l’accesso alla campagna. Le altre campagne rimangono accessibili. Il JWT Auth resta valido, le policy rileggono l’appartenenza a ogni accesso. Per disconnettere un account globalmente serve un intervento Auth separato.
 
 ## Dati privati
