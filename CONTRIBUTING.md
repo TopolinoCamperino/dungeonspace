@@ -2,7 +2,24 @@
 
 Usare Node 24 o 26 e pnpm 11.25.0. Installare con `pnpm install --frozen-lockfile` e `pnpm exec playwright install chromium --only-shell`. Avviare con `pnpm dev`.
 
-Creare un branch codex/numero-descrizione da origin/main aggiornato o, per dipendenze in revisione, dalla PR precedente dichiarando la base. Registrare solo i file necessari. Eseguire `pnpm feature:finish` dopo il commit. Su checkout pulito verifica origin HTTPS, branch, file sensibili comuni, diff, test, tipi, build ed E2E e pubblica il branch se i controlli riescono. Il controllo dei file non sostituisce la revisione dei segreti. Nessun force push. Aprire PR in bozza, attendere CI e revisione del secondo collaboratore. Per PR concatenate riallineare la base dopo ogni integrazione.
+## Prima di iniziare
+
+1. Eseguire `git fetch origin` e consultare le [PR aperte](https://github.com/TopolinoCamperino/dungeonspace/pulls). Contare anche le bozze. Verificare chi sta lavorando sugli stessi file, quali basi sono ancora in revisione e quali controlli sono bloccati. Per le PR storiche consultare [il piano di consolidamento](docs/consolidamento-pr.md).
+2. Scegliere un risultato che il collega possa verificare in autonomia. Tenere insieme codice, test, documentazione e correzioni dello stesso comportamento. Separare interventi indipendenti o con rischi di rilascio diversi. Se esiste già una PR adatta, coordinarsi con l’autore prima di aggiornarla.
+3. Per due collaboratori puntare a 4–6 PR aperte in totale, senza un minimo obbligatorio. Oltre sei, dare precedenza ogni giorno alle revisioni e ai blocchi. Motivare nella PR eventuali eccezioni, per esempio una regressione urgente o un intervento di consolidamento. Puntare a 1–3 giorni per PR. Se dura di più, indicare il blocco e la prossima azione.
+
+## Branch e dipendenze
+
+Creare `codex/numero-descrizione` da `origin/main` aggiornato. Se una dipendenza è indispensabile, partire dal branch padre e puntare la PR a quel branch. Dichiarare numero della PR padre, motivo e destinazione finale. Preferire due livelli e limitare le nuove catene a tre PR, inclusa la prima. Se ne servirebbe una quarta, completare prima la base. Ridurre le catene esistenti senza estenderle.
+
+Integrare dalla base verso le dipendenti. Prima di rimuovere un branch padre, verificare la destinazione delle figlie e aggiornare la base su GitHub se necessario. Dopo ogni integrazione aggiornare i riferimenti, confrontare i commit e il diff residuo con la nuova base, risolvere eventuali conflitti e ripetere i controlli. Preferire merge che conservano gli antenati nelle catene. Se la storia è cambiata, verificare anche le modifiche equivalenti prima di riproporle.
+
+## Consegna e revisione
+
+- Registrare solo i file necessari. Dopo il commit eseguire `pnpm feature:finish`. Su checkout pulito verifica origin HTTPS, branch, file sensibili comuni, diff, test, tipi, build ed E2E e pubblica il branch se i controlli riescono. Verificare che lo SHA remoto coincida con `git rev-parse HEAD`. Niente force push o push diretti su `main`.
+- Aprire o aggiornare la PR in bozza con obiettivo, base, dipendenze, prove eseguite, rischi e controlli mancanti. Indicare se il merge può avviare un rilascio. Quando la modifica è pronta, richiedere la revisione del secondo collaboratore.
+- Integrare solo con revisione favorevole del secondo collaboratore e tutti i controlli previsti superati sull’ultimo commit e sulla base corrente. Ricontrollare dopo modifiche alla base o al codice. Concordare separatamente i rilasci e verificare i trigger automatici prima del merge.
+- Dopo l’integrazione verificare il risultato su `main`. Prima di chiudere PR sovrapposte, documentare dove è finito ogni contributo e collegare il commit integrato. Eliminare branch solo con autorizzazione, dopo aver escluso dipendenze, lavoro esclusivo e worktree ancora in uso con `git worktree list`.
 
 Usare `pnpm verify` per il solo collaudo. Aggiungere i test delle policy e delle migrazioni quando viene introdotto Supabase.
 
