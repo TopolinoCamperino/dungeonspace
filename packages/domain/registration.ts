@@ -1,4 +1,4 @@
-type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 type Segment = {
   kind: string;
   a: Point;
@@ -57,4 +57,24 @@ export function registration(
   const c = scale * Math.cos(radians),
     s = scale * Math.sin(radians);
   return [c, s, -s, c, x, y] as const;
+}
+
+// Coordinate nei PNG di ingresso, prima della riduzione per il salvataggio.
+export function fitVariant([a, b]: [Point, Point], [u, v]: [Point, Point]) {
+  const x = b.x - a.x,
+    y = b.y - a.y;
+  const dx = v.x - u.x,
+    dy = v.y - u.y;
+  const source = Math.hypot(x, y),
+    destination = Math.hypot(dx, dy);
+  if (Math.min(source, destination) < 1)
+    throw Error("Scegli due punti distinti e ben distanti su ogni mappa.");
+  const scale = destination / source;
+  const angle = (Math.atan2(x * dy - y * dx, x * dx + y * dy) * 180) / Math.PI;
+  const c = (x * dx + y * dy) / (source * source);
+  const s = (x * dy - y * dx) / (source * source);
+  const tx = u.x - c * a.x + s * a.y;
+  const ty = u.y - s * a.x - c * a.y;
+  const matrix = registration(scale, angle, tx, ty);
+  return { scale, angle, dx: tx, dy: ty, matrix };
 }

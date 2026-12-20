@@ -6,6 +6,12 @@
 
 La beta richiede un account invitato e l’appartenenza a una campagna. Le sezioni della campagna comprendono schede, chat, diario, calendario, compendio e strumenti del master. Il tavolo interattivo usa ancora la scena predefinita. L’editor di mappe e le viste condivise sono separati dal tavolo.
 
+## Allineare una variante giocatore
+
+In **Mappe private · master** scegli i due PNG e apri **Allinea la variante all’originale**. Con **Allinea con due punti comuni** indica due riferimenti lontani, prima A e poi B, nello stesso ordine su ciascuna immagine. Il browser calcola scala uniforme, rotazione e spostamento.
+
+Confronta anche un terzo riferimento sul bordo opposto. Porta il cursore al 100% per controllare la variante senza l’originale. Le zone esterne restano coperte. Se le proporzioni sono deformate, correggi il file prima di caricarlo. Conferma il ritaglio e salva. Il salvataggio conserva il PNG allineato, senza i punti di lavoro.
+
 ## Demo locale
 
 Una stanza originale a griglia quadrata, due miniature, un passaggio e turni sincronizzati. Una singola istanza Vite serve tutti i browser sullo stesso computer.

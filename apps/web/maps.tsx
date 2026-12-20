@@ -1,9 +1,16 @@
 import { prepareMap, MapProblem, saveError } from "./map-upload";
 import { Editor } from "./editor";
+import { Alignment } from "./landmarks";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Item = { id: string; title: string; has_variant: boolean };
 export function Maps({ cid, db }: { cid: string; db: SupabaseClient }) {
+  const [files, align] = useState<FormData>();
+  const [revision, reset] = useState(0);
+  function resetAlignment() {
+    align(undefined);
+    reset((n) => n + 1);
+  }
   const [visible, toggle] = useState(false),
     [version, reload] = useState(0),
     [list, set] = useState<Item[]>([]),
@@ -51,6 +58,7 @@ export function Maps({ cid, db }: { cid: string; db: SupabaseClient }) {
         totali. L’originale resta privato.
       </p>
       <form
+        onReset={resetAlignment}
         onSubmit={async (e) => {
           e.preventDefault();
           const form = e.currentTarget,
@@ -99,60 +107,86 @@ export function Maps({ cid, db }: { cid: string; db: SupabaseClient }) {
         </label>
         <label>
           Originale DM
-          <input type="file" name="original" accept="image/png" required />
+          <input
+            type="file"
+            name="original"
+            accept="image/png"
+            required
+            onChange={resetAlignment}
+          />
         </label>
         <label>
           Variante senza segreti (facoltativa)
-          <input type="file" name="variant" accept="image/png" />
+          <input
+            type="file"
+            name="variant"
+            accept="image/png"
+            onChange={resetAlignment}
+          />
         </label>
         <details>
           <summary>Allinea la variante all’originale</summary>
-          <p>
-            Rotazione attorno all’angolo superiore sinistro. Le aree esterne
-            restano coperte.
-          </p>
-          <label>
-            Scala
-            <input
-              type="number"
-              step="any"
-              min="0.05"
-              max="20"
-              name="scale"
-              defaultValue="1"
-            />
-          </label>
-          <label>
-            Rotazione in gradi
-            <input
-              type="number"
-              min="-360"
-              max="360"
-              step="any"
-              name="angle"
-              defaultValue="0"
-            />
-          </label>
-          <label>
-            Spostamento orizzontale in pixel
-            <input
-              type="number"
-              min="-4096"
-              max="4096"
-              name="dx"
-              defaultValue="0"
-            />
-          </label>
-          <label>
-            Spostamento verticale in pixel
-            <input
-              type="number"
-              min="-4096"
-              max="4096"
-              name="dy"
-              defaultValue="0"
-            />
-          </label>
+          <button
+            type="button"
+            onClick={(e) =>
+              align(files ? undefined : new FormData(e.currentTarget.form!))
+            }
+          >
+            {files ? "Usa valori manuali" : "Allinea con due punti comuni"}
+          </button>
+          {files && <Alignment files={files} />}
+          <div key={revision} hidden={!!files}>
+            <p>
+              Rotazione attorno all’angolo superiore sinistro. Le aree esterne
+              restano coperte.
+            </p>
+            <label>
+              Scala
+              <input
+                type="number"
+                step="any"
+                min="0.05"
+                max="20"
+                name="scale"
+                disabled={!!files}
+                defaultValue="1"
+              />
+            </label>
+            <label>
+              Rotazione in gradi
+              <input
+                type="number"
+                min="-360"
+                max="360"
+                step="any"
+                name="angle"
+                disabled={!!files}
+                defaultValue="0"
+              />
+            </label>
+            <label>
+              Spostamento orizzontale in pixel
+              <input
+                type="number"
+                min="-4096"
+                max="4096"
+                name="dx"
+                disabled={!!files}
+                defaultValue="0"
+              />
+            </label>
+            <label>
+              Spostamento verticale in pixel
+              <input
+                type="number"
+                min="-4096"
+                max="4096"
+                name="dy"
+                disabled={!!files}
+                defaultValue="0"
+              />
+            </label>
+          </div>
         </details>
         <label>
           Autore, licenza e usi consentiti
