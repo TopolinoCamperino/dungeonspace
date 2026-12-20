@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SheetOrigins, OriginHistory, type Origins } from "./sheet-origins";
+import { SpellPicker, SpellSources, type Spellbook } from "./spellbook";
+import "./sheets.css";
 import {
   stats,
   manual,
@@ -16,7 +19,12 @@ type Sheet = {
   author: string;
   reason: string;
   player: string;
-  data: { formula: string; fields: Fields };
+  data: {
+    formula: string;
+    fields: Fields;
+    origins?: Origins;
+    spellbook?: Spellbook;
+  };
 };
 function fresh(uid: string): Sheet {
   return {
@@ -46,9 +54,6 @@ export function Sheets({
   uid: string;
   players: string[];
 }) {
-  const [spells, offer] = useState<
-    { entry: string; source: string; version: string; label: string }[]
-  >([]);
   const [visible, toggle] = useState(false),
     [list, set] = useState<Sheet[]>([]),
     [sheet, edit] = useState<Sheet>(),
@@ -59,9 +64,6 @@ export function Sheets({
   useEffect(() => {
     if (!visible) return;
     let active = true;
-    void db.rpc("available_spells", { cid }).then(({ data }) => {
-      if (active) offer(data ?? []);
-    });
     void db.rpc("sheets", { cid }).then(({ data, error }) => {
       if (active) {
         set(data ?? []);
@@ -93,7 +95,7 @@ export function Sheets({
     };
     return (
       <label key={name}>
-        {name}
+        {name === "Incantesimi" ? "Note sugli incantesimi" : name}
         {manual.includes(name) ? (
           <textarea {...props} maxLength={3000} />
         ) : name === "Nome" ? (
@@ -141,6 +143,7 @@ export function Sheets({
   }
   return (
     <details
+      className="character-sheets"
       onToggle={(e) => {
         toggle(e.currentTarget.open);
         history([]);
@@ -148,15 +151,23 @@ export function Sheets({
       }}
     >
       <summary>Schede personaggio</summary>
-      {error && <p role="alert">{error}</p>}
+      {!sheet && error && <p role="alert">{error}</p>}
       {!sheet ? (
         <>
-          <button onClick={() => edit(fresh(uid))}>Nuova scheda</button>
+          <button
+            className="sheet-primary"
+            onClick={() => {
+              warn("");
+              edit(fresh(uid));
+            }}
+          >
+            Nuova scheda
+          </button>
           <details>
             <summary>Creazione guidata · livello 1</summary>
             <p>
-              Scegli un profilo sintetico. Personalizza nome e valori, scegli il
-              giocatore e registra il motivo della creazione.
+              Scegli un profilo di esempio. Personalizza nome e valori, scegli
+              il giocatore e registra il motivo della creazione.
             </p>
             {["Esploratrice", "Sentinella"].map((name, i) => (
               <button
@@ -195,45 +206,12 @@ export function Sheets({
               >
                 {String(s.data.fields.Nome)} · v{s.revision}
               </button>
-              {spells.length > 0 && (
-                <details>
-                  <summary>Importa incantesimo</summary>
-                  {spells.map((sp) => (
-                    <button
-                      key={JSON.stringify(sp)}
-                      disabled={busy}
-                      onClick={async () => {
-                        wait(true);
-                        try {
-                          const { error } = await db.rpc("learn_spell", {
-                            cid,
-                            sid: s.sheet_id,
-                            expected: s.revision,
-                            source_id: sp.source,
-                            release_id: sp.version,
-                            spell: sp.entry,
-                          });
-                          warn(
-                            error
-                              ? "Importazione rifiutata. Verifica la fonte e la versione."
-                              : "",
-                          );
-                          update((n) => n + 1);
-                        } finally {
-                          wait(false);
-                        }
-                      }}
-                    >
-                      {sp.label} · {sp.source} v{sp.version}
-                    </button>
-                  ))}
-                </details>
-              )}
             </div>
           ))}
         </>
       ) : (
         <form
+          className="character-editor"
           onSubmit={async (e) => {
             e.preventDefault();
             if (stats.some((name) => !modifiers(name)))
@@ -249,7 +227,13 @@ export function Sheets({
                 motive: new FormData(e.currentTarget).get("reason"),
               });
               if (error) {
-                warn("Salvataggio rifiutato. Controlla permessi e versione.");
+                warn(
+                  error.code === "PT422"
+                    ? "Una scelta non è più disponibile. Aggiorna le origini o gli incantesimi e controlla le voci archiviate."
+                    : error.code === "PT409"
+                      ? "La scheda è cambiata. Annulla e riapri la versione aggiornata prima di riprovare."
+                      : "Salvataggio rifiutato. Controlla permessi e dati.",
+                );
                 return;
               }
               warn("");
@@ -263,6 +247,14 @@ export function Sheets({
         >
           <small>Manuale v1 · revisione {sheet.revision}</small>
           {field("Nome")}
+          <SheetOrigins
+            db={db}
+            cid={cid}
+            origins={sheet.data.origins}
+            change={(origins) =>
+              edit({ ...sheet, data: { ...sheet.data, origins } })
+            }
+          />
           {[1, 2, 3, 4].includes(Number(fields.Livello)) && (
             <button
               type="button"
@@ -306,7 +298,10 @@ export function Sheets({
               ))}
             </select>
           </label>
-          {stats.map(field)}
+          <fieldset>
+            <legend>Caratteristiche</legend>
+            <div className="score-grid">{stats.map(field)}</div>
+          </fieldset>
           <details open={stats.some((name) => !modifiers(name)) || undefined}>
             <summary>Bonus e malus · v1</summary>
             <p>
@@ -334,7 +329,26 @@ export function Sheets({
               </label>
             ))}
           </details>
-          {[...values, ...manual].map(field)}
+          <fieldset>
+            <legend>Livello e combattimento</legend>
+            <div className="score-grid">{values.map(field)}</div>
+          </fieldset>
+          <SpellPicker
+            db={db}
+            cid={cid}
+            book={sheet.data.spellbook}
+            change={(spellbook) =>
+              edit({ ...sheet, data: { ...sheet.data, spellbook } })
+            }
+          />
+          <fieldset>
+            <legend>Abilità e risorse</legend>
+            <div className="origin-grid">
+              {manual
+                .filter((name) => name !== "Incantesimi appresi")
+                .map(field)}
+            </div>
+          </fieldset>
           <button
             type="button"
             disabled={!fields["PF massimi"]}
@@ -346,12 +360,16 @@ export function Sheets({
             Motivo della modifica
             <input name="reason" required maxLength={300} />
           </label>
-          <button disabled={busy}>Salva scheda</button>
+          {error && <p role="alert">{error}</p>}
+          <button className="sheet-primary" disabled={busy}>
+            Salva scheda
+          </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => {
               edit(undefined);
+              warn("");
               history([]);
               update((n) => n + 1);
             }}
@@ -379,6 +397,8 @@ export function Sheets({
                 <summary>
                   v{s.revision} · {s.reason} · {s.author}
                 </summary>
+                <OriginHistory origins={s.data.origins} />
+                <SpellSources book={s.data.spellbook} />
                 {Object.entries(s.data.fields).map(([k, v]) => (
                   <p key={k}>
                     {k} · {String(v)}

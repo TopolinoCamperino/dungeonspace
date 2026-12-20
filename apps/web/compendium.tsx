@@ -1,93 +1,267 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import kinds from "../../packages/domain/catalog-kinds.json";
+import "./compendium.css";
+
 type Entry = {
   entry: string;
   source: string;
   version: string;
   edition: number;
+  category: string;
   label: string;
   description: string;
 };
-export function Compendium({ db, cid }: { db: SupabaseClient; cid: string }) {
-  const [active, toggle] = useState(false),
-    [query, change] = useState(""),
-    [rows, set] = useState<Entry[]>(),
-    [failed, fail] = useState(false);
-  useEffect(() => {
-    if (!active) return;
-    let current = true;
-    const id = setTimeout(async () => {
-      const { data, error } = await db.rpc("compendium", { cid, query });
-      if (current) {
-        fail(!!error);
-        set(data ?? []);
-      }
-    }, 250);
-    return () => {
-      current = false;
-      clearTimeout(id);
-    };
-  }, [active, query, cid, db]);
-  async function download() {
-    const { data, error } = await db.rpc("compendium", { cid, query });
-    if (error) {
-      fail(true);
-      set([]);
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-    );
-    a.download = "compendio.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
+type Page = {
+  books: string[];
+  kinds: string[];
+  total: number;
+  size: number;
+  rows: Entry[];
+};
+type Props = { db: SupabaseClient; cid: string };
+const manuals: Record<string, string> = {
+  XPHB: "Player’s Handbook",
+  XDMG: "Dungeon Master’s Guide",
+  XMM: "Monster Manual",
+};
+const category = (id: string) =>
+  Object.hasOwn(kinds, id) ? kinds[id as keyof typeof kinds] : id;
+const initial = { query: "", book: "", kind: "", page: 1 };
+
+export function Compendium({ db, cid }: Props) {
+  const [active, toggle] = useState(false);
   return (
     <details
       id="catalogo"
       tabIndex={-1}
       onToggle={(e) => {
         toggle(e.currentTarget.open);
-        set(undefined);
-        fail(false);
       }}
     >
       <summary>Compendio</summary>
-      <label>
-        Cerca per nome
-        <input
-          maxLength={100}
-          value={query}
-          onChange={(e) => {
-            change(e.target.value);
-            set(undefined);
-            fail(false);
-          }}
-        />
-      </label>
-      {failed ? (
-        <p>Ricerca non disponibile.</p>
-      ) : !rows ? (
-        <p>Ricerca in corso…</p>
-      ) : !rows.length ? (
-        <p>Nessuna voce disponibile per questa campagna.</p>
-      ) : (
-        <>
-          {rows.map((r) => (
-            <div
-              key={JSON.stringify([r.source, r.version, r.edition, r.entry])}
-            >
-              <strong>{r.label}</strong>
-              <p>{r.description}</p>
-              <small>
-                {r.edition} · {r.source} · v{r.version}
-              </small>
-            </div>
-          ))}
-          <button onClick={download}>Esporta risultati (max 100)</button>
-        </>
-      )}
+      {active && <Index key={cid} db={db} cid={cid} />}
     </details>
+  );
+}
+
+function Index({ db, cid }: Props) {
+  const [filters, change] = useState(initial);
+  const [result, set] = useState<Page>();
+  const [pending, wait] = useState(true);
+  const [failed, fail] = useState(false);
+  const [exporting, busy] = useState(false);
+  const [exportError, warn] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const { query, book, kind, page } = filters;
+  const args = {
+    cid,
+    query: query.trim(),
+    book: book || null,
+    kind: kind || null,
+    page,
+  };
+
+  function update(patch: Partial<typeof filters>) {
+    request.current?.abort();
+    busy(false);
+    warn(false);
+    fail(false);
+    wait(true);
+    change({ ...filters, page: 1, ...patch });
+  }
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      const { data, error } = await db
+        .rpc("compendium_page", args)
+        .abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
+      if (error || !Array.isArray(data?.rows)) {
+        set(undefined);
+        fail(true);
+      } else if (page > 1 && !data.rows.length) {
+        update({ page: 1 });
+        return;
+      } else set(data);
+      wait(false);
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      request.current?.abort();
+    };
+  }, [filters, db, cid]);
+
+  async function download() {
+    const controller = new AbortController();
+    request.current = controller;
+    busy(true);
+    warn(false);
+    try {
+      const { data, error } = await db
+        .rpc("compendium_page", { ...args, download: true })
+        .abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
+      if (
+        error ||
+        !Array.isArray(data?.rows) ||
+        !data.rows.length ||
+        data.rows.length !== data.total
+      ) {
+        warn(true);
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(data.rows, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      a.download = "compendio.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } finally {
+      if (!controller.signal.aborted) busy(false);
+    }
+  }
+
+  const pages = result ? Math.ceil(result.total / result.size) : 0;
+  const books = new Set(result?.books);
+  const types = new Set(result?.kinds);
+  if (book) books.add(book);
+  if (kind) types.add(kind);
+  const filtered = !!(query || book || kind);
+  return (
+    <div className="catalog">
+      <div className="catalog-filters">
+        <label>
+          Cerca per nome
+          <input
+            type="search"
+            maxLength={100}
+            value={query}
+            onChange={(e) => update({ query: e.target.value })}
+          />
+        </label>
+        <label>
+          Manuale
+          <select
+            value={book}
+            onChange={(e) => update({ book: e.target.value })}
+          >
+            <option value="">Tutti i manuali</option>
+            {[...books].map((id) => (
+              <option key={id} value={id}>
+                {manuals[id] ?? id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Categoria
+          <select
+            value={kind}
+            onChange={(e) => update({ kind: e.target.value })}
+          >
+            <option value="">Tutte le categorie</option>
+            {[...types]
+              .sort((a, b) => category(a).localeCompare(category(b), "it"))
+              .map((id) => (
+                <option key={id} value={id}>
+                  {category(id)}
+                </option>
+              ))}
+          </select>
+        </label>
+        <button disabled={!filtered} onClick={() => update(initial)}>
+          Azzera filtri
+        </button>
+      </div>
+      <div className="catalog-bar">
+        <span role="status">
+          {pending
+            ? "Ricerca in corso…"
+            : failed
+              ? "Ricerca non disponibile."
+              : result?.total
+                ? result.total +
+                  (result.total === 1 ? " voce" : " voci") +
+                  " · Pagina " +
+                  page +
+                  " di " +
+                  pages
+                : filtered
+                  ? "Nessuna corrispondenza. Prova a cambiare i filtri."
+                  : "Nessuna voce disponibile per questa campagna."}
+        </span>
+        {failed && <button onClick={() => update({ page })}>Riprova</button>}
+        {pages > 1 && (
+          <div role="group" aria-label="Pagine del compendio">
+            <button
+              disabled={pending || page === 1}
+              onClick={() => update({ page: page - 1 })}
+            >
+              Precedente
+            </button>
+            <select
+              aria-label="Vai alla pagina"
+              value={page}
+              disabled={pending}
+              onChange={(e) => update({ page: Number(e.target.value) })}
+            >
+              {Array.from({ length: pages }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+            <button
+              disabled={pending || page >= pages}
+              onClick={() => update({ page: page + 1 })}
+            >
+              Successiva
+            </button>
+          </div>
+        )}
+        {!!result?.total && (
+          <button
+            className="catalog-export"
+            disabled={pending || exporting}
+            onClick={download}
+          >
+            {exporting
+              ? "Preparazione…"
+              : "Esporta risultati (" + result.total + ")"}
+          </button>
+        )}
+      </div>
+      {exportError && (
+        <p role="alert">
+          Esportazione non disponibile. Aggiorna la ricerca e riprova.
+        </p>
+      )}
+      {!pending && result && result.rows.length > 0 && (
+        <ul aria-label="Risultati del compendio">
+          {result.rows.map((r) => (
+            <li key={JSON.stringify([r.source, r.version, r.entry])}>
+              <div>
+                <strong>{r.label}</strong>
+                <p>{r.description}</p>
+              </div>
+              <div className="catalog-origin">
+                <span>{category(r.category)}</span>
+                <details>
+                  <summary>
+                    {r.source} · {r.edition}
+                  </summary>
+                  {manuals[r.source]} · v{r.version} · {r.entry}
+                </details>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

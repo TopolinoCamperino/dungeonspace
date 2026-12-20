@@ -2,13 +2,18 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import extra from "./beta-entries.json" with { type: "json" };
+import { auditReferences } from "./beta-references.mjs";
 
 export const revision = "01b77a4f43acd1de2822250d1046f1a4d83334ec";
 const origin =
   "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/" +
   revision +
   "/data/";
-const hashes = {
+export const hashes = {
+  ...Object.fromEntries(
+    Object.entries(extra).map(([path, spec]) => [path, spec.sha256]),
+  ),
   "books.json":
     "08d930a5ecca6e4f5213be9c0352be336a355b5fb1046d9840586330b3e54bfd",
   "book/book-xphb.json":
@@ -63,20 +68,69 @@ export function selectBooks(files) {
     ["spells/spells-xphb.json", "spell", ["XPHB"]],
     ["bestiary/bestiary-xmm.json", "monster", ["XMM"]],
     ["items.json", "item", sources],
+    ["items.json", "itemGroup", sources],
+    ...Object.entries(extra).flatMap(([path, spec]) =>
+      spec.kinds.map((kind) => [
+        path,
+        kind,
+        path.startsWith("class/")
+          ? ["XPHB"]
+          : path.startsWith("bestiary/")
+            ? sources.filter(
+                (s) =>
+                  path === "bestiary/bestiary-" + s.toLowerCase() + ".json",
+              )
+            : sources,
+      ]),
+    ),
   ]) {
-    const records = files[path][kind];
+    const records = files[path]?.[kind];
     if (!Array.isArray(records)) throw Error("Elenco mancante in " + path);
     records.forEach((record, index) => {
-      if (!allowed.includes(record.source)) return;
-      if (typeof record.name !== "string" || !record.name.trim())
+      const meta = kind === "magicvariant" ? record.inherits : record;
+      if (!allowed.includes(meta?.source)) return;
+      if (record.source && record.source !== meta.source)
+        throw Error("Fonte incoerente in " + path);
+      const label = kind === "itemProperty" ? record.abbreviation : record.name;
+      if (typeof label !== "string" || !label.trim())
         throw Error("Nome mancante in " + path);
-      entries.push({ source: record.source, kind, path, index, record });
+      if (
+        record._copy ||
+        meta._copy ||
+        [record.classSource, record.subclassSource].some(
+          (s) => s && !allowed.includes(s),
+        )
+      )
+        throw Error("Dipendenza non verificata in " + path);
+      // Preserve the original 1,602 keys. Class indices restart in every file.
+      const prefix = extra[path]
+        ? path.split("/").at(-1).slice(0, -5) + "-"
+        : "";
+      const id = prefix + kind + "-" + index;
+      entries.push({
+        source: meta.source,
+        page: meta.page,
+        kind,
+        path,
+        index,
+        id,
+        label,
+        record,
+      });
     });
   }
-  return { scope: "private-review", revision, hashes, books, entries };
+  const references = auditReferences(books, entries);
+  return {
+    scope: "private-review",
+    revision,
+    hashes,
+    books,
+    entries,
+    references,
+  };
 }
 
-async function stage() {
+export async function fetchBooks() {
   const files = {};
   for (const path of Object.keys(hashes)) {
     const response = await fetch(origin + path, {
@@ -86,7 +140,12 @@ async function stage() {
     if (!response.ok) throw Error(path + " HTTP " + response.status);
     files[path] = verified(path, Buffer.from(await response.arrayBuffer()));
   }
-  const result = selectBooks(files);
+  return selectBooks(files);
+}
+
+async function stage() {
+  const result = await fetchBooks();
+  console.log("Rimandi", result.references.counts);
   const root = join(homedir(), ".dungeonspace", "review");
   await mkdir(root, { recursive: true, mode: 0o700 });
   const dir = await mkdtemp(join(root, "beta-"));

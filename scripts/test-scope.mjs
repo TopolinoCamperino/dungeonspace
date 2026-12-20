@@ -43,10 +43,14 @@ export async function verifyScope({
       "-c",
       `
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only) values
- ('demo','1',2014,'old','Lume','Archivio',false),
- ('demo','1',2024,'new','Lume','Aggiornato',false),
- ('demo','1',2024,'hidden','Lume','Riservato al master',true);
- insert into ds_private.campaign_sources values('${cid}','demo','1',2024);`,
+ ('XPHB','1',2014,'old','Lume','Archivio',false),
+ ('XPHB','1',2024,'new','Lume','Aggiornato',false),
+ ('XPHB','1',2024,'hidden','Lume','Riservato al master',true);
+ insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
+ select 'XPHB','1',2024,'bulk-'||n,'Indice sintetico','Fixture',false,'skill' from generate_series(1,1020) n;
+ insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
+ select 'XPHB','1',2024,k,'Prova '||k,'Fixture',false,k from unnest(array['class','race','background','feat','spell']) as t(k);
+ insert into ds_private.campaign_sources values('${cid}','XPHB','1',2024);`,
     ],
     {
       env: {
@@ -77,9 +81,41 @@ export async function verifyScope({
   let raw = "";
   for await (const part of stream) raw += part.toString();
   assert.deepEqual(
-    JSON.parse(raw),
+    JSON.parse(raw).map(({ category, ...row }) => {
+      assert.equal(category, "reference");
+      return row;
+    }),
     await rpc("compendium", { query: "Lume" }, player),
   );
+  await guest.getByLabel("Cerca per nome").fill("Indice sintetico");
+  await expect(guest.getByText("1020 voci · Pagina 1 di 41")).toBeVisible();
+  await guest.getByLabel("Vai alla pagina").selectOption("41");
+  await expect(guest.locator(".catalog li")).toHaveCount(20);
+  const all = guest.waitForEvent("download");
+  await guest.getByText(/Esporta risultati/).click();
+  const exported = await (await all).createReadStream();
+  const chunks = [];
+  for await (const chunk of exported) chunks.push(chunk);
+  const records = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  assert.equal(records.length, 1020);
+  assert.equal(new Set(records.map((r) => r.entry)).size, 1020);
+  assert.ok(records.every((r) => r.category === "skill" && r.source === "XPHB"));
+  console.log("Esportazione autenticata di 1020 voci verificata");
+  await guest.getByText("Schede personaggio", { exact: true }).click();
+  await guest.getByText("Esploratrice · v2").click();
+  const slots = { Classe: "class", Specie: "race", Background: "background", Talento: "feat" };
+  for (const [name, kind] of Object.entries(slots))
+    await guest.getByRole("combobox", { name, exact: true }).selectOption({ label: "Prova " + kind });
+  await guest.getByLabel("Cerca incantesimo").fill("prova spell");
+  await guest.getByRole("checkbox", { name: "Prova spell" }).check();
+  await guest.getByLabel("Motivo della modifica").fill("Origini e incantesimi 2024");
+  await guest.getByRole("button", { name: "Salva scheda" }).click();
+  await expect(guest.getByText("Esploratrice · v3")).toBeVisible();
+  const [saved] = await rpc("sheets", {}, player);
+  assert.deepEqual(saved.data.spellbook, { "1": { spell: "Prova spell" } });
+  assert.equal(saved.data.fields["Incantesimi appresi"], "Prova spell");
+  for (const kind of Object.values(slots))
+    assert.equal(saved.data.origins[kind].label, "Prova " + kind);
   const images = await master.evaluate(() =>
     ["#123456", "#abcdef", "#000000"].map((color, i) => {
       const c = document.createElement("canvas");
