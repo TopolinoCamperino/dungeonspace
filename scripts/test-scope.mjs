@@ -180,6 +180,8 @@ export async function verifyScope({
   await expect(wall).toHaveAttribute("x2", "384");
   await master.getByText("Annulla tratto").click();
   await expect(wall).toHaveAttribute("x2", "512");
+  await master.getByText("Annulla tratto").click();
+  await expect(wall).toHaveAttribute("x1", "128");
   await master.getByLabel(/Strumento/).selectOption("door");
   await click(0.2, 0.27);
   await click(0.2, 0.4);
