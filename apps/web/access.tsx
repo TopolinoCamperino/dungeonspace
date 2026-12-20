@@ -140,14 +140,21 @@ function Login({ db }: { db: SupabaseClient }) {
           emailRedirectTo: location.origin + "/access",
         },
       });
+      const limited = error?.status === 429;
       const unavailable =
         !!error &&
-        (error.status === 429 || !error.status || error.status >= 500);
+        (limited ||
+          !error.status ||
+          error.status >= 500 ||
+          error.code === "email_address_not_authorized" ||
+          error.code === "email_provider_disabled");
       setFailed(unavailable);
       setMessage(
-        unavailable
-          ? "Invio temporaneamente non disponibile. Riprova tra poco."
-          : "Se hai già un account, controlla la posta e apri il link di accesso.",
+        limited
+          ? "Limite di invio raggiunto. Controlla l’ultima email o riprova più tardi."
+          : unavailable
+            ? "Invio non riuscito. Riprova più tardi o contatta il master."
+            : "Se hai già un account, controlla la posta e lo spam. Se il link non arriva, verifica con il master l’email dell’invito.",
       );
     } catch {
       setFailed(true);

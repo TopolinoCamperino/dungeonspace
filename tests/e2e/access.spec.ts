@@ -105,11 +105,28 @@ test("guida il primo accesso e permette di riprovare dopo un errore", async ({
   await email.fill("player@example.test");
   const button = page.getByRole("button", { name: "Invia link di accesso" });
   await button.click();
-  await expect(page.getByRole("alert")).toContainText("Riprova tra poco");
+  await expect(page.getByRole("alert")).toContainText("Limite di invio");
   await expect(button).toBeEnabled();
   await expect(email).toHaveValue("player@example.test");
   await email.fill("other@example.test");
   await expect(page.getByRole("alert")).toBeEmpty();
+});
+test("se il provider rifiuta l’invio non conferma la spedizione", async ({
+  page,
+}) => {
+  await page.route("https://ds-test.supabase.co/**", (route) =>
+    route.fulfill({
+      status: 403,
+      json: {
+        error_code: "email_address_not_authorized",
+        message: "Email address not authorized",
+      },
+    }),
+  );
+  await page.goto("/access");
+  await page.getByLabel("Email dell’invito").fill("player@example.test");
+  await page.getByRole("button", { name: "Invia link di accesso" }).click();
+  await expect(page.getByRole("alert")).toContainText("Invio non riuscito");
 });
 test("il login non registra utenti senza invito", async ({ page }) => {
   await page.route("https://ds-test.supabase.co/**", (route) =>
@@ -121,6 +138,9 @@ test("il login non registra utenti senza invito", async ({ page }) => {
     (r) => r.method() === "POST" && r.url().includes("/auth/v1/otp"),
   );
   await page.getByText("Invia link di accesso").click();
+  expect(new URL((await pending).url()).searchParams.get("redirect_to")).toBe(
+    page.url(),
+  );
   expect((await pending).postDataJSON()).toMatchObject({
     email: "player@example.test",
     create_user: false,
@@ -270,7 +290,9 @@ test("il giocatore consulta il compendio e torna alla bozza da tastiera", async 
   await page.getByText("Nuova scheda", { exact: true }).click();
   const name = page.getByLabel("Nome", { exact: true });
   await name.fill("Olmo");
-  await page.getByRole("button", { name: "Consulta il compendio" }).press("Enter");
+  await page
+    .getByRole("button", { name: "Consulta il compendio" })
+    .press("Enter");
   await expect(page.locator("#catalogo")).toBeFocused();
   await page.getByLabel("Cerca per nome").fill("Lume");
   await page.getByRole("button", { name: "Vai alle schede" }).press("Enter");
