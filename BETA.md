@@ -31,7 +31,7 @@ La freccia indica la base della PR successiva. Le righe descrivono dipendenze, n
 
 - [Prova integrata della PR 113](https://github.com/TopolinoCamperino/dungeonspace/actions/runs/50615929812) su `e42a5d0`. La copia combina [#111](https://github.com/TopolinoCamperino/dungeonspace/pull/111), [#108](https://github.com/TopolinoCamperino/dungeonspace/pull/108), [#112](https://github.com/TopolinoCamperino/dungeonspace/pull/112) e [#105](https://github.com/TopolinoCamperino/dungeonspace/pull/105). Superati 19 test Chromium e 34 tra Firefox e WebKit, con quattro prove saltate. Su Supabase locale con dati sintetici verificati inviti, tre browser autenticati, visibilità, movimenti, turni, PF, tiro condiviso, chat riservata, diario individuale e revoca. Dopo la perdita della conferma il master ricarica e ritenta il danno. Il controllo confronta revisione, PF, origini e incantesimi. La copia isolata del secondo round conserva scheda e posizioni.
 - Prova privata locale della stessa composizione con PGlite e Chromium. Il master vede 865 voci, il giocatore 360. Verificati due PG, note manuali, incantesimi, avversario, ritiro delle fonti e nuova sessione. Le identità sono simulate. Il test autenticato in CI usa dati inventati.
-- [Collaudo della posta locale](https://github.com/TopolinoCamperino/dungeonspace/actions/runs/50617501028) su `4d26133`. Il primo invio dal modulo ha restituito HTTP 422 sia su `b4fa944` sia dopo il cambio degli indirizzi sintetici. Verificare che il provider email locale sia attivo e che le iscrizioni pubbliche rimangano bloccate. La consegna esterna richiede una prova separata.
+- [Collaudo della posta locale superato](https://github.com/TopolinoCamperino/dungeonspace/actions/runs/50618308157) su `b114301`. Cinque accessi dal modulo con cinque nuovi messaggi in Mailpit per tre utenti, incluso il rientro in un altro browser. La registrazione pubblica viene respinta. L’errore 422 osservato su `b4fa944` e `4d26133` persisteva dopo il cambio di indirizzi. Nel progetto temporaneo è stato risolto abilitando il provider email con `auth.email.enable_signup = true` e mantenendo `auth.enable_signup = false`. Prima del rilascio verificare separatamente il provider remoto, il recapito esterno e le destinazioni di rientro.
 
 ## Come ripetere il collaudo
 
@@ -39,7 +39,7 @@ Usare un clone completo con Node 24 o 26, pnpm 11.25.0, Git e tar. Il branch di 
 
 ```powershell
 $work = Join-Path $env:TEMP ("ds-review-" + [guid]::NewGuid())
-git worktree add --detach $work 4d261330af608dffca637098e9c1b86ae18f3583
+git worktree add --detach $work b11430181f9ad180a0f986441f27db78dbd2152c
 if ($LASTEXITCODE -ne 0) { throw "Revisione del collaudo assente" }
 Push-Location $work
 try {
@@ -62,7 +62,7 @@ try {
 }
 ```
 
-La copia in `$build` è temporanea. Tenere le modifiche permanenti nei branch sorgente. Dopo la prova si può rimuovere il solo worktree pulito con `git worktree remove $work`. Per Auth e ripristino seguire il [workflow integrato](https://github.com/TopolinoCamperino/dungeonspace/blob/4d261330af608dffca637098e9c1b86ae18f3583/.github/workflows/rehearsal.yml) e la [guida](https://github.com/TopolinoCamperino/dungeonspace/blob/4d261330af608dffca637098e9c1b86ae18f3583/docs/beta-rehearsal.md). Il workflow parte su push ai branch elencati. Verificare esplicitamente la presenza della prova integrata oltre a Verifica e Supabase locale. La copia usa trasformazioni testuali che richiedono un aggiornamento quando cambiano i sorgenti.
+La copia in `$build` è temporanea. Tenere le modifiche permanenti nei branch sorgente. Dopo la prova si può rimuovere il solo worktree pulito con `git worktree remove $work`. Per Auth e ripristino seguire il [workflow integrato](https://github.com/TopolinoCamperino/dungeonspace/blob/b11430181f9ad180a0f986441f27db78dbd2152c/.github/workflows/rehearsal.yml) e la [guida](https://github.com/TopolinoCamperino/dungeonspace/blob/b11430181f9ad180a0f986441f27db78dbd2152c/docs/beta-rehearsal.md). Il workflow parte su push ai branch elencati. Verificare esplicitamente la presenza della prova integrata oltre a Verifica e Supabase locale. La copia usa trasformazioni testuali che richiedono un aggiornamento quando cambiano i sorgenti.
 
 ## Dati autorizzati per la prova
 
