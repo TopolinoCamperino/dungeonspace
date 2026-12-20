@@ -27,3 +27,5 @@ Il percorso con Auth e PostgREST rimane una prova separata su Supabase locale co
 La prova copre queste revisioni e usa un catalogo sintetico. Dopo la revisione delle PR, trasferire le verifiche di riconnessione e build nel collaudo ordinario, rimuovere la composizione temporanea e ripetere il percorso sulla build effettivamente destinata ai tester. Restano separati la verifica del pacchetto privato dei manuali, il ripristino dei dati e il via libera alla distribuzione.
 
 Nel secondo round la prova ripristina i dati in un database separato e confronta la revisione e il contenuto della scheda, il round e le posizioni di entrambe le pedine. Il confronto delle tabelle e dei PNG resta attivo. Questo controllo non ricostruisce le identità Auth e i privilegi dell’ambiente remoto.
+
+Prima del trasferimento di proprietà, il giocatore crea una scheda a 360 × 800, consulta il compendio, salva, apprende un incantesimo e ricarica. Confrontare le due revisioni, la classe e le note manuali. Il secondo giocatore non deve vedere la scheda né lo storico. Le richieste di modifica e di riassegnazione devono restituire HTTP 403 e lasciare intatte entrambe le revisioni.

@@ -172,6 +172,12 @@ edit("scripts/test-auth.mjs", (s) => {
     part(s, "      const page = await browser.newPage();", "      if (lobby) return page;"),
     "      const page = await login(browser, session.user.email);\n",
   );
+  s = 'import { verifyMobileSave } from "./mobile-save.mjs";\n' + s;
+  s = swap(s, "    return;\n  }\n  if (!res.ok)", "    return res.status;\n  }\n  if (!res.ok)");
+  const manage = "    const manage = (page) =>";
+  s = swap(s, manage,
+    "    await verifyMobileSave({ guest, player, second, cid, call, expect });\n" + manage,
+  );
   s = swap(s, "const { createServer }", "const { build, preview }");
   s = swap(
     s,
@@ -183,7 +189,7 @@ edit("scripts/test-auth.mjs", (s) => {
 // Check the public signup refusal on the same domain as the invited users.
 for (const file of ["scripts/test-auth.mjs", "scripts/test-session.mjs"])
   edit(file, (s) => s.replace(/(outside|dm|guest|second)@example\.com/g, "$1@mail.dungeonspace.dev"));
-for (const name of ["test-private-party.mjs", "party-browser.mjs", "mailbox-login.mjs"])
+for (const name of ["test-private-party.mjs", "party-browser.mjs", "mailbox-login.mjs", "mobile-save.mjs"])
   writeFileSync(
     join(root, "scripts", name),
     readFileSync(new URL("./" + name, import.meta.url)),
