@@ -1,7 +1,7 @@
 name: Prova BETA integrata
 on:
   push:
-    branches: [codex/30-beta-rehearsal, codex/30-private-party]
+    branches: [codex/30-beta-rehearsal, codex/30-private-party, codex/30-beta-candidate]
 permissions:
   contents: read
 jobs:
@@ -30,7 +30,7 @@ jobs:
           pnpm verify
           pnpm e2e:extra
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,postgres-meta,inbucket,supavisor
-          for suite in board compendium_pages origins; do
+          for suite in board compendium_pages origins spells pending_invites; do
             PGPASSWORD=postgres psql -X -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f "supabase/tests/$suite.sql"
           done
           bash scripts/test-invites.sh

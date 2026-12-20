@@ -182,9 +182,10 @@ async function run(dir) {
     const saved = await sheet(model);
     assert.equal(saved.revision, 2);
     assert.deepEqual(saved.data.origins, origins);
+    assert.equal(saved.data.spellbook[version][spell.entry], spell.label);
     assert.equal(
-      saved.data.fields.Incantesimi,
-      spell.label + " (XPHB v" + version + ")",
+      saved.data.fields["Incantesimi appresi"],
+      spell.label,
     );
     heroes.push({ uid, model, saved, spell });
   }
@@ -297,9 +298,10 @@ async function run(dir) {
     assert.equal(current.revision, index === 0 ? 3 : 2);
     assert.equal(current.data.fields.PF, index === 0 ? "9" : "12");
     assert.deepEqual(current.data.origins, hero.saved.data.origins);
+    assert.deepEqual(current.data.spellbook, hero.saved.data.spellbook);
     assert.equal(
-      current.data.fields.Incantesimi,
-      hero.saved.data.fields.Incantesimi,
+      current.data.fields["Incantesimi appresi"],
+      hero.saved.data.fields["Incantesimi appresi"],
     );
     await assert.rejects(
       rpc(

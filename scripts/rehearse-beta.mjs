@@ -6,9 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const base = "a30f482ddea81ccfe2db9998a288ea18a1af6404";
-const entrance = "cdbddd908e6cf6f120696bb0b680c1f1bb82e4d9";
-const table = "4b239f0ca0c9b37abe13d4d490127f7134ebe8ab";
-const catalog = "ceaf6b67e034f1e45c3894a94c4982fa932d5c15";
+const entrance = "4d8a34b8da0a36a9d131b5736d29dcbd67d551e6";
+const table = "ac9415142bcd9152779f675a580dad531eee7080";
+const catalog = "488d28bf275cfd8b7962a68a23621bcfd59fb4a1";
 const git = (...args) =>
   execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
 for (const sha of [entrance, table, catalog])
@@ -57,7 +57,7 @@ const paths = git(
   .trim()
   .split("\n");
 extract(catalog, ...paths.filter((p) => p !== "scripts/test-scope.mjs"));
-extract(entrance, "apps/web/access.css", "apps/web/cartography.svg");
+extract(entrance, "apps/web/access.css", "apps/web/crypt.jpg", "tests/e2e/entrance.spec.ts");
 
 // Keep the board router and dashboard, including loading and failure states.
 edit("apps/web/access.tsx", (text) => {
@@ -136,6 +136,7 @@ edit("scripts/test-scope.mjs", (s) => {
     marker,
     `  const restored = (await rpc("sheets", {}, player)).find(row => row.sheet_id === model.sheet_id);
   assert.deepEqual(restored.data.origins, saved.data.origins);
+  assert.deepEqual(restored.data.spellbook, saved.data.spellbook);
   assert.equal(Number(restored.data.fields.PF), Number(model.data.fields.PF) - 2);
   assert.equal(restored.revision, model.revision + 1);
   if (process.env.GITHUB_ACTIONS === "true") {
@@ -161,8 +162,35 @@ edit("scripts/test-scope.mjs", (s) => {
 ` + marker,
   );
 });
+// Only the disposable project accepts the preview callback.
+edit("supabase/config.toml", (s) =>
+  swap(s, "[auth.email]", 'additional_redirect_urls = ["http://127.0.0.1:5191/access"]\n[auth.email]'),
+);
 // The signed-in playtest must exercise the bundled client against local Supabase.
 edit("scripts/test-auth.mjs", (s) => {
+  s = swap(
+    s,
+    "    const desk = await open(owner, true);",
+    `    const desk = await browser.newPage();
+    const callback = "http://127.0.0.1:5191/access";
+    await desk.goto(callback);
+    await expect(desk.getByRole("heading", { name: "Torna al tavolo" })).toBeVisible();
+    const link = await call("auth/v1/admin/generate_link", {
+      type: "magiclink", email: owner.user.email,
+    }, SERVICE_ROLE_KEY);
+    assert.ok(link.hashed_token);
+    const verify = new URL("http://127.0.0.1:54321/auth/v1/verify");
+    verify.searchParams.set("type", "magiclink");
+    verify.searchParams.set("token", link.hashed_token);
+    verify.searchParams.set("redirect_to", callback);
+    try {
+      await desk.goto(verify.href);
+      await desk.waitForURL(url => url.origin + url.pathname === callback && !url.hash && !url.search, { timeout: 10000 });
+    } catch {
+      throw Error("Rientro dal link locale non riuscito");
+    }
+    console.log("Rientro su /access dal link Supabase verificato");`,
+  );
   s = swap(s, "const { createServer }", "const { build, preview }");
   s = swap(
     s,
