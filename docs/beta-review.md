@@ -20,7 +20,7 @@
 
 ## Verbale per le due sessioni
 
-Registrare i dati senza email, codici d’invito, token, chat private o mappe del gruppo. Allegare i risultati all’[issue DS-30](https://github.com/TopolinoCamperino/dungeonspace/issues/35).
+Prima di confermare gli appuntamenti, completare i dati della [guida per il gruppo](beta-tester.md) con la versione verificata e comunicare in privato il canale di assistenza. Registrare i dati senza email, codici d’invito, token, chat private o mappe del gruppo. Allegare i risultati all’[issue DS-30](https://github.com/TopolinoCamperino/dungeonspace/issues/35).
 
 | Dato | Sessione 1 | Sessione 2 |
 |---|---|---|
