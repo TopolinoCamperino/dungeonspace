@@ -1,7 +1,7 @@
 name: Prova BETA integrata
 on:
   push:
-    branches: [codex/30-beta-rehearsal, codex/30-private-party]
+    branches: [codex/30-beta-rehearsal, codex/30-private-party, codex/30-rehearse-spells]
 permissions:
   contents: read
 jobs:

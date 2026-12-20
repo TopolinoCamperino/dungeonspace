@@ -1,6 +1,6 @@
 # Collaudo integrato della BETA privata
 
-Questa prova temporanea riunisce in una directory temporanea di sistema le revisioni di accesso (#90), dashboard e tavolo (#98), catalogo e scheda (#102). Le revisioni esatte sono fissate in `scripts/rehearse-beta.mjs`. Occorrono un clone completo con i tre commit, Git, tar, Node 24 o 26 e pnpm 11.25.0.
+Questa prova temporanea riunisce in una directory temporanea di sistema le revisioni di accesso (#90), dashboard e tavolo (#98), catalogo e scheda e incantesimi (#105). Le revisioni esatte sono fissate in `scripts/rehearse-beta.mjs`. Occorrono un clone completo con i tre commit, Git, tar, Node 24 o 26 e pnpm 11.25.0.
 
 1. Dalla radice eseguire `node scripts/rehearse-beta.mjs` ed entrare nella nuova cartella indicata in uscita. La copia contiene i sorgenti tracciati. Non copiare file di ambiente o contenuti privati.
 2. Eseguire `pnpm install --frozen-lockfile`, installare i browser Playwright, poi avviare `pnpm verify` e `pnpm e2e:extra`.

@@ -162,7 +162,7 @@ async function run(dir) {
       uid,
       JSON.stringify({
         formula: "manual-v1",
-        fields: { Nome: "Eroe " + index, PF: "12" },
+        fields: { Nome: "Eroe " + index, PF: "12", Incantesimi: "Nota manuale" },
         origins,
       }),
     );
@@ -182,10 +182,11 @@ async function run(dir) {
     const saved = await sheet(model);
     assert.equal(saved.revision, 2);
     assert.deepEqual(saved.data.origins, origins);
-    assert.equal(
-      saved.data.fields.Incantesimi,
-      spell.label + " (XPHB v" + version + ")",
-    );
+    assert.equal(saved.data.fields.Incantesimi, "Nota manuale");
+    assert.equal(saved.data.fields["Incantesimi appresi"], spell.label);
+    assert.deepEqual(saved.data.spellbook, {
+      [version]: { [spell.entry]: spell.label },
+    });
     heroes.push({ uid, model, saved, spell });
   }
   phase = "pubblicazione e pedine";
@@ -297,6 +298,8 @@ async function run(dir) {
     assert.equal(current.revision, index === 0 ? 3 : 2);
     assert.equal(current.data.fields.PF, index === 0 ? "9" : "12");
     assert.deepEqual(current.data.origins, hero.saved.data.origins);
+    assert.deepEqual(current.data.spellbook, hero.saved.data.spellbook);
+    assert.equal(current.data.fields["Incantesimi appresi"], hero.spell.label);
     assert.equal(
       current.data.fields.Incantesimi,
       hero.saved.data.fields.Incantesimi,

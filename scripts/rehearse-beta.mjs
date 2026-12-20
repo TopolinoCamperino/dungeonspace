@@ -8,7 +8,7 @@ import { join } from "node:path";
 const base = "a30f482ddea81ccfe2db9998a288ea18a1af6404";
 const entrance = "cdbddd908e6cf6f120696bb0b680c1f1bb82e4d9";
 const table = "4b239f0ca0c9b37abe13d4d490127f7134ebe8ab";
-const catalog = "ceaf6b67e034f1e45c3894a94c4982fa932d5c15";
+const catalog = "488d28bf275cfd8b7962a68a23621bcfd59fb4a1";
 const git = (...args) =>
   execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
 for (const sha of [entrance, table, catalog])
@@ -136,6 +136,7 @@ edit("scripts/test-scope.mjs", (s) => {
     marker,
     `  const restored = (await rpc("sheets", {}, player)).find(row => row.sheet_id === model.sheet_id);
   assert.deepEqual(restored.data.origins, saved.data.origins);
+  assert.deepEqual(restored.data.spellbook, saved.data.spellbook);
   assert.equal(Number(restored.data.fields.PF), Number(model.data.fields.PF) - 2);
   assert.equal(restored.revision, model.revision + 1);
   if (process.env.GITHUB_ACTIONS === "true") {
