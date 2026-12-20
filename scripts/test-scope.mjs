@@ -161,6 +161,18 @@ export async function verifyScope({
   await expect(svg.locator("line")).toHaveCount(2);
   await master.getByText("Ripeti", { exact: true }).click();
   await expect(svg.locator("line")).toHaveCount(1);
+  const wall = svg.locator("line");
+  await master.getByText("Sposta segmento").click();
+  await click(0.9, 0.3);
+  await expect(master.getByText(/Mantieni entrambi/)).toBeVisible();
+  await click(0.3, 0.3);
+  await expect(wall).toHaveAttribute("x1", "192");
+  await expect(wall).toHaveAttribute("x2", "512");
+  await master.getByText("Sposta fine").click();
+  await click(0.6, 0.3);
+  await expect(wall).toHaveAttribute("x2", "384");
+  await master.getByText("Annulla tratto").click();
+  await expect(wall).toHaveAttribute("x2", "512");
   await master.getByText("Salva bozza").click();
   await expect(master.getByText(/Bozza salvata/)).toBeVisible();
   console.log(

@@ -1,4 +1,8 @@
-import { joined } from "../../packages/domain/registration";
+import {
+  joined,
+  moved,
+  type MoveTarget,
+} from "../../packages/domain/registration";
 import { ImportPlan } from "./import-plan";
 import { lazy, Suspense } from "react";
 const Preview = lazy(async () => ({
@@ -49,6 +53,8 @@ export function Editor({
   const [three, view] = useState(false);
   const [snapshot, saved] = useState<Plan>();
   const edge = plan.edges[index];
+  const [moving, move] = useState<MoveTarget>();
+  const [invalidMove, rejectMove] = useState(false);
   const partner = edge
     ? plan.edges.findIndex((e, i) => i !== index && joined(edge, e) !== null)
     : -1;
@@ -71,6 +77,7 @@ export function Editor({
     };
   }, [cid, mid, db]);
   function apply(next: Plan) {
+    move(undefined);
     undo([...past.slice(-49), plan]);
     redo([]);
     set(next);
@@ -84,11 +91,20 @@ export function Editor({
   }
   function click(x: number, y: number) {
     if (!size || revision === undefined) return;
-    const step = snap && mode !== "measure" ? plan.step : 1;
+    const step = snap && (moving || mode !== "measure") ? plan.step : 1;
     const p = {
       x: Math.min(size.x, Math.round(x / step) * step),
       y: Math.min(size.y, Math.round(y / step) * step),
     };
+    if (moving && edge) {
+      const next = moved(edge, moving, p, size);
+      if (!next) {
+        rejectMove(true);
+        return;
+      }
+      update(next);
+      return;
+    }
     if (!first) {
       mark(p);
       return;
@@ -126,6 +142,7 @@ export function Editor({
           value={mode}
           onChange={(e) => {
             tool(e.target.value);
+            move(undefined);
             mark(undefined);
           }}
         >
@@ -146,9 +163,23 @@ export function Editor({
         Aggancia alla griglia
       </label>
       <p>
-        {first ? "Indica la fine" : "Indica l’inizio"} · {plan.step.toFixed(2)}{" "}
-        px per casella
+        {moving
+          ? moving === "segment"
+            ? "Indica il nuovo inizio per spostare tutto il segmento"
+            : "Indica la nuova posizione dell’estremo evidenziato"
+          : first
+            ? "Indica la fine"
+            : "Indica l’inizio"}{" "}
+        · {plan.step.toFixed(2)} px per casella
       </p>
+      {moving && (
+        <>
+          {invalidMove && (
+            <p role="alert">Mantieni entrambi gli estremi sulla mappa e separati.</p>
+          )}
+          <button onClick={() => move(undefined)}>Annulla spostamento</button>
+        </>
+      )}
       <div style={{ position: "relative" }}>
         <img
           alt="Mappa privata"
@@ -212,13 +243,23 @@ export function Editor({
                 }
                 strokeWidth={Math.max(e.width * plan.step, size.x / 150)}
                 onClick={(ev) => {
-                  if (!first && mode !== "measure") {
+                  if (!moving && !first && mode !== "measure") {
                     ev.stopPropagation();
                     pick(i);
                   }
                 }}
               />
             ))}
+            {moving && edge && (
+              <circle
+                cx={moving === "b" ? edge.b.x : edge.a.x}
+                cy={moving === "b" ? edge.b.y : edge.a.y}
+                r={size.x / 70}
+                fill="white"
+                stroke="#10161e"
+                strokeWidth={size.x / 300}
+              />
+            )}
             {first && (
               <circle cx={first.x} cy={first.y} r={size.x / 90} fill="orange" />
             )}
@@ -229,6 +270,7 @@ export function Editor({
         disabled={!past.length}
         onClick={() => {
           redo([plan, ...future]);
+          move(undefined);
           set(past[past.length - 1]);
           undo(past.slice(0, -1));
           mark(undefined);
@@ -242,6 +284,7 @@ export function Editor({
         onClick={() => {
           undo([...past, plan]);
           set(future[0]);
+          move(undefined);
           redo(future.slice(1));
           mark(undefined);
           warn("Modifiche da salvare");
@@ -251,6 +294,23 @@ export function Editor({
       </button>
       {edge && (
         <>
+          {(["segment", "a", "b"] as const).map((target) => (
+            <button
+              key={target}
+              aria-pressed={moving === target}
+              onClick={() => {
+                mark(undefined);
+                rejectMove(false);
+                move(moving === target ? undefined : target);
+              }}
+            >
+              {target === "segment"
+                ? "Sposta segmento"
+                : target === "a"
+                  ? "Sposta inizio"
+                  : "Sposta fine"}
+            </button>
+          ))}
           <label>
             Segmento {index + 1}
             <select
