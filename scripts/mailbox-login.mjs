@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
 import { expect } from "@playwright/test";
 
 const callback = "http://127.0.0.1:5191/access";
@@ -19,11 +20,16 @@ async function inbox(email) {
     .map((m) => m.ID);
 }
 
+// The temporary Auth project requires 1s between sends to the same address.
+const nextSend = new Map();
+
 // Keep links, message bodies and browser credentials out of runner output.
 export async function login(browser, email) {
   assert.ok(["dm", "guest", "second"].some((id) => email === id + "@mail.dungeonspace.dev"));
   const page = await browser.newPage();
   await page.goto(callback);
+  const remaining = (nextSend.get(email) ?? 0) - performance.now();
+  if (remaining > 0) await delay(Math.ceil(remaining));
   const previous = new Set(await inbox(email));
   await page.getByLabel("Email dell’invito").fill(email);
   const sent = page.waitForResponse(
@@ -38,6 +44,7 @@ export async function login(browser, email) {
     const code = typeof error === "string" && /^[a-z_]{1,60}$/.test(error) ? error : "unknown";
     throw Error("Invio del link " + response.status() + " " + code);
   }
+  nextSend.set(email, performance.now() + 1000);
   await expect(page.getByRole("status")).toContainText("controlla la posta");
   let ids;
   await expect.poll(async () => {
