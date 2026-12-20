@@ -40,7 +40,7 @@ Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campa
 
 ## Stato dell’integrazione
 
-La [#133](https://github.com/TopolinoCamperino/dungeonspace/pull/133) ha riunito 27 PR, compresa la #122. La [#134](https://github.com/TopolinoCamperino/dungeonspace/pull/134) ha introdotto account, home e la migrazione `20261220212000_create_campaign.sql`. Prima del rilascio riallineare il controllo delle migrazioni di `beta.yml` e la configurazione di `beta-auth.mjs`, che disattiva la registrazione. Concordare il rilascio separatamente.
+La [#133](https://github.com/TopolinoCamperino/dungeonspace/pull/133) ha riunito 27 PR, compresa la #122. La [#134](https://github.com/TopolinoCamperino/dungeonspace/pull/134) ha introdotto account, home e la migrazione `20261220212000_create_campaign.sql`. Sul branch di rilascio la procedura manuale controlla le 28 migrazioni, verifica Auth in sola lettura e mantiene la posta predefinita. Le due partite sono rinviate. Prima della distribuzione controllare destinazioni, quote, backup e ripristino, poi concordare il rilascio. Vedere [procedura BETA](docs/beta.md).
 
 Per proseguire consultare [anteprima](docs/preview.md), [guida ai tester](docs/beta-tester.md) e [piano di consolidamento](docs/consolidamento-pr.md). La [cronologia dei collaudi della #128](https://github.com/TopolinoCamperino/dungeonspace/blob/8c441c5fb4081e351524f9ce7bf3c7ac085900c8/BETA.md) documenta anche il lavoro sui runner Windows e sul diario. Quando si integra quella PR, conservare le decisioni di prodotto qui sopra.
 
