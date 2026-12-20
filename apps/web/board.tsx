@@ -203,7 +203,8 @@ export function Board({
       "damage",
       "heal",
     ].includes(action);
-    if (combat && !fight) return;
+    const clear = action === "clear_initiative";
+    if ((combat || clear) && !fight) return;
     const pointsAction = action === "damage" || action === "heal";
     const previous = unconfirmed?.sid === fight?.sid ? unconfirmed : undefined;
     if (
@@ -229,16 +230,21 @@ export function Board({
     warn("");
     try {
       const { error, status } = await db
-        .rpc(combat ? "board_combat" : "board_action", {
-          cid,
-          expected: board.version,
-          action,
-          piece: ["door", "start", "end", "next"].includes(action)
-            ? null
-            : selected,
-          ...(combat ? { sid: fight?.sid, rid } : {}),
-          ...params,
-        })
+        .rpc(
+          clear ? "clear_initiative" : combat ? "board_combat" : "board_action",
+          clear
+            ? { cid, sid: fight?.sid, expected: board.version }
+            : {
+                cid,
+                expected: board.version,
+                action,
+                piece: ["door", "start", "end", "next"].includes(action)
+                  ? null
+                  : selected,
+                ...(combat ? { sid: fight?.sid, rid } : {}),
+                ...params,
+              },
+        )
         .abortSignal(AbortSignal.timeout(10000));
       if (error && (!status || status >= 500)) throw Error();
       if (pointsAction && (!error || !previous)) remember(undefined);
@@ -645,13 +651,30 @@ export function Board({
                         </button>
                       </>
                     ) : (
-                      <button
-                        className="turn-primary"
-                        disabled={busy || ranks.size < 2}
-                        onClick={() => act("start")}
-                      >
-                        Inizia scontro
-                      </button>
+                      <>
+                        <button
+                          className="turn-primary"
+                          disabled={busy || ranks.size < 2}
+                          onClick={() => act("start")}
+                        >
+                          Inizia scontro
+                        </button>
+                        {ranks.size > 0 && (
+                          <button
+                            disabled={busy}
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  "Azzerare le iniziative di tutte le pedine? I tiri rimarranno nella cronologia.",
+                                )
+                              )
+                                void act("clear_initiative");
+                            }}
+                          >
+                            Azzera iniziativa
+                          </button>
+                        )}
+                      </>
                     ))}
                 </div>
               )}

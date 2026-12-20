@@ -22,7 +22,7 @@ Su schermi stretti passa da **Turni** a **Chat**, **Scheda** o **Diario** sotto 
 
 ### Combattimento
 
-Come master, avvia una sessione dalla campagna. Sulla mappa seleziona almeno due pedine già posizionate e assegna a ciascuna un’iniziativa. **Inizia scontro** fissa l’ordine fino a **Fine scontro**. Per un altro scontro nella stessa sessione controlla i valori precedenti e aggiornali se necessario.
+Come master, avvia una sessione dalla campagna. Sulla mappa seleziona almeno due pedine già posizionate e assegna a ciascuna un’iniziativa. **Inizia scontro** fissa l’ordine fino a **Fine scontro**. Per un altro scontro nella stessa sessione puoi mantenere i valori precedenti oppure scegliere **Azzera iniziativa** e inserire solo i nuovi partecipanti. La cronologia resta intatta.
 
 Il master può muovere tutte le pedine, applicare danni e cure alla scheda selezionata e passare al **Turno successivo**. I giocatori possono muovere solo la propria pedina di turno. L’ordine mostra a ciascuno solo le pedine visibili. Una pausa dalla campagna sospende lo scontro e conserva turno e round. Chiudere la sessione conclude lo scontro.
 
