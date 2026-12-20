@@ -1,3 +1,4 @@
+import { reveal } from "./reveal";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Entry = {
@@ -54,6 +55,9 @@ export function Compendium({ db, cid }: { db: SupabaseClient; cid: string }) {
       }}
     >
       <summary>Compendio</summary>
+      <button type="button" onClick={() => reveal("schede")}>
+        Vai alle schede
+      </button>
       <label>
         Cerca per nome
         <input

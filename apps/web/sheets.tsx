@@ -1,3 +1,4 @@
+import { reveal } from "./reveal";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -141,6 +142,8 @@ export function Sheets({
   }
   return (
     <details
+      id="schede"
+      tabIndex={-1}
       onToggle={(e) => {
         toggle(e.currentTarget.open);
         history([]);
@@ -148,6 +151,9 @@ export function Sheets({
       }}
     >
       <summary>Schede personaggio</summary>
+      <button type="button" onClick={() => reveal("catalogo")}>
+        Consulta il compendio
+      </button>
       {error && <p role="alert">{error}</p>}
       {!sheet ? (
         <>
