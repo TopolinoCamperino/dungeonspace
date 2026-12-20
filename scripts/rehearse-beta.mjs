@@ -141,13 +141,15 @@ edit("scripts/test-scope.mjs", (s) => {
 });
 // Only the disposable project accepts the preview callback and rapid repeat logins.
 edit("supabase/config.toml", (s) =>
-  swap(s, "[auth.email]", `additional_redirect_urls = ["http://127.0.0.1:5191/access"]
+  swap(s, "[auth.email]\nenable_signup = false", `additional_redirect_urls = ["http://127.0.0.1:5191/access"]
 [local_smtp]
 enabled = true
 port = 54324
 [auth.rate_limit]
 email_sent = 10
 [auth.email]
+# Enable the email provider for existing users. Global signup stays disabled.
+enable_signup = true
 max_frequency = "1s"`),
 );
 // Each fresh browser, including the second device, must use its own email.
@@ -166,9 +168,9 @@ edit("scripts/test-auth.mjs", (s) => {
   );
   return swap(s, "    await server.listen();\n", "");
 });
-// Auth rejects example.com for emailed links. Keep the public signup probe unchanged.
+// Check the public signup refusal on the same domain as the invited users.
 for (const file of ["scripts/test-auth.mjs", "scripts/test-session.mjs"])
-  edit(file, (s) => s.replace(/(dm|guest|second)@example\.com/g, "$1@mail.dungeonspace.dev"));
+  edit(file, (s) => s.replace(/(outside|dm|guest|second)@example\.com/g, "$1@mail.dungeonspace.dev"));
 for (const name of ["test-private-party.mjs", "party-browser.mjs", "mailbox-login.mjs"])
   writeFileSync(
     join(root, "scripts", name),

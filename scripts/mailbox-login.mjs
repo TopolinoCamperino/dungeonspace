@@ -33,8 +33,9 @@ export async function login(browser, email) {
   await page.getByRole("button", { name: "Invia link di accesso" }).click();
   const response = await sent;
   if (!response.ok()) {
-    const { error_code } = await response.json();
-    const code = /^[a-z_]{1,60}$/.test(error_code) ? error_code : "unknown";
+    const body = await response.json();
+    const error = body.error_code ?? body.code ?? response.headers()["x-sb-error-code"];
+    const code = typeof error === "string" && /^[a-z_]{1,60}$/.test(error) ? error : "unknown";
     throw Error("Invio del link " + response.status() + " " + code);
   }
   await expect(page.getByRole("status")).toContainText("controlla la posta");
