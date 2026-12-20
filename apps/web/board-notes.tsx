@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stats, manual, values } from "../../packages/domain/sheet";
 import { Journal } from "./journal";
@@ -9,9 +9,27 @@ type Sheet = {
   data: { fields: Record<string, string> };
 };
 
-export function FieldSheets({ db, cid, version }: Props & { version: string }) {
-  const [rows, set] = useState<Sheet[]>();
+type SheetProps = Props & { version: string };
+
+export function FieldSheets({
+  visible,
+  ...props
+}: SheetProps & { visible: boolean }) {
+  // Keep the selection across tabs, but discard rows and stop polling while hidden.
   const [key, choose] = useState("");
+  return visible ? (
+    <SheetReader {...props} selected={key} choose={choose} />
+  ) : null;
+}
+
+function SheetReader({
+  db,
+  cid,
+  version,
+  selected,
+  choose,
+}: SheetProps & { selected: string; choose: Dispatch<SetStateAction<string>> }) {
+  const [rows, set] = useState<Sheet[]>();
   const [failed, fail] = useState(false);
   useEffect(() => {
     let active = true;
@@ -21,7 +39,12 @@ export function FieldSheets({ db, cid, version }: Props & { version: string }) {
         .select("sheet_id,data");
       if (!active) return;
       fail(!!error);
-      set(Array.isArray(data) ? data : []);
+      const next: Sheet[] = !error && Array.isArray(data) ? data : [];
+      set(next);
+      if (!error)
+        choose((id) =>
+          next.some((row) => row.sheet_id === id) ? id : next[0]?.sheet_id ?? "",
+        );
     };
     void read();
     const timer = window.setInterval(read, 10000);
@@ -29,11 +52,11 @@ export function FieldSheets({ db, cid, version }: Props & { version: string }) {
       active = false;
       clearInterval(timer);
     };
-  }, [db, cid, version]);
+  }, [db, cid, version, choose]);
   if (failed)
     return <p role="alert">Schede non disponibili. Riprovo tra poco.</p>;
   if (!rows) return <p>Caricamento schede…</p>;
-  const sheet = rows.find((row) => row.sheet_id === key) ?? rows[0];
+  const sheet = rows.find((row) => row.sheet_id === selected) ?? rows[0];
   if (!sheet)
     return (
       <p>Nessuna scheda assegnata. Crea o assegna una scheda dalla campagna.</p>

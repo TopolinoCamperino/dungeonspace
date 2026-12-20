@@ -913,9 +913,13 @@ export function Board({
               <div hidden={tab !== "Chat"}>
                 <Chat db={db} cid={cid} uid={uid} embedded={tab === "Chat"} />
               </div>
-              {tab === "Scheda" && (
-                <FieldSheets db={db} cid={cid} version={board.version} />
-              )}
+              <FieldSheets
+                key={cid}
+                db={db}
+                cid={cid}
+                version={board.version}
+                visible={tab === "Scheda"}
+              />
               <div hidden={tab !== "Diario"}>
                 <FieldJournal
                   visible={tab === "Diario"}
