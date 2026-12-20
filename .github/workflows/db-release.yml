@@ -6,10 +6,13 @@ on:
 permissions:
   contents: read
 concurrency: dungeonspace-db-release
+defaults:
+  run:
+    shell: bash
 jobs:
   release:
     if: github.repository == 'TopolinoCamperino/dungeonspace'
-    runs-on: [self-hosted, linux, x64, dungeonspace-release]
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4

@@ -8,9 +8,12 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
 jobs:
   compare:
-    runs-on: [self-hosted, linux, x64, dungeonspace-ci]
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
@@ -20,8 +23,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
-          pip install --only-binary=:all: opencv-python-headless==4.12.0.88 numpy==2.2.6
-      - run: python scripts/map-benchmark.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python -m venv .venv
+          .venv/Scripts/python.exe -m pip install --only-binary=:all: opencv-python-headless==4.12.0.88 numpy==2.2.6
+      - run: .venv/Scripts/python.exe scripts/map-benchmark.py | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: mappe-sintetiche

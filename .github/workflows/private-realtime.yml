@@ -6,10 +6,13 @@ on:
     paths: [.github/workflows/private-realtime.yml]
 permissions: {}
 concurrency: dungeonspace-private-realtime
+defaults:
+  run:
+    shell: bash
 jobs:
   verify:
     if: github.repository == 'TopolinoCamperino/dungeonspace' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/02-private-realtime')
-    runs-on: [self-hosted, linux, x64, dungeonspace-release]
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 3
     steps:
       - uses: actions/setup-node@v4

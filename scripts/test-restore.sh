@@ -2,7 +2,7 @@
 # Synthetic CI stack only. Do not connect to a linked project.
 set -euo pipefail
 test "${GITHUB_ACTIONS:-}" = true
-db=supabase_db_dungeonspace
+db="supabase_db_${DS_CI_PROJECT:-dungeonspace}"
 run() { docker exec -i "$db" "$@"; }
 sql() { run psql -XqAt -U postgres -d "$1" -v ON_ERROR_STOP=1 -c "$2"; }
 test "$(sql postgres "select count(*) from public.campaigns where name='Access test'")" = 1

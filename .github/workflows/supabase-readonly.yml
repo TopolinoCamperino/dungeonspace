@@ -5,9 +5,12 @@ on:
     branches:
       - codex/02-supabase-readonly
 permissions: {}
+defaults:
+  run:
+    shell: bash
 jobs:
   verify:
-    runs-on: [self-hosted, linux, x64, dungeonspace-release]
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 5
     steps:
       - name: Verifica la connessione PostgreSQL tramite Management API

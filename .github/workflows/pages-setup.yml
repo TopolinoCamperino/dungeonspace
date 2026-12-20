@@ -8,10 +8,13 @@ on:
 permissions: {}
 concurrency: dungeonspace-pages-setup
 
+defaults:
+  run:
+    shell: bash
 jobs:
   setup:
     if: github.repository == 'TopolinoCamperino/dungeonspace' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/28-pages-setup')
-    runs-on: [self-hosted, linux, x64, dungeonspace-release]
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 3
     steps:
       - uses: actions/setup-node@v4
