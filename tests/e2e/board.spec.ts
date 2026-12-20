@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca", async ({
   page,
+  browserName,
 }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem("table:player", "board:room");
@@ -117,8 +118,13 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   const reset = page.getByRole("button", { name: /Ripristina zoom/ });
   await expect(reset).toBeInViewport({ ratio: 1 });
   await expect(reset).toHaveText("150%");
-  await enlarge.focus();
-  await page.keyboard.press("Shift+Tab");
+  if (browserName === "webkit" && process.platform === "linux") {
+    // On the Linux runner Shift+Tab skips native buttons in WebKit.
+    await reset.focus();
+  } else {
+    await enlarge.focus();
+    await page.keyboard.press("Shift+Tab");
+  }
   await expect(reset).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(reset).toHaveText("100%");
