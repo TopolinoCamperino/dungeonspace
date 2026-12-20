@@ -72,16 +72,15 @@ export function Access() {
       <article>
         <div className="brand">
           <svg
-            width="35"
-            height="38"
+            width="37"
+            height="39"
             viewBox="0 0 36 40"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.7"
             aria-hidden="true"
           >
-            <path d="M18 2 34 11V29L18 38 2 29V11Z M2 11l6 4m26-4-6 4M8 32V19a10 10 0 0 1 20 0v13M13 30V19a5 5 0 0 1 10 0v11M10 30h16m-12 4h8" />
-            <path fill="currentColor" stroke="none" d="m18 18 2 5-2 4-2-4z" />
+            <path d="M3 36V19a15 15 0 1 1 30 0v17M8 36V19a10 10 0 1 1 20 0v17M13 12v19l-1-2m6-19v21l-1-2m6-17v19l-1-2M8 18h20M8 24h20M1 22h7m20 0h7M1 29h7m20 0h7M18 2v7M6 7l5 5m19-5-5 5" />
           </svg>
           DungeonSpace
         </div>
@@ -142,8 +141,7 @@ function Login({ db }: { db: SupabaseClient }) {
     <>
       <h1>Torna al tavolo</h1>
       <p id="access-hint">
-        Hai già accettato l’invito? Ricevi via email un link per accedere senza
-        password.
+        Ricevi un link via email per accedere senza password.
       </p>
       <form onSubmit={send}>
         <label>
@@ -176,25 +174,10 @@ function Login({ db }: { db: SupabaseClient }) {
       </form>
       <p role={failed ? "alert" : "status"}>{message}</p>
       <div className="first-visit">
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          aria-hidden="true"
-        >
-          <rect x="2" y="5" width="20" height="15" rx="2" />
-          <path d="m3 7 9 7 9-7" />
-        </svg>
-        <div>
-          <h2>È la tua prima partita?</h2>
-          <p>
-            Apri l’invito ricevuto via email. Una volta entrato, inserisci il
-            codice del master in “Le tue campagne”.
-          </p>
-        </div>
+        <h2>È la tua prima partita?</h2>
+        <p>
+          Apri l’invito ricevuto via email. Poi inserisci il codice del master.
+        </p>
       </div>
     </>
   );
