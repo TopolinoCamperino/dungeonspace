@@ -139,34 +139,24 @@ edit("scripts/test-scope.mjs", (s) => {
 ` + marker,
   );
 });
-// Only the disposable project accepts the preview callback.
+// Only the disposable project accepts the preview callback and rapid repeat logins.
 edit("supabase/config.toml", (s) =>
-  swap(s, "[auth.email]", 'additional_redirect_urls = ["http://127.0.0.1:5191/access"]\n[auth.email]'),
+  swap(s, "[auth.email]", `additional_redirect_urls = ["http://127.0.0.1:5191/access"]
+[local_smtp]
+enabled = true
+port = 54324
+[auth.rate_limit]
+email_sent = 10
+[auth.email]
+max_frequency = "1s"`),
 );
-// The signed-in playtest must exercise the bundled client against local Supabase.
+// Each fresh browser, including the second device, must use its own email.
 edit("scripts/test-auth.mjs", (s) => {
+  s = 'import { login } from "./mailbox-login.mjs";\n' + s;
   s = swap(
     s,
-    "    const desk = await open(owner, true);",
-    `    const desk = await browser.newPage();
-    const callback = "http://127.0.0.1:5191/access";
-    await desk.goto(callback);
-    await expect(desk.getByRole("heading", { name: "Torna al tavolo" })).toBeVisible();
-    const link = await call("auth/v1/admin/generate_link", {
-      type: "magiclink", email: owner.user.email,
-    }, SERVICE_ROLE_KEY);
-    assert.ok(link.hashed_token);
-    const verify = new URL("http://127.0.0.1:54321/auth/v1/verify");
-    verify.searchParams.set("type", "magiclink");
-    verify.searchParams.set("token", link.hashed_token);
-    verify.searchParams.set("redirect_to", callback);
-    try {
-      await desk.goto(verify.href);
-      await desk.waitForURL(url => url.origin + url.pathname === callback && !url.hash && !url.search, { timeout: 10000 });
-    } catch {
-      throw Error("Rientro dal link locale non riuscito");
-    }
-    console.log("Rientro su /access dal link Supabase verificato");`,
+    part(s, "      const page = await browser.newPage();", "      if (lobby) return page;"),
+    "      const page = await login(browser, session.user.email);\n",
   );
   s = swap(s, "const { createServer }", "const { build, preview }");
   s = swap(
@@ -176,7 +166,7 @@ edit("scripts/test-auth.mjs", (s) => {
   );
   return swap(s, "    await server.listen();\n", "");
 });
-for (const name of ["test-private-party.mjs", "party-browser.mjs"])
+for (const name of ["test-private-party.mjs", "party-browser.mjs", "mailbox-login.mjs"])
   writeFileSync(
     join(root, "scripts", name),
     readFileSync(new URL("./" + name, import.meta.url)),

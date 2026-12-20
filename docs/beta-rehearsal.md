@@ -6,7 +6,7 @@ La prova parte dalla #111, che riunisce l’ingresso del Grimorio Sommerso, la d
 2. Eseguire `pnpm install --frozen-lockfile`, installare i browser Playwright, poi avviare `pnpm verify` e `pnpm e2e:extra`.
 3. Per la prova con utenti autenticati usare il workflow **Prova BETA integrata** sul branch di collaudo. Il runner avvia un progetto Supabase locale vuoto, esegue le prove SQL e crea account sintetici. Il client viene ricompilato con la chiave pubblicabile locale e servito da Vite Preview. Nessuna pubblicazione esterna.
 
-La prima finestra del master parte senza sessione. Supabase locale genera un link di accesso per il suo account sintetico. Il browser segue la verifica e torna su `/access`, crea un invito e lo revoca dopo una ricarica. Il test esclude la consegna email. Le tre finestre della partita usano sessioni predisposte. Il reindirizzamento verso la porta 5191 è autorizzato solo nel progetto temporaneo.
+Ogni nuova finestra parte senza sessione, anche al rientro da un secondo dispositivo. Il browser invia il modulo di accesso per uno dei tre account sintetici e apre il link ricevuto nella nuova email su Mailpit. La prova controlla destinatario, ritorno su `/access` e accesso alla dashboard. Il master crea un invito e lo revoca dopo una ricarica. Solo il progetto temporaneo accetta il ritorno sulla porta 5191 e consente invii ravvicinati. La posta resta nel runner. Prima della distribuzione verificare separatamente il recapito del provider ai tester e il ritorno sul dominio privato.
 
 ## Prova in partita con il pacchetto privato
 
