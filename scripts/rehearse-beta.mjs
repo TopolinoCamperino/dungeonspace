@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const base = "a30f482ddea81ccfe2db9998a288ea18a1af6404";
-const table = "82b8390daaa73d9ec6c30479b33be46eb78ff46f";
+const table = "b4409a14065c02207a2a3275beb6e0743ab1b3a4";
 const invites = "6df4d32096bedf1e1903a06a23d74759e66e7c9b";
 const combat = "ef116d6a4dcf419874ea3fd966f2f7db88440663";
 const catalog = "488d28bf275cfd8b7962a68a23621bcfd59fb4a1";
@@ -68,8 +68,20 @@ extract(combat,
   "supabase/migrations/20261220060300_clear_initiative.sql",
   "supabase/tests/board.sql",
 );
-edit("apps/web/compendium.tsx", (s) =>
-  swap(s, "<details\n", '<details\n      id="catalogo"\n      tabIndex={-1}\n'),
+// Keep the navigation from the dashboard when overlaying the catalog forms.
+for (const file of ["apps/web/compendium.tsx", "apps/web/sheets.tsx"]) {
+  const panel = source(table, file);
+  const target = part(panel, "<details\n", "      onToggle=");
+  const shortcut = part(panel, "<summary>", "</button>") + "</button>";
+  edit(file, (s) => {
+    s = swap(s, "<details\n", target);
+    s = swap(s, shortcut.split("\n")[0], shortcut);
+    return part(panel, "import { reveal }", "\n") + "\n" + s;
+  });
+}
+writeFileSync(
+  join(root, "tests/e2e/mobile-catalog.spec.ts"),
+  readFileSync(new URL("./mobile-catalog.ts", import.meta.url)),
 );
 
 // Take the isolated snapshot after the lost acknowledgement, with combat still active.

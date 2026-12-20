@@ -1,6 +1,6 @@
 # Collaudo integrato della BETA privata
 
-La prova parte dalla #111, che riunisce l’ingresso del Grimorio Sommerso, la dashboard con gli inviti e l’editor. Integra in una cartella temporanea il catalogo e la scheda con gli incantesimi (#105), i permessi di revoca (#108) e il tavolo con ritrasmissione dei danni e azzeramento dell’iniziativa (#109 e #112). Le prove del pacchetto privato sono allineate alla #110. Occorrono un clone completo con le revisioni fissate in `scripts/rehearse-beta.mjs`, Git, tar, Node 24 o 26 e pnpm 11.25.0.
+La prova parte dalla navigazione mobile tra scheda e compendio basata sulla #111, che riunisce l’ingresso del Grimorio Sommerso, la dashboard con gli inviti e l’editor. Integra in una cartella temporanea il catalogo e la scheda con gli incantesimi (#105), i permessi di revoca (#108) e il tavolo con ritrasmissione dei danni e azzeramento dell’iniziativa (#109 e #112). Le prove del pacchetto privato sono allineate alla #110. Occorrono un clone completo con le revisioni fissate in `scripts/rehearse-beta.mjs`, Git, tar, Node 24 o 26 e pnpm 11.25.0.
 
 1. Dalla radice eseguire `node scripts/rehearse-beta.mjs` ed entrare nella nuova cartella indicata in uscita. La copia contiene i sorgenti tracciati. Non copiare file di ambiente o contenuti privati.
 2. Eseguire `pnpm install --frozen-lockfile`, installare i browser Playwright, poi avviare `pnpm verify` e `pnpm e2e:extra`.
