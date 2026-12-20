@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" fill="none">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#355052" stroke-width="1"/>
+    </pattern>
+    <pattern id="steps" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 0H8" stroke="#63817b" stroke-width="2"/>
+    </pattern>
+    <g id="hall">
+      <path d="M-112-80H112V-16H144V16H112V80H-112V16H-144V-16H-112Z"/>
+      <path d="M-80-48h16v16h-16zM64-48h16v16H64zM-80 32h16v16h-16zM64 32h16v16H64z" fill="#46615f"/>
+      <circle r="42"/><circle r="36"/>
+      <path d="M0-32 6-6 28 0 6 6 0 32-6 6-28 0-6-6Z" fill="#324c4b"/>
+    </g>
+    <g id="pin" stroke="#dba85a">
+      <circle r="13"/><circle r="5" fill="#dba85a"/>
+    </g>
+  </defs>
+  <g transform="rotate(-12 720 450)">
+    <g stroke="#456264" stroke-width="2" fill="url(#grid)">
+      <use href="#hall" x="256" y="288"/>
+      <use href="#hall" x="1216" y="672"/>
+      <path d="M112 272H32V144H-96V-48H192V48H64V240H112Z
+        M400 272H448V112H624V400H512V304H400Z
+        M112 304H64V496H160V544H96V704H288V544H208V448H112Z
+        M288 608H384V512H576V752H352V656H288Z
+        M160 704V848H-48V976H208V704Z"/>
+      <path d="M896-32H1280V112H1248V208H1344V400H1216V528H1472V704H1360V640H1424V576H1168V400H1088V208H1200V112H896Z
+        M1088 288H976V432H816V608H1024V336H1088Z
+        M1072 656H992V816H864V1040H1408V880H1040V688H1072Z"/>
+      <path fill="url(#steps)" d="M1200 128H1248V192H1200ZM160 464H208V528H160ZM992 736H1040V800H992Z"/>
+      <circle cx="1216" cy="304" r="72"/><circle cx="1216" cy="304" r="62"/>
+      <path d="M1216 232V376M1144 304H1288M1165 253l102 102m0-102-102 102"/>
+      <path d="m128 576 128 96m0-96-128 96"/>
+    </g>
+    <g stroke="#dba85a" stroke-dasharray="4 9" stroke-linecap="round" stroke-width="2">
+      <path d="M192 624V472H88V288H256M270 288H464V192H656M900 312H1216V552H1448V672H1216"/>
+    </g>
+    <use href="#pin" x="192" y="624"/><use href="#pin" x="256" y="288"/>
+    <use href="#pin" x="1216" y="304"/><use href="#pin" x="1216" y="672"/>
+  </g>
+</svg>

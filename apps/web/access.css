@@ -1,4 +1,9 @@
 .portal {
+  --brass: #efc687;
+  --parchment: #f7eedc;
+  --muted: #b7c9c7;
+  --rule: #365153;
+  caret-color: var(--brass);
   display: grid;
   grid-template-columns: minmax(0, 540px);
   justify-content: center;
@@ -8,12 +13,11 @@
   min-height: 100dvh;
 }
 .portal article {
-  border: 1px solid #495958;
+  border: 1px solid var(--rule);
   background: #142024;
   padding: clamp(20px, 5vw, 40px);
   border-radius: 18px;
   overflow-wrap: anywhere;
-  box-shadow: 0 20px 60px #0005;
 }
 .portal .brand,
 .portal small {
@@ -54,7 +58,7 @@
   cursor: pointer;
 }
 .portal form button {
-  background: #efc687;
+  background: var(--brass);
   color: #19201f;
   font-weight: 650;
 }
@@ -164,6 +168,221 @@
 .portal [role="alert"] {
   color: #ffb1a0;
 }
+.portal .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--brass);
+  font:
+    600 16px Georgia,
+    serif;
+  letter-spacing: 0.13em;
+}
+.portal ::selection {
+  background: var(--brass);
+  color: #142024;
+}
+.portal.entrance {
+  --brass: #cdcf83;
+  --parchment: #f2e8cf;
+  --rule: #a39979;
+  --ink: #10140f;
+  --serif: "Times New Roman", "Liberation Serif", serif;
+  --space: clamp(24px, 3.2vw, 72px);
+  color-scheme: dark;
+  color: var(--parchment);
+  position: relative;
+  isolation: isolate;
+  background: var(--ink);
+  padding: clamp(28px, 5vh, 72px) var(--space);
+  justify-content: start;
+  grid-template-columns: minmax(0, min(37vw, 680px));
+}
+.entrance::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #10140f66 0%, #10140f99 37%, transparent 50%),
+    url("./crypt.jpg") 65% 42% / cover no-repeat;
+}
+.portal.entrance article {
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+.entrance .brand {
+  gap: clamp(10px, 1.3vw, 24px);
+  font:
+    600 clamp(32px, 3.75vw, 68px)/1 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  color: var(--parchment);
+  text-transform: none;
+  padding-bottom: clamp(16px, 2vw, 38px);
+  margin-bottom: clamp(20px, 2.4vw, 48px);
+  border-bottom: 1px solid var(--rule);
+}
+.entrance .brand svg {
+  width: 1.55em;
+  height: 1.7em;
+  flex: none;
+}
+.entrance h1 {
+  color: var(--parchment);
+  font: 600 clamp(48px, 5.93vw, 104px)/1.07 var(--serif);
+  margin: 0 0 8px;
+  letter-spacing: -0.038em;
+}
+.entrance p {
+  margin: 0;
+  font: clamp(18px, 1.59vw, 29px)/1.3 var(--serif);
+  color: var(--parchment);
+}
+.entrance form {
+  margin: clamp(23px, 2.4vw, 48px) 0 0;
+  gap: clamp(18px, 2.25vw, 40px);
+}
+.entrance label {
+  margin: 0;
+  font: 600 clamp(19px, 1.85vw, 32px)/1.2 var(--serif);
+  gap: clamp(8px, 1vw, 16px);
+}
+.entrance input {
+  border: 1px solid #c1bba6;
+  background: #10140fdb;
+  color: var(--parchment);
+  border-radius: 4px;
+  font: clamp(18px, 1.6vw, 26px)/1.3 var(--serif);
+  padding: 0.55em 0.85em;
+  min-height: 48px;
+}
+.entrance input::placeholder {
+  color: #acb19e;
+  opacity: 1;
+}
+.entrance form button {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  font: 700 clamp(20px, 2.05vw, 36px)/1.2 var(--serif);
+  color: var(--ink);
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  min-height: 50px;
+  padding: 0.42em;
+}
+.entrance form button svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+.entrance [role]:not(:empty) {
+  margin-top: 16px;
+  font: 16px/1.5 system-ui;
+}
+.entrance [role="alert"] {
+  color: #ffb29a;
+}
+.entrance [role="status"] {
+  color: var(--brass);
+}
+.entrance :focus-visible {
+  outline: 3px solid var(--brass);
+  outline-offset: 4px;
+}
+.entrance .first-visit {
+  position: relative;
+  margin-top: clamp(30px, 3.5vw, 68px);
+  padding-top: clamp(24px, 2.3vw, 44px);
+  border-top: 1px solid var(--rule);
+}
+.first-visit::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  background: #a44730;
+  box-shadow: 0 0 0 6px var(--ink);
+}
+.entrance .first-visit h2 {
+  margin: 0 0 8px;
+  color: var(--parchment);
+  font: 600 clamp(26px, 2.8vw, 48px)/1.12 var(--serif);
+  letter-spacing: -0.022em;
+}
+.entrance .first-visit p {
+  font-size: clamp(18px, 1.8vw, 30px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .entrance form button:enabled:hover {
+    background: #e2e49e;
+    border-color: #e2e49e;
+  }
+}
+@media (min-width: 861px) and (max-aspect-ratio: 13/10) {
+  .entrance::before {
+    height: 72.5vw;
+    margin-block: auto;
+    background-size:
+      cover,
+      116% auto;
+    background-position:
+      center,
+      right center;
+    mask-image: linear-gradient(transparent, black 22%, black 78%, transparent);
+  }
+}
+@media (max-width: 860px), (max-aspect-ratio: 9/10) {
+  .portal.entrance {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    align-content: start;
+    grid-template-rows: auto minmax(min(72vw, 520px), 1fr);
+  }
+  .portal.entrance article {
+    width: min(100%, 580px);
+    margin: 0 auto;
+    padding: clamp(24px, 5vw, 36px) clamp(18px, 6vw, 40px) 0;
+  }
+  .entrance::before {
+    position: static;
+    grid-row: 2;
+    height: 100%;
+    max-height: 98vw;
+    margin-top: -12px;
+    align-self: start;
+    background:
+      linear-gradient(#10140f, transparent 30%),
+      url("./crypt.jpg") right 42% / 158% auto no-repeat;
+    mask-image: none;
+  }
+  .entrance .brand {
+    font-size: clamp(26px, 7vw, 41px);
+  }
+  .entrance h1 {
+    font-size: clamp(38px, 11vw, 66px);
+  }
+  .entrance .first-visit h2 {
+    font-size: clamp(24px, 6.8vw, 32px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portal form button:not(:focus-visible) {
+    transition:
+      background-color 140ms ease,
+      transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .portal form button:enabled:active:not(:focus-visible) {
+    transform: scale(0.98);
+  }
+}
 @media (max-width: 480px) {
   .portal {
     padding: 12px 8px;
@@ -171,7 +390,7 @@
   .portal article {
     padding: 16px 12px;
   }
-  .portal h1 {
+  .portal:not(.entrance) h1 {
     font-size: 26px;
   }
   .portal h2 {

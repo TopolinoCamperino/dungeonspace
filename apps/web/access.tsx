@@ -93,9 +93,22 @@ export function Access() {
       </main>
     );
   return (
-    <main className="portal">
+    <main className={session ? "portal" : "portal entrance"}>
       <article>
-        <div className="brand">◇ DungeonSpace</div>
+        <div className="brand">
+          <svg
+            width="37"
+            height="39"
+            viewBox="0 0 36 40"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            aria-hidden="true"
+          >
+            <path d="M3 36V19a15 15 0 1 1 30 0v17M8 36V19a10 10 0 1 1 20 0v17M13 12v19l-1-2m6-19v21l-1-2m6-17v19l-1-2M8 18h20M8 24h20M1 22h7m20 0h7M1 29h7m20 0h7M18 2v7M6 7l5 5m19-5-5 5" />
+          </svg>
+          DungeonSpace
+        </div>
         {!client ? (
           <p>Accesso non configurato. Contatta il master.</p>
         ) : session === undefined ? (
@@ -110,11 +123,14 @@ export function Access() {
 
 function Login({ db }: { db: SupabaseClient }) {
   const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const email = String(new FormData(event.currentTarget).get("email")).trim();
     setBusy(true);
+    setMessage("");
+    setFailed(false);
     try {
       const { error } = await db.auth.signInWithOtp({
         email,
@@ -123,12 +139,17 @@ function Login({ db }: { db: SupabaseClient }) {
           emailRedirectTo: location.origin + "/access",
         },
       });
+      const unavailable =
+        !!error &&
+        (error.status === 429 || !error.status || error.status >= 500);
+      setFailed(unavailable);
       setMessage(
-        error && (error.status === 429 || !error.status || error.status >= 500)
+        unavailable
           ? "Invio temporaneamente non disponibile. Riprova tra poco."
           : "Se hai già un account, controlla la posta e apri il link di accesso.",
       );
     } catch {
+      setFailed(true);
       setMessage("Connessione interrotta. Riprova.");
     } finally {
       setBusy(false);
@@ -136,19 +157,46 @@ function Login({ db }: { db: SupabaseClient }) {
   }
   return (
     <>
-      <h1>Entra nella campagna</h1>
-      <p>
-        Al primo accesso apri l’invito ricevuto via email. Se hai già accettato,
-        richiedi un link per tornare al tavolo.
+      <h1>Torna al tavolo</h1>
+      <p id="access-hint">
+        Ricevi un link via email per accedere senza password.
       </p>
       <form onSubmit={send}>
         <label>
           Email dell’invito
-          <input type="email" name="email" autoComplete="email" required />
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="nome@esempio.it"
+            aria-describedby="access-hint"
+            readOnly={busy}
+            onChange={() => setMessage("")}
+            required
+          />
         </label>
-        <button disabled={busy}>Invia link di accesso</button>
+        <button disabled={busy} aria-busy={busy}>
+          {busy ? "Invio in corso…" : "Invia link di accesso"}
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M3 12h17m-7-7 7 7-7 7" />
+          </svg>
+        </button>
       </form>
-      <p role="status">{message}</p>
+      <p role={failed ? "alert" : "status"}>{message}</p>
+      <div className="first-visit">
+        <h2>È la tua prima partita?</h2>
+        <p>
+          Apri l’invito ricevuto via email. Poi inserisci il codice del master.
+        </p>
+      </div>
     </>
   );
 }
@@ -310,6 +358,12 @@ function Lobby({
           </button>
         )}
       </div>
+      {!loading && !failed && !list.length && (
+        <p>
+          Non hai ancora campagne. Inserisci il codice di invito qui sotto per
+          unirti alla prima. Se ti manca il codice, chiedilo al master.
+        </p>
+      )}
       <p role="status">{message}</p>
       {failed && (
         <p role="alert">

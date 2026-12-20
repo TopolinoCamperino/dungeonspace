@@ -147,7 +147,7 @@ export async function verifyScope({
   });
   await master.getByText("Piano · originale").click();
   await master.setViewportSize({ width: 1440, height: 1160 });
-  const svg = master.locator('img[alt="Mappa privata"] + svg');
+  const svg = master.getByLabel("Griglia di modifica della mappa");
   await expect(svg).toBeVisible();
   await expect(master.getByText("Salva bozza")).toBeEnabled();
   const box = await svg.boundingBox();
