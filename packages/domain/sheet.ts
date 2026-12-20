@@ -12,6 +12,7 @@ export const manual = [
   "Equipaggiamento",
   "Attacchi",
   "Incantesimi",
+  "Incantesimi appresi",
   "Slot",
   "Risorse",
   "Condizioni",

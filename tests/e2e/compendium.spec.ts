@@ -1,0 +1,119 @@
+import { test, expect } from "@playwright/test";
+
+test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "sb-ds-test-auth-token",
+      JSON.stringify({
+        user: { id: "owner", email: "owner@example.test" },
+        access_token: "test",
+        refresh_token: "fixture",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        token_type: "bearer",
+      }),
+    ),
+  );
+  const rows = Array.from({ length: 127 }, (_, i) => ({
+    source: "XPHB",
+    version: "a".repeat(40),
+    entry: "spell-" + i,
+    category: "spell",
+    edition: 2024,
+    label: "Lume " + String(i + 1).padStart(3, "0"),
+    description: "Livello 1 · p. " + (i + 1),
+  }));
+  const data = [
+    ...rows,
+    {
+      ...rows[0],
+      source: "XMM",
+      entry: "monster-1",
+      category: "monster",
+      label: "Vedetta",
+      description: "GS 1",
+    },
+  ];
+  let fail = false;
+  await page.route("https://ds-test.supabase.co/**", (route) => {
+    const req = route.request(),
+      path = new URL(req.url()).pathname;
+    if (path.endsWith("/campaigns"))
+      return route.fulfill({
+        json: [{ id: "room", name: "Il pozzo", owner_id: "owner" }],
+      });
+    if (!path.endsWith("/compendium_page")) return route.fulfill({ json: [] });
+    if (fail) return route.fulfill({ status: 403, json: { message: "test" } });
+    const { book, kind, query, page, download } = req.postDataJSON();
+    const matches = data.filter(
+      (r) =>
+        (!book || r.source === book) &&
+        (!kind || r.category === kind) &&
+        r.label.includes(query),
+    );
+    return route.fulfill({
+      json: {
+        total: matches.length,
+        size: 25,
+        books: ["XPHB", "XMM"],
+        kinds: ["spell", "monster"],
+        rows: download ? matches : matches.slice((page - 1) * 25, page * 25),
+      },
+    });
+  });
+  await page.goto("/access");
+  await page
+    .locator("summary")
+    .filter({ hasText: /^Compendio$/ })
+    .click();
+  const panel = page.locator(".catalog"),
+    status = panel.getByRole("status");
+  await expect(status).toHaveText("128 voci · Pagina 1 di 6");
+  await panel.getByRole("button", { name: "Successiva" }).click();
+  await expect(status).toHaveText("128 voci · Pagina 2 di 6");
+  await expect(panel.locator("li").first()).toContainText("Lume 026");
+  await panel.getByLabel("Vai alla pagina").selectOption("6");
+  await expect(status).toHaveText("128 voci · Pagina 6 di 6");
+  await expect(panel.locator("li")).toHaveCount(3);
+  await expect(
+    panel.getByRole("button", { name: "Successiva" }),
+  ).toBeDisabled();
+  await panel
+    .getByRole("combobox", { name: "Manuale", exact: true })
+    .selectOption("XPHB");
+  await expect(status).toHaveText("127 voci · Pagina 1 di 6");
+  await panel.getByRole("button", { name: "Successiva" }).click();
+  await expect(status).toHaveText("127 voci · Pagina 2 di 6");
+  const downloaded = page.waitForEvent("download");
+  await panel.getByRole("button", { name: /Esporta risultati/ }).click();
+  const stream = await (await downloaded).createReadStream();
+  let raw = "";
+  for await (const chunk of stream) raw += chunk;
+  expect(JSON.parse(raw)).toEqual(rows);
+  await panel
+    .getByRole("combobox", { name: "Categoria", exact: true })
+    .selectOption("monster");
+  await expect(status).toContainText("Nessuna corrispondenza");
+  await expect(panel.getByRole("button", { name: /Esporta/ })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Azzera filtri" }).click();
+  await panel.getByLabel("Cerca per nome").fill("Vedetta");
+  await expect(status).toHaveText("1 voce · Pagina 1 di 1");
+  await panel.getByText("XMM · 2024").click();
+  await expect(panel.getByText(/monster-1/)).toBeVisible();
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 820 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  fail = true;
+  await panel.getByLabel("Cerca per nome").fill("Lume");
+  await expect(status).toHaveText("Ricerca non disponibile.");
+  fail = false;
+  await panel.getByRole("button", { name: "Riprova" }).click();
+  await expect(status).toHaveText("127 voci · Pagina 1 di 6");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+});
