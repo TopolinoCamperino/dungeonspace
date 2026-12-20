@@ -73,6 +73,13 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
       .all())
       expect((await item.boundingBox())?.height).toBeLessThan(56);
   }
+  const diary = page.getByRole("button", { name: "Diario", exact: true });
+  await diary.click();
+  const draft = page.locator("#diario textarea");
+  await draft.fill("Appunto riservato dell’abbazia");
+  await page.getByRole("button", { name: /La torre d’avorio/ }).click();
+  await diary.click();
+  await expect(draft).toHaveValue("");
   const wood = page.getByRole("button", { name: /Il bosco/ });
   await wood.focus();
   await page.keyboard.press("Enter");

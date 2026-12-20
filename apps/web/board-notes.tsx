@@ -98,21 +98,28 @@ export function FieldJournal({
   visible,
 }: Props & { dm: boolean; visible: boolean }) {
   const [players, set] = useState<string[]>([]);
+  const [revision, refresh] = useState(0);
   useEffect(() => {
     if (!dm || !visible) return;
     let active = true;
+    const update = () => refresh((n) => n + 1);
+    const timer = window.setTimeout(update, 20000);
+    window.addEventListener("focus", update);
     void db
       .from("memberships")
       .select("user_id")
       .eq("campaign_id", cid)
       .eq("role", "player")
-      .then(({ data }) => {
-        if (active && Array.isArray(data)) set(data.map((m) => m.user_id));
+      .then(({ data, error }) => {
+        if (active)
+          set(!error && Array.isArray(data) ? data.map((m) => m.user_id) : []);
       });
     return () => {
       active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", update);
     };
-  }, [db, cid, dm, visible]);
+  }, [db, cid, dm, visible, revision]);
   return (
     <Journal embedded={visible} db={db} cid={cid} dm={dm} players={players} />
   );

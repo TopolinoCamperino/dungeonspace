@@ -13,19 +13,23 @@ const labels = {
   document: "Documento",
   scene: "Cambio scena",
 };
-export function Journal({
-  embedded,
-  cid,
-  db,
-  players,
-  dm,
-}: {
+type Props = {
   embedded?: boolean;
   cid: string;
   db: SupabaseClient;
   players: string[];
   dm: boolean;
-}) {
+};
+const empty = { kind: "diary", title: "", body: "", target: "" };
+
+export function Journal(props: Props) {
+  return <CampaignJournal key={JSON.stringify([props.cid, props.dm])} {...props} />;
+}
+
+function CampaignJournal({ embedded, cid, db, players, dm }: Props) {
+  const [draft, edit] = useState(empty);
+  const [writeFailed, report] = useState(false);
+  const missing = draft.target !== "" && draft.target !== "all" && !players.includes(draft.target);
   const [viewer, select] = useState(""),
     [entries, set] = useState<Doc[]>([]),
     [version, reload] = useState(0),
@@ -54,14 +58,14 @@ export function Journal({
       window.removeEventListener("online", refresh);
     };
   }, [db, cid, viewer, active, version]);
-  async function save(method: string, args: object, form?: HTMLFormElement) {
+  async function save(method: string, args: object) {
     if (busy) return;
     wait(true);
     try {
       const { error } = await db.rpc(method, { cid, ...args });
-      warn(!!error);
+      report(!!error);
       if (!error) {
-        form?.reset();
+        if (method === "write_journal") edit(empty);
         reload((n) => n + 1);
       }
     } finally {
@@ -89,12 +93,16 @@ export function Journal({
           Anteprima
           <select
             value={viewer}
+            disabled={busy}
             onChange={(e) => {
               set([]);
               select(e.target.value);
             }}
           >
             <option value="">Master</option>
+            {viewer && !players.includes(viewer) && (
+              <option value={viewer} disabled>Anteprima non disponibile</option>
+            )}
             {options}
           </select>
         </label>
@@ -103,25 +111,21 @@ export function Journal({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            const form = e.currentTarget,
-              d = new FormData(form),
-              target = d.get("viewer");
-            void save(
-              "write_journal",
-              {
-                category: d.get("kind"),
-                heading: d.get("title"),
-                content: d.get("body"),
-                everyone: target === "all",
-                viewer: target === "all" || !target ? null : target,
-              },
-              form,
-            );
+            if (missing) return;
+            const { kind, title, body, target } = draft;
+            void save("write_journal", {
+              category: kind,
+              heading: title,
+              content: body,
+              everyone: target === "all",
+              viewer: target === "all" || !target ? null : target,
+            });
           }}
         >
           <label>
             Tipo
-            <select name="kind">
+            <select name="kind" disabled={busy} value={draft.kind}
+              onChange={(e) => edit({ ...draft, kind: e.target.value })}>
               {Object.entries(labels).map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
@@ -131,24 +135,32 @@ export function Journal({
           </label>
           <label>
             Titolo
-            <input name="title" maxLength={150} required />
+            <input name="title" maxLength={150} required readOnly={busy}
+              value={draft.title} onChange={(e) => edit({ ...draft, title: e.target.value })} />
           </label>
           <label>
             Testo
-            <textarea name="body" maxLength={16000} required />
+            <textarea name="body" maxLength={16000} required readOnly={busy}
+              value={draft.body} onChange={(e) => edit({ ...draft, body: e.target.value })} />
           </label>
           <label>
             Visibilità
-            <select name="viewer">
+            <select name="viewer" disabled={busy} value={draft.target}
+              onChange={(e) => edit({ ...draft, target: e.target.value })}>
+              {missing && <option value={draft.target} disabled>Seleziona la visibilità</option>}
               <option value="">Solo master</option>
               <option value="all">Tutta la campagna</option>
               {options}
             </select>
           </label>
-          <button disabled={busy}>Registra voce</button>
+          {missing && (
+            <p role="alert">Destinatario non disponibile. Scegli chi può leggere la voce prima di salvarla.</p>
+          )}
+          <button disabled={busy || missing}>Registra voce</button>
         </form>
       )}
-      {error && <p role="alert">Operazione non riuscita.</p>}
+      {error && <p role="alert">Diario non disponibile.</p>}
+      {writeFailed && !viewer && <p role="alert">Operazione non riuscita. Riprova.</p>}
       {entries.map((d) => (
         <section key={d.id}>
           <small>
