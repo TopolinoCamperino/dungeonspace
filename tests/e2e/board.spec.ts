@@ -19,8 +19,14 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   let x = 2,
     revoked = false,
     reused = false;
+  const sheets = [
+    { sheet_id: "one", data: { fields: { Nome: "Lira", PF: "11" } } },
+    { sheet_id: "two", data: { fields: { Nome: "Ivo", PF: "17" } } },
+  ];
   await page.route("https://ds-test.supabase.co/**", async (route) => {
     const req = route.request();
+    if (new URL(req.url()).pathname.endsWith("/sheets"))
+      return route.fulfill({ json: sheets });
     if (req.url().endsWith("/board_action")) {
       const d = req.postDataJSON();
       if (
@@ -86,12 +92,29 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await tab("Chat").click();
   await expect(hero).toBeHidden();
   await page.getByLabel("Messaggio o tiro").fill("Appunto in corso");
+  await page.getByText("Opzioni di tiro e visibilità").click();
+  await page.getByLabel("Solo io e i master").check();
+  await tab("Scheda").click();
+  const person = page.getByRole("combobox", { name: "Personaggio", exact: true });
+  await person.selectOption("two");
+  await expect(page.locator(".field-sheet dd")).toHaveText("17");
   await tab("Diario").click();
   await expect(page.getByText("Registra voce")).toHaveCount(0);
+  sheets[1].data.fields.PF = "16";
+  await tab("Scheda").click();
+  await expect(person).toHaveValue("two");
+  await expect(page.locator(".field-sheet dd")).toHaveText("16");
   await tab("Chat").click();
+  await expect(page.getByLabel("Solo io e i master")).toBeChecked();
   await expect(page.getByLabel("Messaggio o tiro")).toHaveValue(
     "Appunto in corso",
   );
+  await tab("Turni").click();
+  sheets.pop();
+  await tab("Scheda").click();
+  await expect(person).toHaveValue("one");
+  await expect(person.locator("option")).toHaveCount(1);
+  await expect(page.locator(".field-sheet dd")).toHaveText("11");
   await tab("Turni").click();
   await expect(hero).toBeVisible();
   await tab("Griglia").click();
