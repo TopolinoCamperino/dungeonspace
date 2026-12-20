@@ -370,7 +370,11 @@ export function Board({
               >
                 −
               </button>
-              <button title="Ripristina zoom" onClick={() => scale(1)}>
+              <button
+                title="Ripristina zoom"
+                aria-label={`Ripristina zoom, ora al ${zoom * 100}%`}
+                onClick={() => scale(1)}
+              >
                 {zoom * 100}%
               </button>
               <button
