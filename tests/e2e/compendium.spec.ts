@@ -63,6 +63,7 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
     });
   });
   await page.goto("/access");
+  await page.locator(".adventures button").first().click();
   await page
     .locator("summary")
     .filter({ hasText: /^Compendio$/ })

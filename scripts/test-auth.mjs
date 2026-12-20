@@ -45,35 +45,15 @@ async function account(email) {
   assert.ok(session.access_token && session.user.email_confirmed_at);
   return session;
 }
-await call(
-  "auth/v1/signup",
-  { email: "outside@mail.dungeonspace.dev", password: crypto.randomUUID() },
-  ANON_KEY,
-  true,
-);
-const owner = await account("dm@mail.dungeonspace.dev");
+const credentials = { email: "dm@mail.dungeonspace.dev", password: crypto.randomUUID() };
+const registered = await call("auth/v1/signup", credentials);
+assert.ok(registered.access_token && registered.user.email_confirmed_at);
+const owner = await call("auth/v1/token?grant_type=password", credentials);
+assert.equal(owner.user.id, registered.user.id);
 const email = "guest@mail.dungeonspace.dev";
 const player = await account(email);
-assert.match(owner.user.id, /^[a-f0-9-]{36}$/);
-const cid = execFileSync(
-  "psql",
-  [
-    "-XqAt",
-    "-c",
-    "select ds_private.bootstrap('" + owner.user.id + "','Access test')",
-  ],
-  {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PGHOST: "127.0.0.1",
-      PGPORT: "54322",
-      PGUSER: "postgres",
-      PGDATABASE: "postgres",
-      PGPASSWORD: "postgres",
-    },
-  },
-).trim();
+const cid = await call("rest/v1/rpc/create_campaign", {title:"Access test"}, owner.access_token);
+assert.match(cid, /^[a-f0-9-]{36}$/);
 const list = "rest/v1/campaigns?select=id";
 assert.equal((await call(list, null, player.access_token)).length, 0);
 const [invite] = await call(
@@ -156,6 +136,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await command(owner, 5, { type: "assign", member: player.user.id });
     async function open(session, lobby = false) {
       const page = await login(browser, session.user.email);
+      await page.locator(".adventures button").first().click();
       if (lobby) return page;
       await page.getByText("Apri tavolo").click({ timeout: 15000 });
       await expect(page.getByTestId("pos0")).toHaveText("F5", {

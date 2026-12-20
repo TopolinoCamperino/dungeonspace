@@ -6,7 +6,7 @@ schemas = ["public"]
 major_version = 17
 [auth]
 enabled = true
-enable_signup = false
+enable_signup = true
 site_url = "http://127.0.0.1:5173"
 additional_redirect_urls = ["http://127.0.0.1:5191/access"]
 [local_smtp]
@@ -15,9 +15,9 @@ port = 54324
 [auth.rate_limit]
 email_sent = 10
 [auth.email]
-# Enable the email provider for existing users. Global signup stays disabled.
+# Preview registration with immediate sign-in.
 enable_signup = true
 max_frequency = "1s"
-enable_confirmations = true
+enable_confirmations = false
 [db.seed]
 enabled = false

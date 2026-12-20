@@ -27,6 +27,7 @@ async function verifyAlignment(page: Page, affine: boolean) {
     });
   });
   await page.goto("/access");
+  await page.locator(".adventures button").first().click();
   await page.getByText("Mappe private · master", { exact: true }).click();
   const form = page
     .locator("form")

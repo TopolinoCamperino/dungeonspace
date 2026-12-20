@@ -60,6 +60,10 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
     return route.fulfill({ json: [] });
   });
   await page.goto("/access");
+  await expect(page.locator(".campaign")).toHaveCount(0);
+  const abbey = page.getByRole("button", { name: /abbazia/ });
+  await expect(abbey).toContainText("Master");
+  await abbey.click();
   await expect(page.locator(".caption")).toContainText("Sessione in corso");
   await expect(page.locator(".caption")).toContainText("Giocatori · 4");
   for (const width of [1440, 768, 360]) {
@@ -73,7 +77,9 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
       .all())
       expect((await item.boundingBox())?.height).toBeLessThan(56);
   }
+  await page.getByText("Le mie campagne").click();
   const wood = page.getByRole("button", { name: /Il bosco/ });
+  await expect(wood).toContainText("Giocatore");
   await wood.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#scelta")).toBeFocused();
@@ -81,6 +87,7 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   await expect(page.getByText("Gestisci campagna")).toHaveCount(0);
   await page.getByRole("button", { name: "Diario", exact: true }).click();
   await expect(page.locator("#diario")).toHaveJSProperty("open", true);
+  await page.getByText("Le mie campagne").click();
   await page.getByRole("button", { name: /Unisciti con codice/ }).click();
   await expect(page.getByLabel("Codice di invito")).toBeFocused();
   failed = true;
@@ -89,6 +96,7 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   await expect(page.locator(".campaign")).toHaveCount(0);
   failed = false;
   await page.getByText("Aggiorna elenco").click();
+  await wood.click();
   await expect(page.locator("#scelta")).toHaveText("Il bosco delle ceneri");
 });
 test("guida il primo accesso e permette di riprovare dopo un errore", async ({
@@ -98,10 +106,8 @@ test("guida il primo accesso e permette di riprovare dopo un errore", async ({
     route.fulfill({ status: 429, json: { message: "rate limit" } }),
   );
   await page.goto("/access");
-  await expect(
-    page.getByRole("heading", { name: "È la tua prima partita?" }),
-  ).toBeVisible();
-  const email = page.getByLabel("Email dell’invito");
+  await page.getByRole("button", { name: "Accedi con un link" }).click();
+  const email = page.getByLabel("Email", { exact: true });
   await email.fill("player@example.test");
   const button = page.getByRole("button", { name: "Invia link di accesso" });
   await button.click();
@@ -124,7 +130,8 @@ test("se il provider rifiuta l’invio non conferma la spedizione", async ({
     }),
   );
   await page.goto("/access");
-  await page.getByLabel("Email dell’invito").fill("player@example.test");
+  await page.getByRole("button", { name: "Accedi con un link" }).click();
+  await page.getByLabel("Email", { exact: true }).fill("player@example.test");
   await page.getByRole("button", { name: "Invia link di accesso" }).click();
   await expect(page.getByRole("alert")).toContainText("Invio non riuscito");
 });
@@ -133,7 +140,8 @@ test("il login non registra utenti senza invito", async ({ page }) => {
     route.fulfill({ json: {} }),
   );
   await page.goto("/access");
-  await page.getByLabel("Email dell’invito").fill("player@example.test");
+  await page.getByRole("button", { name: "Accedi con un link" }).click();
+  await page.getByLabel("Email", { exact: true }).fill("player@example.test");
   const pending = page.waitForRequest(
     (r) => r.method() === "POST" && r.url().includes("/auth/v1/otp"),
   );
@@ -237,7 +245,7 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   await expect(page.getByText("Round 3")).toBeVisible();
   await page.getByRole("button", { name: "Campagne" }).click();
   await page.getByText("Esci").click();
-  await expect(page.getByText("Invia link di accesso")).toBeVisible();
+  await expect(page.getByText("Accedi", { exact: true })).toBeVisible();
 });
 test("portale mobile da tastiera senza scorrimento orizzontale", async ({
   page,
@@ -249,7 +257,7 @@ test("portale mobile da tastiera senza scorrimento orizzontale", async ({
   await page.keyboard.press("Tab");
   await expect(email).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByText("Invia link di accesso")).toBeFocused();
+  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -286,6 +294,7 @@ test("il giocatore consulta il compendio e torna alla bozza da tastiera", async 
     return route.fulfill({ json: [] });
   });
   await page.goto("/access");
+  await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).click();
   await page.getByText("Nuova scheda", { exact: true }).click();
   const name = page.getByLabel("Nome", { exact: true });
@@ -299,4 +308,63 @@ test("il giocatore consulta il compendio e torna alla bozza da tastiera", async 
   await expect(page.locator("#schede")).toBeFocused();
   await expect(name).toBeInViewport();
   await expect(name).toHaveValue("Olmo");
+});
+
+test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
+  const owner = "creator";
+  const campaigns: { id: string; name: string; owner_id: string }[] = [];
+  await page.route("https://ds-test.supabase.co/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/signup") || url.pathname.endsWith("/token")) {
+      expect(request.postDataJSON()).toMatchObject({
+        email: "creator@example.test",
+        password: "prova-per-test",
+      });
+      return route.fulfill({
+        json: {
+          access_token: "test",
+          refresh_token: "fixture",
+          expires_in: 3600,
+          token_type: "bearer",
+          user: { id: owner, email: "creator@example.test" },
+        },
+      });
+    }
+    if (url.pathname.endsWith("/create_campaign")) {
+      expect(request.postDataJSON()).toEqual({ title: "Le rovine" });
+      campaigns.push({ id: "ruins", name: "Le rovine", owner_id: owner });
+      return route.fulfill({ json: "ruins" });
+    }
+    return route.fulfill({
+      json: url.pathname.endsWith("/campaigns") ? campaigns : [],
+    });
+  });
+  await page.goto("/access");
+  await page.getByText("Crea account", { exact: true }).click();
+  const credentials = async () => {
+    await page
+      .getByLabel("Email", { exact: true })
+      .fill("creator@example.test");
+    await page.getByLabel("Password", { exact: true }).fill("prova-per-test");
+  };
+  await credentials();
+  await page.getByRole("button", { name: "Registrati" }).click();
+  await page.getByRole("button", { name: "Nuova campagna" }).click();
+  await page.getByLabel("Nome della campagna").fill(" Le rovine ");
+  await page.getByRole("button", { name: "Crea campagna" }).click();
+  await expect(page.locator("#scelta")).toHaveText("Le rovine");
+  await expect(page.locator(".caption")).toContainText("Master");
+  await expect(page.getByText("Gestisci campagna")).toBeVisible();
+  await page.getByText("Le mie campagne").click();
+  await expect(page.locator(".campaign")).toHaveCount(0);
+  await expect(page.locator(".adventures")).toContainText("Le rovine");
+  await page.getByRole("button", { name: "Esci", exact: true }).click();
+  await credentials();
+  const token = page.waitForRequest((r) =>
+    r.url().includes("grant_type=password"),
+  );
+  await page.getByRole("button", { name: "Accedi", exact: true }).click();
+  await token;
+  await expect(page.locator(".adventures")).toContainText("Master");
 });

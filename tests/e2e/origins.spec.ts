@@ -53,6 +53,7 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     return route.fulfill({ json: [] });
   });
   await page.goto("/access");
+  await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).click();
   await page.getByText("Nuova scheda", { exact: true }).click();
   await page.getByLabel("Nome", { exact: true }).fill("Olmo");

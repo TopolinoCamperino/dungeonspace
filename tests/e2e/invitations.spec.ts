@@ -49,6 +49,7 @@ test("due inviti, codice temporaneo e revoca dopo la ricarica", async ({
     return route.fulfill({ json: [] });
   });
   await page.goto("/access");
+  await page.locator(".adventures button").first().click();
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Invita al tavolo").press("Enter");
