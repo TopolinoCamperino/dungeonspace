@@ -2,7 +2,7 @@
 
 19 dicembre 2026 · [Checklist delle 30 issue](roadmap.md) · [Stato aggiornato](https://github.com/TopolinoCamperino/dungeonspace/issues)
 
-**Decisione DS-30** — mantenere la beta su invito. Le prove automatiche rendono riproducibili i flussi principali. Per ampliare il gruppo mancano le due partite reali, i dispositivi fisici e il collaudo operativo completo.
+**Aggiornamento del 20 dicembre** — la registrazione è libera in anteprima. Le campagne restano su invito. Vedere [BETA.md](../BETA.md). Le prove automatiche rendono riproducibili i flussi principali. Per ampliare il gruppo mancano le due partite reali, i dispositivi fisici e il collaudo operativo completo.
 
 ## Prove e limiti
 

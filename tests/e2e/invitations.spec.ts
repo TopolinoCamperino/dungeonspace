@@ -54,6 +54,7 @@ test("due inviti, codice temporaneo e revoca dopo la ricarica", async ({
     page.getByRole("button", { name, exact: true });
   await button("Invita al tavolo").press("Enter");
   const panel = page.locator("#inviti");
+  await expect(panel).toContainText("Usa l’email dell’account del destinatario");
   const email = panel.getByLabel("Email del destinatario");
   const first = "elena@example.test",
     second = "riccardo@example.test";

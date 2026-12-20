@@ -1,5 +1,7 @@
 # Beta privata su Pages Free
 
+**Prima di rilasciare**, consultare [BETA.md](../BETA.md). La procedura seguente descrive la beta precedente. Il workflow richiede un aggiornamento delle migrazioni e delle impostazioni Auth per supportare la registrazione libera.
+
 Il rilascio parte con la modifica del workflow beta o dello script Auth su main, oppure manualmente da Actions su main. Richiede Verifica e Supabase locale riusciti sullo stesso commit. Il controllo si ferma se cambiano le migrazioni previste. Per aggiungerne una, riesaminare SQL e aggiornare elenco e controllo finale.
 
 Il runner configura il sito Auth e aggiunge /access alle destinazioni, mantenendo quelle esistenti. Blocca le iscrizioni pubbliche. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
@@ -18,7 +20,7 @@ Dopo il caricamento su Pages, la pipeline confronta la risposta di `/access` con
 
 ## Preparare la prima partita con due giocatori
 
-L’amministratore inizializza la campagna del proprietario e invita gli account nuovi tramite Auth, come descritto in [Accesso alle campagne](../supabase/README.md). Il portale genera i codici della campagna. Non invia email.
+Nella [preview](preview.md) ogni partecipante crea il proprio account con email e password. Chi organizza la partita sceglie **Nuova campagna** dalla home. Il portale genera i codici della campagna. Non invia email.
 
 1. Seleziona la campagna e premi **Invita al tavolo**. Inserisci l’email usata dal giocatore per accedere. Se sei proprietario, lascia il ruolo **Giocatore**.
 2. Premi **Genera codice**, poi **Copia codice** e condividilo in privato con quel giocatore. Il codice dura 24 ore ed è monouso. Con **Nuovo invito** ripeti la procedura per il secondo giocatore.

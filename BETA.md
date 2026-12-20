@@ -21,9 +21,11 @@
 3. Controllare i due ruoli nella stessa home. Passare da una campagna all’altra e verificare che schede, diario, inviti, mappe e permessi rimangano separati.
 4. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
 
+Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
+
 ## Stato dell’integrazione
 
-La [#133](https://github.com/TopolinoCamperino/dungeonspace/pull/133) ha riunito 27 PR, compresa la #122. Il lavoro su account e campagne aggiunge la migrazione `20261220212000_create_campaign.sql`. Prima del rilascio riallineare il controllo delle migrazioni di `beta.yml` e la configurazione di `beta-auth.mjs`, che disattiva la registrazione. Concordare il rilascio separatamente.
+La [#133](https://github.com/TopolinoCamperino/dungeonspace/pull/133) ha riunito 27 PR, compresa la #122. La [#134](https://github.com/TopolinoCamperino/dungeonspace/pull/134) ha introdotto account, home e la migrazione `20261220212000_create_campaign.sql`. Prima del rilascio riallineare il controllo delle migrazioni di `beta.yml` e la configurazione di `beta-auth.mjs`, che disattiva la registrazione. Concordare il rilascio separatamente.
 
 Per proseguire consultare [anteprima](docs/preview.md), [guida ai tester](docs/beta-tester.md) e [piano di consolidamento](docs/consolidamento-pr.md). La [cronologia dei collaudi della #128](https://github.com/TopolinoCamperino/dungeonspace/blob/8c441c5fb4081e351524f9ce7bf3c7ac085900c8/BETA.md) documenta anche il lavoro sui runner Windows e sul diario. Quando si integra quella PR, conservare le decisioni di prodotto qui sopra.
 

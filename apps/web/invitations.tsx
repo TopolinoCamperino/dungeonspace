@@ -132,8 +132,9 @@ function InviteForm({ cid, db, owner }: Props) {
       <div>
         <h3>Codice monouso</h3>
         <p>
-          Per il primo accesso serve anche l’email di invito
-          dell’amministratore. Il codice della campagna vale 24 ore.
+          Usa l’email dell’account del destinatario. Condividi il codice in
+          privato. Vale 24 ore e si inserisce nella home, in “Unisciti con
+          codice”.
         </p>
         {ticket ? (
           <div className="issued-code">
