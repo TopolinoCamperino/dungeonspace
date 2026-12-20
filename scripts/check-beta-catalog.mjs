@@ -178,7 +178,8 @@ try {
     spell.entry,
   );
   const [saved] = await query("select data from public.sheets($1)", cid);
-  assert(saved.data.fields.Incantesimi.includes(spell.label));
+  assert.equal(saved.data.spellbook[spell.version][spell.entry], spell.label);
+  assert.equal(saved.data.fields["Incantesimi appresi"], spell.label);
   console.log(
     "OK",
     rows.length,

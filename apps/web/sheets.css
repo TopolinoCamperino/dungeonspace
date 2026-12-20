@@ -105,3 +105,60 @@
     transform: scale(0.985);
   }
 }
+.portal .spell-picker p:first-of-type,
+.portal .spell-picker summary {
+  color: #cdcf83;
+}
+.portal .spell-picker p:first-of-type {
+  font:
+    18px Georgia,
+    serif;
+}
+.spell-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.portal .spell-tools button {
+  margin: 0;
+  padding-inline: 12px;
+}
+.portal .spell-tools button[aria-pressed="true"] {
+  background: #cdcf83;
+  color: #10140f;
+}
+.portal .character-editor .spell-option {
+  cursor: pointer;
+  border-top: 1px solid #49513e;
+  min-height: 46px;
+  padding: 4px;
+  align-content: center;
+  gap: 12px;
+}
+.portal .spell-option small {
+  display: block;
+  color: #ffb29a;
+}
+.portal .spell-option input[type="checkbox"] {
+  min-height: 22px;
+  margin: 0;
+  accent-color: #cdcf83;
+}
+.portal .spell-option:has(:checked) {
+  color: #cdcf83;
+  background: #283226;
+}
+.portal .spell-sources {
+  margin-top: 12px;
+  border-color: #59634b;
+}
+.portal .spell-sources small {
+  display: block;
+  margin-block: 8px;
+}
+@media (hover: hover) {
+  .portal .spell-option:hover {
+    background: #323e2e;
+  }
+}

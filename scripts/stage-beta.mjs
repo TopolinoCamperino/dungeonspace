@@ -154,6 +154,15 @@ export async function rehearse(bundle, rows) {
           formula: "manual-v1",
           fields: { Nome: "Prova" },
           origins,
+          spellbook: spells
+            ? {
+                [bundle.version]: Object.fromEntries(
+                  expected
+                    .filter((r) => r.category === "spell")
+                    .map((r) => [r.entry, r.label]),
+                ),
+              }
+            : {},
         };
         const {
           rows: [{ sid }],
@@ -167,6 +176,7 @@ export async function rehearse(bundle, rows) {
           [sid],
         );
         assert.deepEqual(saved.rows[0].data.origins, origins);
+        assert.deepEqual(saved.rows[0].data.spellbook, payload.spellbook);
         console.log(
           "Opzioni PG verificate",
           choices.length,

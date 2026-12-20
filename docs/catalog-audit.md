@@ -73,3 +73,11 @@ Il campione nel manifesto ha ambito test. ReleaseStore pubblica su disco in una 
 Applicare la migrazione 20261220040100 prima di aggiornare il client. In Schede personaggio → Nuova scheda, il gruppo Origini e classe propone le sole voci XPHB attive e visibili ai giocatori della campagna. Si può scegliere una voce per categoria (classe, specie, background, talento) o lasciare i campi vuoti. Inserire a mano valori e bonus. La beta non calcola gli effetti delle scelte.
 
 Ogni revisione conserva etichetta, identificatore, fonte, edizione e versione. Una voce ritirata resta consultabile nella cronologia e può rimanere invariata sulla stessa scheda per lo stesso giocatore. Prima di copiare o riassegnare la scheda, sostituirla o rimuoverla. Se il catalogo cambia durante la compilazione, usare Aggiorna opzioni e correggere le scelte rifiutate. La prova locale del pacchetto verifica anche il salvataggio e la rilettura di una voce per ciascuna categoria disponibile.
+
+## Incantesimi sulla scheda
+
+Applicare la migrazione 20261220050100 prima di aggiornare il client. Aprire una scheda, cercare il nome nella sezione Incantesimi e spuntare le voci desiderate. La ricerca ignora maiuscole e accenti. Il filtro Solo selezionati permette di controllare le scelte prima di indicare il motivo e salvare la revisione.
+
+Le importazioni precedenti e le note restano nel campo modificabile Note sugli incantesimi. La beta non tenta di interpretare automaticamente il testo libero. Le nuove scelte sono distinte dalle note e conservano identificativo e nome raggruppati per versione XPHB 2024. Il server convalida i riferimenti, ricava l’elenco leggibile Incantesimi appresi e conserva le voci ritirate solo se già presenti nella revisione precedente della stessa scheda per lo stesso giocatore. La rimozione e il salvataggio impediscono di selezionare di nuovo una versione ritirata. La cronologia conserva i riferimenti originali.
+
+Il collaudo del pacchetto in memoria verifica il salvataggio di tutti gli incantesimi in una sola scheda. La prova controlla la capienza del formato. La scelta degli incantesimi consentiti dalle regole resta al tavolo.

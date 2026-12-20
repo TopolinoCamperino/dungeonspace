@@ -46,7 +46,7 @@ export async function verifyScope({
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
  select 'XPHB','1',2024,'bulk-'||n,'Indice sintetico','Fixture',false,'skill' from generate_series(1,1020) n;
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
- select 'XPHB','1',2024,k,'Prova '||k,'Fixture',false,k from unnest(array['class','race','background','feat']) as t(k);
+ select 'XPHB','1',2024,k,'Prova '||k,'Fixture',false,k from unnest(array['class','race','background','feat','spell']) as t(k);
  insert into ds_private.campaign_sources values('${cid}','XPHB','1',2024);`,
     ],
     {
@@ -100,10 +100,14 @@ export async function verifyScope({
   const slots = { Classe: "class", Specie: "race", Background: "background", Talento: "feat" };
   for (const [name, kind] of Object.entries(slots))
     await guest.getByRole("combobox", { name, exact: true }).selectOption({ label: "Prova " + kind });
-  await guest.getByLabel("Motivo della modifica").fill("Origini 2024");
+  await guest.getByLabel("Cerca incantesimo").fill("prova spell");
+  await guest.getByRole("checkbox", { name: "Prova spell" }).check();
+  await guest.getByLabel("Motivo della modifica").fill("Origini e incantesimi 2024");
   await guest.getByRole("button", { name: "Salva scheda" }).click();
   await expect(guest.getByText("Esploratrice · v3")).toBeVisible();
   const [saved] = await rpc("sheets", {}, player);
+  assert.deepEqual(saved.data.spellbook, { "1": { spell: "Prova spell" } });
+  assert.equal(saved.data.fields["Incantesimi appresi"], "Prova spell");
   for (const kind of Object.values(slots))
     assert.equal(saved.data.origins[kind].label, "Prova " + kind);
   const images = await master.evaluate(() =>
