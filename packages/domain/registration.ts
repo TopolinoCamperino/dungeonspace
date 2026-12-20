@@ -9,6 +9,34 @@ type Segment = {
   physical?: boolean;
   visual?: boolean;
 };
+export type MoveTarget = "a" | "b" | "segment";
+
+export function moved<T extends Segment>(
+  edge: T,
+  target: MoveTarget,
+  point: Point,
+  size: Point,
+): T | null {
+  const a = target === "b" ? edge.a : point;
+  const b =
+    target === "segment"
+      ? {
+          x: edge.b.x + (point.x - edge.a.x),
+          y: edge.b.y + (point.y - edge.a.y),
+        }
+      : target === "b"
+        ? point
+        : edge.b;
+  if (
+    ![a, b].every(
+      ({ x, y }) => x >= 0 && x <= size.x && y >= 0 && y <= size.y,
+    ) ||
+    Math.hypot(a.x - b.x, a.y - b.y) < 1e-6
+  )
+    return null;
+  return { ...edge, a, b };
+}
+
 export function joined<T extends Segment>(first: T, second: T): T | null {
   if (
     first.kind !== "wall" ||
