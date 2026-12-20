@@ -340,6 +340,7 @@ export function Sheets({
             <div className="score-grid">{values.map(field)}</div>
           </fieldset>
           <SpellPicker
+            disabled={busy}
             db={db}
             cid={cid}
             book={sheet.data.spellbook}
