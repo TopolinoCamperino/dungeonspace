@@ -24,8 +24,10 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 ## Configurazione temporanea delle prove
 
+Per questa fase usiamo il servizio email predefinito di Supabase. L’SMTP esterno e le due partite con un master e due giocatori sono rinviati e non bloccano il collaudo tecnico. Restano da ripetere le prove con due account su telefono e desktop descritte sotto. Conservare la [guida alle due partite](docs/beta-tester.md) per quando riprenderanno le prove sul campo.
+
 - [Apri l’anteprima](https://preview.dungeonspace.pages.dev/access). Anteprima e beta usano lo stesso progetto Supabase e condividono account e dati. Usare esclusivamente dati di prova.
-- **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare SMTP, attivare la verifica email e verificare gli account di prova.
+- **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare un provider SMTP esterno, attivare la verifica email e verificare gli account di prova.
 - Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nella home. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.
 
 ## Collaudo da ripetere
