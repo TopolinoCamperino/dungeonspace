@@ -9,12 +9,21 @@ permissions:
   contents: read
   actions: read
 concurrency: dungeonspace-db-release
+defaults:
+  run:
+    shell: bash
 jobs:
   publish:
     if: github.repository == 'TopolinoCamperino/dungeonspace' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha))
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 18
     steps:
+      - name: Usa Git Bash prima di WSL
+        shell: powershell
+        run: |
+          $bin = Resolve-Path "$(git --exec-path)/../../../bin"
+          if (!(Test-Path "$bin/bash.exe")) { throw "Git Bash non trovato" }
+          $bin.Path | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -41,7 +50,9 @@ jobs:
           node-version: 24
       - if: steps.gate.outputs.ready
         run: |
-          npm install -g pnpm@11.25.0 wrangler@4.59.1
+          npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0 wrangler@4.59.1
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          export PATH="$(cygpath -u "$RUNNER_TEMP/tools"):$PATH"
           pnpm install --frozen-lockfile
           test "$(ls supabase/migrations)" = "$(printf '%s\n' 20261219000100_campaign_access.sql 20261219010100_table.sql 20261219020100_owner.sql 20261219030100_compendium.sql 20261219040100_sessions.sql 20261219050100_journal.sql 20261219060100_sheets.sql 20261219070100_spells.sql 20261219080100_pieces.sql 20261219090100_chat.sql 20261219100100_combat.sql 20261219110100_maps.sql 20261219120100_plans.sql 20261219130100_published.sql 20261219140100_fog.sql 20261219150100_sources.sql 20261219160100_resources.sql)"
       - uses: supabase/setup-cli@v1

@@ -8,12 +8,24 @@ on:
 permissions: {}
 concurrency: dungeonspace-pages-setup
 
+defaults:
+  run:
+    shell: bash
 jobs:
   setup:
     if: github.repository == 'TopolinoCamperino/dungeonspace' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/28-pages-setup')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 3
     steps:
+      - name: Usa Git Bash prima di WSL
+        shell: powershell
+        run: |
+          $bin = Resolve-Path "$(git --exec-path)/../../../bin"
+          if (!(Test-Path "$bin/bash.exe")) { throw "Git Bash non trovato" }
+          $bin.Path | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Verifica accesso e configura Direct Upload
         env:
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
