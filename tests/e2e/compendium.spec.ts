@@ -32,7 +32,15 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
       entry: "monster-1",
       category: "monster",
       label: "Vedetta",
-      description: "GS 1",
+      description:
+        "GS 1\nSRD 5.2.1 · p. 364\nThis work includes material from the System Reference Document 5.2.1. https\\://www\\.dndbeyond.com/srd.",
+      details: {
+        page: 364,
+        subtitle: "Medium Beast",
+        fields: [["AC", "12"]],
+        abilities: [["Str", "14", "+2", "+2"]],
+        sections: [{ heading: "Actions", paragraphs: ["Attacco di prova."] }],
+      },
     },
   ];
   let fail = false;
@@ -100,6 +108,31 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
   await panel.getByRole("button", { name: "Azzera filtri" }).click();
   await panel.getByLabel("Cerca per nome").fill("Vedetta");
   await expect(status).toHaveText("1 voce · Pagina 1 di 1");
+  await expect(
+    panel.getByText("This work includes material", { exact: false }),
+  ).toBeHidden();
+  await panel.getByText("Vedetta", { exact: true }).click();
+  await expect(panel.getByText("Classe Armatura")).toBeVisible();
+  await expect(
+    panel.getByRole("table", { name: "Caratteristiche" }),
+  ).toContainText("Forza");
+  await expect(panel.getByRole("heading", { name: "Azioni" })).toBeVisible();
+  await expect(
+    panel.getByRole("link", { name: "SRD 5.2.1 · p. 364" }),
+  ).toHaveAttribute("href", /#page=364$/);
+  await panel.getByText("Fonti e licenze", { exact: true }).click();
+  await expect(
+    panel.getByText("This work includes material", { exact: false }),
+  ).toHaveCount(1);
+  await expect(
+    panel.getByRole("link", { name: "https://www.dndbeyond.com/srd" }),
+  ).toBeVisible();
+  const detailedDownload = page.waitForEvent("download");
+  await panel.getByRole("button", { name: /Esporta risultati/ }).click();
+  let detailedRaw = "";
+  for await (const chunk of await (await detailedDownload).createReadStream())
+    detailedRaw += chunk;
+  expect(JSON.parse(detailedRaw)).toEqual([data.at(-1)]);
   await panel.getByText("XMM · 2024").click();
   await expect(panel.getByText(/monster-1/)).toBeVisible();
   for (const width of [1280, 360]) {

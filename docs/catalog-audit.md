@@ -34,6 +34,18 @@ Applicare la migrazione `20261220030100_compendium_pages.sql` prima del client a
 
 `pnpm catalog:check` confronta tutte le pagine con l’esportazione completa in memoria sia per il proprietario (2.983 voci, 120 pagine) sia per il giocatore (1.656 voci, 67 pagine). Questi conteggi riguardano il collaudo privato, senza distribuzione dei dati.
 
+### Schede dettagliate SRD 5.2.1
+
+Applicare la migrazione `20261220230000_compendium_details.sql`. Per preparare il supplemento occorrono una cartella di staging verificata, il PDF inglese fissato nel manifesto e il modulo `legacy/build/pdf.mjs` di `pdfjs-dist@5.4.624`, installabile in una cartella temporanea con `npm install --prefix PERCORSO_TEMPORANEO pdfjs-dist@5.4.624`.
+
+```sh
+node scripts/compendium-details.mjs CARTELLA_STAGING SRD.pdf PERCORSO_TEMPORANEO/node_modules/pdfjs-dist/legacy/build/pdf.mjs > dettagli.sql
+```
+
+Il generatore verifica il pacchetto e l'impronta del PDF. Usa il nome e la pagina verificati per individuare le schede corrispondenti nel PDF ufficiale. Controllare i dettagli prima di applicare `dettagli.sql` con una connessione amministrativa, dopo aver caricato il pacchetto SRD della stessa versione. Il supplemento si applica a tutte le campagne che hanno voci assegnate di quella versione, comprese quelle esistenti. La transazione richiede la presenza delle voci corrispondenti. Conservare il file generato fuori da Git e dagli ambienti di CI.
+
+Le schede comprendono i dati di combattimento e le azioni delle creature, i campi di lancio e gli effetti degli incantesimi, rarità e proprietà degli oggetti, tratti delle specie, effetti dei talenti, competenze ed equipaggiamento dei background e tratti di base delle classi. Le regole estratte sono in inglese. Ogni scheda rimanda alla pagina ufficiale per le tabelle e i dettagli di impaginazione. Le voci senza supplemento mostrano il riepilogo disponibile. **Fonti e licenze** raccoglie l’attribuzione nell’interfaccia. Il JSON conserva le attribuzioni originali e include i dettagli per le voci arricchite.
+
 ## Pacchetto candidato per la beta privata
 
 `pnpm catalog:stage` richiede Node 24 o 26, Python con `pypdf==6.21.4` e accesso alla rete. Impostare `DS_PYTHON` se l’eseguibile si chiama diversamente da `python`. Il comando prepara una nuova cartella in `~/.dungeonspace/staging` senza leggere credenziali Supabase o scrivere sul servizio. Richiede le migrazioni locali fino a `20261220030100_compendium_pages.sql`.

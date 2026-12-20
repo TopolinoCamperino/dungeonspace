@@ -2,6 +2,8 @@ import { reveal } from "./reveal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import kinds from "../../packages/domain/catalog-kinds.json";
+import { CatalogCard, Credits, splitDescription } from "./compendium-card";
+import type { CardData } from "./compendium-card";
 import "./compendium.css";
 
 type Entry = {
@@ -12,6 +14,7 @@ type Entry = {
   category: string;
   label: string;
   description: string;
+  details?: CardData;
 };
 type Page = {
   books: string[];
@@ -136,6 +139,12 @@ function Index({ db, cid }: Props) {
   if (book) books.add(book);
   if (kind) types.add(kind);
   const filtered = !!(query || book || kind);
+  const credits = new Set(
+    result?.rows.flatMap(({ description }) => {
+      const { credit } = splitDescription(description);
+      return credit ? [credit] : [];
+    }),
+  );
   return (
     <div className="catalog">
       <div className="catalog-filters">
@@ -249,10 +258,11 @@ function Index({ db, cid }: Props) {
         <ul aria-label="Risultati del compendio">
           {result.rows.map((r) => (
             <li key={JSON.stringify([r.source, r.version, r.entry])}>
-              <div>
-                <strong>{r.label}</strong>
-                <p>{r.description}</p>
-              </div>
+              <CatalogCard
+                label={r.label}
+                description={r.description}
+                data={r.details}
+              />
               <div className="catalog-origin">
                 <span>{category(r.category)}</span>
                 <details>
@@ -265,6 +275,12 @@ function Index({ db, cid }: Props) {
             </li>
           ))}
         </ul>
+      )}
+      {!pending && credits.size > 0 && (
+        <Credits
+          notices={[...credits]}
+          enriched={result?.rows.some((r) => r.details) ?? false}
+        />
       )}
     </div>
   );
