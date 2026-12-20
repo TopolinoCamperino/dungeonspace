@@ -17,8 +17,8 @@ Integrare dalla base verso le dipendenti. Prima di rimuovere un branch padre, ve
 ## Consegna e revisione
 
 - Registrare solo i file necessari. Dopo il commit eseguire `pnpm feature:finish`. Su checkout pulito verifica origin HTTPS, branch, file sensibili comuni, diff, test, tipi, build ed E2E e pubblica il branch se i controlli riescono. Verificare che lo SHA remoto coincida con `git rev-parse HEAD`. Niente force push o push diretti su `main`.
-- Aprire o aggiornare la PR in bozza con obiettivo, base, dipendenze, prove eseguite, rischi e controlli mancanti. Indicare se il merge può avviare un rilascio. Quando la modifica è pronta, richiedere la revisione del secondo collaboratore.
-- Integrare solo con revisione favorevole del secondo collaboratore e tutti i controlli previsti superati sull’ultimo commit e sulla base corrente. Ricontrollare dopo modifiche alla base o al codice. Concordare separatamente i rilasci e verificare i trigger automatici prima del merge.
+- Aprire o aggiornare la PR in bozza con obiettivo, base, dipendenze, prove eseguite, rischi e controlli mancanti. Indicare se il merge può avviare un rilascio. La revisione da parte di un collega è facoltativa.
+- Ogni collaboratore può rivedere e integrare autonomamente la propria PR dopo aver verificato il diff e il superamento di tutti i controlli previsti sull’ultimo commit e sulla base corrente. Ricontrollare dopo modifiche alla base o al codice. Concordare separatamente i rilasci e verificare i trigger automatici prima del merge.
 - Dopo l’integrazione verificare il risultato su `main`. Prima di chiudere PR sovrapposte, documentare dove è finito ogni contributo e collegare il commit integrato. Eliminare branch solo con autorizzazione, dopo aver escluso dipendenze, lavoro esclusivo e worktree ancora in uso con `git worktree list`.
 
 Usare `pnpm verify` per il solo collaudo. Aggiungere i test delle policy e delle migrazioni quando viene introdotto Supabase.

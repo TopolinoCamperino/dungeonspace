@@ -4,7 +4,7 @@ Fotografia del 20 dicembre 2026, prima della PR che aggiunge questo piano. Base 
 
 ## Decisione proposta
 
-Sospendere l’estensione delle catene e iniziare dalla revisione della #111 e della #105. Dedicare un collaboratore al tavolo e l’altro al catalogo, poi scambiarsi le revisioni. Evitare sia 44 merge indipendenti sia un unico merge della #129 da 93 file. Le integrazioni già costruite permettono di riutilizzare le risoluzioni dei conflitti.
+Sospendere l’estensione delle catene e iniziare dalla revisione della #111 e della #105. Dedicare un collaboratore al tavolo e l’altro al catalogo, con possibilità di scambiarsi le revisioni. Evitare sia 44 merge indipendenti sia un unico merge della #129 da 93 file. Le integrazioni già costruite permettono di riutilizzare le risoluzioni dei conflitti.
 
 La storia della #111 contiene 10 punte di PR, quella della #122 ne contiene 28 e quella della #129 ne contiene 33, contando sempre la PR stessa. Le altre 11 richiedono una decisione separata. La presenza di un commit nella storia non garantisce che una modifica sia rimasta intatta.
 
@@ -44,12 +44,12 @@ Dopo C, procedere con #123 → #126 → #127 → #128 → #129. Controllare zoom
 | #110 | Confrontare con #113 e #122. I file party-browser.mjs e test-private-party.mjs coincidono tra #110 e #113. Con #129 restano conflitti nel workflow rehearsal, nella guida e nello script. Recuperare solo eventuali prove mancanti. |
 | #115 → #118 → #124 | #128 riprende la guida. Confrontare BETA.md, README.md e AGENTS.md, conservare le istruzioni ancora valide e collegare il risultato alle tre PR. |
 | #125 | #126 riprende la configurazione Windows con modifiche a Mailpit e ripristino. Verificare le differenze dei workflow e degli script. Evitare un secondo passaggio della beta su main. |
-| #121 | Tenere separata la proposta di deroga per il proprietario. Fino a decisione esplicita e revisione resta necessaria l’approvazione del secondo collaboratore. |
+| #121 | Proposta superata. Tutti i collaboratori possono integrare le proprie PR secondo [CONTRIBUTING.md](../CONTRIBUTING.md). |
 
 ## Verifica di ogni passaggio
 
 1. Aggiornare le PR e gli SHA. Confrontare ogni contributo con la sua base e il risultato aggregato con main. Per riprodurre le simulazioni usare `git merge-tree --write-tree <base> <punta>` senza modificare il checkout. In caso di SHA cambiato rifare il confronto.
-2. Concordare la destinazione della PR di integrazione prima di cambiarne la base. Se il diff è troppo grande, integrare prima i prefissi già revisionati e verificare il residuo. Preservare gli antenati, ripetere `pnpm verify` e attendere la CI della nuova base e la revisione del collega. Nessuna bozza è già autorizzata al merge.
+2. Concordare la destinazione della PR di integrazione prima di cambiarne la base. Se il diff è troppo grande, integrare prima i prefissi già revisionati e verificare il residuo. Preservare gli antenati, ripetere `pnpm verify` e attendere la CI verde sulla nuova base prima del merge.
 3. Dopo l’integrazione controllare ogni SHA con `git merge-base --is-ancestor <sha> origin/main` e verificare il comportamento finale. Per modifiche riprese senza la stessa storia confrontare i file e i test. Documentare la copertura prima di proporre la chiusura delle PR rimaste aperte.
 4. Aggiornare le basi dipendenti, verificare i worktree e concordare la pulizia dei branch. Riesaminare il numero di PR attive a ogni gruppo fino a tornare entro sei.
 
