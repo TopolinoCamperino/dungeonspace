@@ -10,15 +10,9 @@ defaults:
     shell: bash
 jobs:
   verify:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Usa Git Bash prima di WSL
-        shell: powershell
-        run: |
-          $bin = Resolve-Path "$(git --exec-path)/../../../bin"
-          if (!(Test-Path "$bin/bash.exe")) { throw "Git Bash non trovato" }
-          $bin.Path | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -27,10 +21,10 @@ jobs:
           node-version: 24
       - run: |
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0
-          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install chromium --only-shell
-      - run: pnpm exec playwright install firefox webkit
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm exec playwright install --with-deps firefox webkit
       - run: pnpm verify
       - run: pnpm e2e:extra
       - run: node scripts/test-private-party.mjs --synthetic
