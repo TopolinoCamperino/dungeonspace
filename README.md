@@ -68,10 +68,12 @@ Eseguire `pnpm exec playwright install chromium --only-shell` e poi `pnpm verify
 
 Per i test e la pubblicazione vedere [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Accesso su invito
+## Account e campagne
+
+Per le decisioni di prodotto e le prove leggere [BETA.md](BETA.md).
 
 La build statica apre il portale delle campagne. In sviluppo usare /access per il portale e / per la demo Vite. Definire in .env.local le variabili VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY con URL e chiave pubblicabile del progetto. Ogni variabile VITE è visibile al client. Usare soltanto la chiave pubblicabile con prefisso sb_publishable_.
 
-Configurare Site URL e autorizzare il percorso /access del sito nelle destinazioni Auth. Disabilitare le iscrizioni pubbliche. Il primo accesso richiede l’invito amministrativo di Supabase Auth. Per gli accessi successivi si riceve un link via email. Il proprietario o il master genera nel portale un codice di campagna da inviare privatamente al destinatario. È possibile revocarlo dalla schermata di generazione. Il riscatto aggiunge la campagna all’elenco. Apri tavolo carica la scena della campagna dopo la verifica dei permessi. Il master assegna Lira a un giocatore tramite il suo identificativo. La scena predefinita comprende Lira e Varek. Turno, porta e posizioni sono salvati dal database a ogni comando accettato.
+Configurare Site URL e autorizzare il percorso /access del sito nelle destinazioni Auth. La preview permette la registrazione libera e l’accesso con email e password. Ogni utente può creare campagne e ne diventa master. Il proprietario o il master genera nel portale un codice di campagna da inviare privatamente al destinatario. È possibile revocarlo dalla schermata di generazione. Il riscatto aggiunge la campagna all’elenco. Apri tavolo carica la scena della campagna dopo la verifica dei permessi. Il master assegna Lira a un giocatore tramite il suo identificativo. La scena predefinita comprende Lira e Varek. Turno, porta e posizioni sono salvati dal database a ogni comando accettato.
 
 I messaggi privati di Realtime segnalano gli aggiornamenti. Il client rilegge lo stato anche al ritorno online, al rientro nella scheda e ogni 15 secondi. Se manca la conferma, usare Riprova comando nella stessa pagina per riutilizzare l’identificativo della richiesta. Ricaricando la scheda si recupera l’ultimo stato confermato, senza ripetere azioni in sospeso. Campagne torna all’elenco.

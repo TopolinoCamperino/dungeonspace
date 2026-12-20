@@ -47,7 +47,7 @@ jobs:
             curl -fsS --max-time 25 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api/$1"
           }
           read_config config/auth | jq -e --arg url "$PREVIEW_URL/access" '
-            .site_url == "https://dungeonspace.pages.dev" and .disable_signup == true and
+            .site_url == "https://dungeonspace.pages.dev" and .disable_signup == false and
             (.uri_allow_list | split(",") | index($url) != null)' >/dev/null
           key=$(read_config 'api-keys?reveal=false' | jq -er '[.[] | select(.type == "publishable")][0].api_key' | tr -d '\r')
           [[ "$key" =~ ^sb_publishable_[a-zA-Z0-9_-]{16,}$ ]]

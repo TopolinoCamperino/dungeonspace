@@ -90,6 +90,7 @@ export async function inspectParty({
         await route.fulfill({ json });
       });
       await page.goto(origin + "/access");
+      await page.locator(".adventures button").first().click();
       const button = (name) => page.getByRole("button", { name, exact: true });
       await button("Compendio").click();
       const catalog = page.locator(".catalog");

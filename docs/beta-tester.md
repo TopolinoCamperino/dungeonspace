@@ -8,15 +8,15 @@ Il coordinatore comunica al gruppo i dati della tabella solo dopo aver verificat
 
 | Dato | Stato |
 | --- | --- |
-| Ambiente | BETA privata su invito. Indirizzo di accesso da confermare |
+| Ambiente | [Anteprima di DungeonSpace](https://preview.dungeonspace.pages.dev/access) |
 | Versione per le due partite | Da assegnare dopo la verifica della pubblicazione. Riportare lo SHA del commit e il numero della pubblicazione |
 | Appuntamenti e canale di assistenza | Da concordare in privato con il coordinatore |
 | Limiti da tenere presenti | Una bozza aperta conserva le scelte passando al compendio. Salva prima di ricaricare o uscire. La posta esterna e la ripresa su dispositivi fisici sono ancora da verificare |
 
 ## Come entrare
 
-1. Apri l’indirizzo confermato dal coordinatore. In **Email dell’invito** inserisci l’indirizzo che hai usato per aderire alla prova e premi **Invia link di accesso**.
-2. Apri il messaggio più recente sullo stesso dispositivo e nello stesso browser. Se il messaggio manca, controlla la posta indesiderata e avvisa il coordinatore. Evita richieste ripetute e non inoltrare il link.
+1. Apri l’anteprima. Seleziona **Crea account** e scegli email e password. Durante le prove entri subito, senza conferma via email. Per gli accessi successivi usa **Accedi**.
+2. Dalla home puoi creare una campagna con **Nuova campagna**. Ne diventi master. Se partecipi alla campagna di un’altra persona chiedi il codice in privato.
 3. Se la campagna è già in elenco, selezionala. Altrimenti inserisci il tuo **Codice di invito** e premi **Accetta invito**. Il codice si usa una sola volta. Se viene rifiutato, comunica solo l’errore.
 4. Controlla il ruolo. Se vedi dati riservati ad altri, fermati e contatta il coordinatore in privato senza copiare il contenuto.
 

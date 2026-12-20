@@ -123,39 +123,62 @@ export function Access() {
 }
 
 function Login({ db }: { db: SupabaseClient }) {
+  const [mode, change] = useState<"login" | "register" | "link">("login");
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const registering = mode === "register";
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const email = String(new FormData(event.currentTarget).get("email")).trim();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email")).trim();
+    const password = String(form.get("password") ?? "");
     setBusy(true);
     setMessage("");
     setFailed(false);
     try {
-      const { error } = await db.auth.signInWithOtp({
-        email,
-        options: {
-          shouldCreateUser: false,
-          emailRedirectTo: location.origin + "/access",
-        },
-      });
-      const limited = error?.status === 429;
-      const unavailable =
-        !!error &&
-        (limited ||
-          !error.status ||
-          error.status >= 500 ||
-          error.code === "email_address_not_authorized" ||
-          error.code === "email_provider_disabled");
-      setFailed(unavailable);
-      setMessage(
-        limited
-          ? "Limite di invio raggiunto. Controlla l’ultima email o riprova più tardi."
-          : unavailable
+      const emailRedirectTo = location.origin + "/access";
+      const result =
+        mode === "link"
+          ? await db.auth.signInWithOtp({
+              email,
+              options: { shouldCreateUser: false, emailRedirectTo },
+            })
+          : registering
+            ? await db.auth.signUp({
+                email,
+                password,
+                options: { emailRedirectTo },
+              })
+            : await db.auth.signInWithPassword({ email, password });
+      const { error } = result;
+      if (error?.status === 429) {
+        setFailed(true);
+        setMessage(
+          "Limite di invio raggiunto. Controlla l’ultima email o riprova più tardi.",
+        );
+      } else if (
+        mode === "link" &&
+        (!error ||
+          error.code === "otp_disabled" ||
+          error.code === "signup_disabled")
+      ) {
+        setMessage(
+          "Se hai già un account, controlla la posta e lo spam. Apri il link e imposta la password dalla home.",
+        );
+      } else if (error) {
+        setFailed(true);
+        setMessage(
+          mode === "link"
             ? "Invio non riuscito. Riprova più tardi o contatta il master."
-            : "Se hai già un account, controlla la posta e lo spam. Se il link non arriva, verifica con il master l’email dell’invito.",
-      );
+            : registering
+              ? "Registrazione non riuscita. Controlla l’email e la password o prova ad accedere."
+              : "Accesso non riuscito. Controlla email e password o richiedi un link.",
+        );
+      } else if (registering && !result.data.session) {
+        setMessage("Controlla la posta per confermare il tuo indirizzo.");
+      }
     } catch {
       setFailed(true);
       setMessage("Connessione interrotta. Riprova.");
@@ -165,46 +188,78 @@ function Login({ db }: { db: SupabaseClient }) {
   }
   return (
     <>
-      <h1>Torna al tavolo</h1>
-      <p id="access-hint">
-        Ricevi un link via email per accedere senza password.
-      </p>
-      <form onSubmit={send}>
+      <h1>
+        {registering
+          ? "Crea il tuo account"
+          : mode === "link"
+            ? "Accesso via email"
+            : "Torna al tavolo"}
+      </h1>
+      <form onSubmit={send} onChange={() => setMessage("")}>
         <label>
-          Email dell’invito
+          Email
           <input
             type="email"
             name="email"
             autoComplete="email"
             placeholder="nome@esempio.it"
-            aria-describedby="access-hint"
             readOnly={busy}
-            onChange={() => setMessage("")}
             required
           />
         </label>
+        {mode !== "link" && (
+          <label>
+            Password
+            <input
+              key={mode}
+              type="password"
+              name="password"
+              minLength={registering ? 8 : undefined}
+              placeholder={registering ? "Almeno 8 caratteri" : undefined}
+              autoComplete={registering ? "new-password" : "current-password"}
+              readOnly={busy}
+              required
+            />
+          </label>
+        )}
         <button disabled={busy} aria-busy={busy}>
-          {busy ? "Invio in corso…" : "Invia link di accesso"}
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <path d="M3 12h17m-7-7 7 7-7 7" />
-          </svg>
+          {busy
+            ? "Invio in corso…"
+            : registering
+              ? "Registrati"
+              : mode === "link"
+                ? "Invia link di accesso"
+                : "Accedi"}
         </button>
       </form>
       <p role={failed ? "alert" : "status"}>{message}</p>
-      <div className="first-visit">
-        <h2>È la tua prima partita?</h2>
-        <p>
-          Apri l’invito ricevuto via email. Poi inserisci il codice del master.
-        </p>
+      <div className="account-actions">
+        {(["login", "register", "link"] as const)
+          .filter((m) => m !== mode)
+          .map((m) => (
+            <button
+              key={m}
+              disabled={busy}
+              onClick={() => {
+                change(m);
+                setMessage("");
+                setFailed(false);
+              }}
+            >
+              {m === "login"
+                ? "Torna all’accesso"
+                : m === "register"
+                  ? "Crea account"
+                  : "Accedi con un link"}
+            </button>
+          ))}
       </div>
+      {mode === "link" && (
+        <p>
+          Hai già un account senza password? Usa il link e scegli “Imposta
+          password” nella home.
+        </p>
+      )}
     </>
   );
 }
@@ -224,23 +279,37 @@ function Lobby({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const user = session.user;
-  const recentKey = "recent-board:" + user.id;
-  const [recent] = useState(() => {
+  const selectionKey = "campaign:" + user.id;
+  const [chosen, select] = useState<string | null>(() => {
     try {
-      return localStorage.getItem(recentKey);
+      return sessionStorage.getItem(selectionKey);
     } catch {
       return null;
     }
   });
-  const [chosen, choose] = useState<string | null>(null);
+  const [creating, create] = useState(false);
+  function choose(id: string | null) {
+    select(id);
+    create(false);
+    setMessage("");
+    try {
+      if (id) sessionStorage.setItem(selectionKey, id);
+      else sessionStorage.removeItem(selectionKey);
+    } catch {
+      /* Storage is optional. */
+    }
+  }
   const [loading, pending] = useState(true);
   const [failed, fail] = useState(false);
   const [calendar, changed] = useState(0);
-  const current =
-    list.find((c) => c.id === chosen) ??
-    list.find((c) => c.id === recent) ??
-    list[0];
-  const others = list.filter((c) => c !== current);
+  const current = list.find((c) => c.id === chosen);
+  useEffect(() => {
+    if (loading) return;
+    document
+      .getElementById(current ? "scelta" : "campagne")
+      ?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [current?.id, loading]);
   function roleOf(c: Campaign) {
     return c.owner_id === user.id
       ? "owner"
@@ -248,11 +317,7 @@ function Lobby({
           ?.role ?? "player");
   }
   function roleLabel(c: Campaign) {
-    return roleOf(c) === "owner"
-      ? "Proprietario"
-      : roleOf(c) === "dm"
-        ? "Master"
-        : "Giocatore";
+    return roleOf(c) === "player" ? "Giocatore" : "Master";
   }
   useEffect(() => {
     let active = true;
@@ -308,6 +373,7 @@ function Lobby({
         ...(member ? { member } : { title: c.name }),
       });
       if (error) throw error;
+      if (method === "delete_campaign") choose(null);
       update((n) => n + 1);
       setMessage("Campagna aggiornata.");
     });
@@ -329,42 +395,94 @@ function Lobby({
           </svg>
           DungeonSpace
         </div>
-        <nav aria-label="Campagna selezionata">
-          <a href="#campagne" aria-current="page">
-            Campagne
-          </a>
-          {current && (
-            <>
-              <button onClick={() => reveal("catalogo")}>Compendio</button>
-              <button onClick={() => reveal("diario")}>Diario</button>
-            </>
-          )}
-        </nav>
+        {current && (
+          <nav aria-label="Campagna selezionata">
+            <button
+              onClick={() => {
+                choose(null);
+              }}
+            >
+              Le mie campagne
+            </button>
+            <button onClick={() => reveal("catalogo")}>Compendio</button>
+            <button onClick={() => reveal("diario")}>Diario</button>
+          </nav>
+        )}
         <span className="account">{user.email}</span>
         <button
           onClick={() =>
             perform(async () => {
               const { error } = await db.auth.signOut({ scope: "local" });
               if (error) throw error;
+              choose(null);
             })
           }
         >
           Esci
         </button>
       </div>
-      <div className="atlas-title" id="campagne">
-        <h1>Le tue campagne</h1>
-        {current && (
-          <button onClick={() => reveal("codice")}>
-            ＋ Unisciti con codice
-          </button>
-        )}
-      </div>
-      {!loading && !failed && !list.length && (
-        <p>
-          Non hai ancora campagne. Inserisci il codice di invito qui sotto per
-          unirti alla prima. Se ti manca il codice, chiedilo al master.
-        </p>
+      {!current && !loading && (
+        <>
+          <div className="atlas-title">
+            <h1 id="campagne" tabIndex={-1}>
+              Le tue campagne
+            </h1>
+            <div>
+              <button onClick={() => reveal("codice")}>
+                Unisciti con codice
+              </button>
+              <button
+                className="resume"
+                aria-expanded={creating}
+                onClick={() => {
+                  create(!creating);
+                  if (!creating) requestAnimationFrame(() => reveal("nuova"));
+                }}
+              >
+                Nuova campagna
+              </button>
+            </div>
+          </div>
+          {creating && (
+            <form
+              className="redeem"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const title = String(
+                  new FormData(e.currentTarget).get("title"),
+                ).trim();
+                if (!title) {
+                  setMessage("Inserisci il nome della campagna.");
+                  return;
+                }
+                void perform(async () => {
+                  const { data, error } = await db.rpc("create_campaign", {
+                    title,
+                  });
+                  if (error || typeof data !== "string") throw error;
+                  choose(data);
+                  update((n) => n + 1);
+                });
+              }}
+            >
+              <div>
+                <h2>Crea una campagna</h2>
+                <p>Sarai il master e potrai invitare i giocatori.</p>
+              </div>
+              <label>
+                Nome della campagna
+                <input name="title" id="nuova" required maxLength={120} />
+              </label>
+              <button disabled={busy}>Crea campagna</button>
+            </form>
+          )}
+          {!failed && !list.length && (
+            <p>
+              Non hai ancora campagne. Creane una come master o usa il codice di
+              un invito.
+            </p>
+          )}
+        </>
       )}
       <p role="status">{message}</p>
       {failed && (
@@ -378,15 +496,10 @@ function Lobby({
         <div className="folio">
           <div className="cover" aria-hidden="true" />
           <div className="caption">
-            <span>
-              {recent === current.id
-                ? "Ultima partita"
-                : "Campagna selezionata"}{" "}
-              · {roleLabel(current)}
-            </span>
-            <h2 tabIndex={-1} id="scelta">
+            <span>{roleLabel(current)}</span>
+            <h1 tabIndex={-1} id="scelta">
               {current.name}
-            </h2>
+            </h1>
             <Schedule
               key={current.id}
               db={db}
@@ -411,11 +524,6 @@ function Lobby({
             <button
               className="resume"
               onClick={() => {
-                try {
-                  localStorage.setItem(recentKey, current.id);
-                } catch {
-                  /* Storage is optional. */
-                }
                 open("board:" + current.id);
               }}
             >
@@ -424,17 +532,14 @@ function Lobby({
           </div>
         </div>
       )}
-      {others.length > 0 && (
+      {!current && list.length > 0 && (
         <>
-          <h2 className="atlas-title">Altre campagne</h2>
           <div className="adventures">
-            {others.map((c, i) => (
+            {list.map((c, i) => (
               <button
                 key={c.id}
                 onClick={() => {
                   choose(c.id);
-                  setMessage("");
-                  requestAnimationFrame(() => reveal("scelta"));
                 }}
               >
                 <span
@@ -451,7 +556,7 @@ function Lobby({
         </>
       )}
       <div className="atlas-title">
-        <h2>{current ? "Strumenti della campagna" : "Inviti"}</h2>
+        <h2>{current ? "Strumenti della campagna" : "Partecipazione"}</h2>
         <button
           disabled={busy || loading}
           onClick={() => {
@@ -468,6 +573,7 @@ function Lobby({
           return (
             <div key={c.id} className="campaign">
               <small>{roleLabel(c)}</small>
+              <h3>Personaggi e regole</h3>
               <Sheets
                 db={db}
                 cid={c.id}
@@ -476,6 +582,8 @@ function Lobby({
                   .filter((m) => m.campaign_id === c.id && m.role === "player")
                   .map((m) => m.user_id)}
               />
+              <Compendium db={db} cid={c.id} />
+              <h3>Gruppo e sessioni</h3>
               <Chat db={db} cid={c.id} />
               <Journal
                 db={db}
@@ -485,6 +593,14 @@ function Lobby({
                   .filter((m) => m.campaign_id === c.id && m.role === "player")
                   .map((m) => m.user_id)}
               />
+              <Sessions
+                onChange={() => changed((n) => n + 1)}
+                db={db}
+                cid={c.id}
+                dm={role === "owner" || role === "dm"}
+              />
+
+              <h3>Tavolo e mappe</h3>
               <Fog
                 db={db}
                 cid={c.id}
@@ -501,13 +617,11 @@ function Lobby({
               {(role === "owner" || role === "dm") && (
                 <Maps db={db} cid={c.id} />
               )}
-              <Sessions
-                onChange={() => changed((n) => n + 1)}
-                db={db}
-                cid={c.id}
-                dm={role === "owner" || role === "dm"}
-              />
-              <Compendium db={db} cid={c.id} />
+              <div className="demo-link">
+                Demo 2D/3D con turni separati{" "}
+                <button onClick={() => open(c.id)}>Apri tavolo</button>
+              </div>
+              {role !== "player" && <h3>Gestione e inviti</h3>}
               {role === "owner" && (
                 <details>
                   <summary>Gestisci campagna</summary>
@@ -551,47 +665,82 @@ function Lobby({
                   owner={role === "owner"}
                 />
               )}
-              <div className="demo-link">
-                Demo 2D/3D con turni separati{" "}
-                <button onClick={() => open(c.id)}>Apri tavolo</button>
-              </div>
             </div>
           );
         })}
-      <form
-        className="redeem"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          const code = String(new FormData(form).get("code")).trim();
-          if (!code) return;
-          void perform(async () => {
-            const { data, error } = await db.rpc("redeem_invite", { code });
-            if (error) {
-              setMessage(
-                "Invito non valido per questo account, scaduto o già usato.",
-              );
-              return;
-            }
-            form.reset();
-            if (typeof data === "string") choose(data);
-            setMessage("Invito accettato.");
-            update((n) => n + 1);
-          });
-        }}
-      >
-        <div>
-          <h2>Unisciti con codice</h2>
-          <p>
-            Inserisci il codice monouso ricevuto dal master per questo account.
-          </p>
-        </div>
-        <label>
-          Codice di invito
-          <input id="codice" autoComplete="off" name="code" required />
-        </label>
-        <button disabled={busy}>Accetta invito</button>
-      </form>
+      {!current && !loading && (
+        <>
+          <form
+            className="redeem"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const code = String(new FormData(form).get("code")).trim();
+              if (!code) return;
+              void perform(async () => {
+                const { data, error } = await db.rpc("redeem_invite", { code });
+                if (error) {
+                  setMessage(
+                    "Invito non valido per questo account, scaduto o già usato.",
+                  );
+                  return;
+                }
+                form.reset();
+                if (typeof data === "string") choose(data);
+                setMessage("Invito accettato.");
+                update((n) => n + 1);
+              });
+            }}
+          >
+            <div>
+              <h2>Unisciti con codice</h2>
+              <p>
+                Inserisci il codice monouso ricevuto dal master per questo
+                account.
+              </p>
+            </div>
+            <label>
+              Codice di invito
+              <input id="codice" autoComplete="off" name="code" required />
+            </label>
+            <button disabled={busy}>Accetta invito</button>
+          </form>
+          <details>
+            <summary>Imposta password</summary>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const password = String(new FormData(form).get("password"));
+                void perform(async () => {
+                  const { error } = await db.auth.updateUser({ password });
+                  if (error) {
+                    setMessage(
+                      "Password non aggiornata. Prova con una password diversa.",
+                    );
+                    return;
+                  }
+                  form.reset();
+                  setMessage("Password aggiornata.");
+                });
+              }}
+            >
+              <label>
+                Nuova password
+                <input
+                  name="password"
+                  type="password"
+                  minLength={8}
+                  required
+                  autoComplete="new-password"
+                  placeholder="Almeno 8 caratteri"
+                />
+              </label>
+              <button disabled={busy}>Salva password</button>
+            </form>
+          </details>
+        </>
+      )}
     </>
   );
 }

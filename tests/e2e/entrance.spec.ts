@@ -8,8 +8,8 @@ test("ingresso del Grimorio su telefono, tablet e desktop", async ({
   await page.goto("/access");
   expect((await image).ok()).toBe(true);
   const heading = page.getByRole("heading", { name: "Torna al tavolo" });
-  const email = page.getByLabel("Email dell’invito");
-  const submit = page.getByRole("button", { name: "Invia link di accesso" });
+  const email = page.getByLabel("Email", { exact: true });
+  const submit = page.getByRole("button", { name: "Accedi", exact: true });
   await expect(heading).toBeVisible();
   for (const [width, height] of [
     [1586, 992],
@@ -51,7 +51,8 @@ test("l’invio in corso blocca un secondo invio e mantiene leggibile l’email"
     await route.fulfill({ json: {} });
   });
   await page.goto("/access");
-  const email = page.getByLabel("Email dell’invito");
+  await page.getByRole("button", { name: "Accedi con un link" }).click();
+  const email = page.getByLabel("Email", { exact: true });
   await email.fill("test@example.test");
   await email.press("Enter");
   const pending = page.getByRole("button", { name: "Invio in corso…" });

@@ -42,6 +42,7 @@ test("il giocatore consulta una voce e ritrova la classe nella bozza", async ({
     return route.fulfill({ json: responses[path.split("/").pop()!] ?? [] });
   });
   await page.goto("/access");
+  await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).tap();
   await page.getByText("Nuova scheda", { exact: true }).tap();
   const name = page.getByLabel("Nome", { exact: true });

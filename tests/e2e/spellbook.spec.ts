@@ -73,6 +73,7 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
     return route.fulfill({ json: [] });
   });
   await page.goto("/access");
+  await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).click();
   await page.getByText("Lira · v1").click();
   const panel = page.locator(".spell-picker");

@@ -31,7 +31,8 @@ export async function login(browser, email) {
   const remaining = (nextSend.get(email) ?? 0) - performance.now();
   if (remaining > 0) await delay(Math.ceil(remaining));
   const previous = new Set(await inbox(email));
-  await page.getByLabel("Email dell’invito").fill(email);
+  await page.getByRole("button", {name: "Accedi con un link"}).click();
+  await page.getByLabel("Email", {exact:true}).fill(email);
   const sent = page.waitForResponse(
     (r) => r.request().method() === "POST" && r.url().startsWith(auth + "/otp?"),
     { timeout: 10000 },

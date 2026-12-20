@@ -416,3 +416,38 @@
     padding-block: 10px;
   }
 }
+
+.entrance .account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.entrance .account-actions button {
+  background: transparent;
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 6px 0;
+  border: 0;
+  font: 18px var(--serif);
+}
+.entrance form {
+  gap: 16px;
+}
+.entrance h1 {
+  font-size: clamp(36px, 4.5vw, 72px);
+}
+@media (max-height: 740px) {
+  .portal.entrance {
+    padding-block: 20px;
+  }
+  .entrance .brand {
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+  }
+  .entrance form {
+    margin-top: 16px;
+    gap: 10px;
+  }
+}
