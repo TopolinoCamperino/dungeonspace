@@ -38,6 +38,8 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
 
+Sul branch `codex/30-beta-recovery` la [prova isolata](docs/restore.md) con dati sintetici ha confermato il ripristino dopo revoca, i due PNG e il diario individuale. Chromium a 1440 e 360 px ha verificato il passaggio da giocatore a master in una seconda campagna e il ritorno ai soli manuali autorizzati. Per le identità Supabase e il rientro con password controllare il job Supabase locale sullo SHA della PR. Restano separati il collaudo sul dispositivo fisico e il ritorno alla build precedente di Pages.
+
 ## Stato dell’integrazione
 
 La [#133](https://github.com/TopolinoCamperino/dungeonspace/pull/133) ha riunito 27 PR, compresa la #122. La [#134](https://github.com/TopolinoCamperino/dungeonspace/pull/134) ha introdotto account, home e la migrazione `20261220212000_create_campaign.sql`. Prima del rilascio riallineare il controllo delle migrazioni di `beta.yml` e la configurazione di `beta-auth.mjs`, che disattiva la registrazione. Concordare il rilascio separatamente.

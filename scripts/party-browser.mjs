@@ -27,13 +27,14 @@ export async function inspectParty({
   let browser;
   try {
     browser = await chromium.launch();
-    for (const actor of [{ uid: owner }, ...heroes]) {
+    for (const actor of [{ uid: owner }, ...heroes, {...heroes[0], mobile:true}]) {
       const { uid } = actor,
         dm = uid === owner;
       await as(uid);
       const ctx = await browser.newContext({
         serviceWorkers: "block",
-        viewport: { width: 1440, height: 960 },
+        viewport: actor.mobile ? {width:360,height:800} : { width: 1440, height: 960 },
+        hasTouch: !!actor.mobile,
       });
       await ctx.routeWebSocket("**/*", (ws) => ws.close());
       await ctx.addInitScript(
@@ -61,21 +62,20 @@ export async function inspectParty({
         const args = req.postDataJSON() ?? {};
         switch (url.pathname) {
           case "/rest/v1/campaigns":
-            json = [{ id: cid, owner_id: owner, name: "Prova privata" }];
+            json = await query("select id,owner_id,name from public.campaigns order by name");
             break;
           case "/rest/v1/memberships":
-            json = [
-              { campaign_id: cid, user_id: uid, role: dm ? "owner" : "player" },
-            ];
+            json = await query("select campaign_id,user_id,role from public.memberships where user_id=$1", uid);
             break;
           case "/rest/v1/rpc/compendium_page":
-            json = await rpc(
-              "compendium_page($1,$2,$3,$4,$5)",
+            json = (await query(
+              "select public.compendium_page($1,$2,$3,$4,$5) as page",
+              args.cid,
               args.query,
               args.book,
               args.kind,
               args.page,
-            );
+            ))[0].page;
             break;
           case "/rest/v1/rpc/read_board":
             json = await rpc("read_board($1,$2)", args.known_image);
@@ -118,6 +118,24 @@ export async function inspectParty({
         await expect(
           catalog.getByText(actor.spell.label, { exact: true }).first(),
         ).toBeVisible();
+      }
+      if (uid === heroes[0].uid) {
+        const home = button("Le mie campagne");
+        await home.click();
+        const cards = page.locator(".adventures button");
+        await expect(cards.filter({ hasText: "Prova privata" })).toContainText("Giocatore");
+        const second = cards.filter({ hasText: "Seconda prova" });
+        await expect(second).toContainText("Master");
+        await second.click();
+        await button("Compendio").click();
+        await expect(books.locator("option")).toHaveCount(4);
+        await books.selectOption("XMM");
+        await expect(catalog.locator("li strong").first()).toBeVisible();
+        await home.click();
+        await cards.filter({ hasText: "Prova privata" }).click();
+        await button("Compendio").click();
+        await expect(books.locator("option")).toHaveCount(2);
+        await expect(catalog.getByRole("status")).toContainText(allowed.length + " voci");
       }
       await button("Mappa di campagna").click();
       await expect(page.getByText("Round 2", { exact: true })).toBeVisible();
