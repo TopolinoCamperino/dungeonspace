@@ -13,6 +13,12 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 5
     steps:
+      - name: Usa Git Bash prima di WSL
+        shell: powershell
+        run: |
+          $bin = Resolve-Path "$(git --exec-path)/../../../bin"
+          if (!(Test-Path "$bin/bash.exe")) { throw "Git Bash non trovato" }
+          $bin.Path | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Verifica la connessione PostgreSQL tramite Management API
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

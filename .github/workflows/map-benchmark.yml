@@ -16,6 +16,12 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 6
     steps:
+      - name: Usa Git Bash prima di WSL
+        shell: powershell
+        run: |
+          $bin = Resolve-Path "$(git --exec-path)/../../../bin"
+          if (!(Test-Path "$bin/bash.exe")) { throw "Git Bash non trovato" }
+          $bin.Path | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
