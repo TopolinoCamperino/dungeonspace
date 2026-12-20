@@ -10,7 +10,7 @@ psql -X -v ON_ERROR_STOP=1 -f supabase/tests/compendium.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/sessions.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/journal.sql
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/sheets.sql
-for suite in create_campaign board compendium_pages origins spells; do
+for suite in create_campaign default_compendium board compendium_pages origins spells; do
   psql -X -v ON_ERROR_STOP=1 -f "supabase/tests/$suite.sql"
 done
 psql -X -v ON_ERROR_STOP=1 -f supabase/tests/pieces.sql
@@ -32,6 +32,7 @@ set request.jwt.claim.sub = '20000000-0000-0000-0000-000000000001';
 select code from public.invite_member(:'cid','race@example.test');
 SQL
 )
+token=${token%$'\r'}
 redeem() {
   psql -XqAt -v ON_ERROR_STOP=1 -v token="$token" <<'SQL'
 begin;
@@ -50,5 +51,5 @@ if wait "$first"; then wins=$((wins+1)); fi
 if wait "$second"; then wins=$((wins+1)); fi
 test "$wins" = 1
 grep -q 'Invito non valido' "$dir/a" "$dir/b"
-test "$(psql -XqAt -c 'select count(*) from public.memberships')" = 1
+test "$(psql -XqAt -c 'select count(*) from public.memberships' | tr -d '\r')" = 1
 echo 'Un solo riscatto riuscito'

@@ -8,6 +8,20 @@
 4. **Creazione aperta a tutti gli utenti autenticati.** Anche chi partecipa solo come giocatore può creare una nuova campagna dalla home, senza interventi amministrativi.
 5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, gruppo e sessioni, tavolo e mappe, gestione e inviti. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Le mie campagne” riporta alla home.
 
+## Compendio automatico
+
+Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1 verificata. Il master può usare il compendio subito, senza importare dati o richiedere un’attivazione. Le campagne esistenti mantengono le proprie assegnazioni.
+
+| Ruolo nella campagna | Manuali visibili | Voci |
+| --- | --- | ---: |
+| Master, incluso il proprietario | Player’s Handbook, Dungeon Master’s Guide e Monster Manual | 865 |
+| Giocatore | Player’s Handbook | 360 |
+| Utente esterno | Nessuno | 0 |
+
+I permessi valgono anche per ricerca ed esportazione. Master e giocatori possono scegliere fra 318 incantesimi. Le voci contengono i campi verificati del pacchetto, senza i testi integrali dei manuali.
+
+La migrazione `20261220220000_default_compendium.sql` collega i manuali nella stessa transazione che crea la campagna. Se il pacchetto manca, è incompleto o è stato ritirato, la campagna viene creata senza manuali. Per un ambiente nuovo seguire la [procedura del catalogo](docs/catalog-audit.md) prima di creare le campagne di prova. Per cambiare versione verificare il nuovo pacchetto e fissarne identificativo e conteggi in una nuova migrazione.
+
 ## Configurazione temporanea delle prove
 
 - [Apri l’anteprima](https://preview.dungeonspace.pages.dev/access). Anteprima e beta usano lo stesso progetto Supabase e condividono account e dati. Usare esclusivamente dati di prova.
@@ -19,7 +33,8 @@
 1. Registrare due account di prova. Con il primo creare una campagna e invitare il secondo come giocatore.
 2. Verificare che il secondo non veda la campagna prima del riscatto. Accettare l’invito e creare una seconda campagna.
 3. Controllare i due ruoli nella stessa home. Passare da una campagna all’altra e verificare che schede, diario, inviti, mappe e permessi rimangano separati.
-4. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
+4. Aprire il compendio nelle due campagne. Verificare che gli incantesimi siano disponibili in entrambe e che creature e oggetti siano visibili soltanto nella campagna in cui si è master.
+5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
 
 Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
 

@@ -16,4 +16,4 @@ Da GitHub seleziona **Actions → Anteprima Pages → Run workflow** e scegli `m
 
 Per provare una nuova versione, verifica la compatibilità con il database condiviso e aggiorna tramite PR lo SHA completo di un commit già controllato. La pubblicazione è manuale.
 
-Prima del prossimo rilascio beta, allineare le migrazioni su `main` e il controllo in `beta.yml` alle 27 previste per questa versione. Il controllo in `beta.yml` ne prevede ancora 17.
+Prima del prossimo rilascio beta, allineare le migrazioni su `main` e il controllo in `beta.yml` alle 28 previste per questa versione. Il controllo in `beta.yml` ne prevede ancora 17.
