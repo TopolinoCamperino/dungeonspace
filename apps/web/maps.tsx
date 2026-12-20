@@ -132,7 +132,7 @@ export function Maps({ cid, db }: { cid: string; db: SupabaseClient }) {
               align(files ? undefined : new FormData(e.currentTarget.form!))
             }
           >
-            {files ? "Usa valori manuali" : "Allinea con due punti comuni"}
+            {files ? "Usa valori manuali" : "Allinea con punti comuni"}
           </button>
           {files && <Alignment files={files} />}
           <div key={revision} hidden={!!files}>

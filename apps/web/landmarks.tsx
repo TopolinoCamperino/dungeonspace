@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { fitVariant, type Point } from "../../packages/domain/registration";
+import {
+  fitAffine,
+  fitVariant,
+  type Matrix,
+  type Point,
+} from "../../packages/domain/registration";
 import { drawVariant, readMap, MapProblem } from "./map-upload";
 
 function Landmarks({
   image,
   label,
   points,
+  count,
   change,
 }: {
   image: ImageBitmap;
   label: string;
   points: Point[];
+  count: number;
   change: (next: Point[]) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -21,9 +28,9 @@ function Landmarks({
     <>
       <p>
         {label} ·{" "}
-        {points.length < 2
-          ? "Indica " + (points.length ? "B" : "A")
-          : "A e B selezionati"}
+        {points.length < count
+          ? "Indica " + "ABC"[points.length]
+          : "Riferimenti selezionati"}
       </p>
       <div style={{ position: "relative" }}>
         <canvas
@@ -32,7 +39,7 @@ function Landmarks({
           width={image.width}
           height={image.height}
           onClick={(e) => {
-            if (points.length === 2) return;
+            if (points.length === count) return;
             const box = e.currentTarget.getBoundingClientRect();
             change([
               ...points,
@@ -62,7 +69,7 @@ function Landmarks({
               lineHeight: "20px",
             }}
           >
-            {i ? "B" : "A"}
+            {"ABC"[i]}
           </span>
         ))}
       </div>
@@ -81,11 +88,19 @@ function Compare({ dm, player }: { dm: ImageBitmap; player: ImageBitmap }) {
   const [original, setOriginal] = useState<Point[]>([]);
   const [variant, setVariant] = useState<Point[]>([]);
   const [opacity, setOpacity] = useState(50);
-  let result: ReturnType<typeof fitVariant> | undefined;
+  const [affine, setAffine] = useState(false);
+  const count = affine ? 3 : 2;
+  let matrix: Matrix | undefined;
   let problem: string | undefined;
-  if (original.length === 2 && variant.length === 2) {
+  if (original.length === count && variant.length === count) {
     try {
-      result = fitVariant([variant[0], variant[1]], [original[0], original[1]]);
+      matrix = affine
+        ? fitAffine(
+            [variant[0], variant[1], variant[2]],
+            [original[0], original[1], original[2]],
+          )
+        : fitVariant([variant[0], variant[1]], [original[0], original[1]])
+            .matrix;
     } catch (error) {
       problem =
         error instanceof Error ? error.message : "Controlla i riferimenti.";
@@ -94,28 +109,43 @@ function Compare({ dm, player }: { dm: ImageBitmap; player: ImageBitmap }) {
   const preview = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = preview.current?.getContext("2d");
-    if (!ctx || !result) return;
+    if (!ctx || !matrix) return;
     ctx.imageSmoothingQuality = "high";
-    drawVariant(ctx, player, result.matrix);
+    drawVariant(ctx, player, matrix);
     ctx.save();
     ctx.globalAlpha = 1 - opacity / 100;
     ctx.drawImage(dm, 0, 0);
     ctx.restore();
-  }, [dm, player, result, opacity]);
+  }, [dm, player, matrix, opacity]);
   return (
     <>
+      <label>
+        <input
+          type="checkbox"
+          checked={affine}
+          onChange={(e) => {
+            setAffine(e.target.checked);
+            setOriginal(original.slice(0, 2));
+            setVariant(variant.slice(0, 2));
+          }}
+        />
+        Proporzioni diverse · usa tre punti
+      </label>
       <p>
-        Scegli due riferimenti distanti, ad esempio due incroci. Indica A e B
-        nello stesso ordine su entrambe le immagini.
+        {affine
+          ? "Indica A, B e C nello stesso ordine sulle due mappe. Scegli tre angoli di una stanza ampia o tre incroci che formino un triangolo largo."
+          : "Indica A e B nello stesso ordine sulle due mappe. Scegli due riferimenti distanti."}
       </p>
       <Landmarks
         label="Originale"
+        count={count}
         image={dm}
         points={original}
         change={setOriginal}
       />
       <Landmarks
         label="Variante"
+        count={count}
         image={player}
         points={variant}
         change={setVariant}
@@ -125,19 +155,27 @@ function Compare({ dm, player }: { dm: ImageBitmap; player: ImageBitmap }) {
           {problem} Correggi i punti o passa ai valori manuali.
         </p>
       )}
-      {result && (
+      {matrix && (
         <>
           <p role="status">
-            Scala {result.scale.toFixed(3)} · Rotazione{" "}
-            {result.angle.toFixed(2)}° · X {result.dx.toFixed(1)} px · Y{" "}
-            {result.dy.toFixed(1)} px
+            {affine ? "Scala X " : "Scala "}
+            {Math.hypot(matrix[0], matrix[1]).toFixed(3)}
+            {affine
+              ? " · Scala Y " + Math.hypot(matrix[2], matrix[3]).toFixed(3)
+              : " · Rotazione " +
+                ((Math.atan2(matrix[1], matrix[0]) * 180) / Math.PI).toFixed(
+                  2,
+                ) +
+                "°"}
+            {" · X "}
+            {matrix[4].toFixed(1)} px · Y {matrix[5].toFixed(1)} px
           </p>
-          {(["scale", "angle", "dx", "dy"] as const).map((name) => (
-            <input key={name} type="hidden" name={name} value={result[name]} />
+          {matrix.map((value, i) => (
+            <input key={i} type="hidden" name="matrix" value={value} />
           ))}
           <p>
-            Anteprima privata. Controlla anche il bordo opposto. Con ritagli o
-            proporzioni diverse alcune zone potrebbero non coincidere.
+            Anteprima privata. Verifica un altro incrocio sul bordo opposto e
+            controlla il ritaglio al 100%.
           </p>
           <canvas
             ref={preview}

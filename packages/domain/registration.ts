@@ -78,3 +78,61 @@ export function fitVariant([a, b]: [Point, Point], [u, v]: [Point, Point]) {
   const matrix = registration(scale, angle, tx, ty);
   return { scale, angle, dx: tx, dy: ty, matrix };
 }
+
+export type Matrix = ReturnType<typeof registration>;
+
+export function checkedMatrix(values: readonly number[]): Matrix {
+  const [a, b, c, d, x, y] = values;
+  if (values.length !== 6 || !values.every(Number.isFinite))
+    throw Error("Trasformazione incompleta.");
+  if (a * d - b * c <= 0)
+    throw Error("Ordine dei punti invertito. Controlla A, B e C.");
+  // Valori singolari della parte lineare: limiti di scala in ogni direzione.
+  const sum = Math.hypot(a + d, b - c),
+    difference = Math.hypot(a - d, b + c);
+  if (
+    (sum - difference) / 2 < 0.05 - 1e-10 ||
+    (sum + difference) / 2 > 20 + 1e-10 ||
+    Math.max(Math.abs(x), Math.abs(y)) > 4096
+  )
+    throw Error("Scala o spostamento fuori dai limiti.");
+  return [a, b, c, d, x, y];
+}
+
+type Triangle = [Point, Point, Point];
+function basis([p, q, r]: Triangle) {
+  const x = q.x - p.x,
+    y = q.y - p.y,
+    u = r.x - p.x,
+    v = r.y - p.y;
+  const det = x * v - y * u;
+  const longest = Math.max(
+    Math.hypot(x, y),
+    Math.hypot(u, v),
+    Math.hypot(x - u, y - v),
+  );
+  // L’altezza minima deve essere almeno un pixel e il 2% del lato maggiore.
+  if (!longest || Math.abs(det) / longest < Math.max(1, longest * 0.02))
+    throw Error("Scegli tre punti distanti e non allineati.");
+  return { x, y, u, v, det };
+}
+
+export function fitAffine(source: Triangle, target: Triangle): Matrix {
+  const s = basis(source),
+    t = basis(target);
+  // La matrice trasforma i vettori AB e AC della variante in quelli del DM.
+  const a = (t.x * s.v - t.u * s.y) / s.det;
+  const b = (t.y * s.v - t.v * s.y) / s.det;
+  const c = (t.u * s.x - t.x * s.u) / s.det;
+  const d = (t.v * s.x - t.y * s.u) / s.det;
+  const p = source[0],
+    q = target[0];
+  return checkedMatrix([
+    a,
+    b,
+    c,
+    d,
+    q.x - a * p.x - c * p.y,
+    q.y - b * p.x - d * p.y,
+  ]);
+}
