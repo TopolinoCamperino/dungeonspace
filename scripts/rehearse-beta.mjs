@@ -6,12 +6,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const base = "a30f482ddea81ccfe2db9998a288ea18a1af6404";
-const entrance = "4d8a34b8da0a36a9d131b5736d29dcbd67d551e6";
-const table = "ac9415142bcd9152779f675a580dad531eee7080";
+const table = "82b8390daaa73d9ec6c30479b33be46eb78ff46f";
+const invites = "6df4d32096bedf1e1903a06a23d74759e66e7c9b";
+const combat = "ef116d6a4dcf419874ea3fd966f2f7db88440663";
 const catalog = "488d28bf275cfd8b7962a68a23621bcfd59fb4a1";
 const git = (...args) =>
   execFileSync("git", args, { maxBuffer: 64 * 1024 * 1024 });
-for (const sha of [entrance, table, catalog])
+for (const sha of [table, invites, combat, catalog])
   git("merge-base", "--is-ancestor", base, sha);
 const root = mkdtempSync(join(tmpdir(), "ds-beta-"));
 function extract(sha, ...paths) {
@@ -57,48 +58,19 @@ const paths = git(
   .trim()
   .split("\n");
 extract(catalog, ...paths.filter((p) => p !== "scripts/test-scope.mjs"));
-extract(entrance, "apps/web/access.css", "apps/web/crypt.jpg", "tests/e2e/entrance.spec.ts");
-
-// Keep the board router and dashboard, including loading and failure states.
-edit("apps/web/access.tsx", (text) => {
-  const login = source(entrance, "apps/web/access.tsx");
-  const tail = "function Lobby(";
-  const form =
-    part(login, "<article>", "{!client ?") +
-    part(text, "{!client ?", "function Login(") +
-    part(login, "function Login(", tail);
-  text = swap(
-    text,
-    part(text, '<main className="portal">', tail),
-    '<main className="portal entrance">\n      ' + form,
-  );
-  const hint = part(login, "{loaded && !list.length", "      <button").replace(
-    "loaded &&",
-    "!loading && !failed &&",
-  );
-  return swap(
-    text,
-    "{loading && <p>Caricamento campagne…</p>}",
-    "{loading && <p>Caricamento campagne…</p>}\n      " + hint.trim(),
-  );
-});
-edit("apps/web/editor.tsx", (s) =>
-  swap(
-    s,
-    "<svg\n",
-    '<svg\n            aria-label="Griglia di modifica della mappa"\n',
-  ),
+extract(invites,
+  "supabase/migrations/20261220060200_invite_revocation.sql",
+  "supabase/tests/pending_invites.sql",
+);
+extract(combat,
+  "apps/web/board.tsx",
+  "tests/e2e/board.spec.ts",
+  "supabase/migrations/20261220060300_clear_initiative.sql",
+  "supabase/tests/board.sql",
 );
 edit("apps/web/compendium.tsx", (s) =>
   swap(s, "<details\n", '<details\n      id="catalogo"\n      tabIndex={-1}\n'),
 );
-edit("tests/e2e/access.spec.ts", (s) => {
-  const tests = source(entrance, "tests/e2e/access.spec.ts");
-  return (
-    part(s, "import ", 'test("il login') +
-    tests.slice(tests.indexOf('test("guida'))
-  );
-});
 
 // Take the isolated snapshot after the lost acknowledgement, with combat still active.
 edit("scripts/test-session.mjs", (s) => {
@@ -125,10 +97,15 @@ edit("scripts/test-scope.mjs", (s) => {
     nav,
   );
   s = swap(s, part(s, start, end), combined);
+  // Retry from the reloaded UI with a fresh board version and the same request.
   s = swap(
     s,
-    `master.locator('img[alt="Mappa privata"] + svg')`,
-    'master.getByLabel("Griglia di modifica della mappa")',
+    "  await lostAck(() => apply(\"damage\", 2));",
+    `  await lostAck(() => apply("damage", 2));
+  await expect(master.getByText(/Per riprovare, invia/)).toBeVisible(wait);
+  await hero(master).click();
+  await apply("damage", 2);
+  await expect(master.getByText(/Per riprovare, invia/)).toHaveCount(0, wait);`,
   );
   const marker = '  await panel(guest, "Scheda");';
   return swap(

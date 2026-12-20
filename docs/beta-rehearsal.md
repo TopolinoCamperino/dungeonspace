@@ -1,6 +1,6 @@
 # Collaudo integrato della BETA privata
 
-La prova riunisce in una cartella temporanea l’ingresso del Grimorio Sommerso (#107), la dashboard con gli inviti e il tavolo (#106), il catalogo e la scheda con gli incantesimi (#105). Le revisioni esatte sono fissate in `scripts/rehearse-beta.mjs`. Occorrono un clone completo con i tre commit, Git, tar, Node 24 o 26 e pnpm 11.25.0.
+La prova parte dalla #111, che riunisce l’ingresso del Grimorio Sommerso, la dashboard con gli inviti e l’editor. Integra in una cartella temporanea il catalogo e la scheda con gli incantesimi (#105), i permessi di revoca (#108) e il tavolo con ritrasmissione dei danni e azzeramento dell’iniziativa (#109 e #112). Le prove del pacchetto privato sono allineate alla #110. Occorrono un clone completo con le revisioni fissate in `scripts/rehearse-beta.mjs`, Git, tar, Node 24 o 26 e pnpm 11.25.0.
 
 1. Dalla radice eseguire `node scripts/rehearse-beta.mjs` ed entrare nella nuova cartella indicata in uscita. La copia contiene i sorgenti tracciati. Non copiare file di ambiente o contenuti privati.
 2. Eseguire `pnpm install --frozen-lockfile`, installare i browser Playwright, poi avviare `pnpm verify` e `pnpm e2e:extra`.
@@ -22,7 +22,7 @@ Il percorso con Auth e PostgREST rimane una prova separata su Supabase locale co
 
 - Usare il modulo di ingresso guidato, mantenendo la selezione della campagna e il ripristino del tavolo. Mostrare il suggerimento per la prima campagna solo dopo un caricamento riuscito a elenco vuoto.
 - Tenere la destinazione di navigazione e il focus sul compendio paginato. Identificare la griglia della mappa tramite il nome accessibile anche quando il logo è visibile.
-- Verificare che il personaggio creato e modificato dal giocatore mantenga le quattro origini e il registro degli incantesimi dopo il combattimento, con una sola nuova revisione e un solo danno applicato dopo la perdita della conferma. Tenere entrambe le suite di accesso e le prove a tre client.
+- Dopo la perdita della conferma, ripetere la richiesta con la vecchia versione del tavolo e attendere il rifiuto. Ricaricare la pagina del master e applicare di nuovo lo stesso danno dalla scheda della pedina. Verificare che il personaggio mantenga le quattro origini e il registro degli incantesimi, con una sola nuova revisione e un solo danno applicato.
 
 La prova copre queste revisioni e usa un catalogo sintetico. Dopo la revisione delle PR, trasferire le verifiche di riconnessione e build nel collaudo ordinario, rimuovere la composizione temporanea e ripetere il percorso sulla build effettivamente destinata ai tester. Restano separati la verifica del pacchetto privato dei manuali, il ripristino dei dati e il via libera alla distribuzione.
 

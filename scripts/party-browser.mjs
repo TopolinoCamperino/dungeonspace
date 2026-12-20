@@ -125,7 +125,8 @@ export async function inspectParty({
         await button("Scheda").click();
         const panel = page.locator(".field-sheet");
         await expect(panel.locator("option")).toHaveCount(1);
-        await expect(panel).toContainText(actor.saved.data.fields["Incantesimi appresi"]);
+        await expect(panel).toContainText(actor.saved.data.fields.Incantesimi);
+        await expect(panel.locator("dd").filter({ hasText: actor.spell.label })).toHaveText(actor.spell.label);
       }
       await ctx.close();
     }
