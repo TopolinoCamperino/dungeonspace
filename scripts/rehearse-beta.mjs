@@ -171,4 +171,9 @@ edit("scripts/test-auth.mjs", (s) => {
   );
   return swap(s, "    await server.listen();\n", "");
 });
+for (const name of ["test-private-party.mjs", "party-browser.mjs"])
+  writeFileSync(
+    join(root, "scripts", name),
+    readFileSync(new URL("./" + name, import.meta.url)),
+  );
 console.log(root);

@@ -1,7 +1,7 @@
 name: Prova BETA integrata
 on:
   push:
-    branches: [codex/30-beta-rehearsal]
+    branches: [codex/30-beta-rehearsal, codex/30-private-party]
 permissions:
   contents: read
 jobs:
@@ -25,6 +25,7 @@ jobs:
           cd "$root"
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium --only-shell
+          node scripts/test-private-party.mjs --synthetic
           pnpm exec playwright install --with-deps firefox webkit
           pnpm verify
           pnpm e2e:extra
