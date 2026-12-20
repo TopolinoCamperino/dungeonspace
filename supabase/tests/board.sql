@@ -98,6 +98,21 @@ begin
  perform public.board_combat(cid,sid,(public.read_board(cid)->>'version')::uuid,'next');
  if public.read_board(cid)#>>'{combat,round}' is distinct from '2'
   or (select hp from public.pieces(cid) where id=hero) is distinct from '9' then raise exception 'round'; end if;
+ v:=(public.read_board(cid)->>'version')::uuid;
+ begin perform public.clear_initiative(cid,sid,v);raise exception 'active fight';exception when sqlstate 'PT409' then null;end;
+ perform public.board_combat(cid,sid,v,'end');
+ v:=(public.read_board(cid)->>'version')::uuid;
+ perform set_config('request.jwt.claim.sub',p::text,true);
+ begin perform public.clear_initiative(cid,sid,v);raise exception 'player reset';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',dm::text,true);
+ perform public.clear_initiative(cid,sid,v);
+ begin perform public.clear_initiative(cid,sid,v);raise exception 'stale reset';exception when sqlstate 'PT409' then null;end;
+ if public.read_board(cid)#>'{combat,order}' is distinct from '[]'::jsonb then raise exception 'reset';end if;
+ perform public.board_combat(cid,sid,(public.read_board(cid)->>'version')::uuid,'initiative',hero,5,gen_random_uuid());
+ if jsonb_array_length(public.read_board(cid)#>'{combat,order}')<>1 then raise exception 'previous rolls';end if;
+ perform public.board_combat(cid,sid,(public.read_board(cid)->>'version')::uuid,'initiative',enemy,2,gen_random_uuid());
+ perform public.board_combat(cid,sid,(public.read_board(cid)->>'version')::uuid,'start');
+ if public.read_board(cid)#>>'{combat,current}' is distinct from hero::text then raise exception 'fresh order';end if;
  perform public.change_session(cid,sid,'active','closed','Fine');
  if public.read_board(cid) ? 'combat' then raise exception 'closed encounter';end if;
  perform public.share_view(cid,p,1,null);

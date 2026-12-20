@@ -106,6 +106,32 @@ export function Board({
       (ranks.get(a.id)?.i ?? Infinity) - (ranks.get(b.id)?.i ?? Infinity),
   );
   const [kind, choose] = useState("initiative");
+  type PendingPoints = {
+    sid: string;
+    piece: string;
+    action: string;
+    points: number;
+    rid: string;
+  };
+  const retryKey = "pending-points:" + uid + ":" + cid;
+  const [unconfirmed, setPending] = useState<PendingPoints | undefined>(() => {
+    try {
+      return (
+        JSON.parse(sessionStorage.getItem(retryKey) ?? "null") ?? undefined
+      );
+    } catch {
+      return undefined;
+    }
+  });
+  function remember(command?: PendingPoints) {
+    setPending(command);
+    try {
+      if (command) sessionStorage.setItem(retryKey, JSON.stringify(command));
+      else sessionStorage.removeItem(retryKey);
+    } catch {
+      /* The in-memory retry still works when storage is disabled. */
+    }
+  }
   const pendingRead = useRef(false);
   useEffect(() => {
     let active = true;
@@ -177,22 +203,51 @@ export function Board({
       "damage",
       "heal",
     ].includes(action);
-    if (combat && !fight) return;
+    const clear = action === "clear_initiative";
+    if ((combat || clear) && !fight) return;
+    const pointsAction = action === "damage" || action === "heal";
+    const previous = unconfirmed?.sid === fight?.sid ? unconfirmed : undefined;
+    if (
+      pointsAction &&
+      previous &&
+      (previous.piece !== selected ||
+        previous.action !== action ||
+        previous.points !== params.points)
+    ) {
+      warn("Verifica prima l’azione rimasta senza conferma.");
+      return;
+    }
+    const rid = pointsAction && previous ? previous.rid : crypto.randomUUID();
+    if (pointsAction && fight)
+      remember({
+        sid: fight.sid,
+        piece: selected,
+        action,
+        points: params.points,
+        rid,
+      });
     wait(true);
     warn("");
     try {
-      const { error } = await db
-        .rpc(combat ? "board_combat" : "board_action", {
-          cid,
-          expected: board.version,
-          action,
-          piece: ["door", "start", "end", "next"].includes(action)
-            ? null
-            : selected,
-          ...(combat ? { sid: fight?.sid, rid: crypto.randomUUID() } : {}),
-          ...params,
-        })
+      const { error, status } = await db
+        .rpc(
+          clear ? "clear_initiative" : combat ? "board_combat" : "board_action",
+          clear
+            ? { cid, sid: fight?.sid, expected: board.version }
+            : {
+                cid,
+                expected: board.version,
+                action,
+                piece: ["door", "start", "end", "next"].includes(action)
+                  ? null
+                  : selected,
+                ...(combat ? { sid: fight?.sid, rid } : {}),
+                ...params,
+              },
+        )
         .abortSignal(AbortSignal.timeout(10000));
+      if (error && (!status || status >= 500)) throw Error();
+      if (pointsAction && (!error || !previous)) remember(undefined);
       if (error)
         warn(
           error.code === "PT409"
@@ -596,13 +651,30 @@ export function Board({
                         </button>
                       </>
                     ) : (
-                      <button
-                        className="turn-primary"
-                        disabled={busy || ranks.size < 2}
-                        onClick={() => act("start")}
-                      >
-                        Inizia scontro
-                      </button>
+                      <>
+                        <button
+                          className="turn-primary"
+                          disabled={busy || ranks.size < 2}
+                          onClick={() => act("start")}
+                        >
+                          Inizia scontro
+                        </button>
+                        {ranks.size > 0 && (
+                          <button
+                            disabled={busy}
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  "Azzerare le iniziative di tutte le pedine? I tiri rimarranno nella cronologia.",
+                                )
+                              )
+                                void act("clear_initiative");
+                            }}
+                          >
+                            Azzera iniziativa
+                          </button>
+                        )}
+                      </>
                     ))}
                 </div>
               )}
@@ -612,6 +684,27 @@ export function Board({
                 </p>
               )}
               {message && <p role="alert">{message}</p>}
+              {!busy && unconfirmed && unconfirmed.sid === fight?.sid && (
+                <div>
+                  <p role="status">
+                    {unconfirmed.action === "damage" ? "Danno" : "Cura"} di{" "}
+                    {unconfirmed.points} PF su{" "}
+                    {board.tokens.find((t) => t.id === unconfirmed.piece)
+                      ?.label ?? "pedina ritirata"}{" "}
+                    senza conferma. Per riprovare, invia gli stessi valori sulla
+                    stessa pedina.
+                  </p>
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      remember(undefined);
+                      warn("");
+                    }}
+                  >
+                    Ho verificato i PF, chiudi avviso
+                  </button>
+                </div>
+              )}
               {!board.tokens.length && (
                 <p>
                   {board.dm

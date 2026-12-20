@@ -386,6 +386,10 @@ export async function verifyScope({
     await master.reload();
   }
   await lostAck(() => apply("damage", 2));
+  await expect(master.getByText(/Per riprovare, invia/)).toBeVisible(wait);
+  await hero(master).click();
+  await apply("damage", 2);
+  await expect(master.getByText(/Per riprovare, invia/)).toHaveCount(0, wait);
   const hp = Number(model.data.fields.PF) - 2 + " PF";
   await expect(hero(guest)).toContainText(hp, { timeout: 12000 });
   const next = master.getByRole("button", { name: "Turno successivo" });
@@ -421,6 +425,31 @@ export async function verifyScope({
   await expect(hero(guest)).toContainText(hp);
   const panel = (page, name) =>
     page.getByRole("button", { name, exact: true }).click();
+  const restored = (await rpc("sheets", {}, player)).find(row => row.sheet_id === model.sheet_id);
+  assert.deepEqual(restored.data.origins, saved.data.origins);
+  assert.deepEqual(restored.data.spellbook, saved.data.spellbook);
+  assert.equal(Number(restored.data.fields.PF), Number(model.data.fields.PF) - 2);
+  assert.equal(restored.revision, model.revision + 1);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    execFileSync("bash", ["scripts/test-restore.sh"], { stdio: "inherit" });
+    const snapshot = JSON.parse(execFileSync("docker", [
+      "exec", "supabase_db_dungeonspace", "psql", "-XqAt", "-U", "postgres",
+      "-d", "check_restore", "-v", "ON_ERROR_STOP=1", "-c",
+      "select jsonb_build_object('round', b.encounter->'round', 'pieces', b.positions, " +
+      "'data', s.data, 'revision', s.revision) from ds_private.published b " +
+      "join ds_private.sheets s using(campaign_id) where s.data#>>'{fields,Nome}'='Esploratrice' " +
+      "order by s.revision desc limit 1"
+    ], {encoding:"utf8"}));
+    assert.equal(snapshot.round, 2);
+    assert.equal(snapshot.revision, restored.revision);
+    assert.deepEqual(snapshot.data, restored.data);
+    // Stored coordinates start at zero. The board displays 5 · 5 and 6 · 6.
+    for (const [id, point] of [[heroId, 4], [scout, 5]]) {
+      assert.equal(snapshot.pieces[id].x, point);
+      assert.equal(snapshot.pieces[id].y, point);
+    }
+    console.log("Ripristino del secondo round, posizioni, scheda e origini verificato");
+  }
   await panel(guest, "Scheda");
   await expect(guest.locator(".field-sheet option")).toHaveCount(2);
   await guest

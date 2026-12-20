@@ -1,12 +1,11 @@
-import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 export async function playtest({ call, account, owner, player, cid }) {
   const started = performance.now();
   const rpc = (name, args = {}, who = owner) =>
     call("rest/v1/rpc/" + name, { cid, ...args }, who.access_token);
-  const second = await account("second@example.com");
+  const second = await account("second@mail.dungeonspace.dev");
   const [invite] = await rpc("invite_member", {
-    email_address: "second@example.com",
+    email_address: "second@mail.dungeonspace.dev",
   });
   await call(
     "rest/v1/rpc/redeem_invite",
@@ -97,8 +96,5 @@ export async function playtest({ call, account, owner, player, cid }) {
     "Sessione sintetica con due giocatori completata in ms",
     Math.round(performance.now() - started),
   );
-  if (process.env.GITHUB_ACTIONS === "true") {
-    execFileSync("bash", ["scripts/test-restore.sh"], { stdio: "inherit" });
-  }
   return second;
 }
