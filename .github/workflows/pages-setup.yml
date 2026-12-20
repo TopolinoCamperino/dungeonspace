@@ -11,9 +11,12 @@ concurrency: dungeonspace-pages-setup
 jobs:
   setup:
     if: github.repository == 'TopolinoCamperino/dungeonspace' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/28-pages-setup')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, dungeonspace-release]
     timeout-minutes: 3
     steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Verifica accesso e configura Direct Upload
         env:
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

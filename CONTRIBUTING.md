@@ -13,3 +13,5 @@ Usare `pnpm verify` per il solo collaudo. Aggiungere i test delle policy e delle
 Con DS-02, pnpm test:db applica le migrazioni in PostgreSQL embedded. La CI aggiunge una prova su Supabase locale da zero e due riscatti concorrenti. Vedere [Accesso alle campagne](supabase/README.md).
 
 Prima del commit controllare `git diff --cached`, inclusi file di configurazione, fixture e URL. Prima della consegna esaminare anche i commit intermedi con `git log -p origin/main..HEAD` per escludere credenziali, chiavi privilegiate, dati privati e asset riservati. Se un segreto è stato registrato, fermarsi, revocarlo e rimuoverlo dalla storia da pubblicare. Lo script controlla solo alcuni formati. Per uno SHA già presente sul branch remoto salta il push. Per ripetere i test usare `pnpm verify`.
+
+Per requisiti, code e gestione di GitHub Actions consultare [Runner condivisi](docs/runner.md). Prima di integrare modifiche a beta.yml verificare la disponibilità dei runner e coordinare il possibile rilascio automatico.

@@ -1,1 +1,3 @@
 Seguire CONTRIBUTING.md. Una funzionalità per branch codex/. Dopo il commit eseguire pnpm feature:finish, verificare il push e aprire PR in bozza. Evitare push diretti su main e merge senza revisione.
+
+Per GitHub Actions seguire [la guida ai runner](docs/runner.md). Usare solo self-hosted Linux x64 effimeri, con dungeonspace-ci per test e PR oppure dungeonspace-release per operazioni con segreti. Se un job resta in coda, segnalare etichette e URL all’amministratore. Evitare fallback hosted, dati persistenti, cancellazioni di rilasci e riduzioni dei controlli. Non registrare macchine personali né condividere token con gli agenti.

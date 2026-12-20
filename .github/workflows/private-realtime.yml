@@ -9,9 +9,12 @@ concurrency: dungeonspace-private-realtime
 jobs:
   verify:
     if: github.repository == 'TopolinoCamperino/dungeonspace' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/02-private-realtime')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, dungeonspace-release]
     timeout-minutes: 3
     steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Limita Realtime ai canali privati e verifica la configurazione
         env:
           REF: ${{ secrets.SUPABASE_PROJECT_ID }}

@@ -2,9 +2,12 @@ name: Supabase locale
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/main') }}
 jobs:
   access:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, dungeonspace-ci]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -24,3 +27,6 @@ jobs:
       - run: node scripts/test-auth.mjs
         env:
           DS_BROWSER_RECOVERY: '1'
+      - name: Rimuovi lo stack locale e i dati di prova
+        if: always()
+        run: supabase stop --no-backup

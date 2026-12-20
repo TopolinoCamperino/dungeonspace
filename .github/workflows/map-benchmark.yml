@@ -5,9 +5,12 @@ on:
     paths: [scripts/map-benchmark.py, .github/workflows/map-benchmark.yml]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   compare:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, dungeonspace-ci]
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
