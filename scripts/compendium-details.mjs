@@ -3,15 +3,16 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { digest } from "./srd-projection.mjs";
 import { verifyPackage } from "./stage-beta.mjs";
+import {
+  joinText,
+  progression,
+  prose,
+  speciesTraits,
+} from "./compendium-tables.mjs";
+import { gearRows } from "./compendium-equipment.mjs";
 
 const clean = (text) => text.replace(/\s+/gu, " ").trim();
 const name = (text) => clean(text).replaceAll("’", "'").toLowerCase();
-
-function joinText(left, right) {
-  return /\p{L}-$/u.test(left) && /^\p{Ll}/u.test(right)
-    ? left.slice(0, -1) + right
-    : clean(left + " " + right);
-}
 
 // Keep the PDF reading order, including continuations in the next column or page.
 function linesOf(items) {
@@ -25,6 +26,7 @@ function linesOf(items) {
       size,
       font: item.fontName,
       x,
+      y,
       end: x + item.width,
     };
     if (last && Math.abs(last.y - y) < 2 && x >= last.parts.at(-1).x) {
@@ -63,7 +65,8 @@ function card(row, lines) {
   if (row.category === "class") {
     const labels =
       /^(Primary Ability|Hit Point Die|Saving Throw|Skill Proficiencies|Weapon Proficiencies|Tool Proficiencies|Armor Training|Starting Equipment)\b(.*)/;
-    for (const line of lines.slice(1)) {
+    const bodyStart = lines.findIndex((line) => line.size >= 12);
+    for (const line of lines.slice(1, bodyStart)) {
       if (line.size >= 12) break;
       const match = line.text.match(labels);
       if (match) fields.push([match[1], match[2].trim()]);
@@ -73,6 +76,12 @@ function card(row, lines) {
       }
     }
     details.fields = fields.filter(([, value]) => value);
+    const { start, end, table } = progression(row.label, lines);
+    details.tables = [table];
+    details.sections = prose(
+      [...lines.slice(bodyStart, start), ...lines.slice(end)],
+      "class",
+    );
     return details;
   }
 
@@ -156,6 +165,10 @@ function card(row, lines) {
       addParagraph(line);
     }
   }
+  if (row.category === "race") {
+    const speed = lines.findIndex(({ text }) => text.startsWith("Speed:"));
+    Object.assign(details, speciesTraits(lines.slice(speed + 1)));
+  }
   return details;
 }
 
@@ -202,6 +215,15 @@ export async function buildDetails(document, rows) {
         ...lines.slice(matches[0]),
         ...(await getLines(row.page + 1)),
       ];
+      if (row.category === "class") {
+        for (
+          let page = row.page + 2;
+          page <= 83 && !content.some((line) => isTitle(line, "class"));
+          page++
+        ) {
+          content.push(...(await getLines(page)));
+        }
+      }
       const end = content.findIndex((line) => isTitle(line, row.category));
       const data = card(row, end < 0 ? content : content.slice(0, end));
       if (
@@ -234,7 +256,22 @@ export async function buildDetails(document, rows) {
     }
   }
   if (errors.length) throw Error(errors.join("\n"));
-  return result;
+  // The Elf table is typeset below the beginning of Goliath on the next page.
+  const species = (label) =>
+    result[
+      rows.findIndex((row) => row.category === "race" && row.label === label)
+    ]?.data;
+  const elf = species("Elf");
+  const goliath = species("Goliath");
+  if (elf && goliath) {
+    const table = goliath.tables.find(
+      ({ heading }) => heading === "Elven Lineages",
+    );
+    if (!table) throw Error("Tabella delle stirpi elfiche assente");
+    goliath.tables = goliath.tables.filter((candidate) => candidate !== table);
+    elf.tables.push(table);
+  }
+  return { cards: result, equipment: await gearRows(getLines) };
 }
 
 async function main() {
@@ -242,7 +279,7 @@ async function main() {
   if (!dir || !pdf || !pdfjs)
     throw Error("Indicare cartella staging, PDF e percorso del modulo pdf.mjs");
   verifyPackage(dir);
-  const { rows, lock, version } = JSON.parse(
+  const { rows, lock, version, notice } = JSON.parse(
     readFileSync(join(dir, "manifest.json"), "utf8"),
   );
   const bytes = new Uint8Array(readFileSync(pdf));
@@ -250,8 +287,23 @@ async function main() {
   const { getDocument } = await import(pathToFileURL(pdfjs).href);
   const document = await getDocument({ data: bytes }).promise;
   try {
-    const cards = await buildDetails(document, rows);
+    const { cards, equipment: additions } = await buildDetails(document, rows);
     const packed = Buffer.from(JSON.stringify(cards)).toString("base64");
+    const equipment = Buffer.from(
+      JSON.stringify(
+        additions.map((row) => ({
+          ...row,
+          description:
+            row.data.fields.find(([key]) => key === "Cost")?.[1] +
+            "\nSRD 5.2.1 · p. " +
+            row.data.page +
+            "\n" +
+            notice +
+            "\n" +
+            lock.changes,
+        })),
+      ),
+    ).toString("base64");
     process.stdout
       .write(`-- SRD 5.2.1, CC BY 4.0. Schede estratte e formattate per DungeonSpace.
 begin;
@@ -260,6 +312,12 @@ select source,'${version}',2024,entry,data
 from jsonb_to_recordset(convert_from(decode('${packed}','base64'),'UTF8')::jsonb)
 as r(source text,entry text,data jsonb)
 on conflict (source,version,edition,entry) do update set data=excluded.data;
+insert into ds_private.compendium_equipment(source,version,edition,entry,category,label,description,data)
+select 'XPHB','${version}',2024,entry,category,label,description,data
+from jsonb_to_recordset(convert_from(decode('${equipment}','base64'),'UTF8')::jsonb)
+as r(entry text,category text,label text,description text,data jsonb)
+on conflict (source,version,edition,entry) do update
+set category=excluded.category,label=excluded.label,description=excluded.description,data=excluded.data;
 commit;
 `);
   } finally {

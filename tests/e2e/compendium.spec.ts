@@ -24,7 +24,9 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
     label: "Lume " + String(i + 1).padStart(3, "0"),
     description: "Livello 1 · p. " + (i + 1),
   }));
-  const data = [
+  const data: ((typeof rows)[number] & {
+    details?: import("../../apps/web/compendium-card").CardData;
+  })[] = [
     ...rows,
     {
       ...rows[0],
@@ -65,7 +67,7 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
         total: matches.length,
         size: 25,
         books: ["XPHB", "XMM"],
-        kinds: ["spell", "monster"],
+        kinds: [...new Set(data.map((r) => r.category))],
         rows: download ? matches : matches.slice((page - 1) * 25, page * 25),
       },
     });
@@ -150,4 +152,75 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
+
+  data.push(
+    {
+      ...rows[0],
+      entry: "class-1",
+      category: "class",
+      label: "Custode",
+      details: {
+        page: 28,
+        fields: [["Hit Point Die", "D10"]],
+        abilities: [],
+        sections: [
+          { heading: "Level 1: Guardia", paragraphs: ["Regola di prova."] },
+        ],
+        tables: [
+          {
+            heading: "Progression",
+            headers: ["Level", "Proficiency Bonus", "Class Features", "Slot 1"],
+            rows: Array.from({ length: 20 }, (_, i) => [
+              String(i + 1),
+              "+2",
+              "Guardia",
+              "—",
+            ]),
+          },
+        ],
+      },
+    },
+    {
+      ...rows[0],
+      entry: "srd-equipment-weapon-prova",
+      category: "weapon",
+      label: "Lama di prova",
+      details: {
+        page: 91,
+        fields: [
+          ["Damage", "1d4"],
+          ["Cost", "2 GP"],
+        ],
+        abilities: [],
+        sections: [],
+      },
+    },
+  );
+  await panel.getByRole("button", { name: "Azzera filtri" }).click();
+  await expect(status).toHaveText("130 voci · Pagina 1 di 6");
+  await panel
+    .getByRole("combobox", { name: "Categoria", exact: true })
+    .selectOption("class");
+  await panel.getByText("Custode", { exact: true }).click();
+  const progression = panel.getByRole("table", {
+    name: "Progressione dal livello 1 al 20",
+  });
+  await expect(progression.getByRole("row")).toHaveCount(21);
+  await expect(
+    progression.getByRole("rowheader", { name: "20", exact: true }),
+  ).toBeVisible();
+  await panel.getByText("Capacità, incantesimi e sottoclassi").click();
+  await expect(
+    panel.getByRole("heading", { name: "Level 1: Guardia" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+
+  await panel
+    .getByRole("combobox", { name: "Categoria", exact: true })
+    .selectOption({ label: "Armi" });
+  await panel.getByText("Lama di prova", { exact: true }).click();
+  await expect(panel.getByText("1d4", { exact: true })).toBeVisible();
+  await expect(panel.getByText("2 GP", { exact: true })).toBeVisible();
 });

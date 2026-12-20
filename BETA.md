@@ -18,7 +18,7 @@ Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1
 | Giocatore | Player’s Handbook | 360 |
 | Utente esterno | Nessuno | 0 |
 
-I permessi valgono anche per ricerca ed esportazione. Master e giocatori possono scegliere fra 318 incantesimi. Con il pacchetto di dettaglio installato, aprire il nome di una voce per consultare i dati e gli effetti disponibili nello SRD 5.2.1. Le classi mostrano i tratti di base e rimandano allo SRD per la progressione. L'attribuzione è in **Fonti e licenze** ed è inclusa anche nell'esportazione.
+I permessi valgono anche per ricerca ed esportazione. Master e giocatori possono scegliere fra 318 incantesimi. Con il supplemento esteso, entrambi vedono 183 voci aggiuntive nel Manuale del Giocatore tra **Armi**, **Armature**, **Equipaggiamento** e **Strumenti**. Le 12 classi includono la progressione dal livello 1 al 20, le capacità e le sottoclassi disponibili nello SRD. Le specie includono i tratti e le tabelle di stirpe e retaggio. L'attribuzione è in **Fonti e licenze** ed è inclusa anche nell'esportazione.
 
 La migrazione `20261220220000_default_compendium.sql` collega i manuali nella stessa transazione che crea la campagna. Se il pacchetto manca, è incompleto o è stato ritirato, la campagna viene creata senza manuali. Per un ambiente nuovo seguire la [procedura del catalogo](docs/catalog-audit.md) prima di creare le campagne di prova. Per cambiare versione verificare il nuovo pacchetto e fissarne identificativo e conteggi in una nuova migrazione.
 
@@ -35,6 +35,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 3. Controllare i due ruoli nella stessa home. Passare da una campagna all’altra e verificare che schede, diario, inviti, mappe e permessi rimangano separati.
 4. Aprire il compendio nelle due campagne. Verificare che gli incantesimi siano disponibili in entrambe e che creature e oggetti siano visibili soltanto nella campagna in cui si è master.
    Con il pacchetto di dettaglio caricato, aprire un incantesimo e Wolf come master. Verificare tempo di lancio, caratteristiche, azioni, collegamento alla pagina SRD e attribuzione condivisa. Esportare e verificare la presenza dei dettagli delle sole voci autorizzate.
+   Con il supplemento esteso, cercare Longbow e Shield come giocatore. Aprire Wizard ed Elf e verificare progressione, stirpi e leggibilità delle tabelle su telefono.
 5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
 
 Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.

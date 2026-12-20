@@ -195,3 +195,59 @@
 .portal .catalog a {
   color: #cdcf83;
 }
+
+.portal .catalog-card {
+  min-width: 0;
+}
+.catalog-table {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 14px 0;
+  border: 1px solid #555b45;
+  border-radius: 3px;
+}
+.catalog-table table {
+  width: 100%;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-table caption {
+  padding: 8px;
+  font-weight: 650;
+  text-align: left;
+  color: #cdcf83;
+  border-bottom: 1px solid #555b45;
+}
+.catalog-table :is(th, td) {
+  padding: 7px 9px;
+  border-bottom: 1px solid #555b45;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+.catalog-table thead th {
+  background: #1c241b;
+}
+.catalog-table th:first-child {
+  position: sticky;
+  left: 0;
+  background: #1c241b;
+}
+.catalog-table tbody td {
+  min-width: 36px;
+}
+.catalog-table tbody td:nth-child(3) {
+  min-width: 8rem;
+}
+.portal .catalog-class-rules {
+  padding: 0;
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px solid #555b45;
+}
+.portal .catalog-class-rules summary {
+  padding: 10px 0;
+}
+.catalog-rule-group h4 {
+  font-size: 1.15em;
+}

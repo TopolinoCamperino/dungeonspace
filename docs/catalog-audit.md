@@ -36,7 +36,7 @@ Applicare la migrazione `20261220030100_compendium_pages.sql` prima del client a
 
 ### Schede dettagliate SRD 5.2.1
 
-Applicare la migrazione `20261220230000_compendium_details.sql`. Per preparare il supplemento occorrono una cartella di staging verificata, il PDF inglese fissato nel manifesto e il modulo `legacy/build/pdf.mjs` di `pdfjs-dist@5.4.624`, installabile in una cartella temporanea con `npm install --prefix PERCORSO_TEMPORANEO pdfjs-dist@5.4.624`.
+Applicare le migrazioni `20261220230000_compendium_details.sql` e `20261221000100_compendium_equipment.sql`. Per preparare il supplemento occorrono una cartella di staging verificata, il PDF inglese fissato nel manifesto e il modulo `legacy/build/pdf.mjs` di `pdfjs-dist@5.4.624`, installabile in una cartella temporanea con `npm install --prefix PERCORSO_TEMPORANEO pdfjs-dist@5.4.624`.
 
 ```sh
 node scripts/compendium-details.mjs CARTELLA_STAGING SRD.pdf PERCORSO_TEMPORANEO/node_modules/pdfjs-dist/legacy/build/pdf.mjs > dettagli.sql
@@ -44,7 +44,9 @@ node scripts/compendium-details.mjs CARTELLA_STAGING SRD.pdf PERCORSO_TEMPORANEO
 
 Il generatore verifica il pacchetto e l'impronta del PDF. Usa il nome e la pagina verificati per individuare le schede corrispondenti nel PDF ufficiale. Controllare i dettagli prima di applicare `dettagli.sql` con una connessione amministrativa, dopo aver caricato il pacchetto SRD della stessa versione. Il supplemento si applica a tutte le campagne che hanno voci assegnate di quella versione, comprese quelle esistenti. La transazione richiede la presenza delle voci corrispondenti. Conservare il file generato fuori da Git e dagli ambienti di CI.
 
-Le schede comprendono i dati di combattimento e le azioni delle creature, i campi di lancio e gli effetti degli incantesimi, rarità e proprietà degli oggetti, tratti delle specie, effetti dei talenti, competenze ed equipaggiamento dei background e tratti di base delle classi. Le regole estratte sono in inglese. Ogni scheda rimanda alla pagina ufficiale per le tabelle e i dettagli di impaginazione. Le voci senza supplemento mostrano il riepilogo disponibile. **Fonti e licenze** raccoglie l’attribuzione nell’interfaccia. Il JSON conserva le attribuzioni originali e include i dettagli per le voci arricchite.
+Le schede comprendono i dati di combattimento delle creature, gli effetti degli incantesimi e dei talenti, le proprietà degli oggetti e le opzioni dei personaggi disponibili nello SRD. Le 12 classi includono i livelli 1–20, le capacità, il multiclasse e la sottoclasse SRD. Le specie mostrano i tratti e presentano le tabelle degli antenati draconici, delle stirpi elfiche e dei retaggi immondi. Le tabelle ampie scorrono all'interno della scheda e i testi delle regole sono in inglese.
+
+Il supplemento aggiunge 38 armi, 13 armature e scudi, 107 voci di equipaggiamento incluse cavalcature e veicoli, e 25 strumenti. Le voci seguono l'assegnazione della stessa versione del Manuale del Giocatore. Ricerca e download applicano le autorizzazioni della campagna. Le 865 voci del pacchetto originale e i loro riferimenti rimangono la base su cui opera l'assegnazione automatica. **Fonti e licenze** raccoglie l’attribuzione e il JSON include i dettagli delle voci esportate.
 
 ## Pacchetto candidato per la beta privata
 

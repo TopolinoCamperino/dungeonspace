@@ -1,12 +1,15 @@
 import { Fragment } from "react";
 import sources from "../../sources.lock.json";
 
+type RuleTable = { heading: string; headers: string[]; rows: string[][] };
+
 export type CardData = {
   page: number;
   subtitle?: string;
   fields: [string, string][];
   abilities: [string, string, string, string][];
-  sections: { heading: string; paragraphs: string[] }[];
+  sections: { heading: string; paragraphs: string[]; group?: boolean }[];
+  tables?: RuleTable[];
 };
 
 const labels: Record<string, string> = {
@@ -47,6 +50,59 @@ const labels: Record<string, string> = {
   "Weapon Proficiencies": "Competenze nelle armi",
   "Armor Training": "Addestramento nelle armature",
   "Starting Equipment": "Equipaggiamento iniziale",
+  Type: "Tipo",
+  Cost: "Costo",
+  Weight: "Peso",
+  Strength: "Forza minima",
+  Stealth: "Furtività",
+  Damage: "Danni",
+  Properties: "Proprietà",
+  Mastery: "Padronanza",
+  Progression: "Progressione dal livello 1 al 20",
+  Level: "Livello",
+  "Proficiency Bonus": "Bonus di competenza",
+  "Class Features": "Capacità di classe",
+  Rages: "Utilizzi d’ira",
+  "Rage Damage": "Danni dell’ira",
+  "Weapon Mastery": "Padronanze delle armi",
+  "Bardic Die": "Dado di ispirazione",
+  "Channel Divinity": "Incanalare divinità",
+  "Wild Shape": "Forma selvatica",
+  "Second Wind": "Recuperare energie",
+  "Martial Arts": "Arti marziali",
+  "Focus Points": "Punti focus",
+  "Unarmored Movement": "Movimento senza armatura",
+  "Favored Enemy": "Nemico prescelto",
+  "Sneak Attack": "Attacco furtivo",
+  "Sorcery Points": "Punti stregoneria",
+  "Eldritch Invocations": "Suppliche occulte",
+  Amount: "Quantità",
+  Storage: "Contenitore",
+  Focus: "Focus",
+  Symbol: "Simbolo",
+  Ammunition: "Munizioni",
+  "Arcane Focuses": "Focus arcani",
+  "Druidic Focuses": "Focus druidici",
+  "Holy Symbols": "Simboli sacri",
+  "Carrying Capacity": "Capacità di carico",
+  Crew: "Equipaggio",
+  Passengers: "Passeggeri",
+  "Cargo (Tons)": "Carico (tonnellate)",
+  "Damage Threshold": "Soglia di danno",
+  Cantrips: "Trucchetti",
+  "Prepared Spells": "Incantesimi preparati",
+  "Spell Slots": "Slot incantesimo",
+  "Slot Level": "Livello slot",
+  "Draconic Ancestors": "Antenati draconici",
+  "Elven Lineages": "Stirpi elfiche",
+  "Fiendish Legacies": "Retaggi immondi",
+  Dragon: "Drago",
+  "Damage Type": "Tipo di danno",
+  Lineage: "Stirpe",
+  Legacy: "Retaggio",
+  "Level 1": "Livello 1",
+  "Level 3": "Livello 3",
+  "Level 5": "Livello 5",
   str: "Forza",
   dex: "Destrezza",
   con: "Costituzione",
@@ -96,6 +152,19 @@ export function CatalogCard({
         {source}
       </div>
     );
+  const isClass = data.tables?.some(({ heading }) => heading === "Progression");
+  const rules = data.sections.map(({ heading, paragraphs, group }, index) => (
+    <section
+      className={group ? "catalog-rule catalog-rule-group" : "catalog-rule"}
+      key={index}
+      lang="en"
+    >
+      <h4 lang="it">{labels[heading] ?? heading}</h4>
+      {paragraphs.map((text, i) => (
+        <p key={i}>{text}</p>
+      ))}
+    </section>
+  ));
   return (
     <details className="catalog-card">
       <summary>
@@ -134,16 +203,54 @@ export function CatalogCard({
           </tbody>
         </table>
       )}
-      {data.sections.map(({ heading, paragraphs }, index) => (
-        <section className="catalog-rule" key={index} lang="en">
-          <h4 lang="it">{labels[heading] ?? heading}</h4>
-          {paragraphs.map((text, i) => (
-            <p key={i}>{text}</p>
-          ))}
-        </section>
+      {data.tables?.map((table) => (
+        <CatalogTable key={table.heading} table={table} />
       ))}
+      {isClass ? (
+        <details className="catalog-class-rules">
+          <summary>Capacità, incantesimi e sottoclassi</summary>
+          {rules}
+        </details>
+      ) : (
+        rules
+      )}
       {source}
     </details>
+  );
+}
+
+function CatalogTable({ table }: { table: RuleTable }) {
+  const title = labels[table.heading] ?? table.heading;
+  return (
+    <div
+      className="catalog-table"
+      role="region"
+      aria-label={title}
+      tabIndex={0}
+    >
+      <table>
+        <caption>{title}</caption>
+        <thead>
+          <tr>
+            {table.headers.map((header) => (
+              <th scope="col" key={header}>
+                {labels[header] ?? header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map(([heading, ...values], index) => (
+            <tr key={index}>
+              <th scope="row">{heading}</th>
+              {values.map((value, i) => (
+                <td key={i}>{value}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
