@@ -3,6 +3,9 @@ import { execFileSync } from "node:child_process";
 export async function verifyScope({
   master,
   guest,
+  other,
+  second,
+  open,
   owner,
   player,
   cid,
@@ -40,10 +43,14 @@ export async function verifyScope({
       "-c",
       `
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only) values
- ('demo','1',2014,'old','Lume','Archivio',false),
- ('demo','1',2024,'new','Lume','Aggiornato',false),
- ('demo','1',2024,'hidden','Lume','Riservato al master',true);
- insert into ds_private.campaign_sources values('${cid}','demo','1',2024);`,
+ ('XPHB','1',2014,'old','Lume','Archivio',false),
+ ('XPHB','1',2024,'new','Lume','Aggiornato',false),
+ ('XPHB','1',2024,'hidden','Lume','Riservato al master',true);
+ insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
+ select 'XPHB','1',2024,'bulk-'||n,'Indice sintetico','Fixture',false,'skill' from generate_series(1,1020) n;
+ insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
+ select 'XPHB','1',2024,k,'Prova '||k,'Fixture',false,k from unnest(array['class','race','background','feat','spell']) as t(k);
+ insert into ds_private.campaign_sources values('${cid}','XPHB','1',2024);`,
     ],
     {
       env: {
@@ -57,7 +64,10 @@ export async function verifyScope({
     },
   );
   for (const page of [master, guest]) {
-    await page.getByText("Compendio", { exact: true }).click();
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Compendio" })
+      .click();
     await page.getByLabel("Cerca per nome").fill("Lume");
     await expect(page.getByText("Aggiornato", { exact: true })).toBeVisible();
     await expect(page.getByText("Archivio", { exact: true })).toHaveCount(0);
@@ -71,17 +81,53 @@ export async function verifyScope({
   let raw = "";
   for await (const part of stream) raw += part.toString();
   assert.deepEqual(
-    JSON.parse(raw),
+    JSON.parse(raw).map(({ category, ...row }) => {
+      assert.equal(category, "reference");
+      return row;
+    }),
     await rpc("compendium", { query: "Lume" }, player),
   );
+  await guest.getByLabel("Cerca per nome").fill("Indice sintetico");
+  await expect(guest.getByText("1020 voci · Pagina 1 di 41")).toBeVisible();
+  await guest.getByLabel("Vai alla pagina").selectOption("41");
+  await expect(guest.locator(".catalog li")).toHaveCount(20);
+  const all = guest.waitForEvent("download");
+  await guest.getByText(/Esporta risultati/).click();
+  const exported = await (await all).createReadStream();
+  const chunks = [];
+  for await (const chunk of exported) chunks.push(chunk);
+  const records = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  assert.equal(records.length, 1020);
+  assert.equal(new Set(records.map((r) => r.entry)).size, 1020);
+  assert.ok(records.every((r) => r.category === "skill" && r.source === "XPHB"));
+  console.log("Esportazione autenticata di 1020 voci verificata");
+  await guest.getByText("Schede personaggio", { exact: true }).click();
+  await guest.getByText("Esploratrice · v2").click();
+  const slots = { Classe: "class", Specie: "race", Background: "background", Talento: "feat" };
+  for (const [name, kind] of Object.entries(slots))
+    await guest.getByRole("combobox", { name, exact: true }).selectOption({ label: "Prova " + kind });
+  await guest.getByLabel("Cerca incantesimo").fill("prova spell");
+  await guest.getByRole("checkbox", { name: "Prova spell" }).check();
+  await guest.getByLabel("Motivo della modifica").fill("Origini e incantesimi 2024");
+  await guest.getByRole("button", { name: "Salva scheda" }).click();
+  await expect(guest.getByText("Esploratrice · v3")).toBeVisible();
+  const [saved] = await rpc("sheets", {}, player);
+  assert.deepEqual(saved.data.spellbook, { "1": { spell: "Prova spell" } });
+  assert.equal(saved.data.fields["Incantesimi appresi"], "Prova spell");
+  for (const kind of Object.values(slots))
+    assert.equal(saved.data.origins[kind].label, "Prova " + kind);
   const images = await master.evaluate(() =>
-    ["#123456", "#abcdef"].map((color) => {
+    ["#123456", "#abcdef", "#000000"].map((color, i) => {
       const c = document.createElement("canvas");
       c.width = 640;
       c.height = 480;
       const ctx = c.getContext("2d");
       ctx.fillStyle = color;
       ctx.fillRect(0, 0, 640, 480);
+      if (i === 2) {
+        ctx.fillStyle = "#abcdef";
+        ctx.fillRect(80, 120, 160, 60);
+      }
       return c.toDataURL().split(",")[1];
     }),
   );
@@ -94,22 +140,18 @@ export async function verifyScope({
     await form.locator('[name="title"]').fill(title);
     await form.locator('[name="rights"]').fill("Fixture locale");
     await form.locator('input[required][type="checkbox"]').check();
-    await form
-      .locator('[name="original"]')
-      .setInputFiles({
-        name: "dm.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(original, "base64"),
-      });
+    await form.locator('[name="original"]').setInputFiles({
+      name: "dm.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(original, "base64"),
+    });
   }
   await fillMap(images[0], "Piano");
-  await form
-    .locator('[name="variant"]')
-    .setInputFiles({
-      name: "player.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(images[1], "base64"),
-    });
+  await form.locator('[name="variant"]').setInputFiles({
+    name: "player.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(images[1], "base64"),
+  });
   await submit.click();
   await expect(master.getByText("Piano · originale")).toBeVisible();
   await fillMap(images[0], "Duplicato");
@@ -140,6 +182,7 @@ export async function verifyScope({
     timeout: 15000,
   });
   await master.getByText("Piano · originale").click();
+  await master.setViewportSize({ width: 1440, height: 1160 });
   const svg = master.getByLabel("Griglia di modifica della mappa");
   await expect(svg).toBeVisible();
   await expect(master.getByText("Salva bozza")).toBeEnabled();
@@ -173,8 +216,325 @@ export async function verifyScope({
   await expect(wall).toHaveAttribute("x2", "384");
   await master.getByText("Annulla tratto").click();
   await expect(wall).toHaveAttribute("x2", "512");
+  await master.getByText("Annulla tratto").click();
+  await expect(wall).toHaveAttribute("x1", "128");
+  await master.getByLabel(/Strumento/).selectOption("door");
+  await click(0.2, 0.27);
+  await click(0.2, 0.4);
   await master.getByText("Salva bozza").click();
   await expect(master.getByText(/Bozza salvata/)).toBeVisible();
+  master.once("dialog", (d) => d.accept());
+  await master.getByRole("button", { name: "Pubblica revisione" }).click();
+  await expect(master.getByText(/Revisione pubblicata/)).toBeVisible();
+  const [{ generation }] = await rpc("scene_version", {});
+  const model = (await rpc("sheets", {}, player)).find(
+    (s) => s.data.fields.Nome === "Esploratrice",
+  );
+  const heroId = await rpc("place_piece", {
+    scene_name: "Navata",
+    model: model.sheet_id,
+  });
+  async function addPiece(name, assignee) {
+    const sheet = crypto.randomUUID();
+    await rpc("save_sheet", {
+      sid: sheet,
+      expected: 0,
+      assignee: assignee.user.id,
+      payload: { formula: "manual-v1", fields: { Nome: name, PF: "12" } },
+      motive: "Prova di gruppo",
+    });
+    return rpc("place_piece", { scene_name: "Navata", model: sheet });
+  }
+  const scout = await addPiece("Vedetta", second);
+  const enemy = await addPiece("Custode", owner);
+  await rpc("share_board", {
+    recipient: player.user.id,
+    version: generation,
+    png: images[1],
+    visible_zones: Array.from({ length: 64 }, (_, i) => i),
+  });
+  await rpc("share_board", {
+    recipient: second.user.id,
+    version: generation,
+    png: images[2],
+    visible_zones: [17, 18],
+  });
+  const enter = (page) =>
+    page.getByRole("button", { name: "Mappa di campagna" }).click();
+  for (const page of [master, guest, other]) await enter(page);
+  await master.getByRole("button", { name: /Esploratrice.*Navata/ }).click();
+  await master.getByLabel("Colonna").fill("3");
+  await master.getByLabel("Riga", { exact: true }).fill("5");
+  await master.getByRole("button", { name: "Colloca pedina" }).click();
+  const hero = (page) =>
+    page.locator(".board-token").filter({ hasText: "Esploratrice" });
+  await expect(hero(guest)).toContainText("3 · 5", { timeout: 12000 });
+  await hero(guest).click();
+  await guest.getByRole("button", { name: "Destra" }).click();
+  await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
+  await guest.reload();
+  await expect(hero(guest)).toContainText("4 · 5");
+  const sid = await rpc("schedule_session", {
+    starts_at: new Date().toISOString(),
+    tz: "UTC",
+    meeting: "",
+    memo: "",
+  });
+  const change = (previous, destination, recap = null) =>
+    rpc("change_session", { sid, previous, destination, recap });
+  await change("planned", "active");
+  const board = (who = owner) => rpc("read_board", {}, who);
+  const action = async (piece, action, coords = {}) =>
+    rpc("board_action", {
+      expected: (await board()).version,
+      action,
+      piece,
+      ...coords,
+    });
+  await action(scout, "move", { cx: 6, cy: 5 });
+  await action(enemy, "move", { cx: 7, cy: 5 });
+  await action(enemy, "share");
+  assert.ok((await board(player)).tokens.some((t) => t.id === enemy));
+  assert.deepEqual(
+    (await board(second)).tokens.map((t) => t.id),
+    [scout],
+  );
+  await action(enemy, "share");
+  await action(scout, "share");
+  await action(heroId, "share");
+  for (const [piece, points] of [
+    [scout, 8],
+    [enemy, 4],
+  ])
+    await rpc("board_combat", {
+      expected: (await board()).version,
+      action: "initiative",
+      piece,
+      sid,
+      points,
+      rid: crypto.randomUUID(),
+    });
+  const wait = { timeout: 12000 };
+  const scoutRow = (page) =>
+    page.locator(".board-token").filter({ hasText: "Vedetta" });
+  await expect(
+    master.getByRole("button", { name: "Inizia scontro" }),
+  ).toBeVisible({ timeout: 12000 });
+  await expect(scoutRow(master)).toContainText("7 · 6", wait);
+  await expect(
+    master.getByRole("button", { name: "Inizia scontro" }),
+  ).toBeEnabled(wait);
+  const apply = async (kind, points) => {
+    await master.getByLabel("Azione su Esploratrice").selectOption(kind);
+    await master.getByLabel("Valore", { exact: true }).fill(String(points));
+    await master
+      .getByRole("button", { name: "Applica a Esploratrice" })
+      .click();
+  };
+  await apply("initiative", 17);
+  await master.getByRole("button", { name: "Inizia scontro" }).click();
+  await expect(guest.getByText("Turno di Esploratrice")).toBeVisible({
+    timeout: 12000,
+  });
+  await expect(other.getByText("Turno di Esploratrice")).toBeVisible(wait);
+  await expect(scoutRow(other)).toContainText("12 PF");
+  await expect(hero(other)).not.toContainText("PF");
+  await expect(scoutRow(guest)).not.toContainText("PF");
+  const rejectedMove = async (who, piece, cx, cy) =>
+    call(
+      "rest/v1/rpc/board_action",
+      {
+        cid,
+        expected: (await board(who)).version,
+        action: "move",
+        piece,
+        cx,
+        cy,
+      },
+      who.access_token,
+      true,
+    );
+  await rejectedMove(second, scout, 5, 5);
+  await rejectedMove(second, heroId, 2, 4);
+  await rejectedMove(player, heroId, 4, 4);
+  await master.getByRole("button", { name: "Apri porta 2" }).click();
+  await expect(
+    master.getByRole("button", { name: "Chiudi porta 2" }),
+  ).toBeEnabled();
+  await guest.reload();
+  await hero(guest).click();
+  await guest.getByRole("button", { name: "Destra" }).click();
+  await expect(hero(other)).toContainText("5 · 5", wait);
+  await expect(hero(master)).toContainText("5 · 5", wait);
+  // Forward the real POST, drop its acknowledgement and replay the identical request.
+  async function lostAck(send) {
+    const statuses = [];
+    await master.route(
+      "**/rpc/board_combat",
+      async (route) => {
+        statuses.push((await route.fetch()).status());
+        statuses.push((await route.fetch()).status());
+        await route.abort("connectionreset");
+      },
+      { times: 1 },
+    );
+    await send();
+    await expect.poll(() => statuses.length, wait).toBe(2);
+    assert.ok([200, 204].includes(statuses[0]));
+    assert.equal(statuses[1], 409);
+    await expect(master.locator(".board [role=alert]")).toBeVisible(wait);
+    await master.reload();
+  }
+  await lostAck(() => apply("damage", 2));
+  await expect(master.getByText(/Per riprovare, invia/)).toBeVisible(wait);
+  await hero(master).click();
+  await apply("damage", 2);
+  await expect(master.getByText(/Per riprovare, invia/)).toHaveCount(0, wait);
+  const hp = Number(model.data.fields.PF) - 2 + " PF";
+  await expect(hero(guest)).toContainText(hp, { timeout: 12000 });
+  const next = master.getByRole("button", { name: "Turno successivo" });
+  await expect(hero(master)).toContainText(hp);
+  await lostAck(() => next.click());
+  await expect(guest.getByText("Turno di Vedetta")).toBeVisible({
+    timeout: 12000,
+  });
+  await expect(other.getByText("Turno di Vedetta")).toBeVisible(wait);
+  await scoutRow(other).click();
+  await other.getByRole("button", { name: "Sinistra" }).click();
+  await expect(scoutRow(guest)).toContainText("6 · 6", wait);
+  await expect(scoutRow(master)).toContainText("6 · 6", wait);
+  await change("active", "paused");
+  await expect(master.getByText("Sessione in pausa")).toBeVisible({
+    timeout: 12000,
+  });
+  await change("paused", "active");
+  await next.click({ timeout: 12000 });
+  await expect(master.getByText("Turno di Custode")).toBeVisible();
+  for (const who of [player, second]) {
+    const snapshot = await board(who);
+    assert.equal(snapshot.combat.current, null);
+    assert.equal(snapshot.combat.order.length, 2);
+    assert.ok(!JSON.stringify(snapshot).includes(enemy));
+    assert.equal(snapshot.tokens.find((t) => !t.control).hp, null);
+  }
+  await expect(other.getByText("Attendi il prossimo turno")).toBeVisible(wait);
+  await next.click();
+  await expect(master.getByText("Round 2")).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText("Round 2")).toBeVisible();
+  await expect(hero(guest)).toContainText(hp);
+  const panel = (page, name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const restored = (await rpc("sheets", {}, player)).find(row => row.sheet_id === model.sheet_id);
+  assert.deepEqual(restored.data.origins, saved.data.origins);
+  assert.deepEqual(restored.data.spellbook, saved.data.spellbook);
+  assert.equal(Number(restored.data.fields.PF), Number(model.data.fields.PF) - 2);
+  assert.equal(restored.revision, model.revision + 1);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    execFileSync("bash", ["scripts/test-restore.sh"], { stdio: "inherit" });
+    const snapshot = JSON.parse(execFileSync("docker", [
+      "exec", "supabase_db_dungeonspace", "psql", "-XqAt", "-U", "postgres",
+      "-d", "check_restore", "-v", "ON_ERROR_STOP=1", "-c",
+      "select jsonb_build_object('round', b.encounter->'round', 'pieces', b.positions, " +
+      "'data', s.data, 'revision', s.revision) from ds_private.published b " +
+      "join ds_private.sheets s using(campaign_id) where s.data#>>'{fields,Nome}'='Esploratrice' " +
+      "order by s.revision desc limit 1"
+    ], {encoding:"utf8"}));
+    assert.equal(snapshot.round, 2);
+    assert.equal(snapshot.revision, restored.revision);
+    assert.deepEqual(snapshot.data, restored.data);
+    // Stored coordinates start at zero. The board displays 5 · 5 and 6 · 6.
+    for (const [id, point] of [[heroId, 4], [scout, 5]]) {
+      assert.equal(snapshot.pieces[id].x, point);
+      assert.equal(snapshot.pieces[id].y, point);
+    }
+    console.log("Ripristino del secondo round, posizioni, scheda e origini verificato");
+  }
+  await panel(guest, "Scheda");
+  await expect(guest.locator(".field-sheet option")).toHaveCount(2);
+  await guest
+    .getByRole("combobox", { name: "Personaggio", exact: true })
+    .selectOption(model.sheet_id);
+  await expect(
+    guest
+      .locator(".field-sheet dl div")
+      .filter({ has: guest.getByText("PF", { exact: true }) })
+      .locator("dd"),
+  ).toHaveText(hp.split(" ")[0]);
+  await panel(other, "Scheda");
+  await expect(other.locator(".field-sheet option")).toHaveText(["Vedetta"]);
+  await panel(guest, "Chat");
+  await panel(other, "Chat");
+  const send = async (text) => {
+    await guest.getByLabel("Messaggio o tiro").fill(text);
+    await panel(guest, "Invia");
+  };
+  await send("/r 1d20+3");
+  const roll = (page) =>
+    page
+      .getByRole("log")
+      .locator("section")
+      .filter({ hasText: "/r 1d20+3" })
+      .first()
+      .locator("strong");
+  await expect(roll(guest)).toHaveText(/^\d+$/, wait);
+  const total = await roll(guest).innerText();
+  assert.ok(Number(total) >= 4 && Number(total) <= 23);
+  for (const client of [other, master])
+    await expect(roll(client)).toHaveText(total, wait);
+  await guest.getByText("Opzioni di tiro e visibilità").click();
+  await guest.getByLabel("Solo io e i master").check();
+  await send("Messaggio privato della Vedetta");
+  await expect(master.getByRole("log")).toContainText(
+    "Messaggio privato della Vedetta",
+    wait,
+  );
+  assert.ok(
+    !(await rpc("messages", {}, second)).some(
+      (m) => m.content === "Messaggio privato della Vedetta",
+    ),
+  );
+  await panel(master, "Diario");
+  await master.getByLabel("Titolo", { exact: true }).fill("Il passaggio");
+  await master.getByLabel("Testo", { exact: true }).fill("La porta è aperta.");
+  await master
+    .getByRole("combobox", { name: "Visibilità", exact: true })
+    .selectOption(second.user.id);
+  await panel(master, "Registra voce");
+  await expect(master.getByText("Il passaggio", { exact: true })).toBeVisible();
+  await panel(other, "Diario");
+  await expect(other.getByText("Il passaggio", { exact: true })).toBeVisible();
+  assert.ok(
+    !(await rpc("read_journal", {}, player)).some(
+      (d) => d.title === "Il passaggio",
+    ),
+  );
+  console.log(
+    "Schede, tiro condiviso, messaggio riservato e diario individuale verificati",
+  );
+  const fresh = await open(second, true);
+  await enter(fresh);
+  await expect(fresh.getByText("Round 2")).toBeVisible(wait);
+  await expect(fresh.getByText("Turno di Esploratrice")).toBeVisible();
+  await expect(scoutRow(fresh)).toContainText("6 · 6");
+  await expect(hero(fresh)).toContainText("5 · 5");
+  await expect(hero(fresh)).not.toContainText("PF");
+  await fresh.close();
+  console.log(
+    "Tre account, porta, turni, PF privati e ritrasmissione dopo conferma persa verificati",
+  );
+  await change("active", "closed", "Round completato");
+  await rpc("share_view", {
+    recipient: player.user.id,
+    version: generation,
+    png: null,
+  });
+  await expect(guest.getByLabel("Mappa tattica")).toHaveCount(0, {
+    timeout: 12000,
+  });
+  await expect(other.getByLabel("Mappa tattica")).toBeVisible();
+  for (const page of [master, guest, other])
+    await page.getByRole("button", { name: "Campagne", exact: true }).click();
   console.log(
     "Revoca dopo ricarica, export filtrato e modifica mappa verificati",
   );

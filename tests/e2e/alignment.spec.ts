@@ -55,11 +55,27 @@ async function verifyAlignment(page: Page, affine: boolean) {
   await form.getByText("Allinea con punti comuni").click();
   const original = form.getByLabel("Originale", { exact: true }),
     variant = form.getByLabel("Variante", { exact: true });
-  const mark = async (canvas: typeof original, x: number, y = 80) =>
-    canvas.click({ position: { x, y } });
-  await mark(original, 100);
+  // Firefox può arrotondare i clic dopo lo scorrimento tra i due canvas.
+  // Misuriamo la quota effettiva di ogni clic in pixel dell’immagine.
+  const mark = async (canvas: typeof original, x: number, y = 80) => {
+    await canvas.evaluate((el: HTMLCanvasElement) => {
+      el.addEventListener(
+        "click",
+        (event) => {
+          const rect = el.getBoundingClientRect();
+          el.dataset.clickY = String(
+            ((event.clientY - rect.top) * el.height) / rect.height,
+          );
+        },
+        { once: true },
+      );
+    });
+    await canvas.click({ position: { x, y } });
+    return Number(await canvas.getAttribute("data-click-y"));
+  };
+  const originalA = await mark(original, 100);
   await mark(original, 200);
-  await mark(variant, 40);
+  const variantA = await mark(variant, 40);
   await mark(variant, 40);
   await expect(form.getByRole("alert")).toContainText("distinti");
   await form.getByText("Annulla ultimo punto · Variante").click();
@@ -69,13 +85,14 @@ async function verifyAlignment(page: Page, affine: boolean) {
     await form.getByLabel(/Confermo l’allineamento/).check();
     await form.getByLabel(/Proporzioni diverse/).check();
     await expect(form.getByLabel("Confronto delle mappe")).toHaveCount(0);
-    await mark(original, 100, 130);
-    await mark(variant, 40, 180);
+    const originalC = await mark(original, 100, 130);
+    const variantC = await mark(variant, 40, 180);
     const status = form.getByRole("status");
     await expect(status).toContainText("Scala X 2.000 · Scala Y");
-    // I due canvas possono arrotondare diversamente l’altezza in pixel CSS.
     const scaleY = (await status.innerText()).match(/Scala Y ([\d.]+)/);
-    expect(Number(scaleY?.[1])).toBeCloseTo(1, 2);
+    const expectedY = (originalC - originalA) / (variantC - variantA);
+    expect(Math.abs(expectedY - 1)).toBeLessThan(0.03);
+    expect(Number(scaleY?.[1])).toBeCloseTo(expectedY, 2);
     await expect(form.getByLabel(/Confermo l’allineamento/)).not.toBeChecked();
   }
   await form.getByRole("slider").press("End");

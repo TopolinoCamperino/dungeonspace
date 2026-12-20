@@ -13,7 +13,7 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 18
     env:
-      PREVIEW_SHA: 'a590353e8198a7b5564de4e99937d194b738309a'
+      PREVIEW_SHA: '40958a46f05b6f319edee1a5098a5d3bf39c8eac'
       PREVIEW_URL: https://preview.dungeonspace.pages.dev
     steps:
       - name: Usa Git Bash prima di WSL

@@ -461,7 +461,7 @@ export function Editor({
               !confirm(
                 "Pubblicare la revisione salvata " +
                   version +
-                  "? Verifica prima la variante destinata ai giocatori.",
+                  "? Verifica la variante giocatori. La nuova scena azzera posizioni, aperture e viste condivise. Le schede restano disponibili.",
               )
             )
               return;

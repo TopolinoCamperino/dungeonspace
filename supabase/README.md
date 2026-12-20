@@ -13,6 +13,8 @@ Con Docker e Supabase CLI 2.122.1, eseguire `supabase start` dalla radice del pr
 
 ## Dati privati
 
+Applicare le migrazioni 20261220060100 e 20261220060200 prima del client con la gestione degli inviti in attesa. La funzione `pending_invites(cid)` restituisce identificativo, destinatario, ruolo e scadenza dei soli inviti attivi. Il proprietario vede anche gli inviti precedenti alla migrazione. I master possono vedere e revocare solo i propri inviti per giocatori, registrati a partire dalla migrazione. Per lo stesso mittente, campagna e indirizzo normalizzato, una nuova emissione con un invito ancora valido restituisce PT409. Recuperare l’elenco e revocare il vecchio invito prima di riprovare. Non memorizzare il codice nel browser o nei log.
+
 Il bucket campaign-private riserva i percorsi `<campaign_id>/...` a proprietario e DM. Le scritture passano dal servizio autorizzato. Su Realtime usare solo Broadcast privati con topic `campaign:<channel_id>`. Il server deve rileggere il canale corrente prima di ogni invio e pubblicare solo notifiche di aggiornamento. Alla rimozione il canale cambia per evitare nuovi invii alle vecchie sottoscrizioni. I membri rimasti devono acquisire il nuovo identificativo. Nessuna chiave amministrativa nel browser.
 
 ## Verifiche

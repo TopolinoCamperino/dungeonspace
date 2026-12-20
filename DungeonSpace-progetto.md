@@ -1,5 +1,7 @@
 # DungeonSpace | Piano di sviluppo del tavolo virtuale
 
+**Decisione per i primi test.** Il [perimetro della beta](docs/beta-base.md) e lo [stile definitivo Il Grimorio Sommerso](DESIGN.md) prevalgono sulle alternative descritte nel piano iniziale. Il catalogo è limitato a XPHB, XDMG e XMM da 5etools-src.
+
 **Revisione 2 · 18 dicembre 2026 · Team di due sviluppatori · Prototipo locale in revisione**
 
 **Stato della consegna.** La prova F5 → G5 tra master 2D e giocatore 3D è riuscita sul commit `b78666d`. Il tavolo usa memoria di processo e un solo giocatore condiviso. L’accesso privato e il ripristino dopo riavvio restano aperti. Il seguito distingue gli obiettivi del prodotto dalle [scelte del prototipo](docs/adr/0001-tavolo-locale.md).

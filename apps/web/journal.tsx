@@ -14,11 +14,13 @@ const labels = {
   scene: "Cambio scena",
 };
 export function Journal({
+  embedded,
   cid,
   db,
   players,
   dm,
 }: {
+  embedded?: boolean;
   cid: string;
   db: SupabaseClient;
   players: string[];
@@ -73,6 +75,9 @@ export function Journal({
   ));
   return (
     <details
+      open={embedded}
+      id="diario"
+      tabIndex={-1}
       onToggle={(e) => {
         toggle(e.currentTarget.open);
         set([]);

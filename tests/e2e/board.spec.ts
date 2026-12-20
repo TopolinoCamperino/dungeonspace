@@ -1,0 +1,309 @@
+import { test, expect } from "@playwright/test";
+test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca", async ({
+  page,
+  browserName,
+}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("table:player", "board:room");
+    localStorage.setItem(
+      "sb-ds-test-auth-token",
+      JSON.stringify({
+        user: { id: "player", email: "player@example.test" },
+        access_token: "test",
+        refresh_token: "fixture",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        token_type: "bearer",
+      }),
+    );
+  });
+  let x = 2,
+    revoked = false,
+    reused = false;
+  await page.route("https://ds-test.supabase.co/**", async (route) => {
+    const req = route.request();
+    if (req.url().endsWith("/board_action")) {
+      const d = req.postDataJSON();
+      if (
+        d.action === "move" &&
+        d.piece === "lira" &&
+        d.cx === 3 &&
+        d.cy === 4 &&
+        d.expected === "a"
+      )
+        x = 3;
+      return route.fulfill({ status: 204 });
+    }
+    if (!req.url().endsWith("/read_board")) return route.fulfill({ json: [] });
+    const known = req.postDataJSON().known_image === "safe";
+    if (known) reused = true;
+    return route.fulfill({
+      json: revoked
+        ? null
+        : {
+            version: x === 2 ? "a" : "b",
+            dm: false,
+            generation: 1,
+            width: 640,
+            height: 480,
+            step: 32,
+            edges: [],
+            opened: [],
+            image: "safe",
+            png: known
+              ? null
+              : "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAAAAACPAi4CAAAAG0lEQVR4nO3BAQEAAAABIP6f9sCCKg0AAADANSB/AALgZmIoAAAAAElFTkSuQmCC",
+            tokens: [
+              {
+                id: "lira",
+                label: "Lira",
+                control: true,
+                hp: "11",
+                position: { x, y: 4, shared: false },
+              },
+              {
+                id: "other",
+                label: "Varek",
+                control: false,
+                position: { x: 10, y: 6, shared: true },
+              },
+            ],
+          },
+    });
+  });
+  await page.goto("/access");
+  const hero = page.getByRole("button", { name: /Lira/ });
+  await expect(hero).toContainText("3 · 5");
+  await page.getByRole("button", { name: /Varek/ }).click();
+  await expect(page.getByRole("button", { name: "Destra" })).toHaveCount(0);
+  await hero.click();
+  await page.getByRole("button", { name: "Destra" }).click();
+  await expect(hero).toContainText("4 · 5");
+  expect(reused).toBe(true);
+  await page.reload();
+  await expect(hero).toContainText("4 · 5");
+  await page.setViewportSize({ width: 360, height: 720 });
+  const tab = (name: string) => page.getByRole("button", { name, exact: true });
+  await tab("Chat").click();
+  await expect(hero).toBeHidden();
+  await page.getByLabel("Messaggio o tiro").fill("Appunto in corso");
+  await tab("Diario").click();
+  await expect(page.getByText("Registra voce")).toHaveCount(0);
+  await tab("Chat").click();
+  await expect(page.getByLabel("Messaggio o tiro")).toHaveValue(
+    "Appunto in corso",
+  );
+  await tab("Turni").click();
+  await expect(hero).toBeVisible();
+  await tab("Griglia").click();
+  await expect(page.locator("svg rect[fill='url(#cells)']")).toHaveCount(0);
+  await tab("Misura").click();
+  const map = page.getByLabel("Mappa tattica");
+  const rect = (await map.boundingBox())!;
+  for (const [x, y] of [
+    [1, 1],
+    [4, 5],
+  ])
+    await map.click({
+      position: {
+        x: (rect.width * (x + 0.5)) / 20,
+        y: (rect.height * (y + 0.5)) / 15,
+      },
+    });
+  await expect(page.getByText("In linea retta · 5 caselle")).toBeVisible();
+  await expect(hero).toContainText("4 · 5");
+  await tab("Seleziona").click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const enlarge = tab("Ingrandisci mappa");
+  await enlarge.click();
+  const reset = page.getByRole("button", { name: /Ripristina zoom/ });
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  await expect(reset).toHaveText("150%");
+  if (browserName === "webkit" && process.platform === "linux") {
+    // On the Linux runner Shift+Tab skips native buttons in WebKit.
+    await reset.focus();
+  } else {
+    await enlarge.focus();
+    await page.keyboard.press("Shift+Tab");
+  }
+  await expect(reset).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(reset).toHaveText("100%");
+  await expect(tab("Riduci mappa")).toBeDisabled();
+  const controls = page.locator(".map-rail button, .board-tools button");
+  await expect(controls).toHaveCount(7);
+  let right = 0;
+  for (const control of await controls.all()) {
+    const box = (await control.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(right);
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    right = box.x + box.width;
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  revoked = true;
+  await expect(page.getByText("In attesa della mappa")).toBeVisible({
+    timeout: 8000,
+  });
+  await expect(page.locator("svg image")).toHaveCount(0);
+  await expect(hero).toHaveCount(0);
+});
+
+test("il master avanza il turno e applica il danno alla pedina scelta", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("table:dm", "board:room");
+    localStorage.setItem(
+      "sb-ds-test-auth-token",
+      JSON.stringify({
+        user: { id: "dm", email: "dm@example.test" },
+        access_token: "test",
+        refresh_token: "fixture",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        token_type: "bearer",
+      }),
+    );
+  });
+  const damageIds: string[] = [];
+  let version = 1,
+    hp = 12,
+    current = "hero";
+  await page.route("https://ds-test.supabase.co/**", (route) => {
+    const request = route.request();
+    if (request.url().includes("/campaigns?"))
+      return route.fulfill({ json: [{ name: "L’abbazia sommersa" }] });
+    if (request.url().includes("/sheets?"))
+      return route.fulfill({
+        json: [
+          { sheet_id: "hero", data: { fields: { Nome: "Lira", PF: "11" } } },
+          {
+            sheet_id: "enemy",
+            data: { fields: { Nome: "Custode", PF: String(hp) } },
+          },
+        ],
+      });
+    if (request.url().includes("/memberships?"))
+      return route.fulfill({ json: [{ user_id: "player" }] });
+    if (request.url().endsWith("/messages"))
+      return route.fulfill({
+        json: [
+          {
+            sender: "dm",
+            request: "roll",
+            sent: "2026-01-01T20:20:00Z",
+            content: "/r 1d20+3",
+            mode: "normal",
+            result: { dice: [14], bonus: 3, total: 17 },
+          },
+        ],
+      });
+    if (request.url().endsWith("/board_combat")) {
+      const d = request.postDataJSON();
+      if (d.expected !== String(version) || d.sid !== "session" || !d.rid)
+        return route.fulfill({ status: 409 });
+      if (d.action === "next") current = "enemy";
+      else if (d.action === "damage" && d.piece === "enemy") {
+        if (!damageIds.includes(d.rid)) hp -= d.points;
+        damageIds.push(d.rid);
+        if (damageIds.length === 1) {
+          version++;
+          return route.abort("connectionreset");
+        }
+      }
+      version++;
+      return route.fulfill({ status: 204 });
+    }
+    if (!request.url().endsWith("/read_board"))
+      return route.fulfill({ json: [] });
+    return route.fulfill({
+      json: {
+        version: String(version),
+        dm: true,
+        generation: 1,
+        width: 640,
+        height: 480,
+        step: 32,
+        edges: [],
+        opened: [],
+        image: "map",
+        png: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAAAAACPAi4CAAAAG0lEQVR4nO3BAQEAAAABIP6f9sCCKg0AAADANSB/AALgZmIoAAAAAElFTkSuQmCC",
+        combat: {
+          sid: "session",
+          round: 3,
+          current,
+          paused: false,
+          order: [
+            { id: "hero", score: 18 },
+            { id: "enemy", score: 12 },
+          ],
+        },
+        tokens: [
+          {
+            id: "enemy",
+            label: "Custode",
+            control: true,
+            hp: String(hp),
+            position: { x: 10, y: 6, shared: true },
+          },
+          {
+            id: "hero",
+            label: "Lira",
+            control: true,
+            hp: "11",
+            position: { x: 5, y: 4, shared: true },
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/access");
+  await expect(page.locator(".board-token").first()).toContainText("Lira");
+  await expect(page.getByRole("status")).toHaveText("Turno di Lira");
+  await expect(page.getByRole("log")).toContainText("17");
+  for (const width of [1440, 768, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(
+      page.getByRole("button", {
+        name: width === 1440 ? "Chat" : "Turni",
+        exact: true,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const enemy = page.getByRole("button", { name: /Custode/ }).first();
+  await enemy.click();
+  await page.getByLabel("Valore", { exact: true }).fill("4");
+  await page.getByRole("button", { name: "Applica a Custode" }).click();
+  await expect(enemy).toContainText("8 PF");
+  await expect(page.getByText(/Per riprovare, invia/)).toBeVisible();
+  await page.reload();
+  await enemy.click();
+  await page.getByLabel("Valore", { exact: true }).fill("4");
+  await page.getByRole("button", { name: "Applica a Custode" }).click();
+  await expect(page.getByText(/Per riprovare, invia/)).toHaveCount(0);
+  expect(damageIds).toEqual([damageIds[0], damageIds[0]]);
+  await expect(enemy).toContainText("8 PF");
+  await page.getByRole("button", { name: "Turno successivo" }).click();
+  await expect(enemy).toHaveAttribute("aria-current", "step");
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText("Turno di Custode");
+  await expect(enemy).toContainText("8 PF");
+  await page.getByRole("button", { name: "Scheda", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Personaggio", exact: true })
+    .selectOption("enemy", { timeout: 5000 });
+  await expect(page.locator(".field-sheet dd")).toHaveText("8");
+  await page.getByRole("button", { name: "Diario", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Visibilità", exact: true })
+    .selectOption("player", { timeout: 5000 });
+  await expect(page.locator('#diario select[name="viewer"]')).toHaveValue(
+    "player",
+  );
+});

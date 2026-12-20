@@ -99,10 +99,11 @@ export function Fog({
     const png = hide
       ? null
       : canvas.current.toDataURL("image/png").split(",")[1];
-    const { error } = await db.rpc("share_view", {
+    const { error } = await db.rpc("share_board", {
       cid,
       version: source.generation,
       recipient,
+      visible_zones: hide ? [] : revealed,
       png,
     });
     if (error) warn("Verifica revisione, destinatario e limite di 2 MiB.");
@@ -124,7 +125,8 @@ export function Fog({
           </label>
           <p>
             Seleziona le zone da rivelare sulla variante. Una nuova vista parte
-            coperta e sostituisce la precedente.
+            coperta e sostituisce la precedente. Solo qui appariranno le pedine
+            del giocatore e quelle rese visibili dal master.
           </p>
           <canvas
             ref={canvas}

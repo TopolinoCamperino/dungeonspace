@@ -1,3 +1,5 @@
+import { verifyMobileSave } from "./mobile-save.mjs";
+import { login } from "./mailbox-login.mjs";
 import { verifyScope } from "./test-scope.mjs";
 import { playtest } from "./test-session.mjs";
 // Only synthetic identities on the disposable local CLI stack.
@@ -23,7 +25,7 @@ async function call(path, body, jwt = ANON_KEY, expectFailure = false) {
       [400, 401, 403, 422].includes(res.status),
       path + " " + res.status,
     );
-    return;
+    return res.status;
   }
   if (!res.ok) throw Error(path + " HTTP " + res.status);
   const raw = await res.text();
@@ -45,12 +47,12 @@ async function account(email) {
 }
 await call(
   "auth/v1/signup",
-  { email: "outside@example.com", password: crypto.randomUUID() },
+  { email: "outside@mail.dungeonspace.dev", password: crypto.randomUUID() },
   ANON_KEY,
   true,
 );
-const owner = await account("dm@example.com");
-const email = "guest@example.com";
+const owner = await account("dm@mail.dungeonspace.dev");
+const email = "guest@mail.dungeonspace.dev";
 const player = await account(email);
 assert.match(owner.user.id, /^[a-f0-9-]{36}$/);
 const cid = execFileSync(
@@ -79,9 +81,22 @@ const [invite] = await call(
   { cid, email_address: email },
   owner.access_token,
 );
+const pending = (session) =>
+  call("rest/v1/rpc/pending_invites", { cid }, session.access_token);
+assert.deepEqual(await pending(player), []);
+const [outstanding] = await pending(owner);
+assert.deepEqual(Object.keys(outstanding).sort(), [
+  "expires_at",
+  "id",
+  "recipient",
+  "role",
+]);
+assert.equal(outstanding.id, invite.invite_id);
+assert.equal(outstanding.recipient, email);
 const redeem = () =>
   call("rest/v1/rpc/redeem_invite", { code: invite.code }, player.access_token);
 assert.equal(await redeem(), cid);
+assert.deepEqual(await pending(owner), []);
 assert.deepEqual(await call(list, null, player.access_token), [{ id: cid }]);
 await call(
   "rest/v1/rpc/redeem_invite",
@@ -123,7 +138,7 @@ assert.equal(resumed.turn, 1);
 assert.equal(resumed.revision, 4);
 console.log("Ripresa del tavolo e deduplicazione verificate");
 if (process.env.DS_BROWSER_RECOVERY === "1") {
-  const { createServer } = await import("vite");
+  const { build, preview } = await import("vite");
   const { chromium, expect } = await import("@playwright/test");
   assert.ok(
     PUBLISHABLE_KEY?.startsWith("sb_publishable_"),
@@ -131,21 +146,16 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
   );
   process.env.VITE_SUPABASE_URL = "http://127.0.0.1:54321";
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY = PUBLISHABLE_KEY;
-  const server = await createServer({
-    server: { host: "127.0.0.1", port: 5191, strictPort: true },
+  await build();
+  const server = await preview({
+    preview: { host: "127.0.0.1", port: 5191, strictPort: true },
   });
   const browser = await chromium.launch();
   try {
-    await server.listen();
     await command(owner, 4, { type: "reset" });
     await command(owner, 5, { type: "assign", member: player.user.id });
     async function open(session, lobby = false) {
-      const page = await browser.newPage();
-      await page.addInitScript(
-        (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
-        { ...session, expires_at: Math.floor(Date.now() / 1000) + 1800 },
-      );
-      await page.goto("http://127.0.0.1:5191/access");
+      const page = await login(browser, session.user.email);
       if (lobby) return page;
       await page.getByText("Apri tavolo").click({ timeout: 15000 });
       await expect(page.getByTestId("pos0")).toHaveText("F5", {
@@ -153,6 +163,26 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
       });
       return page;
     }
+    const desk = await open(owner, true);
+    const invitations = desk.getByRole("button", { name: "Invita al tavolo" });
+    await invitations.click();
+    const recipient = "waiting@example.test";
+    await desk.getByLabel("Email del destinatario").fill(recipient);
+    await desk.getByRole("button", { name: "Genera codice" }).click();
+    await expect(desk.getByLabel("Codice per " + recipient)).toBeVisible();
+    await desk.reload();
+    await invitations.click();
+    await desk
+      .getByRole("button", { name: "Revoca invito per " + recipient })
+      .click();
+    await expect(desk.getByLabel("Codice per " + recipient)).toHaveCount(0);
+    await desk.getByRole("button", { name: "Conferma revoca" }).click();
+    await expect(desk.getByText("Invito revocato.")).toBeVisible();
+    assert.ok(
+      !(await pending(owner)).some((row) => row.recipient === recipient),
+    );
+    await desk.close();
+    console.log("Elenco privato e revoca dopo ricarica verificati");
     const master = await open(owner),
       guest = await open(player);
     const other = await open(second, true);
@@ -212,7 +242,19 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(guest.getByText("Segno", { exact: true })).toBeVisible();
     await guest.getByText("Vista giocatore", { exact: true }).click();
     await expect(guest.getByAltText("Vista condivisa")).toBeAttached();
-    await verifyScope({ master, guest, owner, player, cid, call, expect });
+    await verifyScope({
+      master,
+      guest,
+      other,
+      owner,
+      player,
+      second,
+      cid,
+      call,
+      expect,
+      open,
+    });
+    await verifyMobileSave({ guest, player, second, cid, call, expect });
     const manage = (page) =>
       page.getByText("Gestisci campagna", { exact: true });
     const memberRow = (page, id) =>
@@ -236,6 +278,10 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(memberRow(guest, second.user.id)).toHaveCount(0);
     await other.getByText("Aggiorna elenco").click();
     await expect(other.locator(".campaign")).toHaveCount(0);
+    await other.reload();
+    await expect(other.getByText("Aggiorna elenco")).toBeVisible();
+    await expect(other.locator(".campaign")).toHaveCount(0);
+    await call("rest/v1/rpc/read_board", { cid }, second.access_token, true);
     assert.deepEqual(await call(list, null, second.access_token), []);
     assert.deepEqual(await call(list, null, owner.access_token), [{ id: cid }]);
     console.log("Trasferimento, rimozione e ruoli verificati");
