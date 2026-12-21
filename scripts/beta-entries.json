@@ -17,7 +17,13 @@
   },
   "items-base.json": {
     "sha256": "73b9e26b579de8a2410a5a1f9964046e3aca2c62ea490b991ca0c52688685a0e",
-    "kinds": ["baseitem", "itemMastery", "itemProperty"]
+    "kinds": [
+      "baseitem",
+      "itemMastery",
+      "itemProperty",
+      "itemType",
+      "itemEntry"
+    ]
   },
   "conditionsdiseases.json": {
     "sha256": "c561fbf148e1dd2c9db7a93ec8892af5b7c4ebdd6b2de2fcc7882d2796d6bef3",
@@ -45,7 +51,7 @@
   },
   "languages.json": {
     "sha256": "a22a67f0c4a7c47f9a9740394612cef801f46bb54ca418cac4ecae47da29bc8d",
-    "kinds": ["language"]
+    "kinds": ["language", "languageScript"]
   },
   "objects.json": {
     "sha256": "6f809882bd02807a32012e3d1a9cf14ae65b1816ed8a956f64a7c32ccd79afc8",
@@ -118,5 +124,29 @@
   "class/class-wizard.json": {
     "sha256": "a9a751eee25b43742ddf73d459ddea1839214fde676c69c4455ccd1bf9955e70",
     "kinds": ["class", "subclass", "classFeature", "subclassFeature"]
+  },
+  "decks.json": {
+    "sha256": "00ca185d1793055d137e74d4d157fa20b0f6b5a564716dc7a7c0d590b04e049c",
+    "kinds": ["deck", "card"]
+  },
+  "deities.json": {
+    "sha256": "00c57e860a3be0054d5990068153dd7bf7b2659f3967d4d0c949e4741925d91f",
+    "kinds": ["deity"]
+  },
+  "loot.json": {
+    "sha256": "fb2df75593f6d04dfe795502042ac94f060f63a331156bedce1a26b9d512aea4",
+    "kinds": ["individual", "hoard", "gems", "artObjects", "magicItems"]
+  },
+  "vehicles.json": {
+    "sha256": "7362a2d1348cbeed73119590276ca402f406a09001a6d9519d22af8ea2e00d45",
+    "kinds": ["vehicle"]
+  },
+  "generated/gendata-tables.json": {
+    "sha256": "88a9da1aec0f6646fdf89dc8596748c0462a77014b34935e4f499cdcc4bd7566",
+    "kinds": ["table", "tableGroup"]
+  },
+  "bestiary/legendarygroups.json": {
+    "sha256": "bfc4e97b3e74468f39b993776a9c93d75eb220696274314f7f5c8ab2b1080d43",
+    "kinds": ["legendaryGroup"]
   }
 }

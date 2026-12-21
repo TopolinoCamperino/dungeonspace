@@ -99,7 +99,7 @@ commit;`;
   return { sql, withdraw, version, hash };
 }
 
-export async function rehearse(bundle, rows) {
+export async function rehearse(bundle, rows, extension) {
   const db = new PGlite();
   const owner = "11000000-0000-0000-0000-000000000001",
     player = "11000000-0000-0000-0000-000000000002";
@@ -205,6 +205,41 @@ export async function rehearse(bundle, rows) {
       player,
       rows.filter((r) => !r.dm_only),
     );
+    if (extension) {
+      const { sql, disable, index, all } = extension;
+      await db.exec(sql);
+      await db.exec(sql);
+      const original = new Set(rows.map((r) => r.entry));
+      for (const id of [owner, player]) {
+        await db.exec(
+          `set role authenticated;select set_config('request.jwt.claim.sub','${id}',false);`,
+        );
+        const {
+          rows: [{ data }],
+        } = await db.query(
+          "select public.compendium_page(current_setting('ds.beta_campaign')::uuid,download=>true) as data",
+        );
+        const visible = all.filter((r) => id === owner || !r.dm_only);
+        assert.equal(data.total, visible.length);
+        assert.deepEqual(
+          new Set(data.rows.map((r) => r.entry)),
+          new Set(visible.map((r) => r.entry)),
+        );
+        assert.equal(
+          data.rows.filter((r) => r.category === "subclass").length,
+          48,
+        );
+        for (const r of data.rows)
+          assert.equal(
+            r.version,
+            original.has(r.entry) ? bundle.version : index,
+          );
+        await db.exec("reset role");
+      }
+      await db.exec(disable);
+      await check(owner, rows);
+      await db.exec(sql);
+    }
     await db.exec(bundle.withdraw);
     await assert.rejects(db.exec(bundle.sql), /Versione difforme o ritirata/);
     await db.exec("rollback");
@@ -221,7 +256,10 @@ export function verifyPackage(dir) {
   const bundle = prepare(info.rows, info.notice);
   if (
     JSON.stringify(info.lock) !== JSON.stringify(manifest.beta) ||
-    JSON.stringify(info.hashes) !== JSON.stringify(expectedHashes) ||
+    // Packages staged before the additional index files remain verifiable.
+    (JSON.stringify(info.hashes) !== JSON.stringify(expectedHashes) &&
+      digest(JSON.stringify(info.hashes)) !==
+        "ce705b30f55b1b6b282a562aef4a27eb755e341a7346c896a8ff5b2aa5949cc1") ||
     info.version !== bundle.version ||
     info.activate !== digest(bundle.sql) ||
     info.withdraw !== digest(bundle.withdraw) ||

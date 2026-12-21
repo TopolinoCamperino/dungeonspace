@@ -45,6 +45,18 @@ begin
 end $$;
 reset role;
 
+insert into ds_private.campaign_indexes values
+(current_setting('test.new_campaign')::uuid,current_setting('test.version'),'other');
+do $$
+declare
+  cid uuid := current_setting('test.new_campaign')::uuid;
+  second_id uuid;
+begin
+  second_id := ds_private.bootstrap('35000000-0000-0000-0000-000000000001','Separata');
+  assert (select count(*) from ds_private.beta_entries where campaign_id=cid)=866;
+  assert (select count(*) from ds_private.beta_entries where campaign_id=second_id)=865;
+  assert not has_table_privilege('authenticated','ds_private.campaign_indexes','INSERT');
+end $$;
 delete from ds_private.catalog where version=current_setting('test.version') and entry='XMM1';
 do $$
 declare

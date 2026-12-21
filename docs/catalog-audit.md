@@ -6,23 +6,31 @@ Con Node 24 o 26 eseguire `pnpm catalog:review` da una postazione privata. Il co
 
 | Fonte | Capitoli | Incantesimi | Mostri | Oggetti diretti | Totale voci strutturate |
 |---|---:|---:|---:|---:|---:|
-| XPHB | 12 | 391 | 15 | 123 | 1.656 |
-| XDMG | 12 | 0 | 2 | 584 | 808 |
-| XMM | 5 | 0 | 503 | 1 | 519 |
+| XPHB | 12 | 391 | 15 | 123 | 1.734 |
+| XDMG | 12 | 0 | 2 | 584 | 1.118 |
+| XMM | 5 | 0 | 503 | 1 | 558 |
 
 Il controllo confronta ID e numero di capitoli con l’indice. XMM è uscito nel 2025 e appartiene alla famiglia di regole 2024. Il totale esclude i capitoli e comprende anche equipaggiamento, gruppi e varianti di oggetti, opzioni dei personaggi e regole. XPHB include 12 classi, 48 sottoclassi, 283 capacità di classe, 309 di sottoclasse, 16 background, 10 specie e 77 talenti. Per le varianti magiche la provenienza e la pagina sono in `inherits`. Il controllo rifiuta le copie non risolte. Ogni voce conserva percorso e indice originali, con identificatore univoco nella revisione.
+
+## Indice esteso per una campagna privata
+
+Con la migrazione 20261221000100 e il pacchetto SRD verificato, eseguire `pnpm catalog:index "<cartella SRD>"`. La prova in memoria verifica la doppia attivazione, le versioni delle schede, le 48 sottoclassi per entrambi i ruoli, la disattivazione e il ritiro della base. La cartella locale di revisione contiene il manifesto, la provenienza e due script SQL. Il comando non contatta il database remoto.
+
+Le 2.545 voci aggiuntive portano il compendio a 44 categorie. Sono indicizzati i record strutturati dei tre manuali, comprese le varianti generiche. Sono esclusi testi integrali, immagini e combinazioni di oggetti generate a runtime. Le copie di mazzi e tipi di oggetto possono ereditare la pagina da un unico originale della stessa fonte. Le voci extra non sono coperte dalla verifica SRD.
+
+Dopo la verifica dei diritti e dei campi, confrontare lo SHA256 di `activate.sql` con quello stampato dal comando. Su una connessione amministrativa privata impostare `set ds.beta_campaign = 'UUID_DELLA_CAMPAGNA';` e caricare lo script nella stessa sessione. Servono tutti e tre i manuali SRD attivi. Per tornare alla sola base usare `disable.sql` con lo stesso parametro. Le altre campagne mantengono le proprie assegnazioni.
 
 ## Controllo dei rimandi
 
 In `review.json`, `references.links` indica la voce o il manuale di partenza, il percorso JSON nel file di origine, la posizione nella stringa e lo stato. Solo un abbinamento univoco ha una destinazione. Le capacità vengono distinte per classe, eventuale sottoclasse, livello e fonti. Le chiavi delle 1.602 voci iniziali sono conservate.
 
-Alla revisione fissata risultano 16.035 occorrenze risolte, 31 senza corrispondenza (21 oggetti e 10 regole), 129 esterne, 46 prive di fonte, 105 di tipi non supportati e nessuna ambigua. Il controllo copre i tag testuali riconosciuti e i riferimenti strutturati alle capacità di classe e sottoclasse. Per i rimandi ai libri verifica il manuale, senza validare la sezione interna. Rimangono da esaminare le altre strutture annidate e le eccezioni. Nessun recupero automatico di fonti aggiuntive, immagini o traduzioni.
+Alla revisione fissata risultano 20.192 occorrenze risolte, 45 senza corrispondenza (35 oggetti e 10 regole), 198 esterne, 92 prive di fonte, 19 di tipi non supportati e nessuna ambigua. Il controllo copre i tag testuali riconosciuti e i riferimenti strutturati alle capacità di classe e sottoclasse. Per i rimandi ai libri verifica il manuale, senza validare la sezione interna. Rimangono da esaminare le altre strutture annidate e le eccezioni. Nessun recupero automatico di fonti aggiuntive, immagini o traduzioni.
 
 La copia privata contiene anche i rimandi irrisolti per l’ispezione. Prima di abilitare voci nel compendio verificare campi, riferimenti, attribuzione e visibilità per ruolo. La risoluzione di un collegamento non autorizza la pubblicazione.
 
 ## Prova del compendio su PostgreSQL in memoria
 
-`pnpm catalog:check` scarica nuovamente i dati verificati e applica le migrazioni a un database PGlite temporaneo. Proietta 2.983 voci in un indice con nome, tipo, pagina e, quando applicabile, classe, sottoclasse, livello o grado di sfida. Verifica che ogni capacità di classe e sottoclasse abbia un rimando risolto, interroga le tre fonti come proprietario, prova un esempio per ogni categoria XPHB come giocatore e aggiunge un incantesimo a una scheda. Alla chiusura del processo il database viene scartato. La prova richiede rete e resta separata dalla CI sintetica.
+`pnpm catalog:check` scarica nuovamente i dati verificati e applica le migrazioni a un database PGlite temporaneo. Proietta 3.410 voci in un indice con nome, tipo, pagina se disponibile e, quando applicabile, classe, sottoclasse, livello o grado di sfida. Verifica che ogni capacità di classe e sottoclasse abbia un rimando risolto, interroga le tre fonti come proprietario, prova un esempio per ogni categoria XPHB come giocatore e aggiunge un incantesimo a una scheda. Alla chiusura del processo il database viene scartato. La prova richiede rete e resta separata dalla CI sintetica.
 
 La vista privata `beta_entries` filtra anche le assegnazioni di campagne esistenti. Solo XPHB, XDMG e XMM con regole 2024 e versione attiva possono alimentare il compendio e le nuove sessioni. Per i primi test XDMG e XMM sono riservati a master e proprietario. Il giocatore può consultare le voci pubbliche XPHB. Le sessioni storiche conservano i riferimenti registrati. L’esportazione usa la stessa risposta filtrata della ricerca. Le assegnazioni storiche restano memorizzate per un eventuale ripristino.
 
@@ -32,7 +40,7 @@ Applicare la migrazione `20261220030100_compendium_pages.sql` prima del client a
 
 **Esporta risultati** richiede di nuovo tutte le corrispondenze autorizzate con gli stessi filtri in una singola lettura e salva `compendio.json`. Le autorizzazioni al momento del download possono differire da quelle dell’ultima ricerca. Il file contiene anche la categoria. L’operazione non include la copia di revisione o i rimandi grezzi. La funzione precedente `compendium` resta disponibile per i client esistenti con il limite di 100 risultati.
 
-`pnpm catalog:check` confronta tutte le pagine con l’esportazione completa in memoria sia per il proprietario (2.983 voci, 120 pagine) sia per il giocatore (1.656 voci, 67 pagine). Questi conteggi riguardano il collaudo privato, senza distribuzione dei dati.
+`pnpm catalog:check` confronta tutte le pagine con l’esportazione completa in memoria sia per il proprietario (3.410 voci, 137 pagine) sia per il giocatore (1.734 voci, 70 pagine). Questi conteggi riguardano il collaudo privato, senza distribuzione dei dati.
 
 ## Pacchetto candidato per la beta privata
 
@@ -52,7 +60,7 @@ Il controllo richiede `srd52 === true`, la fonte attesa, il titolo su una riga d
 | XDMG | Oggetti | 199 | Rarità |
 | XMM | Creature | 306 | CA, PF medi e grado di sfida |
 
-Il pacchetto contiene 865 voci delle 2.983 in revisione. Il collaudo esegue due attivazioni in PGlite, confronta le voci e gli incantesimi accessibili dal proprietario e dal giocatore, ritira la versione e verifica che la sua riattivazione fallisca. Il proprietario vede 865 voci, il giocatore 360. Il controllo automatico riguarda esclusivamente questi campi. La revisione del pacchetto resta distinta dalla sua attivazione.
+Il pacchetto contiene 865 voci delle 3.410 in revisione. Il collaudo esegue due attivazioni in PGlite, confronta le voci e gli incantesimi accessibili dal proprietario e dal giocatore, ritira la versione e verifica che la sua riattivazione fallisca. Il proprietario vede 865 voci, il giocatore 360. Il controllo automatico riguarda esclusivamente questi campi. La revisione del pacchetto resta distinta dalla sua attivazione.
 
 ### Controllo amministrativo
 
