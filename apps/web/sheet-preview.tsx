@@ -1,11 +1,23 @@
 import {
   adjustments,
   explain,
-  proficiency,
   stats,
   values,
   manual,
 } from "../../packages/domain/sheet";
+import { calculated, training } from "../../packages/domain/creation";
+import {
+  Chapter,
+  Checks,
+  coins,
+  counters,
+  gear,
+  identityFields,
+  records,
+  rows,
+  slotLevels,
+  story,
+} from "./sheet-details";
 import type { Origins } from "./sheet-origins";
 import type { Spellbook } from "./spellbook";
 
@@ -22,25 +34,50 @@ export function SheetPreview({
   fields,
   origins,
   spellbook,
+  playable = false,
 }: {
   fields: Record<string, string>;
   origins?: Origins;
   spellbook?: Spellbook;
+  playable?: boolean;
 }) {
   const level = Number(fields.Livello);
-  const combat = values.slice(1).filter((name) => fields[name]?.trim());
+  const display = { ...calculated(fields) };
+  for (const [name, value] of Object.entries(fields))
+    if (String(value ?? "").trim()) display[name] = String(value);
+  const combat = [
+    ...values.slice(1),
+    "Percezione passiva",
+    "Taglia",
+    "Dado vita",
+  ].filter((name) => display[name]);
+  function group(title: string, names: string[]) {
+    const filled = names.filter((name) => display[name]);
+    if (!filled.length) return null;
+    return (
+      <Chapter title={title}>
+        <dl className="sheet-notes">
+          {filled.map((name) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{display[name]}</dd>
+            </div>
+          ))}
+        </dl>
+      </Chapter>
+    );
+  }
   const spells = Object.values(spellbook ?? {}).flatMap(Object.values);
   const notes = manual.filter(
     (name) =>
-      fields[name]?.trim() &&
-      (name !== "Incantesimi appresi" || !spells.length),
+      display[name] && (name !== "Incantesimi appresi" || !spells.length),
   );
   return (
     <div className="sheet-preview">
       <header>
         <small>
           {level >= 1 && level <= 20 && Number.isInteger(level)
-            ? `Livello ${level} · Competenza +${proficiency(level)}`
+            ? `Livello ${level} · Competenza +${training(fields)}`
             : "Scheda personaggio"}
         </small>
         <h3>{fields.Nome}</h3>
@@ -85,11 +122,71 @@ export function SheetPreview({
           {combat.map((name) => (
             <div key={name}>
               <dt>{name}</dt>
-              <dd>{fields[name]}</dd>
+              <dd>{display[name]}</dd>
             </div>
           ))}
         </dl>
       )}
+      <Chapter
+        title={
+          playable ? "Tira una prova o un tiro salvezza" : "Abilità e salvezze"
+        }
+      >
+        <Checks fields={fields} readOnly playable={playable} />
+      </Chapter>
+      {group("Stato e dadi vita", [
+        "Ispirazione eroica",
+        ...counters,
+        "Armatura indossata",
+        "Scudo",
+      ])}
+      {Object.entries(records).map(([kind, keys]) => {
+        const entries = rows(fields, kind as keyof typeof records);
+        return (
+          entries.length > 0 && (
+            <Chapter
+              key={kind}
+              title={
+                kind === "Arma o trucchetto"
+                  ? "Armi e trucchetti"
+                  : "Incantesimi preparati"
+              }
+              expanded
+            >
+              {entries.map((prefix) => (
+                <dl className="sheet-notes" key={prefix}>
+                  {keys.map((key) => {
+                    const value = display[prefix + " · " + key];
+                    return (
+                      value && (
+                        <div key={key}>
+                          <dt>{key}</dt>
+                          <dd>{value}</dd>
+                        </div>
+                      )
+                    );
+                  })}
+                </dl>
+              ))}
+            </Chapter>
+          )
+        );
+      })}
+      {group("Magia e slot", [
+        "Caratteristica magica",
+        "Modificatore magico",
+        "CD incantesimi",
+        "Attacco magico",
+        ...slotLevels.flatMap((level) => [
+          "Slot " + level + " totali",
+          "Slot " + level + " spesi",
+        ]),
+      ])}
+      {group("Competenze, sintonia e monete", [...gear, ...coins])}
+      {group("Identità, tratti e capacità", [
+        ...identityFields.slice(1),
+        ...story,
+      ])}
       {(notes.length > 0 || spells.length > 0) && (
         <dl className="sheet-notes" aria-label="Abilità e risorse">
           {notes.map((name) => (
@@ -97,7 +194,7 @@ export function SheetPreview({
               <dt>
                 {name === "Incantesimi" ? "Note sugli incantesimi" : name}
               </dt>
-              <dd>{fields[name]}</dd>
+              <dd>{display[name]}</dd>
             </div>
           ))}
           {!!spells.length && (

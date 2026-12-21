@@ -10,7 +10,11 @@
 
 ## Creazione del personaggio
 
-“Nuova scheda” apre una procedura guidata di livello 1 in quattro passaggi. Il giocatore sceglie identità e origini, inserisce i valori finali, registra competenze, dotazione ed eventuali incantesimi, poi controlla il riepilogo prima di salvare. Le origini si possono selezionare dal catalogo o inserire a mano. Consultare il compendio conserva la bozza. La scheda mostra caratteristiche, valori di combattimento e risorse compilate. Avanzamento guidato e multiclasse saranno sviluppati in seguito.
+“Nuova scheda” guida il giocatore al livello 1 in sei passaggi. Il modello di riferimento è la [scheda 2024](https://media.dndbeyond.com/compendium-images/phb/downloads/DnD_2024_Character-Sheet.pdf). Il popup conserva la bozza quando si consulta il compendio. Le scelte seguono le [regole di creazione](https://www.dndbeyond.com/sources/dnd/br-2024/creating-a-character), le [classi](https://www.dndbeyond.com/sources/dnd/br-2024/character-classes) e le [origini](https://www.dndbeyond.com/sources/dnd/br-2024/character-origins).
+
+- Le dodici classi propongono serie standard, dado vita, PF, salvezze, addestramento e magia iniziale. Per i 16 background del manuale 2024 la serie standard iniziale include +1 alle tre caratteristiche indicate. È possibile scegliere +2 e +1 oppure inserire direttamente i punteggi finali. Le dieci specie propongono taglia, velocità e tratti di livello 1. Le origini del catalogo hanno precedenza sulla voce manuale.
+- Verificare insieme al master le scelte di classe e specie, le lingue, l’equipaggiamento e le magie. Le indicazioni nel riepilogo permettono di tornare ai passaggi incompleti. Il tavolo può usare varianti e correzioni manuali. Sottoclasse, avanzamento guidato e multiclasse esulano dalla creazione al livello 1.
+- Il giocatore assegnatario e il master modificano i valori nella campagna. Svuotare un totale personalizzato di prova, percezione o magia ripristina il calcolo. Registrare il motivo per salvare una nuova revisione. Sul tavolo, “Scheda completa e tiri” mostra i dettagli e permette tiri locali di abilità e salvezza.
 
 ## Compendio automatico
 
@@ -39,7 +43,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 3. Controllare i due ruoli nella stessa home. Passare da una campagna all’altra e verificare che schede, diario, inviti, mappe e permessi rimangano separati.
 4. Aprire il compendio nelle due campagne. Verificare che gli incantesimi siano disponibili in entrambe e che creature e oggetti siano visibili soltanto nella campagna in cui si è master.
 5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
-6. Da giocatore, creare una scheda di livello 1 nel popup. Consultare il compendio e tornare alla bozza, modificare un valore con “Indietro” e verificare riepilogo, PF iniziali e salvataggio. Ripetere a 360 px e verificare che una scheda annullata non appaia nell’elenco.
+6. Da giocatore, creare una scheda di livello 1 nel popup. Consultare il compendio e tornare alla bozza, modificare un valore con “Indietro” e verificare riepilogo, PF iniziali e salvataggio. Ripetere a 360 px e verificare che una scheda annullata non appaia nell’elenco. Provare maestria, scudo, arma e incantesimo preparato, poi modificare un contatore da master e controllare la revisione del giocatore.
 
 Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
 

@@ -59,8 +59,21 @@ export function proficiency(level: number) {
   return 2 + Math.floor((level - 1) / 4);
 }
 export function rest(fields: Record<string, string>) {
+  const recovered: Record<string, string> = {};
+  for (const name of Object.keys(fields)) {
+    if (
+      /^Slot [1-9] spesi$/.test(name) ||
+      [
+        "Dadi vita spesi",
+        "Successi contro morte",
+        "Fallimenti contro morte",
+      ].includes(name)
+    )
+      recovered[name] = "0";
+  }
   return {
     ...fields,
+    ...recovered,
     PF: fields["PF massimi"],
     "PF temporanei": "0",
     Riposi: [fields.Riposi, "Riposo lungo"].filter(Boolean).join("\n"),

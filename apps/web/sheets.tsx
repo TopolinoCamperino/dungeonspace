@@ -4,6 +4,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { SheetOrigins, OriginHistory, type Origins } from "./sheet-origins";
 import { SpellPicker, SpellSources, type Spellbook } from "./spellbook";
 import { identity, SheetPreview } from "./sheet-preview";
+import { Chapter, SheetDetails } from "./sheet-details";
+import {
+  backgrounds,
+  classes,
+  initialValues,
+  rankKey,
+  speciesRules,
+  startingScores,
+  lookup,
+} from "../../packages/domain/creation";
 import "./sheets.css";
 import {
   stats,
@@ -34,7 +44,7 @@ function fresh(uid: string): Sheet {
     revision: 0,
     author: uid,
     player: uid,
-    reason: "",
+    reason: "Creazione personaggio",
     data: {
       formula: "manual-v1",
       fields: {
@@ -45,7 +55,14 @@ function fresh(uid: string): Sheet {
     },
   };
 }
-const steps = ["Identità", "Caratteristiche", "Dotazione", "Riepilogo"];
+const steps = [
+  "Identità",
+  "Punteggi",
+  "Competenze",
+  "Dotazione",
+  "Magia",
+  "Riepilogo",
+];
 
 export function Sheets({
   db,
@@ -93,6 +110,89 @@ export function Sheets({
     };
   }, [db, cid, visible, refresh]);
   const fields = sheet?.data.fields ?? {};
+  const previous = useRef<Fields>({});
+  const suggestedScores = useRef<Fields | undefined>(undefined);
+  const originsOf = sheet?.data.origins;
+  const rule = lookup(classes, originsOf?.class?.label || fields.Classe);
+  const background = lookup(
+    backgrounds,
+    originsOf?.background?.label || fields.Background,
+  );
+  const classSkills =
+    rule?.names[0] === "Ladro"
+      ? 4
+      : ["Bardo", "Ranger"].includes(rule?.names[0] ?? "")
+        ? 3
+        : 2;
+  const magicInitiate = /^(iniziato alla magia|magic initiate)/i.test(
+    originsOf?.feat?.label || fields.Talento || "",
+  );
+  function outstanding() {
+    const choices =
+      rule?.choices.filter(
+        (name) =>
+          !background?.skills.includes(name) &&
+          Number(fields[rankKey(name)]) > 0,
+      ) ?? [];
+    const missing: string[][] = [[], [], [], [], []];
+    if (!originsOf?.feat && !fields.Talento)
+      missing[0].push("Talento di origine");
+    if (
+      rule &&
+      stats.every((name, i) => Number(fields[name]) === rule.array[i])
+    )
+      missing[1].push("Verifica i +3 del background se usi la serie standard");
+    if (rule && choices.length < classSkills)
+      missing[2].push(
+        "Abilità di classe da scegliere: " + (classSkills - choices.length),
+      );
+    if (
+      rule?.names[0] === "Ladro" &&
+      Object.entries(fields).filter(
+        ([name, v]) => name.startsWith("Competenza · ") && v === "2",
+      ).length < 2
+    )
+      missing[2].push("Verifica le due maestrie");
+    if (!fields.Linguaggi || fields.Linguaggi === "Comune")
+      missing[3].push("Due lingue oltre al Comune");
+    if (!fields.Equipaggiamento && !Number(fields.Oro))
+      missing[3].push("Dotazione iniziale o monete");
+    if (
+      /^(human|umano)$/i.test(originsOf?.race?.label || fields.Specie) &&
+      !fields["Talenti aggiuntivi"]
+    )
+      missing[3].push("Talento di origine umano");
+    if (!fields["Tratti della specie"]) missing[3].push("Tratti della specie");
+    if (!fields.Aspetto || !fields["Storia e personalità"])
+      missing[3].push("Aspetto e storia");
+    if (
+      (rule?.magic || magicInitiate) &&
+      !fields["Incantesimo preparato 1 · Nome"] &&
+      !fields.Incantesimi
+    )
+      missing[4].push(rule?.spells ?? "Incantesimi del talento");
+    return missing;
+  }
+  function suggestions(current: Fields) {
+    return initialValues(
+      { ...current, Talento: originsOf?.feat?.label || current.Talento },
+      rule,
+      background,
+      originsOf?.race?.label || current.Specie,
+    );
+  }
+  function applyDefaults(current: Fields) {
+    const next = { ...current };
+    for (const [name, value] of Object.entries(previous.current)) {
+      if (next[name] === value) delete next[name];
+    }
+    const recommended = suggestions(next);
+    for (const [name, value] of Object.entries(recommended)) {
+      if (next[name] === undefined) next[name] = value;
+    }
+    previous.current = recommended;
+    change(next);
+  }
   function change(values: Fields) {
     if (sheet) edit({ ...sheet, data: { ...sheet.data, fields: values } });
   }
@@ -102,14 +202,16 @@ export function Sheets({
   function field(name: string, minimum?: number) {
     const mods = modifiers(name);
     const score = stats.includes(name),
-      max = score ? 30 : name === "Livello" ? 20 : 99999,
+      max = score ? (creating ? 20 : 30) : name === "Livello" ? 20 : 99999,
       min = minimum ?? (score || name === "Livello" ? 1 : -9999);
     const val = String(fields[name] ?? ""),
       num = Number(val);
     const props = {
       value: val,
       onChange: (e: { target: { value: string } }) =>
-        change({ ...fields, [name]: e.target.value }),
+        creating && score
+          ? applyDefaults({ ...fields, [name]: e.target.value })
+          : change({ ...fields, [name]: e.target.value }),
     };
     return (
       <label key={name}>
@@ -133,8 +235,10 @@ export function Sheets({
           num <= max &&
           (score ? (
             <small>
-              Base ⌊({num} − 10) / 2⌋ = {explain(num).base}
-              {mods && (
+              {creating
+                ? "Modificatore " + (num >= 10 ? "+" : "") + explain(num).base
+                : "Base ⌊(" + num + " − 10) / 2⌋ = " + explain(num).base}
+              {mods && mods.length > 0 && (
                 <>
                   {" "}
                   {mods
@@ -169,6 +273,8 @@ export function Sheets({
   function start() {
     warn("");
     showCreated(undefined);
+    previous.current = {};
+    suggestedScores.current = undefined;
     go(0);
     edit(fresh(uid));
   }
@@ -231,7 +337,12 @@ export function Sheets({
       db={db}
       cid={cid}
       origins={sheet.data.origins}
-      change={(origins) => edit({ ...sheet, data: { ...sheet.data, origins } })}
+      change={(origins) => {
+        const updated = { ...fields };
+        for (const [slot, label] of identity)
+          if (origins[slot]) delete updated[label];
+        edit({ ...sheet, data: { ...sheet.data, fields: updated, origins } });
+      }}
     />
   );
   const spellPicker = sheet && (
@@ -245,8 +356,33 @@ export function Sheets({
       }
     />
   );
+  function details(part: "identity" | "checks" | "gear" | "magic" | "play") {
+    return (
+      <SheetDetails
+        part={part}
+        fields={fields}
+        change={change}
+        book={sheet?.data.spellbook}
+      />
+    );
+  }
   const manualOrigins = sheet && (
     <div className="origin-grid">
+      <datalist id="species-list">
+        {speciesRules.map((c) => (
+          <option key={c.names[0]} value={c.names[0]} />
+        ))}
+      </datalist>
+      <datalist id="class-list">
+        {classes.map((c) => (
+          <option key={c.names[0]} value={c.names[0]} />
+        ))}
+      </datalist>
+      <datalist id="background-list">
+        {backgrounds.map((b) => (
+          <option key={b.names[0]} value={b.names[0]} />
+        ))}
+      </datalist>
       {identity.map(
         ([slot, label]) =>
           !sheet.data.origins?.[slot] && (
@@ -254,6 +390,13 @@ export function Sheets({
               {label} (manuale)
               <input
                 maxLength={100}
+                list={
+                  slot === "race"
+                    ? "species-list"
+                    : slot === "feat"
+                      ? undefined
+                      : slot + "-list"
+                }
                 value={fields[label] ?? ""}
                 onChange={(e) => change({ ...fields, [label]: e.target.value })}
               />
@@ -294,7 +437,7 @@ export function Sheets({
           <button type="button" className="sheet-primary" onClick={start}>
             Nuova scheda
           </button>
-          {created && <SheetPreview {...created.data} />}
+          {created && <SheetPreview {...created.data} playable />}
           {list.map((s) => (
             <div key={s.sheet_id}>
               <button
@@ -359,12 +502,29 @@ export function Sheets({
               }
               warn("");
               if (step < steps.length - 1) {
+                if (step === 0) {
+                  const current = { ...fields };
+                  if (
+                    rule &&
+                    stats.every(
+                      (name) =>
+                        fields[name] ===
+                        (suggestedScores.current?.[name] ?? "10"),
+                    )
+                  ) {
+                    suggestedScores.current = startingScores(
+                      rule,
+                      background?.stats,
+                    );
+                    Object.assign(current, suggestedScores.current);
+                  }
+                  applyDefaults(current);
+                }
                 if (step === 1)
                   change({
                     ...fields,
                     PF: fields["PF massimi"],
                     "PF temporanei": "0",
-                    Iniziativa: String(explain(Number(fields.Destrezza)).base),
                   });
                 go(step + 1);
                 return;
@@ -397,26 +557,38 @@ export function Sheets({
                 <>
                   <details>
                     <summary>Profili di esempio</summary>
+                    <p>Scegli un profilo per sostituire i dati della bozza.</p>
                     {["Esploratrice", "Sentinella"].map((name, index) => (
                       <button
                         key={name}
                         type="button"
-                        onClick={() =>
-                          change({
-                            ...fields,
-                            Nome: name,
-                            Classe: index ? "Guerriero" : "Ranger",
-                            Specie: "Umano",
-                            Background: index ? "Soldato" : "Guida",
-                            Forza: index ? "16" : "10",
-                            Destrezza: index ? "10" : "16",
-                            Costituzione: "14",
-                            CA: index ? "16" : "14",
-                            "PF massimi": index ? "12" : "10",
-                            Velocità: "9",
-                            Attacchi: index ? "Lancia" : "Arco",
-                          })
-                        }
+                        onClick={() => {
+                          previous.current = {};
+                          suggestedScores.current = undefined;
+                          edit({
+                            ...sheet,
+                            data: {
+                              formula: sheet.data.formula,
+                              fields: {
+                                Livello: "1",
+                                Nome: name,
+                                Classe: index ? "Guerriero" : "Ranger",
+                                Specie: "Umano",
+                                Background: index ? "Soldato" : "Guida",
+                                Forza: index ? "16" : "12",
+                                Destrezza: index ? "15" : "16",
+                                Costituzione: "14",
+                                CA: index ? "16" : "14",
+                                Intelligenza: "8",
+                                Saggezza: index ? "10" : "15",
+                                Carisma: index ? "12" : "10",
+                                "PF massimi": "12",
+                                Velocità: "9",
+                                Attacchi: index ? "Lancia" : "Arco",
+                              },
+                            },
+                          });
+                        }}
                       >
                         {name}
                       </button>
@@ -435,71 +607,228 @@ export function Sheets({
                   </button>
                   {origins}
                   {manualOrigins}
+                  <p>
+                    Indica nome, classe, specie e background. Se il catalogo non
+                    contiene una voce, scrivila nei campi manuali.
+                  </p>
+                  {background && (
+                    <p>
+                      Il background assegna {background.feat},{" "}
+                      {background.skills.join(" e ")} e{" "}
+                      {background.tool.toLowerCase()}.
+                    </p>
+                  )}
                   {canAssign && assignment}
                 </>
               )}
               {step === 1 && (
                 <>
+                  {rule && (
+                    <div className="array-tools">
+                      <p>
+                        Serie standard per {rule.names[0]} ·{" "}
+                        {rule.array.join(" / ")} nell’ordine delle
+                        caratteristiche.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          applyDefaults({
+                            ...fields,
+                            ...startingScores(rule),
+                          })
+                        }
+                      >
+                        Usa la serie standard
+                      </button>
+                      {background && (
+                        <select
+                          aria-label="Applica bonus alla serie standard"
+                          value=""
+                          onChange={(event) => {
+                            const [major, minor] =
+                              event.target.value.split("/");
+                            const bonuses =
+                              major === "tutti"
+                                ? background.stats
+                                : [major, major, minor];
+                            applyDefaults({
+                              ...fields,
+                              ...startingScores(rule, bonuses),
+                            });
+                          }}
+                        >
+                          <option disabled value="">
+                            Serie standard con bonus del background
+                          </option>
+                          <option value="tutti">
+                            +1 a {background.stats.join(", ")}
+                          </option>
+                          {background.stats.flatMap((a) =>
+                            background.stats
+                              .filter((b) => a !== b)
+                              .map((b) => (
+                                <option key={a + b} value={a + "/" + b}>
+                                  +2 {a} e +1 {b}
+                                </option>
+                              )),
+                          )}
+                        </select>
+                      )}
+                    </div>
+                  )}
                   <p>
-                    Inserisci i punteggi finali, compresi i bonus delle origini.
+                    Inserisci i punteggi finali. Distribuisci +2 e +1 su due
+                    caratteristiche diverse o +1 su tutte e tre
+                    {background
+                      ? " (" + background.stats.join(", ") + ")"
+                      : " tra quelle del background"}
+                    . Massimo 20.
+                    {rule &&
+                      background &&
+                      stats.every(
+                        (name, i) =>
+                          Number(fields[name]) ===
+                          rule.array[i] +
+                            Number(background.stats.includes(name)),
+                      ) &&
+                      " I valori mostrati includono già +1 a ciascuna delle tre caratteristiche."}
                   </p>
                   <div className="score-grid">
                     {stats.map((name) => field(name))}
                   </div>
                   <p>
-                    I PF iniziali coincidono con i PF massimi. L’iniziativa
-                    parte dal modificatore di Destrezza.
+                    {rule
+                      ? "PF massimi di base = " +
+                        rule.die +
+                        " + modificatore di Costituzione. "
+                      : ""}
+                    La CA proposta è senza armatura. Inserisci il valore finale
+                    con equipaggiamento e bonus. Velocità in metri.
                   </p>
                   <div className="score-grid">
                     {field("CA", 0)}
                     {field("PF massimi", 1)}
                     {field("Velocità", 0)}
+                    {field("Iniziativa", -99)}
                   </div>
                 </>
               )}
               {step === 2 && (
                 <>
                   <p>
-                    Registra le competenze e la dotazione iniziale. Se la classe
-                    lancia incantesimi, aggiungi anche quelli appresi e gli
-                    slot.
+                    Controlla le competenze di background e i tiri salvezza.{" "}
+                    {rule && (
+                      <>
+                        Scegli {classSkills} abilità tra{" "}
+                        {rule.choices.join(", ")}.{" "}
+                        {rule.names[0] === "Ladro" &&
+                          "Scegli maestria in due abilità in cui sei competente."}
+                      </>
+                    )}
                   </p>
-                  <div className="origin-grid">
-                    {[
-                      "Abilità",
-                      "Salvezze",
-                    "Linguaggi",
-                    "Tratti e capacità",
-                      "Equipaggiamento",
-                      "Attacchi",
-                      "Risorse",
-                    ].map((name) => field(name))}
-                  </div>
-                  <details
-                    open={
-                      Object.keys(sheet.data.spellbook ?? {}).length > 0 ||
-                      undefined
-                    }
-                  >
-                    <summary>Incantesimi e slot</summary>
-                    {spellPicker}
-                    <div className="origin-grid">
-                      {field("Slot")}
-                      {field("Incantesimi")}
-                    </div>
-                  </details>
+                  {details("checks")}
+                  <Chapter title="Note sulle prove">
+                    {field("Abilità")}
+                    {field("Salvezze")}
+                  </Chapter>
                 </>
               )}
               {step === 3 && (
                 <>
+                  <p>
+                    Scegli le dotazioni di classe e background oppure il loro
+                    valore in monete. Registra le opzioni delle capacità e i
+                    tratti della specie.
+                  </p>
+                  {details("identity")}
+                  {rule && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        change({ ...fields, Oro: String(rule.gold + 50) })
+                      }
+                    >
+                      Usa l’oro iniziale · {rule.gold} di classe + 50 di
+                      background
+                    </button>
+                  )}
+                  {details("gear")}
+                  {field("CA", 0)}
+                  {field("Equipaggiamento")}
+                  {field("Attacchi")}
+                  {field("Risorse")}
+                  <Chapter title="Tratti e capacità · note">
+                    {field("Tratti e capacità")}
+                  </Chapter>
+                </>
+              )}
+              {step === 4 && (
+                <>
+                  <p>
+                    {rule?.spells
+                      ? rule.names[0] + " · " + rule.spells + "."
+                      : "Aggiungi eventuali magie di specie o talento. Se non ne hai, continua."}
+                  </p>
+                  {magicInitiate && (
+                    <p>
+                      Iniziato alla magia aggiunge due trucchetti e un
+                      incantesimo di primo livello. Scegli Intelligenza,
+                      Saggezza o Carisma e annotala con le magie del talento.
+                    </p>
+                  )}
+                  <Chapter
+                    title="Incantesimi e slot"
+                    expanded={
+                      !!rule?.magic ||
+                      !!sheet.data.spellbook ||
+                      !!fields["Caratteristica magica"]
+                    }
+                  >
+                    {spellPicker}
+                    {details("magic")}
+                    {field("Slot")}
+                    {field("Incantesimi")}
+                  </Chapter>
+                  <Chapter title="Dadi vita, ispirazione e salvezze contro morte">
+                    {details("play")}
+                  </Chapter>
+                </>
+              )}
+              {step === 5 && (
+                <>
+                  {outstanding().some((items) => items.length > 0) && (
+                    <p role="status">
+                      Ci sono scelte da verificare. Trovi i rimandi ai passaggi
+                      sotto la scheda.
+                    </p>
+                  )}
                   <SheetPreview {...sheet.data} />
+                  <div className="review-links">
+                    {outstanding().map((items, index) => (
+                      <button
+                        type="button"
+                        key={steps[index]}
+                        onClick={() => {
+                          warn("");
+                          go(index);
+                        }}
+                      >
+                        Rivedi {steps[index].toLowerCase()}
+                        <small>{items.join(" · ")}</small>
+                      </button>
+                    ))}
+                  </div>
                   <label>
                     Motivo della creazione
                     <input
                       name="reason"
                       required
                       maxLength={300}
-                      defaultValue="Creazione personaggio"
+                      value={sheet.reason || ""}
+                      onChange={(event) =>
+                        edit({ ...sheet, reason: event.target.value })
+                      }
                     />
                   </label>
                 </>
@@ -508,7 +837,7 @@ export function Sheets({
             {error && <p role="alert">{error}</p>}
             <footer className="sheet-wizard-actions">
               <button type="button" disabled={busy} onClick={discard}>
-                Annulla creazione
+                Annulla
               </button>
               {step > 0 && (
                 <button
@@ -537,8 +866,15 @@ export function Sheets({
             void save(sheet, new FormData(event.currentTarget).get("reason"));
           }}
         >
-          <SheetPreview {...sheet.data} />
+          <SheetPreview {...sheet.data} playable />
           <small>Manuale v1 · revisione {sheet.revision}</small>
+          <fieldset>
+            <legend>In partita</legend>
+            <div className="score-grid">
+              {["PF", "PF massimi", "PF temporanei"].map((name) => field(name))}
+            </div>
+            {details("play")}
+          </fieldset>
           {field("Nome")}
           {origins}
           {manualOrigins}
@@ -571,7 +907,15 @@ export function Sheets({
               onChange={(e) => change({ ...fields, Scelte: e.target.value })}
             />
           </label>
-          {assignment}
+          {canAssign && assignment}
+          <Chapter title="Identità, storia e capacità">
+            {details("identity")}
+          </Chapter>
+          <Chapter title="Abilità e tiri salvezza">{details("checks")}</Chapter>
+          <Chapter title="Armi, armature, monete e sintonia">
+            {details("gear")}
+          </Chapter>
+          <Chapter title="Magia e slot">{details("magic")}</Chapter>
           <fieldset>
             <legend>Caratteristiche</legend>
             <div className="score-grid">{stats.map((name) => field(name))}</div>
@@ -605,14 +949,21 @@ export function Sheets({
           </details>
           <fieldset>
             <legend>Livello e combattimento</legend>
-            <div className="score-grid">{values.map((name) => field(name))}</div>
+            <div className="score-grid">
+              {values
+                .filter((name) => !name.startsWith("PF"))
+                .map((name) => field(name))}
+            </div>
           </fieldset>
           {spellPicker}
           <fieldset>
             <legend>Abilità e risorse</legend>
             <div className="origin-grid">
               {manual
-                .filter((name) => name !== "Incantesimi appresi")
+                .filter(
+                  (name) =>
+                    !["Incantesimi appresi", "Linguaggi"].includes(name),
+                )
                 .map((name) => field(name))}
             </div>
           </fieldset>
@@ -621,7 +972,7 @@ export function Sheets({
             disabled={!fields["PF massimi"]}
             onClick={() => change(rest(fields))}
           >
-            Riposo lungo · ripristina PF e azzera temporanei
+            Riposo lungo · recupera PF, dadi vita e slot
           </button>
           <label>
             Motivo della modifica

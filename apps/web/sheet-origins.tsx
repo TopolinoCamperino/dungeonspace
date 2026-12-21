@@ -82,8 +82,7 @@ export function SheetOrigins({
         <p>Nessuna opzione attiva. Puoi compilare la scheda a mano.</p>
       ) : (
         <p>
-          Scegli le voci del personaggio. Inserisci caratteristiche, PF e bonus
-          a mano.
+          Scegli le voci del personaggio. Apri la descrizione di una voce per consultarne i dettagli.
         </p>
       )}
       {(!choices || failed) && <OriginHistory origins={origins} />}

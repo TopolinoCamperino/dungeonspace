@@ -30,7 +30,7 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await guest.getByLabel("CA", { exact: true }).fill("12");
   await guest.getByLabel("PF massimi", { exact: true }).fill("10");
   await guest.getByLabel("Velocità", { exact: true }).fill("9");
-  await button("Continua").click();
+  for (let step = 1; step < 4; step++) await button("Continua").click();
   await guest.getByText("Incantesimi e slot", { exact: true }).click();
   await notes.fill("Nota manuale");
   await button("Continua").click();

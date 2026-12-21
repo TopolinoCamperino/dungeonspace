@@ -207,7 +207,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await master
       .getByLabel("Assegnazione", { exact: true })
       .selectOption(player.user.id);
-    for (let step = 0; step < 3; step++)
+    for (let step = 0; step < 5; step++)
       await master.getByRole("button", { name: "Continua", exact: true }).click();
     await master
       .getByLabel("Motivo della creazione")

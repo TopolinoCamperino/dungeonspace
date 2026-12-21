@@ -91,7 +91,28 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await next.click();
   await expect(page.getByLabel("Velocità", { exact: true })).toHaveValue("7.5");
   await next.click();
+  await page
+    .getByLabel("Competenza Percezione", { exact: true })
+    .selectOption("1");
   await next.click();
+  await page.getByLabel("Aspetto", { exact: true }).fill("Mantello verde");
+  await page.getByLabel("Oro", { exact: true }).fill("30");
+  await page.getByLabel("Scudo", { exact: true }).check();
+  await page
+    .getByRole("button", { name: "Aggiungi arma o trucchetto" })
+    .click();
+  await dialog.getByLabel("Nome", { exact: true }).fill("Arco");
+  await next.click();
+  await dialog.getByText("Incantesimi e slot", { exact: true }).click();
+  await dialog.getByLabel("Caratteristica magica").selectOption("Saggezza");
+  await dialog
+    .getByRole("button", { name: "Aggiungi incantesimo preparato" })
+    .click();
+  await dialog.getByLabel("Nome", { exact: true }).fill("Luce");
+  await dialog.getByLabel("Livello", { exact: true }).fill("0");
+  await next.click();
+  await expect(dialog.getByText("Luce", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Arco", { exact: true })).toBeVisible();
   await expect(
     dialog.getByRole("heading", { name: "Olmo", exact: true }),
   ).toBeVisible();
@@ -116,7 +137,21 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await page.getByText("Olmo · v1").click();
   expect(saved?.origins.class).toEqual(ref);
   expect(saved?.fields.Livello).toBe("1");
-  expect(saved?.fields.PF).toBe("10");
+  expect(saved?.fields).toMatchObject({
+    PF: "10",
+    CA: "14",
+    Oro: "30",
+    Aspetto: "Mantello verde",
+    "Competenza · Percezione": "1",
+    "Incantesimo preparato 1 · Nome": "Luce",
+  });
+  const preview = page.locator(".sheet-preview");
+  await preview.getByText("Tira una prova o un tiro salvezza").click();
+  await preview.getByRole("button", { name: /Percezione/ }).click();
+  await expect(preview.locator("output")).toContainText(
+    /Percezione · .* \+2 =/,
+  );
+  await page.getByLabel("Dadi vita spesi").fill("1");
   await page.getByText("Avanza al livello 2").click();
   await expect(page.getByRole("spinbutton", { name: /^Livello/ })).toHaveValue(
     "2",
@@ -131,4 +166,6 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await expect(save).toHaveCount(0);
   expect(saved?.origins).toEqual({});
   expect(saved?.fields.Livello).toBe("2");
+  expect(saved?.fields["Dadi vita spesi"]).toBe("1");
+  expect(saved?.fields["Arma o trucchetto 1 · Nome"]).toBe("Arco");
 });
