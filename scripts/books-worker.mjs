@@ -42,10 +42,11 @@ export function books({ url, key, ids, assets = {} }, requestUser = fetch) {
         });
         if (!user.ok) return fail(user.status >= 500 ? 503 : 401);
         if (!(await user.json()).id) return fail(401);
-        const data = await env.BOOKS.get(
-          object,
-          asset ? { range: { offset: asset[1], length: asset[2] } } : undefined,
-        );
+        const data = asset
+          ? await env.BOOKS.get(object, {
+              range: { offset: asset[1], length: asset[2] },
+            })
+          : await env.BOOKS.get(object);
         return data
           ? new Response(data.body, {
               headers: {
