@@ -8,6 +8,12 @@
 4. **Creazione aperta a tutti gli utenti autenticati.** Anche chi partecipa solo come giocatore può creare una nuova campagna dalla home, senza interventi amministrativi.
 5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, gruppo e sessioni, tavolo e mappe, gestione e inviti. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Le mie campagne” riporta alla home.
 
+## Consultazione dei manuali in anteprima
+
+Con `pnpm build:preview` tutti i ruoli delle campagne esistenti e nuove possono consultare i tre manuali 2024. L’indice pubblico comprende 3.450 voci, di cui 48 sottoclassi. La ricerca avviene nel browser. Il dettaglio viene letto da GitHub alla revisione verificata e memorizzato sul dispositivo. Il comando «Mostra catalogo della campagna» riapre il catalogo Supabase descritto sotto. Le opzioni salvabili sulla scheda e i permessi delle campagne restano invariati.
+
+Verificare su telefono la lettura delle capacità di una sottoclasse, la riapertura dalla cache, la ricerca su XMM e il ritorno al catalogo della campagna. Vedere [collaudo](docs/catalog-audit.md).
+
 ## Compendio automatico
 
 Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1 verificata. Il master può usare il compendio subito, senza importare dati o richiedere un’attivazione. Le campagne esistenti mantengono le proprie assegnazioni.

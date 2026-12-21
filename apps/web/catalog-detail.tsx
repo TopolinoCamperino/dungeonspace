@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { readDetail } from "./static-catalog";
 
 type Value =
   string | number | boolean | null | Value[] | { [key: string]: Value };
-type Detail = {
+export type Detail = {
   record: Record<string, Value>;
   lore?: Value[];
   features?: Value[];
@@ -169,32 +169,24 @@ function Reading({ data }: { data: Detail }) {
 }
 
 export function CatalogDetail({
-  db,
-  cid,
   row,
 }: {
-  db: SupabaseClient;
-  cid: string;
-  row: { source: string; version: string; entry: string; label: string };
+  row: { entry: string; label: string };
 }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<Detail | null>();
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    db.rpc("compendium_detail", {
-      cid,
-      book: row.source,
-      release_id: row.version,
-      target: row.entry,
-    })
-      .abortSignal(controller.signal)
-      .then(({ data, error }) => {
-        if (!controller.signal.aborted)
-          setData(!error && data?.record ? data : null);
+    readDetail(row.entry)
+      .then((value) => {
+        if (!controller.signal.aborted) setData(value);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setData(null);
       });
     return () => controller.abort();
-  }, [open, cid, db, row]);
+  }, [open, row]);
   return (
     <details
       className="catalog-detail"

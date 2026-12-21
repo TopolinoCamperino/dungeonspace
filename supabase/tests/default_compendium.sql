@@ -45,32 +45,6 @@ begin
 end $$;
 reset role;
 
-insert into ds_private.campaign_indexes values
-(current_setting('test.new_campaign')::uuid,current_setting('test.version'),'other');
-insert into ds_private.catalog_details values
-('other','XPHB','extra','{"record":{"name":"Test"}}'),
-('other','XMM','XMM1','{"record":{"name":"Privato"}}');
-set local role authenticated;
-select set_config('request.jwt.claim.sub','35000000-0000-0000-0000-000000000003',true);
-do $$
-declare cid uuid := current_setting('test.new_campaign')::uuid;
-begin
-  assert public.compendium_detail(cid,'XPHB','other','extra') #>> '{record,name}' = 'Test';
-  assert public.compendium_detail(cid,'XMM',current_setting('test.version'),'XMM1') is null;
-  assert public.compendium_detail(cid,'XPHB','wrong','extra') is null;
-  assert not has_table_privilege('authenticated','ds_private.catalog_details','SELECT');
-end $$;
-reset role;
-do $$
-declare
-  cid uuid := current_setting('test.new_campaign')::uuid;
-  second_id uuid;
-begin
-  second_id := ds_private.bootstrap('35000000-0000-0000-0000-000000000001','Separata');
-  assert (select count(*) from ds_private.beta_entries where campaign_id=cid)=866;
-  assert (select count(*) from ds_private.beta_entries where campaign_id=second_id)=865;
-  assert not has_table_privilege('authenticated','ds_private.campaign_indexes','INSERT');
-end $$;
 delete from ds_private.catalog where version=current_setting('test.version') and entry='XMM1';
 do $$
 declare

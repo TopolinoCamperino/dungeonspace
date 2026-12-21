@@ -99,7 +99,7 @@ commit;`;
   return { sql, withdraw, version, hash };
 }
 
-export async function rehearse(bundle, rows, extension) {
+export async function rehearse(bundle, rows) {
   const db = new PGlite();
   const owner = "11000000-0000-0000-0000-000000000001",
     player = "11000000-0000-0000-0000-000000000002";
@@ -205,68 +205,6 @@ export async function rehearse(bundle, rows, extension) {
       player,
       rows.filter((r) => !r.dm_only),
     );
-    if (extension) {
-      const { sql, disable, index, all } = extension;
-      await db.exec(sql);
-      await db.exec(sql);
-      const original = new Set(rows.map((r) => r.entry));
-      for (const id of [owner, player]) {
-        await db.exec(
-          `set role authenticated;select set_config('request.jwt.claim.sub','${id}',false);`,
-        );
-        const {
-          rows: [{ data }],
-        } = await db.query(
-          "select public.compendium_page(current_setting('ds.beta_campaign')::uuid,download=>true) as data",
-        );
-        const visible = all.filter((r) => id === owner || !r.dm_only);
-        assert.equal(data.details, true);
-        const detail = async (r) =>
-          (
-            await db.query(
-              "select public.compendium_detail(current_setting('ds.beta_campaign')::uuid,$1,$2,$3) as body",
-              [
-                r.source,
-                original.has(r.entry) ? bundle.version : index,
-                r.entry,
-              ],
-            )
-          ).rows[0].body;
-        const subclass = await detail(
-          all.find((r) => r.category === "subclass"),
-        );
-        assert(
-          subclass.features.length && subclass.record.subclassFeatures.length,
-        );
-        assert(
-          (await detail(rows.find((r) => r.category === "spell"))).record
-            .entries.length,
-        );
-        const chapter = await detail(
-          all.find((r) => r.source === "XDMG" && r.category === "chapter"),
-        );
-        if (id === player) assert.equal(chapter, null);
-        else assert(chapter.record.entries.length);
-        assert.equal(data.total, visible.length);
-        assert.deepEqual(
-          new Set(data.rows.map((r) => r.entry)),
-          new Set(visible.map((r) => r.entry)),
-        );
-        assert.equal(
-          data.rows.filter((r) => r.category === "subclass").length,
-          48,
-        );
-        for (const r of data.rows)
-          assert.equal(
-            r.version,
-            original.has(r.entry) ? bundle.version : index,
-          );
-        await db.exec("reset role");
-      }
-      await db.exec(disable);
-      await check(owner, rows);
-      await db.exec(sql);
-    }
     await db.exec(bundle.withdraw);
     await assert.rejects(db.exec(bundle.sql), /Versione difforme o ritirata/);
     await db.exec("rollback");

@@ -17,9 +17,14 @@ export async function loadLore() {
       throw Error("File inatteso " + path);
     for (const [type, records] of Object.entries(JSON.parse(bytes))) {
       if (!type.endsWith("Fluff")) continue;
-      for (const r of records) {
+      for (const [index, r] of records.entries()) {
         if (!["XPHB", "XDMG", "XMM"].includes(r.source)) continue;
-        lore.set([type.slice(0, -5), r.source, r.name].join("|"), r);
+        lore.set([type.slice(0, -5), r.source, r.name].join("|"), {
+          r,
+          path,
+          index,
+          type,
+        });
       }
     }
   }
@@ -29,14 +34,16 @@ export async function loadLore() {
 export function completeEntries({ entries, books }, lore) {
   function prose(kind, source, name, seen = new Set()) {
     const key = [kind, source, name].join("|");
-    const r = lore.get(key);
+    const loc = lore.get(key);
+    const r = loc?.r;
     if (!r || seen.has(key)) throw Error("Testo mancante " + key);
     seen.add(key);
-    if (!r._copy) return r.entries;
+    const ref = { path: loc.path, index: loc.index, type: loc.type };
+    if (!r._copy) return [ref];
     const mod = r._copy._mod?.entries;
     if (r._copy.source !== source || (mod && mod.mode !== "prependArr"))
       throw Error("Copia non supportata " + key);
-    return [...(mod?.items ?? []), ...prose(kind, source, r._copy.name, seen)];
+    return [ref, ...prose(kind, source, r._copy.name, seen)];
   }
   const chapters = books.flatMap(({ chapters, source, path }) =>
     chapters.map((record, index) => ({
@@ -68,8 +75,8 @@ export function completeEntries({ entries, books }, lore) {
             (kind === "class" ||
               f.record.subclassShortName === record.shortName),
         )
-        .map((f) => f.record)
-        .sort((a, b) => a.level - b.level);
+        .sort((a, b) => a.record.level - b.record.level)
+        .map((f) => f.index);
       if (!detail.features.length) throw Error("Capacità mancanti " + label);
     }
     return { ...e, detail };

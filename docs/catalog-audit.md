@@ -12,13 +12,13 @@ Con Node 24 o 26 eseguire `pnpm catalog:review` da una postazione privata. Il co
 
 Il controllo confronta ID e numero di capitoli con l’indice. XMM è uscito nel 2025 e appartiene alla famiglia di regole 2024. Il totale esclude i capitoli e comprende anche equipaggiamento, gruppi e varianti di oggetti, opzioni dei personaggi e regole. XPHB include 12 classi, 48 sottoclassi, 283 capacità di classe, 309 di sottoclasse, 16 background, 10 specie e 77 talenti. Per le varianti magiche la provenienza e la pagina sono in `inherits`. Il controllo rifiuta le copie non risolte. Ogni voce conserva percorso e indice originali, con identificatore univoco nella revisione.
 
-## Indice esteso per una campagna privata
+## Manuali statici in anteprima
 
-Con le migrazioni fino alla 20261221000200 e il pacchetto SRD verificato, eseguire `pnpm catalog:index "<cartella SRD>"`. La prova in memoria verifica la doppia attivazione, le versioni delle schede, le 48 sottoclassi per entrambi i ruoli, la disattivazione e il ritiro della base. La cartella locale di revisione contiene il manifesto, la provenienza e due script SQL. Il comando non contatta il database remoto.
+`pnpm build:preview` crea `dist/catalog.json` con 3.421 riferimenti e 29 capitoli in 45 categorie. Il file pubblico contiene nomi, metadati, percorsi e impronte. Non contiene testi integrali o dati di campagna. La build fallisce se i file sorgente non corrispondono alla revisione fissata. Per aggiornarla rivedere anche le impronte e i conteggi.
 
-Il compendio esteso contiene 3.421 record e 29 capitoli in 45 categorie. Il comando «Leggi la voce» recupera solo il dettaglio richiesto e verifica nuovamente i permessi. I dati originali sono disponibili anche per le 865 voci di base. Sono inclusi i testi dei capitoli, 541 descrizioni aggiuntive, le capacità per classe e sottoclasse e le classi associate agli incantesimi XPHB. Ricerca ed esportazione restano limitate ai dati sintetici di ciascuna voce. Sono esclusi file multimediali e combinazioni di oggetti generate a runtime. Le copie di mazzi e tipi di oggetto possono ereditare la pagina da un unico originale della stessa fonte. Le voci extra non sono coperte dalla verifica SRD.
+Ricerca ed esportazione usano solo l’indice. «Leggi la voce» scarica da GitHub il file di origine e le eventuali descrizioni aggiuntive, verifica SHA-256 e conserva i file in IndexedDB per impronta. La prima lettura richiede la rete. Se il browser non consente la cache, i dettagli restano consultabili online. I file sorgente possono contenere altre edizioni, ma sono indicizzate solo le tre fonti della beta.
 
-Dopo la verifica dei diritti e dei campi, confrontare lo SHA256 di `activate.sql` con quello stampato dal comando. Su una connessione amministrativa privata impostare `set ds.beta_campaign = 'UUID_DELLA_CAMPAGNA';` e caricare lo script nella stessa sessione. Servono tutti e tre i manuali SRD attivi. Per tornare alla sola base usare `disable.sql` con lo stesso parametro. Le altre campagne mantengono le proprie assegnazioni.
+Per il collaudo locale impostare VITE_SUPABASE_URL a https://ds-test.supabase.co e VITE_SUPABASE_PUBLISHABLE_KEY a sb_publishable_synthetic_preview_test. Eseguire `pnpm build:preview` e `node scripts/test-preview-catalog.mjs` con Chromium installato. Il test intercetta Supabase e legge i file reali di GitHub. Ricompilare con le variabili pubbliche del progetto prima di pubblicare.
 
 ## Controllo dei rimandi
 

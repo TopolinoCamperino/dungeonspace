@@ -1,0 +1,82 @@
+import { chromium, expect } from "@playwright/test";
+import { preview } from "vite";
+
+const server = await preview({
+  preview: { host: "127.0.0.1", port: 5196, strictPort: true },
+});
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  page.setDefaultTimeout(5000);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "sb-ds-test-auth-token",
+      JSON.stringify({
+        user: { id: "owner", email: "owner@example.test" },
+        access_token: "test",
+        refresh_token: "fixture",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        token_type: "bearer",
+      }),
+    ),
+  );
+  let rpc = 0,
+    files = 0;
+  await page.route("https://ds-test.supabase.co/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.includes("compendium")) rpc++;
+    return route.fulfill({
+      json: path.endsWith("/campaigns")
+        ? [{ id: "room", name: "Il pozzo", owner_id: "owner" }]
+        : [],
+    });
+  });
+  await page.route("https://raw.githubusercontent.com/**", (route) => {
+    files++;
+    return route.continue();
+  });
+  await page.goto("http://127.0.0.1:5196/access");
+  await page.locator(".adventures button").first().click({ timeout: 8000 });
+  const panel = page.locator(".catalog");
+  async function open() {
+    await page.locator("#catalogo > summary").click();
+    await expect(panel.getByRole("status")).toContainText("3450 voci");
+    await panel
+      .getByRole("combobox", { name: "Categoria", exact: true })
+      .selectOption("subclass");
+    await expect(panel.getByRole("status")).toContainText("48 voci");
+    await panel.getByLabel("Cerca per nome").fill("Berserker");
+    await expect(panel.getByRole("status")).toContainText("1 voce");
+    await panel.getByText("Leggi la voce").click();
+    await expect(panel.locator(".catalog-reading h4").first()).toContainText(
+      "Livello 3",
+      { timeout: 30000 },
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(360);
+  }
+  await open();
+  await page.locator("#catalogo > summary").click();
+  await expect(panel).toHaveCount(0);
+  await open();
+  expect(files).toBe(1);
+  await panel.getByRole("button", { name: "Azzera filtri" }).click();
+  await panel
+    .getByRole("combobox", { name: "Manuale", exact: true })
+    .selectOption("XMM");
+  await expect(panel.getByRole("status")).toContainText("563 voci");
+  await panel.getByText("Leggi la voce").first().click();
+  await expect(panel.locator(".catalog-reading").first()).toBeVisible({
+    timeout: 30000,
+  });
+  expect(rpc).toBe(0);
+  await page.getByText("Mostra catalogo della campagna").click();
+  await expect.poll(() => rpc).toBe(1);
+  console.log(
+    "OK anteprima, sottoclasse, cache, XMM e nessuna RPC del compendio",
+  );
+} finally {
+  await browser.close();
+  await server.close();
+}
