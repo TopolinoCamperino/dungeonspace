@@ -1,0 +1,17 @@
+{
+  "class/fluff-class-barbarian.json": "192c4e8af309cd31500e84f9295523dffd334044614cfbf8b086f1dade9fe30f",
+  "class/fluff-class-bard.json": "e8010e99d3668cf1f9efb91bf64540f7ebdd1f132950cd559efe7b4eb603b350",
+  "class/fluff-class-cleric.json": "5a7840341da71255c9b28be112c4c45ad47f3fc1d80e3024c6e3e536b4cf32d2",
+  "class/fluff-class-druid.json": "25eadd81d08afe14361b974724f02b2e4d99f3d45eca3863fb53acaa8ccf4dc1",
+  "class/fluff-class-fighter.json": "21d4c3cc3e1809af11e47d042b5f01f50fcf654ef4bf424f4752ac919703ed82",
+  "class/fluff-class-monk.json": "e55fd94c421101050c5d9ed1f18a989c576a1810bad3e3c964c5ff18082d231e",
+  "class/fluff-class-paladin.json": "f37bcbf76a3dc34af861e4cfbac58f8ccf3a2bb74ef7075824eee3b8becde6da",
+  "class/fluff-class-ranger.json": "6f8e9cde9ea0b97a87e362a0ca0c5ec06e0dba59ea164cb5d84dc33d1c69cc34",
+  "class/fluff-class-rogue.json": "75ea00b70d3782e542959af253715403def5ca59d706a09c02f6c707978cdb14",
+  "class/fluff-class-sorcerer.json": "5eb921ed5abc3c4a0cfe5298a5e268d12b3a68cefe333f69fb8ee72311abbd4a",
+  "class/fluff-class-warlock.json": "70ff58bd2d7106cb62fece5b18ac606e7c9f27d005074deac47dee5d4bb33030",
+  "class/fluff-class-wizard.json": "a83cb8fa108f34e964c4d4b152c341f5eea20de10e262f6430f92735729934d5",
+  "fluff-backgrounds.json": "39539223c8a261afe1444c4f387fd8ae8302bf587fff2e5a1d8a95f96f1ca5e2",
+  "fluff-races.json": "ae44ac99b4894abb39f386950a7c059cb6fb4c447e3d874ba3bcdbe93918eb10",
+  "bestiary/fluff-bestiary-xmm.json": "557cc3360ad5825774bfe1e1414dcae2342106190b1516e2da3962a341676203"
+}

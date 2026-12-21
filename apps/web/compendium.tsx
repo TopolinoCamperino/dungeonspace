@@ -1,3 +1,5 @@
+import { searchCatalog } from "./static-catalog";
+import { CatalogDetail } from "./catalog-detail";
 import { reveal } from "./reveal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -28,10 +30,12 @@ const manuals: Record<string, string> = {
 };
 const category = (id: string) =>
   Object.hasOwn(kinds, id) ? kinds[id as keyof typeof kinds] : id;
+const preview = import.meta.env.MODE === "preview";
 const initial = { query: "", book: "", kind: "", page: 1 };
 
 export function Compendium({ db, cid }: Props) {
   const [active, toggle] = useState(false);
+  const [manualsOpen, showManuals] = useState(preview);
   return (
     <details
       id="catalogo"
@@ -44,12 +48,21 @@ export function Compendium({ db, cid }: Props) {
       <button type="button" onClick={() => reveal("schede")}>
         Vai alle schede
       </button>
-      {active && <Index key={cid} db={db} cid={cid} />}
+      {preview && (
+        <button type="button" onClick={() => showManuals(!manualsOpen)}>
+          {manualsOpen
+            ? "Mostra catalogo della campagna"
+            : "Mostra tutti i manuali"}
+        </button>
+      )}
+      {active && (
+        <Index key={cid + manualsOpen} db={db} cid={cid} local={manualsOpen} />
+      )}
     </details>
   );
 }
 
-function Index({ db, cid }: Props) {
+function Index({ db, cid, local }: Props & { local: boolean }) {
   const [filters, change] = useState(initial);
   const [result, set] = useState<Page>();
   const [pending, wait] = useState(true);
@@ -77,9 +90,11 @@ function Index({ db, cid }: Props) {
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      const { data, error } = await db
-        .rpc("compendium_page", args)
-        .abortSignal(controller.signal);
+      const { data, error } = local
+        ? await searchCatalog(args)
+            .then((data) => ({ data, error: false }))
+            .catch(() => ({ data: null, error: true }))
+        : await db.rpc("compendium_page", args).abortSignal(controller.signal);
       if (controller.signal.aborted) return;
       if (error || !Array.isArray(data?.rows)) {
         set(undefined);
@@ -95,7 +110,7 @@ function Index({ db, cid }: Props) {
       controller.abort();
       request.current?.abort();
     };
-  }, [filters, db, cid]);
+  }, [filters, db, cid, local]);
 
   async function download() {
     const controller = new AbortController();
@@ -103,9 +118,13 @@ function Index({ db, cid }: Props) {
     busy(true);
     warn(false);
     try {
-      const { data, error } = await db
-        .rpc("compendium_page", { ...args, download: true })
-        .abortSignal(controller.signal);
+      const { data, error } = local
+        ? await searchCatalog(args, true)
+            .then((data) => ({ data, error: false }))
+            .catch(() => ({ data: null, error: true }))
+        : await db
+            .rpc("compendium_page", { ...args, download: true })
+            .abortSignal(controller.signal);
       if (controller.signal.aborted) return;
       if (
         error ||
@@ -138,6 +157,13 @@ function Index({ db, cid }: Props) {
   const filtered = !!(query || book || kind);
   return (
     <div className="catalog">
+      {preview && (
+        <p>
+          {local
+            ? "Manuali 2024 · Le schede usano le opzioni del catalogo della campagna."
+            : "Catalogo della campagna"}
+        </p>
+      )}
       <div className="catalog-filters">
         <label>
           Cerca per nome
@@ -262,6 +288,7 @@ function Index({ db, cid }: Props) {
                   {manuals[r.source]} · v{r.version} · {r.entry}
                 </details>
               </div>
+              {local && <CatalogDetail row={r} />}
             </li>
           ))}
         </ul>
