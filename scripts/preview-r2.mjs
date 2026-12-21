@@ -72,14 +72,8 @@ export async function pack(index, file, resolveDetail) {
     "dist/_routes.json",
     JSON.stringify({ version: 1, include: ["/catalog-data/*"], exclude: [] }),
   );
-  writeFileSync(
-    "dist/catalog.json",
-    JSON.stringify({
-      ...index,
-      packs,
-      mediaVersion: digest(Buffer.from(JSON.stringify(assets))),
-    }),
-  );
+  index.mediaVersion = digest(Buffer.from(JSON.stringify(assets)));
+  writeFileSync("dist/catalog.json", JSON.stringify({ ...index, packs }));
   console.log(ids.length, "pacchetti R2 equivalenti agli originali");
   return projected;
 }
