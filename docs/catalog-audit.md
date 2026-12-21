@@ -18,7 +18,13 @@ Il controllo confronta ID e numero di capitoli con l’indice. XMM è uscito nel
 
 Ricerca ed esportazione usano solo l’indice. «Leggi la voce» scarica da GitHub il file di origine e le eventuali descrizioni aggiuntive, verifica SHA-256 e conserva i file in IndexedDB per impronta. La prima lettura richiede la rete. Se il browser non consente la cache, i dettagli restano consultabili online. I file sorgente possono contenere altre edizioni, ma sono indicizzate solo le tre fonti della beta.
 
-Per il collaudo locale impostare VITE_SUPABASE_URL a https://ds-test.supabase.co e VITE_SUPABASE_PUBLISHABLE_KEY a sb_publishable_synthetic_preview_test. Eseguire `pnpm build:preview` e `node scripts/test-preview-catalog.mjs` con Chromium installato. Il test intercetta Supabase e legge i file reali di GitHub. Ricompilare con le variabili pubbliche del progetto prima di pubblicare.
+Per il collaudo locale impostare VITE_SUPABASE_URL a https://ds-test.supabase.co e VITE_SUPABASE_PUBLISHABLE_KEY a sb_publishable_synthetic_preview_test. Con Chromium installato eseguire in ordine i tre passaggi seguenti.
+
+1. `pnpm build:preview` genera l’indice e verifica la struttura delle classi e delle liste degli incantesimi.
+2. `pnpm catalog:audit` legge i file di GitHub verificandone le impronte e renderizza con React tutte le 3.450 voci. Verifica fonte, contenuto visibile, residui di sintassi, risultati dei tiri nelle tabelle del tesoro e sezioni dei mostri. Non certifica la correttezza editoriale di ogni regola.
+3. `node scripts/test-preview-catalog.mjs` intercetta Supabase, prova il lettore mobile per tutte le categorie, apre le 48 sottoclassi e verifica cache e ritorno al catalogo della campagna.
+
+Ricompilare con le variabili pubbliche del progetto prima di pubblicare. I collegamenti interattivi richiedono un abbinamento univoco nella fonte indicata. I modelli generici degli oggetti segnalano i valori variabili fra parentesi quadre. Nella scheda di un oggetto specifico il lettore sostituisce quei valori con i dati della variante.
 
 ## Controllo dei rimandi
 

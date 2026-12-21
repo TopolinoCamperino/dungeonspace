@@ -8,10 +8,17 @@ import {
 } from "react";
 import { readDetail } from "./static-catalog";
 
-type Value =
+import { presentation } from "./catalog-presentation";
+export type Value =
   string | number | boolean | null | Value[] | { [key: string]: Value };
 export type Detail = {
+  category: string;
+  body?: Value;
   links: {
+    code?: string;
+    group?: string;
+    itemType?: string;
+    script?: string;
     entry: string;
     label: string;
     category: string;
@@ -32,30 +39,51 @@ export type Detail = {
 };
 const References = createContext<Detail["references"]>({});
 const Links = createContext<Detail["links"]>([]);
-const OpenSpell = createContext<((entry: string) => void) | null>(null);
+const OpenEntry = createContext<((entry: string) => void) | null>(null);
 
-function SpellName({ uid }: { uid: string }) {
-  const [name, source, display] = uid.split("|");
-  const open = useContext(OpenSpell);
-  const row = useContext(Links).find(
-    (r) =>
-      r.category === "spell" &&
-      r.source === source?.toUpperCase() &&
-      r.label.toLowerCase() === name.toLowerCase(),
+const lookupCache = new WeakMap<Detail["links"], Map<string, string | null>>();
+function lookup(links: Detail["links"]) {
+  let map = lookupCache.get(links);
+  if (map) return map;
+  map = new Map();
+  for (const r of links) {
+    const kind = ["baseitem", "magicvariant", "itemGroup"].includes(r.category)
+      ? "item"
+      : r.category === "monster"
+        ? "creature"
+        : r.category === "optionalfeature"
+          ? "optfeature"
+          : r.category === "tableGroup"
+            ? "table"
+            : r.category;
+    const key = [kind, r.code ?? r.label, r.group ?? "", r.source]
+      .join("|")
+      .toLowerCase();
+    map.set(key, map.has(key) ? null : r.entry);
+  }
+  lookupCache.set(links, map);
+  return map;
+}
+function LinkedName({ uid, kind = "spell" }: { uid: string; kind?: string }) {
+  const [name, second, third, fourth] = uid.split("|");
+  const grouped = kind === "deity" || kind === "card";
+  const label = (grouped ? fourth : third) || name;
+  const open = useContext(OpenEntry);
+  const map = lookup(useContext(Links));
+  const entry = map.get(
+    [kind, name, grouped ? second : "", grouped ? third : second]
+      .join("|")
+      .toLowerCase(),
   );
-  if (!row || !open) return display || name;
+  if (!entry || !open) return label;
   return (
-    <button
-      type="button"
-      className="spell-link"
-      onClick={() => open(row.entry)}
-    >
-      {display || row.label}
+    <button type="button" className="spell-link" onClick={() => open(entry)}>
+      {label}
     </button>
   );
 }
 
-function SpellDialog({ entry, close }: { entry: string; close: () => void }) {
+function EntryDialog({ entry, close }: { entry: string; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [data, set] = useState<Detail | null>();
   useEffect(() => {
@@ -67,7 +95,9 @@ function SpellDialog({ entry, close }: { entry: string; close: () => void }) {
   return (
     <dialog
       className="spell-dialog"
-      aria-label="Dettagli incantesimo"
+      aria-label={
+        data && !data.spell ? "Dettagli voce" : "Dettagli incantesimo"
+      }
       ref={ref}
       onClose={close}
     >
@@ -75,13 +105,13 @@ function SpellDialog({ entry, close }: { entry: string; close: () => void }) {
         Chiudi
       </button>
       {data ? (
-        <OpenSpell.Provider value={null}>
-          <h3>{String(data.record.name)}</h3>
+        <OpenEntry.Provider value={null}>
+          <h3>{String(data.record.name ?? data.record.abbreviation)}</h3>
           <Reading data={data} />
-        </OpenSpell.Provider>
+        </OpenEntry.Provider>
       ) : (
         <p role="status">
-          {data === null ? "Incantesimo non disponibile" : "Caricamento…"}
+          {data === null ? "Voce non disponibile" : "Caricamento…"}
         </p>
       )}
     </dialog>
@@ -125,7 +155,7 @@ function ClassChoices({ feature }: { feature: Record<string, Value> }) {
               {group.length})
             </summary>
             {group.map((r) => (
-              <SpellName key={r.entry} uid={r.label + "|" + r.source} />
+              <LinkedName key={r.entry} uid={r.label + "|" + r.source} />
             ))}
           </details>
         );
@@ -140,6 +170,17 @@ function Reference({ uid }: { uid: string }) {
 }
 
 function plain(text: string) {
+  const markers: Record<string, string> = {
+    h: "Hit: ",
+    hom: "Hit or Miss: ",
+    actSaveFail: "Failure: ",
+    actSaveSuccess: "Success: ",
+    actSaveSuccessOrFail: "Success or Failure: ",
+    actTrigger: "Trigger: ",
+    actResponse: "Response: ",
+    recharge: "(Recharge 6)",
+  };
+  text = text.replace(/\{@(\w+)\}/g, (_, tag) => markers[tag] ?? "");
   let before;
   do {
     before = text;
@@ -147,6 +188,18 @@ function plain(text: string) {
       /\{@(\w+) ([^{}]*)\}/g,
       (_, tag: string, body: string) => {
         const [name, second, display] = body.split("|");
+        if (tag === "recharge") return "(Recharge " + name + "–6)";
+        if (tag === "actSave") return name.toUpperCase() + " Saving Throw: ";
+        if (tag === "actSaveFailBy") return "Failure by " + name + " or more: ";
+        if (tag === "atk" || tag === "atkr")
+          return (
+            (name.includes("m")
+              ? name.includes("r")
+                ? "Melee or Ranged"
+                : "Melee"
+              : "Ranged") + " Attack Roll: "
+          );
+        if (tag === "area" || tag === "5etools" || tag === "tip") return name;
         if (
           [
             "damage",
@@ -186,11 +239,22 @@ function plain(text: string) {
 function content(value: Value | undefined): ReactNode {
   if (value == null) return null;
   if (typeof value === "string") {
-    if (!value.includes("{@spell ")) return plain(value);
+    if (!value.includes("{@")) return plain(value);
     return value
-      .split(/(\{@spell [^{}]+\})/g)
+      .replace(/\{@(?:i|b|note) ((?:[^{}]|\{[^{}]*\})*)\}/g, "$1")
+      .split(
+        /(\{@(?:spell|condition|status|action|item|itemMastery|itemProperty|feat|race|creature|variantrule|optfeature|table|legendaryGroup|hazard|trap|sense|language|object|facility|background|card|deity|reward|skill|disease|class) [^{}]+\})/g,
+      )
       .map((part, i) =>
-        i % 2 ? <SpellName key={i} uid={part.slice(8, -1)} /> : plain(part),
+        i % 2 ? (
+          <LinkedName
+            key={i}
+            kind={part.slice(2, part.indexOf(" "))}
+            uid={part.slice(part.indexOf(" ") + 1, -1)}
+          />
+        ) : (
+          plain(part)
+        ),
       );
   }
   if (typeof value !== "object") return String(value);
@@ -206,7 +270,60 @@ function content(value: Value | undefined): ReactNode {
       />
     );
   }
-  if (value.type === "image") return null;
+  if (value.type === "image" || value.type === "gallery") return null;
+  if (value.type === "statblock")
+    return (
+      <LinkedName
+        kind={String(value.tag)}
+        uid={value.name + "|" + value.source}
+      />
+    );
+  if (value.type === "abilityDc" || value.type === "abilityAttackMod")
+    return (
+      <p>
+        {content(value.name)} · {value.type === "abilityDc" ? "DC = 8 + " : ""}
+        proficiency bonus + {content(value.attributes)} modifier
+      </p>
+    );
+  if (value.type === "spellcasting") {
+    const groups = [
+      ["daily", "giorno"],
+      ["restLong", "riposo lungo"],
+      ["legendary", "azioni leggendarie"],
+      ["recharge", "ricarica"],
+    ];
+    return (
+      <section>
+        <h4>{content(value.name)}</h4>
+        {content(value.headerEntries)}
+        {value.will &&
+          !(Array.isArray(value.hidden) && value.hidden.includes("will")) && (
+            <div>
+              <b>A volontà</b>
+              {content(value.will)}
+            </div>
+          )}
+        {groups.map(([key, label]) => {
+          const group = value[key];
+          if (
+            !group ||
+            typeof group !== "object" ||
+            (Array.isArray(value.hidden) && value.hidden.includes(key))
+          )
+            return null;
+          return Object.entries(group).map(([count, spells]) => (
+            <div key={key + count}>
+              <b>
+                {count.replace("e", "")} / {label}
+                {count.endsWith("e") ? " ciascuno" : ""}
+              </b>
+              {content(spells)}
+            </div>
+          ));
+        })}
+      </section>
+    );
+  }
   if (value.roll) return content(value.roll);
   if (value.exact != null) return content(value.exact);
   if (value.min != null && value.max != null)
@@ -220,14 +337,36 @@ function content(value: Value | undefined): ReactNode {
       <div className="catalog-table" tabIndex={0}>
         <table>
           {value.caption && <caption>{content(value.caption)}</caption>}
-          {Array.isArray(value.colLabels) && (
+          {Array.isArray(value.colLabelRows) ? (
             <thead>
-              <tr>
-                {value.colLabels.map((v, i) => (
-                  <th key={i}>{content(v)}</th>
-                ))}
-              </tr>
+              {value.colLabelRows.map((row, i) => (
+                <tr key={i}>
+                  {Array.isArray(row) &&
+                    row.map((v, j) => (
+                      <th
+                        key={j}
+                        colSpan={
+                          typeof v === "object" && v && !Array.isArray(v)
+                            ? Number(v.width ?? 1)
+                            : 1
+                        }
+                      >
+                        {content(v)}
+                      </th>
+                    ))}
+                </tr>
+              ))}
             </thead>
+          ) : (
+            Array.isArray(value.colLabels) && (
+              <thead>
+                <tr>
+                  {value.colLabels.map((v, i) => (
+                    <th key={i}>{content(v)}</th>
+                  ))}
+                </tr>
+              </thead>
+            )
           )}
           <tbody>
             {value.rows.map((row, i) => {
@@ -246,6 +385,7 @@ function content(value: Value | undefined): ReactNode {
             })}
           </tbody>
         </table>
+        {content(value.footnotes)}
       </div>
     );
   const body = value.entries ?? value.entry ?? value.items ?? value.tables;
@@ -262,55 +402,37 @@ function content(value: Value | undefined): ReactNode {
         {value.className && <ClassChoices feature={value} />}
       </section>
     );
-  return (
-    <>
-      {Object.entries(value).map(([k, v]) => (
-        <div key={k}>
-          <b>{k}</b> {content(v)}
-        </div>
-      ))}
-    </>
-  );
+  return content(value.text ?? value.special);
 }
 
-function Reading({ data }: { data: Detail }) {
+export function Reading({ data }: { data: Detail }) {
+  const [raw, showRaw] = useState(false);
   const { record, lore, features, references, classes } = data;
-  const isClass = !!(features || record.classSource || record.featureType);
+  const { facts, sections } = presentation(data);
+  const stats = data.spell ?? facts;
   const requirements =
     references["optfeature|" + record.name + "|" + record.source]?.requirements;
-  const blocks =
-    isClass || data.spell
-      ? []
-      : Object.entries(record).filter(
-          ([key]) =>
-            ![
-              "name",
-              "source",
-              "page",
-              "entries",
-              "classFeatures",
-              "subclassFeatures",
-              "type",
-              "id",
-              "hasFluff",
-              "hasFluffImages",
-              "srd52",
-              "basicRules2024",
-              "edition",
-              "images",
-              "hasToken",
-            ].includes(key),
-        );
   return (
     <Links.Provider value={data.links}>
       <References.Provider value={references}>
         <div className="catalog-reading" lang="en">
-          {data.spell && (
+          {!!Object.keys(stats).length && (
             <dl className="spell-facts" lang="it">
-              {Object.entries(data.spell).map(([label, value]) => (
-                <div key={label}>
+              {Object.entries(stats).map(([label, value]) => (
+                <div
+                  key={label}
+                  className={
+                    label === "Caratteristiche" ? "ability-scores" : undefined
+                  }
+                >
                   <dt>{label}</dt>
-                  <dd>{content(value)}</dd>
+                  {label === "Caratteristiche" ? (
+                    value
+                      .split(" · ")
+                      .map((score) => <dd key={score}>{score}</dd>)
+                  ) : (
+                    <dd>{content(value)}</dd>
+                  )}
                 </div>
               ))}
             </dl>
@@ -319,21 +441,26 @@ function Reading({ data }: { data: Detail }) {
           {requirements && <p>{requirements}</p>}
           {content(lore)}
           {features && <ClassInfo record={record} />}
-          {content(record.entries)}
+          {content(data.body)}
           {data.spell && content(record.entriesHigherLevel)}
           {record.className && <ClassChoices feature={record} />}
           {content(features)}
-          {blocks.map(([key, value]) => (
+          {sections.map(([key, value]) => (
             <section key={key}>
-              <h4>{key.replace(/([a-z])([A-Z])/g, "$1 $2")}</h4>
+              {key && <h4>{key}</h4>}
               {content(value)}
             </section>
           ))}
-          <details lang="it">
+          <details
+            lang="it"
+            onToggle={(event) => showRaw(event.currentTarget.open)}
+          >
             <summary>Dati originali</summary>
-            <pre>
-              {JSON.stringify({ record, lore, features, classes }, null, 2)}
-            </pre>
+            {raw && (
+              <pre>
+                {JSON.stringify({ record, lore, features, classes }, null, 2)}
+              </pre>
+            )}
           </details>
         </div>
       </References.Provider>
@@ -399,7 +526,7 @@ export function CatalogDetail({
   nested?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [spell, showSpell] = useState<string>();
+  const [selectedEntry, showEntry] = useState<string>();
   const [data, setData] = useState<Detail | null>();
   useEffect(() => {
     if (!open) return;
@@ -434,14 +561,17 @@ export function CatalogDetail({
       {open &&
         (data ? (
           nested && !data.features ? (
-            <div>{content(data.record.entries)}</div>
+            <div>{content(data.body)}</div>
           ) : (
-            <OpenSpell.Provider value={showSpell}>
+            <OpenEntry.Provider value={showEntry}>
               <Reading data={data} />
-              {spell && (
-                <SpellDialog entry={spell} close={() => showSpell(undefined)} />
+              {selectedEntry && (
+                <EntryDialog
+                  entry={selectedEntry}
+                  close={() => showEntry(undefined)}
+                />
               )}
-            </OpenSpell.Provider>
+            </OpenEntry.Provider>
           )
         ) : data === null ? (
           <p role="alert">Voce non disponibile. Riapri per riprovare.</p>

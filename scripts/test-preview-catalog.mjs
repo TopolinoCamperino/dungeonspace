@@ -171,6 +171,59 @@ try {
     await expect(subs).toHaveCount(0);
   }
   console.log("OK classi 12, sottoclassi", count);
+  const categories = new Set(index.rows.map((r) => r.category));
+  expect(categories.size).toBe(45);
+  const examples = {
+    monster: "Adult Black Dragon",
+    item: "Black Dragon Scale Mail",
+    baseitem: "Lance",
+    magicItems: "By Level - Levels 1-4",
+    background: "Acolyte",
+    deck: "Deck of Many Things (13 Cards)",
+  };
+  for (const category of categories) {
+    const example = examples[category] ?? "";
+    await panel.getByLabel("Cerca per nome").fill(example);
+    await panel
+      .getByRole("combobox", { name: "Categoria", exact: true })
+      .selectOption(category);
+    const rows = index.rows.filter(
+      (r) => r.category === category && r.label.includes(example),
+    );
+    await expect(panel.getByRole("status")).toContainText(rows.length + " voc");
+    const button = panel.getByText("Leggi la voce", { exact: true }).first();
+    await button.click();
+    const body = panel.locator(".catalog-reading").first();
+    await expect(body, category).toBeVisible({ timeout: 30000 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      category,
+    ).toBeLessThanOrEqual(360);
+    if (category === "monster") {
+      await expect(body).toContainText("Azioni leggendarie");
+      await expect(body).toContainText("195 (17d12 + 85)");
+      await body
+        .getByRole("button", { name: "Adult Black Dragon", exact: true })
+        .or(body.getByRole("button", { name: "Black Dragon", exact: true }))
+        .first()
+        .click();
+      const region = page.getByRole("dialog", { name: "Dettagli voce" });
+      await expect(region).toContainText("Effetti regionali");
+      await region.getByRole("button", { name: "Chiudi" }).click();
+    }
+    if (category === "item") await expect(body).toContainText("acid damage");
+    if (category === "baseitem")
+      await expect(body).toContainText("Two-Handed (unless mounted)");
+    if (category === "magicItems")
+      await expect(
+        body.getByRole("cell", { name: "uncommon", exact: true }),
+      ).toBeVisible();
+    if (category === "background")
+      await expect(
+        body.getByRole("button", { name: "Magic Initiate" }),
+      ).toBeVisible();
+  }
+  console.log("OK 45 categorie su schermo da 360 px");
   expect(rpc).toBe(0);
   await page.getByText("Mostra catalogo della campagna").click();
   await expect.poll(() => rpc).toBe(1);

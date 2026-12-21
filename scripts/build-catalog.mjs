@@ -43,7 +43,13 @@ const rows = indexRows(entries)
     return {
       source,
       entry,
-      label,
+      label: category === "itemProperty" ? record.entries[0].name : label,
+      code: record.abbreviation,
+      group: record.set ?? record.pantheon,
+      itemType: ["item", "baseitem", "itemGroup"].includes(category)
+        ? record.type
+        : undefined,
+      script: category === "language" ? record.script : undefined,
       description,
       category,
       path,

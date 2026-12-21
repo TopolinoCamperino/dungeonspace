@@ -6,6 +6,8 @@ type Row = {
   entry: string;
   category: string;
   label: string;
+  code?: string;
+  group?: string;
   description: string;
   path: string;
   index: number;
@@ -125,18 +127,83 @@ async function readFile({ revision, hashes }: Catalog, path: string) {
 
 export async function readDetail(entry: string): Promise<Detail> {
   const index = await catalog();
-  const row = index.rows.find((r) => r.entry === entry);
-  if (!row) throw Error();
   const files = new Map<string, ReturnType<typeof readFile>>();
   function file(path: string) {
     if (!files.has(path)) files.set(path, readFile(index, path));
     return files.get(path)!;
   }
+  return resolveDetail(index, entry, file);
+}
+
+export async function resolveDetail(
+  index: Catalog,
+  entry: string,
+  file: (path: string) => ReturnType<typeof readFile>,
+): Promise<Detail> {
+  const row = index.rows.find((r) => r.entry === entry);
+  if (!row) throw Error();
   const data = await file(row.path);
   const record =
     row.category === "chapter"
       ? data.bookData[0].data[row.index]
       : data[row.category][row.index];
+  // Resolve only the page-local copies checked by the importer.
+  let body =
+    record.entries ?? record.inherits?.entries ?? record.entriesTemplate;
+  if (record._copy) {
+    const key = row.category === "deck" ? "name" : "abbreviation";
+    const parent = data[row.category].find(
+      (r: Record<string, string>) =>
+        r.source === row.source && r[key] === record._copy[key],
+    );
+    if (parent?.entries) {
+      body = [...parent.entries];
+      const change = record._copy._mod?.entries;
+      if (change) body[change.replace.index] = change.items;
+    }
+  }
+  if (
+    ["item", "itemGroup", "magicvariant", "itemEntry"].includes(row.category) &&
+    body
+  ) {
+    const item = record.inherits ?? record;
+    const parts = [];
+    for (const text of body) {
+      const ref =
+        typeof text === "string" &&
+        text.match(/^\{#itemEntry (.+)\|([^}]+)\}$/);
+      if (!ref) {
+        parts.push(text);
+        continue;
+      }
+      const template = index.rows.find(
+        (r) =>
+          r.category === "itemEntry" &&
+          r.label === ref[1] &&
+          r.source === ref[2],
+      );
+      if (!template) throw Error("Modello oggetto mancante");
+      parts.push(
+        ...(await file(template.path)).itemEntry[template.index]
+          .entriesTemplate,
+      );
+    }
+    body = parts.map((text) =>
+      typeof text !== "string"
+        ? text
+        : text
+            .replaceAll(
+              "{{getFullImmRes item.resist}}",
+              item.resist?.join(", ") ?? "[damage type]",
+            )
+            .replaceAll("{{item.detail1}}", item.detail1 ?? "[variant]")
+            .replaceAll("{{item.detail2}}", item.detail2 ?? "[variants]")
+            .replace(
+              /\{=(\w+)\}/g,
+              (_: string, key: string) => item[key] ?? "[bonus]",
+            ),
+    );
+  }
   const features = row.features?.map((i) => data[row.category + "Feature"][i]);
   // Subclass introductions link to the same features shown in full below.
   let references = index.references;
@@ -168,6 +235,8 @@ export async function readDetail(entry: string): Promise<Detail> {
       )
     ).flat();
   return {
+    category: row.category,
+    body,
     links: index.rows,
     spell: row.category === "spell" ? spellFacts(record) : undefined,
     record,

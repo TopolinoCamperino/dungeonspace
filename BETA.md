@@ -10,6 +10,8 @@
 
 ## Consultazione dei manuali in anteprima
 
+Prima di integrare modifiche al lettore verificare tutte le 45 categorie. Dopo la build di anteprima, `pnpm catalog:audit` controlla la resa testuale di ciascuna voce. La prova Chromium apre un esempio per categoria a 360 px, comprese le azioni leggendarie di Adult Black Dragon, il collegamento agli effetti regionali, le proprietà della Lance e la tabella delle rarità. I controlli completi e i limiti sono descritti nel [collaudo del catalogo](docs/catalog-audit.md).
+
 Con `pnpm build:preview` tutti i ruoli delle campagne esistenti e nuove possono consultare i tre manuali 2024. L’indice pubblico comprende 3.450 voci, di cui 48 sottoclassi. La ricerca avviene nel browser. Il dettaglio viene letto da GitHub alla revisione verificata e memorizzato sul dispositivo. Il comando «Mostra catalogo della campagna» riapre il catalogo Supabase descritto sotto. Le opzioni salvabili sulla scheda e i permessi delle campagne restano invariati.
 
 Dalla classe o dalla capacità di livello 3 si aprono le quattro sottoclassi con le capacità ordinate per livello. Gli incantesimi citati nelle capacità e nelle tabelle si consultano senza perdere la posizione. Le liste per classe sono raggruppate per livello e includono i trucchetti disponibili.

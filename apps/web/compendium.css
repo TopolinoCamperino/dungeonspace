@@ -252,7 +252,7 @@
 }
 .portal .spell-facts > div {
   display: grid;
-  grid-template-columns: minmax(88px, 26%) 1fr;
+  grid-template-columns: minmax(105px, 29%) minmax(0, 1fr);
   gap: 8px;
   padding: 5px 0;
   border-bottom: 1px solid #454d3e;
@@ -262,4 +262,16 @@
 }
 .spell-facts dd {
   margin: 0;
+}
+.portal .spell-facts > .ability-scores {
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+.ability-scores dt {
+  grid-column: 1 / -1;
+}
+@container (max-width: 280px) {
+  .portal .spell-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
