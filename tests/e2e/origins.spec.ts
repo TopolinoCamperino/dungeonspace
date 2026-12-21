@@ -62,9 +62,9 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await picker.selectOption({ label: "Custode" });
   await page.getByText("Dettagli della voce").click();
   await expect(page.getByText(/p\. 42/)).toBeVisible();
-  await expect(page.locator(".origin-grid")).not.toContainText(
-    "This work includes material",
-  );
+  await expect(
+    page.locator(".origin-grid").filter({ has: picker }),
+  ).not.toContainText("This work includes material");
   await page.getByText("Avanza al livello 2").click();
   await page.getByLabel("Motivo della modifica").fill("Creazione");
   const save = page.getByRole("button", { name: "Salva scheda" });
