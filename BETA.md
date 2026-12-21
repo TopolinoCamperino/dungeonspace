@@ -46,7 +46,8 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 2. Verificare che il secondo non veda la campagna prima del riscatto. Accettare l’invito e creare una seconda campagna.
 3. Controllare i due ruoli nella stessa home. Passare da una campagna all’altra e verificare che schede, diario, inviti, mappe e permessi rimangano separati.
 4. Aprire il compendio nelle due campagne. Verificare che gli incantesimi siano disponibili in entrambe e che creature e oggetti siano visibili soltanto nella campagna in cui si è master.
-5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
+5. Da telefono, passare dal compendio al diario. Come master, compilare una voce privata, selezionare un destinatario e aprire la sua anteprima. Tornando alla vista master, verificare che titolo, testo e destinatario restino invariati anche se il salvataggio fallisce. Passare alla chat e tornare alle schede.
+6. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
 
 Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
 

@@ -1,3 +1,4 @@
+import { reveal } from "./reveal";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 type Doc = {
@@ -27,11 +28,12 @@ export function Journal({
   dm: boolean;
 }) {
   const [viewer, select] = useState(""),
-    [entries, set] = useState<Doc[]>([]),
+    [entries, set] = useState<Doc[]>(),
     [version, reload] = useState(0),
     [active, toggle] = useState(false),
     [busy, wait] = useState(false),
-    [error, warn] = useState(false);
+    [readError, fail] = useState(false),
+    [error, warn] = useState("");
   useEffect(() => {
     if (!active) return;
     let current = true;
@@ -40,7 +42,7 @@ export function Journal({
       .rpc("read_journal", { cid, preview: viewer || null })
       .then(({ data, error }) => {
         if (current) {
-          warn(!!error);
+          fail(!!error);
           set(Array.isArray(data) ? data : []);
         }
       });
@@ -56,11 +58,17 @@ export function Journal({
   }, [db, cid, viewer, active, version]);
   async function save(method: string, args: object, form?: HTMLFormElement) {
     if (busy) return;
+    warn("");
     wait(true);
     try {
       const { error } = await db.rpc(method, { cid, ...args });
-      warn(!!error);
-      if (!error) {
+      if (error) {
+        warn(
+          form
+            ? "Salvataggio non confermato. Controlla il diario prima di riprovare."
+            : "Revoca non confermata. Controlla la visibilità della voce.",
+        );
+      } else {
         form?.reset();
         reload((n) => n + 1);
       }
@@ -80,17 +88,25 @@ export function Journal({
       tabIndex={-1}
       onToggle={(e) => {
         toggle(e.currentTarget.open);
-        set([]);
+        fail(false);
+        set(undefined);
       }}
     >
       <summary>Diario e documenti</summary>
+      {embedded === undefined && (
+        <button type="button" onClick={() => reveal("chat")}>
+          Vai alla chat
+        </button>
+      )}
       {dm && (
         <label>
           Anteprima
           <select
+            disabled={busy}
             value={viewer}
             onChange={(e) => {
-              set([]);
+              fail(false);
+              set(undefined);
               select(e.target.value);
             }}
           >
@@ -99,10 +115,12 @@ export function Journal({
           </select>
         </label>
       )}
-      {dm && !viewer && (
+      {dm && (
         <form
+          style={viewer ? { display: "none" } : undefined}
           onSubmit={(e) => {
             e.preventDefault();
+            if (viewer) return;
             const form = e.currentTarget,
               d = new FormData(form),
               target = d.get("viewer");
@@ -121,7 +139,7 @@ export function Journal({
         >
           <label>
             Tipo
-            <select name="kind">
+            <select disabled={busy} name="kind">
               {Object.entries(labels).map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
@@ -131,15 +149,15 @@ export function Journal({
           </label>
           <label>
             Titolo
-            <input name="title" maxLength={150} required />
+            <input readOnly={busy} name="title" maxLength={150} required />
           </label>
           <label>
             Testo
-            <textarea name="body" maxLength={16000} required />
+            <textarea readOnly={busy} name="body" maxLength={16000} required />
           </label>
           <label>
             Visibilità
-            <select name="viewer">
+            <select disabled={busy} name="viewer">
               <option value="">Solo master</option>
               <option value="all">Tutta la campagna</option>
               {options}
@@ -148,8 +166,15 @@ export function Journal({
           <button disabled={busy}>Registra voce</button>
         </form>
       )}
-      {error && <p role="alert">Operazione non riuscita.</p>}
-      {entries.map((d) => (
+      {error && !viewer && <p role="alert">{error}</p>}
+      {readError ? (
+        <p role="alert">Diario non disponibile. Riprova tra poco.</p>
+      ) : !entries ? (
+        <p>Caricamento del diario…</p>
+      ) : (
+        entries.length === 0 && <p>Non ci sono voci da mostrare.</p>
+      )}
+      {entries?.map((d) => (
         <section key={d.id}>
           <small>
             {labels[d.kind]} ·{" "}

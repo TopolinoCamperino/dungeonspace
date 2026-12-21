@@ -62,6 +62,9 @@ export function Compendium({ db, cid }: Props) {
       <button type="button" onClick={() => reveal("schede")}>
         Vai alle schede
       </button>
+      <button type="button" onClick={() => reveal("diario")}>
+        Vai al diario
+      </button>
       {preview && (
         <button type="button" onClick={() => showManuals(!manualsOpen)}>
           {manualsOpen
