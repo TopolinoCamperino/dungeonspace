@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -10,6 +11,16 @@ import { readDetail } from "./static-catalog";
 type Value =
   string | number | boolean | null | Value[] | { [key: string]: Value };
 export type Detail = {
+  links: {
+    entry: string;
+    label: string;
+    category: string;
+    className?: string;
+    classes?: string[];
+    level?: number;
+    source: string;
+  }[];
+  spell?: Record<string, string>;
   references: Record<
     string,
     { entry: string; label: string; requirements?: string }
@@ -20,6 +31,108 @@ export type Detail = {
   classes?: string[];
 };
 const References = createContext<Detail["references"]>({});
+const Links = createContext<Detail["links"]>([]);
+const OpenSpell = createContext<((entry: string) => void) | null>(null);
+
+function SpellName({ uid }: { uid: string }) {
+  const [name, source, display] = uid.split("|");
+  const open = useContext(OpenSpell);
+  const row = useContext(Links).find(
+    (r) =>
+      r.category === "spell" &&
+      r.source === source?.toUpperCase() &&
+      r.label.toLowerCase() === name.toLowerCase(),
+  );
+  if (!row || !open) return display || name;
+  return (
+    <button
+      type="button"
+      className="spell-link"
+      onClick={() => open(row.entry)}
+    >
+      {display || row.label}
+    </button>
+  );
+}
+
+function SpellDialog({ entry, close }: { entry: string; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [data, set] = useState<Detail | null>();
+  useEffect(() => {
+    ref.current?.showModal();
+    readDetail(entry)
+      .then(set)
+      .catch(() => set(null));
+  }, [entry]);
+  return (
+    <dialog
+      className="spell-dialog"
+      aria-label="Dettagli incantesimo"
+      ref={ref}
+      onClose={close}
+    >
+      <button type="button" onClick={() => ref.current?.close()}>
+        Chiudi
+      </button>
+      {data ? (
+        <OpenSpell.Provider value={null}>
+          <h3>{String(data.record.name)}</h3>
+          <Reading data={data} />
+        </OpenSpell.Provider>
+      ) : (
+        <p role="status">
+          {data === null ? "Incantesimo non disponibile" : "Caricamento…"}
+        </p>
+      )}
+    </dialog>
+  );
+}
+
+function ClassChoices({ feature }: { feature: Record<string, Value> }) {
+  const links = useContext(Links);
+  const cls = feature.className;
+  if (typeof cls !== "string") return null;
+  if (feature.name === cls + " Subclass")
+    return (
+      <div className="subclass-options">
+        {links
+          .filter((r) => r.className === cls)
+          .map((r) => (
+            <CatalogDetail key={r.entry} row={r} nested />
+          ))}
+      </div>
+    );
+  if (!["Spellcasting", "Pact Magic"].includes(String(feature.name)))
+    return null;
+  const wizardList = ["Eldritch Knight", "Arcane Trickster"].includes(
+    String(feature.subclassShortName),
+  );
+  const spells = links.filter(
+    (r) =>
+      r.classes?.includes(wizardList ? "Wizard" : cls) &&
+      (!wizardList || (r.level ?? 0) <= 4),
+  );
+  return (
+    <div className="class-spells">
+      {wizardList && <p>Lista del Mago · fino al livello 4</p>}
+      {Array.from({ length: 10 }, (_, level) => {
+        const group = spells.filter((r) => r.level === level);
+        if (!group.length) return null;
+        return (
+          <details key={level}>
+            <summary>
+              {level ? "Incantesimi di livello " + level : "Trucchetti"} (
+              {group.length})
+            </summary>
+            {group.map((r) => (
+              <SpellName key={r.entry} uid={r.label + "|" + r.source} />
+            ))}
+          </details>
+        );
+      })}
+    </div>
+  );
+}
 
 function Reference({ uid }: { uid: string }) {
   const row = useContext(References)[uid];
@@ -72,7 +185,14 @@ function plain(text: string) {
 
 function content(value: Value | undefined): ReactNode {
   if (value == null) return null;
-  if (typeof value === "string") return plain(value);
+  if (typeof value === "string") {
+    if (!value.includes("{@spell ")) return plain(value);
+    return value
+      .split(/(\{@spell [^{}]+\})/g)
+      .map((part, i) =>
+        i % 2 ? <SpellName key={i} uid={part.slice(8, -1)} /> : plain(part),
+      );
+  }
   if (typeof value !== "object") return String(value);
   if (Array.isArray(value))
     return value.map((v, i) => <div key={i}>{content(v)}</div>);
@@ -139,6 +259,7 @@ function content(value: Value | undefined): ReactNode {
           </h4>
         )}
         {content(body)}
+        {value.className && <ClassChoices feature={value} />}
       </section>
     );
   return (
@@ -157,51 +278,66 @@ function Reading({ data }: { data: Detail }) {
   const isClass = !!(features || record.classSource || record.featureType);
   const requirements =
     references["optfeature|" + record.name + "|" + record.source]?.requirements;
-  const blocks = isClass
-    ? []
-    : Object.entries(record).filter(
-        ([key]) =>
-          ![
-            "name",
-            "source",
-            "page",
-            "entries",
-            "classFeatures",
-            "subclassFeatures",
-            "type",
-            "id",
-            "hasFluff",
-            "hasFluffImages",
-            "srd52",
-            "basicRules2024",
-            "edition",
-            "images",
-            "hasToken",
-          ].includes(key),
-      );
+  const blocks =
+    isClass || data.spell
+      ? []
+      : Object.entries(record).filter(
+          ([key]) =>
+            ![
+              "name",
+              "source",
+              "page",
+              "entries",
+              "classFeatures",
+              "subclassFeatures",
+              "type",
+              "id",
+              "hasFluff",
+              "hasFluffImages",
+              "srd52",
+              "basicRules2024",
+              "edition",
+              "images",
+              "hasToken",
+            ].includes(key),
+        );
   return (
-    <References.Provider value={references}>
-      <div className="catalog-reading" lang="en">
-        {data.classes && <p>{data.classes.join(", ")}</p>}
-        {requirements && <p>{requirements}</p>}
-        {content(lore)}
-        {features && <ClassInfo record={record} />}
-        {content(record.entries)}
-        {content(features)}
-        {blocks.map(([key, value]) => (
-          <section key={key}>
-            <h4>{key.replace(/([a-z])([A-Z])/g, "$1 $2")}</h4>
-            {content(value)}
-          </section>
-        ))}
-        <details lang="it">
-          <summary>Dati originali</summary>
-          <pre>
-            {JSON.stringify({ record, lore, features, classes }, null, 2)}
-          </pre>
-        </details>
-      </div>
-    </References.Provider>
+    <Links.Provider value={data.links}>
+      <References.Provider value={references}>
+        <div className="catalog-reading" lang="en">
+          {data.spell && (
+            <dl className="spell-facts" lang="it">
+              {Object.entries(data.spell).map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{content(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {data.classes && <p>{data.classes.join(", ")}</p>}
+          {requirements && <p>{requirements}</p>}
+          {content(lore)}
+          {features && <ClassInfo record={record} />}
+          {content(record.entries)}
+          {data.spell && content(record.entriesHigherLevel)}
+          {record.className && <ClassChoices feature={record} />}
+          {content(features)}
+          {blocks.map(([key, value]) => (
+            <section key={key}>
+              <h4>{key.replace(/([a-z])([A-Z])/g, "$1 $2")}</h4>
+              {content(value)}
+            </section>
+          ))}
+          <details lang="it">
+            <summary>Dati originali</summary>
+            <pre>
+              {JSON.stringify({ record, lore, features, classes }, null, 2)}
+            </pre>
+          </details>
+        </div>
+      </References.Provider>
+    </Links.Provider>
   );
 }
 
@@ -263,6 +399,7 @@ export function CatalogDetail({
   nested?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [spell, showSpell] = useState<string>();
   const [data, setData] = useState<Detail | null>();
   useEffect(() => {
     if (!open) return;
@@ -296,10 +433,15 @@ export function CatalogDetail({
       </summary>
       {open &&
         (data ? (
-          nested ? (
+          nested && !data.features ? (
             <div>{content(data.record.entries)}</div>
           ) : (
-            <Reading data={data} />
+            <OpenSpell.Provider value={showSpell}>
+              <Reading data={data} />
+              {spell && (
+                <SpellDialog entry={spell} close={() => showSpell(undefined)} />
+              )}
+            </OpenSpell.Provider>
           )
         ) : data === null ? (
           <p role="alert">Voce non disponibile. Riapri per riprovare.</p>

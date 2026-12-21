@@ -10,6 +10,8 @@ type Row = {
   path: string;
   index: number;
   features?: number[];
+  className?: string;
+  level?: number;
   classes?: string[];
   lore?: Location[];
 };
@@ -136,6 +138,25 @@ export async function readDetail(entry: string): Promise<Detail> {
       ? data.bookData[0].data[row.index]
       : data[row.category][row.index];
   const features = row.features?.map((i) => data[row.category + "Feature"][i]);
+  // Subclass introductions link to the same features shown in full below.
+  let references = index.references;
+  if (row.category === "subclass" && row.features) {
+    const shown = new Set(
+      index.rows
+        .filter(
+          (r) =>
+            r.path === row.path &&
+            r.category === "subclassFeature" &&
+            row.features?.includes(r.index),
+        )
+        .map((r) => r.entry),
+    );
+    references = Object.fromEntries(
+      Object.entries(references).filter(
+        ([, target]) => !shown.has(target.entry),
+      ),
+    );
+  }
   const lore =
     row.lore &&
     (
@@ -147,10 +168,103 @@ export async function readDetail(entry: string): Promise<Detail> {
       )
     ).flat();
   return {
+    links: index.rows,
+    spell: row.category === "spell" ? spellFacts(record) : undefined,
     record,
     features,
     lore,
     classes: row.classes,
-    references: index.references,
+    references,
+  };
+}
+type Spell = {
+  level: number;
+  school: string;
+  meta?: { ritual?: boolean };
+  time: { number: number; unit: string; condition?: string }[];
+  range: { type: string; distance?: { amount?: number; type: string } };
+  duration: {
+    type: string;
+    concentration?: boolean;
+    duration?: { type: string; amount: number };
+    ends?: string[];
+  }[];
+  components: { v?: boolean; s?: boolean; m?: string | { text: string } };
+};
+const schools: Record<string, string> = {
+  A: "Abiurazione",
+  C: "Evocazione",
+  D: "Divinazione",
+  E: "Ammaliamento",
+  I: "Illusione",
+  N: "Necromanzia",
+  T: "Trasmutazione",
+  V: "Invocazione",
+};
+const units: Record<string, string[]> = {
+  action: ["azione"],
+  bonus: ["azione bonus"],
+  reaction: ["reazione"],
+  minute: ["minuto", "minuti"],
+  hour: ["ora", "ore"],
+  day: ["giorno", "giorni"],
+  round: ["round"],
+};
+function amount(n: number, unit: string) {
+  const [one, many = one] = units[unit] ?? [unit];
+  return n + " " + (n === 1 ? one : many);
+}
+const distances: Record<string, string> = {
+  self: "Personale",
+  touch: "Contatto",
+  sight: "Vista",
+  unlimited: "Illimitata",
+  feet: "ft",
+  miles: "mi",
+};
+const shapes: Record<string, string> = {
+  cone: "Cono",
+  sphere: "Sfera",
+  emanation: "Emanazione",
+  cube: "Cubo",
+  line: "Linea",
+};
+function spellFacts(s: Spell) {
+  const { distance: d, type } = s.range;
+  const duration = s.duration[0];
+  const { v, s: somatic, m } = s.components;
+  const material = typeof m === "object" ? m.text : m;
+  const length = duration.duration;
+  const time = length
+    ? amount(length.amount, length.type)
+    : duration.type === "instant"
+      ? "Istantanea"
+      : duration.type === "permanent"
+        ? duration.ends?.includes("trigger")
+          ? "Fino a dissoluzione o attivazione"
+          : "Fino a dissoluzione"
+        : "Speciale";
+  return {
+    Tipo: [
+      s.level ? "Livello " + s.level : "Trucchetto",
+      schools[s.school],
+      s.meta?.ritual && "Rituale",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    Lancio: s.time
+      .map((t) =>
+        [amount(t.number, t.unit), t.condition].filter(Boolean).join(", "),
+      )
+      .join(" / "),
+    Gittata: d
+      ? [shapes[type], d.amount, distances[d.type] ?? d.type]
+          .filter(Boolean)
+          .join(" ")
+      : "Speciale",
+    Componenti: [v && "V", somatic && "S", material && "M (" + material + ")"]
+      .filter(Boolean)
+      .join(", "),
+    Durata: duration.concentration ? "Concentrazione, fino a " + time : time,
   };
 }

@@ -39,7 +39,7 @@ for (const { type, uid, target, location } of library.references.links) {
 }
 const rows = indexRows(entries)
   .map(({ source, entry, label, description, category }, i) => {
-    const { path, index, detail } = entries[i];
+    const { path, index, detail, record } = entries[i];
     return {
       source,
       entry,
@@ -48,6 +48,8 @@ const rows = indexRows(entries)
       category,
       path,
       index,
+      className: category === "subclass" ? record.className : undefined,
+      level: category === "spell" ? record.level : undefined,
       classes: detail.classes,
       features: detail.features,
       lore: detail.lore,
@@ -59,6 +61,26 @@ const rows = indexRows(entries)
       a.entry.localeCompare(b.entry, "en"),
   );
 assert.equal(rows.length, 3450);
+for (const cls of rows.filter((r) => r.category === "class")) {
+  assert.equal(rows.filter((r) => r.className === cls.label).length, 4);
+  assert(
+    rows.some(
+      (r) =>
+        r.category === "classFeature" && r.label === cls.label + " Subclass",
+    ),
+  );
+  if (rows.some((r) => r.classes?.includes(cls.label))) {
+    const feature = cls.label === "Warlock" ? "Pact Magic" : "Spellcasting";
+    assert(
+      rows.some(
+        (r) =>
+          r.path === cls.path &&
+          r.category === "classFeature" &&
+          r.label === feature,
+      ),
+    );
+  }
+}
 assert.equal(new Set(rows.map((r) => r.entry)).size, rows.length);
 assert.equal(
   rows.filter((r) => r.category === "subclass").flatMap((r) => r.features)

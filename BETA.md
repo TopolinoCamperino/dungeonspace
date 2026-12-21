@@ -12,7 +12,9 @@
 
 Con `pnpm build:preview` tutti i ruoli delle campagne esistenti e nuove possono consultare i tre manuali 2024. L’indice pubblico comprende 3.450 voci, di cui 48 sottoclassi. La ricerca avviene nel browser. Il dettaglio viene letto da GitHub alla revisione verificata e memorizzato sul dispositivo. Il comando «Mostra catalogo della campagna» riapre il catalogo Supabase descritto sotto. Le opzioni salvabili sulla scheda e i permessi delle campagne restano invariati.
 
-Verificare su telefono le 28 invocazioni del Warlock con i prerequisiti di Agonizing Blast, la lettura delle capacità di una sottoclasse, la riapertura dalla cache, la ricerca su XMM e il ritorno al catalogo della campagna. Vedere [collaudo](docs/catalog-audit.md).
+Dalla classe o dalla capacità di livello 3 si aprono le quattro sottoclassi con le capacità ordinate per livello. Gli incantesimi citati nelle capacità e nelle tabelle si consultano senza perdere la posizione. Le liste per classe sono raggruppate per livello e includono i trucchetti disponibili.
+
+Verificare su telefono Mage Armor, Levitate, i potenziamenti di Eldritch Blast, i quattro patroni del Warlock, le 28 invocazioni del Warlock con i prerequisiti di Agonizing Blast, la lettura delle capacità di una sottoclasse, la riapertura dalla cache, la ricerca su XMM e il ritorno al catalogo della campagna. Vedere [collaudo](docs/catalog-audit.md).
 
 ## Compendio automatico
 

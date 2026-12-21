@@ -203,3 +203,63 @@
   vertical-align: top;
   overflow-wrap: normal;
 }
+.portal .catalog button.spell-link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: #e4e6a3;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: normal;
+}
+.portal .class-spells button.spell-link {
+  display: block;
+  padding: 9px 4px;
+  min-height: 44px;
+  text-align: left;
+}
+.portal .spell-dialog {
+  box-sizing: border-box;
+  width: min(94vw, 640px);
+  max-height: 88dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #f2e8cf;
+  background: #141d15;
+  border: 1px solid #878762;
+  border-radius: 12px;
+  padding: clamp(14px, 4vw, 28px);
+}
+.spell-dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+.portal .spell-dialog > button {
+  float: right;
+  margin-left: 12px;
+}
+.portal .spell-dialog h3 {
+  margin: 6px 0 20px;
+  color: #e7d6a6;
+}
+.portal .catalog-reading .spell-facts {
+  clear: both;
+  display: block;
+  margin: 14px 0;
+}
+.portal .spell-facts > div {
+  display: grid;
+  grid-template-columns: minmax(88px, 26%) 1fr;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid #454d3e;
+}
+.spell-facts dt {
+  color: #c8d1b3;
+}
+.spell-facts dd {
+  margin: 0;
+}

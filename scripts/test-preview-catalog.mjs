@@ -85,6 +85,48 @@ try {
   await expect(blast).toContainText("Livello 2");
   await blast.locator("summary").click();
   await expect(blast).toContainText("Charisma", { timeout: 30000 });
+  const dialog = page.getByRole("dialog", { name: "Dettagli incantesimo" });
+  for (const [option, spell, stat] of [
+    ["Armor of Shadows", "Mage Armor", "8 ore"],
+    ["Ascendant Step", "Levitate", "Concentrazione"],
+  ]) {
+    const item = invocations
+      .locator(".catalog-option")
+      .filter({ hasText: option });
+    await item.locator("summary").click();
+    await item.getByRole("button", { name: spell, exact: true }).click();
+    await expect(dialog).toContainText(stat, { timeout: 30000 });
+    await expect(dialog).toContainText("Componenti");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  }
+  const spells = panel.locator(".class-spells");
+  await spells.getByText("Trucchetti (12)").click();
+  await spells.getByRole("button", { name: "Eldritch Blast" }).click();
+  await expect(dialog).toContainText("Cantrip Upgrade");
+  await expect(dialog).toContainText("120 ft");
+  await dialog.getByRole("button", { name: "Chiudi" }).click();
+  async function patrons() {
+    const choices = panel.locator(".subclass-options");
+    await expect(choices.locator(":scope > details")).toHaveCount(4);
+    await choices.getByText("Fiend Patron", { exact: true }).click();
+    await expect(choices).toContainText("Dark One's Blessing");
+    await expect(choices).toContainText("Hurl Through Hell");
+    await expect(
+      choices.locator("summary").filter({ hasText: "Dark One's Blessing" }),
+    ).toHaveCount(0);
+    await expect(
+      choices.getByRole("button", { name: "Fireball" }).first(),
+    ).toBeVisible();
+  }
+  await patrons();
+  await panel
+    .getByRole("combobox", { name: "Categoria", exact: true })
+    .selectOption("classFeature");
+  await panel.getByLabel("Cerca per nome").fill("Warlock Subclass");
+  await expect(panel.getByRole("status")).toContainText("1 voce");
+  await panel.getByText("Leggi la voce").click();
+  await patrons();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
@@ -97,6 +139,38 @@ try {
   await expect(panel.locator(".catalog-reading").first()).toBeVisible({
     timeout: 30000,
   });
+  const index = await (
+    await page.request.get("http://127.0.0.1:5196/catalog.json")
+  ).json();
+  await panel.getByRole("button", { name: "Azzera filtri" }).click();
+  await panel
+    .getByRole("combobox", { name: "Categoria", exact: true })
+    .selectOption("class");
+  await expect(panel.getByRole("status")).toContainText("12 voci");
+  let count = 0;
+  for (const cls of index.rows.filter((r) => r.category === "class")) {
+    const summary = panel.locator(
+      'summary[aria-label="Leggi ' + cls.label + '"]',
+    );
+    await summary.click();
+    const subs = panel.locator(".subclass-options > details");
+    await expect(subs).toHaveCount(4, { timeout: 20000 });
+    const spells = index.rows.filter((r) => r.classes?.includes(cls.label));
+    await expect(panel.locator(".class-spells button")).toHaveCount(
+      spells.length,
+    );
+    for (const sub of await subs.all()) {
+      await sub.locator(":scope > summary").click();
+      await expect(sub.locator(".catalog-reading h4").first()).toBeAttached({
+        timeout: 20000,
+      });
+      count++;
+      await sub.locator(":scope > summary").click();
+    }
+    await summary.click();
+    await expect(subs).toHaveCount(0);
+  }
+  console.log("OK classi 12, sottoclassi", count);
   expect(rpc).toBe(0);
   await page.getByText("Mostra catalogo della campagna").click();
   await expect.poll(() => rpc).toBe(1);
