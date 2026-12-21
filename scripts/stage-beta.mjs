@@ -220,6 +220,33 @@ export async function rehearse(bundle, rows, extension) {
           "select public.compendium_page(current_setting('ds.beta_campaign')::uuid,download=>true) as data",
         );
         const visible = all.filter((r) => id === owner || !r.dm_only);
+        assert.equal(data.details, true);
+        const detail = async (r) =>
+          (
+            await db.query(
+              "select public.compendium_detail(current_setting('ds.beta_campaign')::uuid,$1,$2,$3) as body",
+              [
+                r.source,
+                original.has(r.entry) ? bundle.version : index,
+                r.entry,
+              ],
+            )
+          ).rows[0].body;
+        const subclass = await detail(
+          all.find((r) => r.category === "subclass"),
+        );
+        assert(
+          subclass.features.length && subclass.record.subclassFeatures.length,
+        );
+        assert(
+          (await detail(rows.find((r) => r.category === "spell"))).record
+            .entries.length,
+        );
+        const chapter = await detail(
+          all.find((r) => r.source === "XDMG" && r.category === "chapter"),
+        );
+        if (id === player) assert.equal(chapter, null);
+        else assert(chapter.record.entries.length);
         assert.equal(data.total, visible.length);
         assert.deepEqual(
           new Set(data.rows.map((r) => r.entry)),

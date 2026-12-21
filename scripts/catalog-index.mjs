@@ -5,7 +5,7 @@ export function indexRows(entries) {
   return entries.map(({ kind, source, id, label, page, record }) => {
     assert(
       (Number.isInteger(page) && page > 0) ||
-        ["itemEntry", "languageScript", "table"].includes(kind),
+        ["itemEntry", "languageScript", "table", "chapter"].includes(kind),
     );
     assert(kinds[kind]);
     const fields = [kinds[kind]];

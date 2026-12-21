@@ -133,3 +133,52 @@
   width: auto;
   min-width: 62px;
 }
+.portal .catalog-detail {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.portal .catalog-detail summary {
+  color: #cdcf83;
+  min-height: 44px;
+  padding: 10px 0;
+  font:
+    16px/24px Georgia,
+    serif;
+}
+.catalog-reading {
+  max-width: 72ch;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+.catalog-reading h4 {
+  font:
+    bold 18px/1.35 Georgia,
+    serif;
+  color: #e7d6a6;
+  margin: 18px 0 6px;
+}
+.catalog-reading div + div {
+  margin-top: 8px;
+}
+.catalog-reading pre,
+.catalog-table {
+  overflow: auto;
+  max-width: 100%;
+}
+.catalog-reading pre {
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.catalog-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.catalog-table :is(td, th) {
+  padding: 6px 10px;
+  border-bottom: 1px solid #555b45;
+  vertical-align: top;
+  overflow-wrap: normal;
+}

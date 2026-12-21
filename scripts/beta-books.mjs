@@ -11,6 +11,8 @@ const origin =
   revision +
   "/data/";
 export const hashes = {
+  "spells/sources.json":
+    "c05fb0cf188a5e2cb7c09b1677ba66c926fb1819867e2623754a923ccfdb6aee",
   ...Object.fromEntries(
     Object.entries(extra).map(([path, spec]) => [path, spec.sha256]),
   ),
@@ -129,7 +131,18 @@ export function selectBooks(files) {
         ? path.split("/").at(-1).slice(0, -5) + "-"
         : "";
       const id = prefix + kind + "-" + index;
+      const classes =
+        kind === "spell"
+          ? files["spells/sources.json"]?.XPHB?.[label]?.class
+              ?.filter(
+                (c) =>
+                  c.source === "XPHB" &&
+                  (!c.definedInSource || c.definedInSource === "XPHB"),
+              )
+              .map((c) => c.name)
+          : undefined;
       entries.push({
+        ...(classes && { classes }),
         source: meta.source,
         page,
         kind,

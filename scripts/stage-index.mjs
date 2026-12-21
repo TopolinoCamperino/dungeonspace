@@ -4,10 +4,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fetchBooks, revision } from "./beta-books.mjs";
 import { indexRows } from "./catalog-index.mjs";
+import { completeEntries, loadLore } from "./catalog-details.mjs";
+import fluff from "./beta-fluff.json" with { type: "json" };
 import { digest } from "./srd-projection.mjs";
 import { prepare, rehearse, verifyPackage } from "./stage-beta.mjs";
 
-export function supplement(rows, base, version) {
+export function supplement(rows, base, version, entries) {
   const keys = new Set(base.map((r) => r.entry));
   const extra = rows.filter((r) => !keys.has(r.entry));
   if (
@@ -27,7 +29,10 @@ export function supplement(rows, base, version) {
   if (!/^[a-f0-9]{40}-[a-f0-9]{64}$/.test(version))
     throw Error("Versione non valida");
   const json = JSON.stringify(extra);
-  const index = revision + "-" + digest(json);
+  const details = JSON.stringify(
+    entries.map(({ source, id, detail }) => ({ source, entry: id, detail })),
+  );
+  const index = revision + "-" + digest(json + details);
   const encoded = Buffer.from(json).toString("base64");
   const sql = `begin;
 do $index$
@@ -47,6 +52,13 @@ begin
  if exists(select * from staged_index except select source,version,edition,entry,label,description,dm_only,withdrawn,category from ds_private.catalog)
  or (select count(*) from ds_private.catalog where version='${index}')<>${extra.length}
  then raise exception 'Indice difforme o ritirato'; end if;
+ create temporary table staged_details on commit drop as
+ select '${index}'::text as index_version,source,entry,detail
+ from jsonb_to_recordset(convert_from(decode('${Buffer.from(details).toString("base64")}','base64'),'UTF8')::jsonb)
+ as r(source text,entry text,detail jsonb);
+ insert into ds_private.catalog_details select * from staged_details on conflict do nothing;
+ if exists(select * from staged_details except select * from ds_private.catalog_details where index_version='${index}')
+ then raise exception 'Dettagli difformi'; end if;
  insert into ds_private.campaign_indexes values(cid,'${version}','${index}') on conflict do nothing;
  if not exists(select from ds_private.campaign_indexes where campaign_id=cid and base_version='${version}' and index_version='${index}')
  then raise exception 'Altro indice attivo'; end if;
@@ -61,9 +73,11 @@ if (import.meta.main) {
   if (!dir) throw Error("Indicare la cartella SRD verificata");
   const base = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
   const version = revision + "-" + verifyPackage(dir);
-  const { entries, hashes } = await fetchBooks();
+  const library = await fetchBooks();
+  const entries = completeEntries(library, await loadLore());
+  const hashes = { ...library.hashes, ...fluff };
   const rows = indexRows(entries);
-  const { sql, disable, index } = supplement(rows, base.rows, version);
+  const { sql, disable, index } = supplement(rows, base.rows, version, entries);
   await rehearse(prepare(base.rows, base.notice), base.rows, {
     sql,
     disable,

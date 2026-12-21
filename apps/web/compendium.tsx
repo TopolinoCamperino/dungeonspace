@@ -1,3 +1,4 @@
+import { CatalogDetail } from "./catalog-detail";
 import { reveal } from "./reveal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -14,6 +15,7 @@ type Entry = {
   description: string;
 };
 type Page = {
+  details?: boolean;
   books: string[];
   kinds: string[];
   total: number;
@@ -262,6 +264,7 @@ function Index({ db, cid }: Props) {
                   {manuals[r.source]} · v{r.version} · {r.entry}
                 </details>
               </div>
+              {result.details && <CatalogDetail db={db} cid={cid} row={r} />}
             </li>
           ))}
         </ul>

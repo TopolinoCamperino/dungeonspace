@@ -11,7 +11,7 @@ import { indexRows } from "./catalog-index.mjs";
 
 const { entries, references } = await fetchBooks();
 console.log("Rimandi in revisione privata", references.counts);
-assert.equal(entries.length, 3410);
+assert.equal(entries.length, 3421);
 for (const [kind, count] of [
   ["class", 12],
   ["subclass", 48],

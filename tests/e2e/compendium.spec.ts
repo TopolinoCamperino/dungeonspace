@@ -43,6 +43,28 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
       return route.fulfill({
         json: [{ id: "room", name: "Il pozzo", owner_id: "owner" }],
       });
+    if (path.endsWith("/compendium_detail")) {
+      expect(req.postDataJSON()).toMatchObject({
+        book: "XMM",
+        target: "monster-1",
+        cid: "room",
+      });
+      return route.fulfill({
+        json: {
+          record: {
+            entries: [
+              "Usa {@spell Luce|XPHB}.",
+              {
+                type: "table",
+                colLabels: ["Tiro", "Esito"],
+                rows: [["1", "Alba"]],
+              },
+            ],
+          },
+          features: [{ name: "Visione", level: 3, entries: ["Prova"] }],
+        },
+      });
+    }
     if (!path.endsWith("/compendium_page")) return route.fulfill({ json: [] });
     if (fail) return route.fulfill({ status: 403, json: { message: "test" } });
     const { book, kind, query, page, download } = req.postDataJSON();
@@ -55,6 +77,7 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
     return route.fulfill({
       json: {
         total: matches.length,
+        details: true,
         size: 25,
         books: ["XPHB", "XMM"],
         kinds: ["spell", "monster"],
@@ -102,6 +125,12 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
   await expect(status).toHaveText("1 voce · Pagina 1 di 1");
   await panel.getByText("XMM · 2024").click();
   await expect(panel.getByText(/monster-1/)).toBeVisible();
+  await panel.getByText("Leggi la voce").click();
+  await expect(panel.getByText("Usa Luce.", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("cell", { name: "Alba" })).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: "Livello 3 · Visione" }),
+  ).toBeVisible();
   for (const width of [1280, 360]) {
     await page.setViewportSize({ width, height: 820 });
     expect(

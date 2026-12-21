@@ -145,6 +145,10 @@
     "sha256": "88a9da1aec0f6646fdf89dc8596748c0462a77014b34935e4f499cdcc4bd7566",
     "kinds": ["table", "tableGroup"]
   },
+  "generated/gendata-variantrules.json": {
+    "sha256": "089c9a16cb44e17baaf2814df3b5aa1e600685da4a69b76098b0c8b1b843f79f",
+    "kinds": ["variantrule"]
+  },
   "bestiary/legendarygroups.json": {
     "sha256": "bfc4e97b3e74468f39b993776a9c93d75eb220696274314f7f5c8ab2b1080d43",
     "kinds": ["legendaryGroup"]
