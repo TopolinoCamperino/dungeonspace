@@ -29,6 +29,7 @@ test("la preview legge solo file indicizzati dopo la verifica della sessione", a
   user.mockRejectedValueOnce(Error());
   expect((await read("abc")).status).toBe(503);
   expect(get).not.toHaveBeenCalled();
+  expect(user.mock.calls[0][1].redirect).toBe("manual");
   expect(await (await read("abc")).text()).toBe("ok");
   expect(get).toHaveBeenCalledWith("catalog/abc.json");
 });

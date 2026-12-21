@@ -28,7 +28,7 @@ export function books({ url, key, ids }, requestUser = fetch) {
         if (!authorization?.startsWith("Bearer ")) return fail(401);
         const user = await requestUser(url + "/auth/v1/user", {
           headers: { apikey: key, authorization },
-          redirect: "error",
+          redirect: "manual",
           signal: AbortSignal.timeout(8000),
         });
         if (!user.ok) return fail(user.status >= 500 ? 503 : 401);
