@@ -1,4 +1,4 @@
-export function books({ url, key, ids }, requestUser = fetch) {
+export function books({ url, key, ids, assets = {} }, requestUser = fetch) {
   return {
     async fetch(request, env) {
       const path = new URL(request.url).pathname;
@@ -9,15 +9,24 @@ export function books({ url, key, ids }, requestUser = fetch) {
           status,
           headers: { "Cache-Control": "no-store" },
         });
-      if (!ids.includes(hash)) return fail(404);
-      const object = "catalog/" + hash + ".json";
+      let file;
+      try {
+        file = hash.startsWith("media/")
+          ? decodeURIComponent(hash.slice(6))
+          : "";
+      } catch {
+        return fail(404);
+      }
+      const asset = Object.hasOwn(assets, file) ? assets[file] : null;
+      if (!asset && !ids.includes(hash)) return fail(404);
+      const object = asset ? "media/" + asset[0] : "catalog/" + hash + ".json";
       try {
         if (request.method === "HEAD") {
           const meta = await env.BOOKS.head(object);
           return meta
             ? new Response(null, {
                 headers: {
-                  "Content-Length": String(meta.size),
+                  "Content-Length": String(asset ? asset[2] : meta.size),
                   "Cache-Control": "no-store",
                 },
               })
@@ -33,11 +42,19 @@ export function books({ url, key, ids }, requestUser = fetch) {
         });
         if (!user.ok) return fail(user.status >= 500 ? 503 : 401);
         if (!(await user.json()).id) return fail(401);
-        const data = await env.BOOKS.get(object);
+        const data = await env.BOOKS.get(
+          object,
+          asset ? { range: { offset: asset[1], length: asset[2] } } : undefined,
+        );
         return data
           ? new Response(data.body, {
               headers: {
-                "Content-Type": "application/json",
+                "Content-Type": asset
+                  ? file.endsWith(".pdf")
+                    ? "application/pdf"
+                    : "image/webp"
+                  : "application/json",
+                ...(asset ? { "X-Content-SHA256": asset[3] } : {}),
                 "Cache-Control": "private, no-store",
                 "X-Content-Type-Options": "nosniff",
               },

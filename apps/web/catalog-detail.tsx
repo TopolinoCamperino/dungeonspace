@@ -6,12 +6,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Artwork, Gallery } from "./catalog-art";
 import { readDetail } from "./static-catalog";
 
 import { presentation } from "./catalog-presentation";
+const Media = createContext(false);
 export type Value =
   string | number | boolean | null | Value[] | { [key: string]: Value };
 export type Detail = {
+  art?: string[];
+  media?: boolean;
   category: string;
   body?: Value;
   links: {
@@ -236,6 +240,24 @@ function plain(text: string) {
   return text.replaceAll("{@h}", "Hit: ");
 }
 
+function EmbeddedArtwork({ value }: { value: Record<string, Value> }) {
+  const enabled = useContext(Media);
+  const href = value.href;
+  if (
+    !enabled ||
+    !href ||
+    typeof href !== "object" ||
+    Array.isArray(href) ||
+    typeof href.path !== "string"
+  )
+    return null;
+  return (
+    <Artwork
+      path={href.path}
+      title={typeof value.title === "string" ? plain(value.title) : undefined}
+    />
+  );
+}
 function content(value: Value | undefined): ReactNode {
   if (value == null) return null;
   if (typeof value === "string") {
@@ -270,7 +292,8 @@ function content(value: Value | undefined): ReactNode {
       />
     );
   }
-  if (value.type === "image" || value.type === "gallery") return null;
+  if (value.type === "image") return <EmbeddedArtwork value={value} />;
+  if (value.type === "gallery") return content(value.images);
   if (value.type === "statblock")
     return (
       <LinkedName
@@ -413,58 +436,63 @@ export function Reading({ data }: { data: Detail }) {
   const requirements =
     references["optfeature|" + record.name + "|" + record.source]?.requirements;
   return (
-    <Links.Provider value={data.links}>
-      <References.Provider value={references}>
-        <div className="catalog-reading" lang="en">
-          {!!Object.keys(stats).length && (
-            <dl className="spell-facts" lang="it">
-              {Object.entries(stats).map(([label, value]) => (
-                <div
-                  key={label}
-                  className={
-                    label === "Caratteristiche" ? "ability-scores" : undefined
-                  }
-                >
-                  <dt>{label}</dt>
-                  {label === "Caratteristiche" ? (
-                    value
-                      .split(" · ")
-                      .map((score) => <dd key={score}>{score}</dd>)
-                  ) : (
-                    <dd>{content(value)}</dd>
-                  )}
-                </div>
-              ))}
-            </dl>
-          )}
-          {data.classes && <p>{data.classes.join(", ")}</p>}
-          {requirements && <p>{requirements}</p>}
-          {content(lore)}
-          {features && <ClassInfo record={record} />}
-          {content(data.body)}
-          {data.spell && content(record.entriesHigherLevel)}
-          {record.className && <ClassChoices feature={record} />}
-          {content(features)}
-          {sections.map(([key, value]) => (
-            <section key={key}>
-              {key && <h4>{key}</h4>}
-              {content(value)}
-            </section>
-          ))}
-          <details
-            lang="it"
-            onToggle={(event) => showRaw(event.currentTarget.open)}
-          >
-            <summary>Dati originali</summary>
-            {raw && (
-              <pre>
-                {JSON.stringify({ record, lore, features, classes }, null, 2)}
-              </pre>
+    <Media.Provider value={!!data.media}>
+      <Links.Provider value={data.links}>
+        <References.Provider value={references}>
+          <div className="catalog-reading" lang="en">
+            {!!Object.keys(stats).length && (
+              <dl className="spell-facts" lang="it">
+                {Object.entries(stats).map(([label, value]) => (
+                  <div
+                    key={label}
+                    className={
+                      label === "Caratteristiche" ? "ability-scores" : undefined
+                    }
+                  >
+                    <dt>{label}</dt>
+                    {label === "Caratteristiche" ? (
+                      value
+                        .split(" · ")
+                        .map((score) => <dd key={score}>{score}</dd>)
+                    ) : (
+                      <dd>{content(value)}</dd>
+                    )}
+                  </div>
+                ))}
+              </dl>
             )}
-          </details>
-        </div>
-      </References.Provider>
-    </Links.Provider>
+            {data.classes && <p>{data.classes.join(", ")}</p>}
+            {requirements && <p>{requirements}</p>}
+            {data.art && <Gallery paths={data.art} />}
+            {content(lore)}
+            {features && <ClassInfo record={record} />}
+            {data.category === "gallery" && data.art
+              ? null
+              : content(data.body)}
+            {data.spell && content(record.entriesHigherLevel)}
+            {record.className && <ClassChoices feature={record} />}
+            {content(features)}
+            {sections.map(([key, value]) => (
+              <section key={key}>
+                {key && <h4>{key}</h4>}
+                {content(value)}
+              </section>
+            ))}
+            <details
+              lang="it"
+              onToggle={(event) => showRaw(event.currentTarget.open)}
+            >
+              <summary>Dati originali</summary>
+              {raw && (
+                <pre>
+                  {JSON.stringify({ record, lore, features, classes }, null, 2)}
+                </pre>
+              )}
+            </details>
+          </div>
+        </References.Provider>
+      </Links.Provider>
+    </Media.Provider>
   );
 }
 

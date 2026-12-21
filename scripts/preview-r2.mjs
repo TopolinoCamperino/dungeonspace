@@ -19,6 +19,10 @@ export async function pack(index, file, resolveDetail) {
     for (const ref of row.lore ?? []) await take(ref.path, ref.type, ref.index);
   }
   mkdirSync(".local/books", { recursive: true });
+  const assets = JSON.parse(readFileSync(".local/library/assets.json"));
+  const { extend } = await import("./library-index.mjs");
+  const original = index.rows.slice();
+  await extend(index, selected, assets);
   const packs = {},
     projected = new Map();
   let batch = {},
@@ -41,7 +45,7 @@ export async function pack(index, file, resolveDetail) {
     size += length;
   }
   if (size) flush();
-  for (const row of index.rows) {
+  for (const row of original) {
     assert.deepEqual(
       await resolveDetail(index, row.entry, async (path) =>
         projected.get(path),
@@ -50,6 +54,7 @@ export async function pack(index, file, resolveDetail) {
       row.entry,
     );
   }
+  assert.equal(Object.keys(assets).length, 4484);
   const url = process.env.VITE_SUPABASE_URL,
     key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   assert(
@@ -57,7 +62,7 @@ export async function pack(index, file, resolveDetail) {
       /^sb_publishable_[\w-]+$/.test(key),
   );
   const ids = [...new Set(Object.values(packs))];
-  const config = JSON.stringify({ url, key, ids });
+  const config = JSON.stringify({ url, key, ids, assets });
   const worker = readFileSync("scripts/books-worker.mjs", "utf8");
   writeFileSync(
     "dist/_worker.js",
@@ -67,6 +72,14 @@ export async function pack(index, file, resolveDetail) {
     "dist/_routes.json",
     JSON.stringify({ version: 1, include: ["/catalog-data/*"], exclude: [] }),
   );
-  writeFileSync("dist/catalog.json", JSON.stringify({ ...index, packs }));
+  writeFileSync(
+    "dist/catalog.json",
+    JSON.stringify({
+      ...index,
+      packs,
+      mediaVersion: digest(Buffer.from(JSON.stringify(assets))),
+    }),
+  );
   console.log(ids.length, "pacchetti R2 equivalenti agli originali");
+  return projected;
 }

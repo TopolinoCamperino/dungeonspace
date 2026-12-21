@@ -11,6 +11,7 @@ type Row = {
   description: string;
   path: string;
   index: number;
+  art?: string[];
   features?: number[];
   className?: string;
   level?: number;
@@ -21,6 +22,7 @@ type Catalog = {
   references: Detail["references"];
   revision: string;
   hashes: Record<string, string>;
+  mediaVersion?: string;
   packs?: Record<string, string>;
   rows: Row[];
 };
@@ -53,14 +55,14 @@ export async function searchCatalog(
   const query = args.query.toLowerCase();
   const found = rows.filter(
     (r) =>
-      (!args.book || r.source === args.book) &&
+      (!args.book || r.source.split("-")[0] === args.book) &&
       (!args.kind || r.category === args.kind) &&
       r.label.toLowerCase().includes(query),
   );
   const size = 25;
   return {
     details: true,
-    books: [...new Set(rows.map((r) => r.source))].sort(),
+    books: [...new Set(rows.map((r) => r.source.split("-")[0]))].sort(),
     kinds: [...new Set(rows.map((r) => r.category))].sort(),
     total: found.length,
     size,
@@ -73,7 +75,14 @@ export async function searchCatalog(
       label,
       description,
       category,
-      edition: 2024,
+      edition:
+        source === "IDRotF"
+          ? 2020
+          : source === "AU" || source === "AUD" || source === "RHW"
+            ? 2026
+            : source.startsWith("X") || source === "VEoR"
+              ? 2024
+              : 2025,
       version: revision,
     })),
   };
@@ -134,6 +143,30 @@ async function readFile({ revision, hashes, packs }: Catalog, path: string) {
   }
   const data = JSON.parse(new TextDecoder().decode(bytes));
   return packs ? data[path] : data;
+}
+
+export async function loadArtwork(path: string) {
+  const { mediaVersion } = await catalog();
+  if (!mediaVersion) throw Error();
+  const key = mediaVersion + "/" + path;
+  const saved = await cache(key).catch(() => undefined);
+  if (saved) return saved;
+  const token = await sessionToken?.();
+  if (!token) throw Error();
+  const response = await fetch(
+    location.origin + "/catalog-data/media/" + encodeURIComponent(path),
+    {
+      headers: { Authorization: "Bearer " + token },
+      redirect: "error",
+      signal: AbortSignal.timeout(60000),
+    },
+  );
+  if (!response.ok) throw Error();
+  const bytes = await response.arrayBuffer();
+  if (!(await valid(bytes, response.headers.get("X-Content-SHA256") ?? "")))
+    throw Error();
+  await cache(key, bytes).catch(() => undefined);
+  return bytes;
 }
 
 export async function readDetail(entry: string): Promise<Detail> {
@@ -249,6 +282,8 @@ export async function resolveDetail(
     category: row.category,
     body,
     links: index.rows,
+    art: row.category === "gallery" ? record.paths : row.art,
+    media: !!index.mediaVersion,
     spell: row.category === "spell" ? spellFacts(record) : undefined,
     record,
     features,

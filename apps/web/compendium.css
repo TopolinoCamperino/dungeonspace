@@ -275,3 +275,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.catalog-reading .catalog-art {
+  overflow-wrap: anywhere;
+  margin-block: .75rem;
+}
+.catalog-art img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 75vh;
+  margin: .75rem auto;
+  cursor: zoom-in;
+}

@@ -33,3 +33,36 @@ test("la preview legge solo file indicizzati dopo la verifica della sessione", a
   expect(await (await read("abc")).text()).toBe("ok");
   expect(get).toHaveBeenCalledWith("catalog/abc.json");
 });
+
+test("una risorsa indicizzata legge solo il proprio intervallo dopo il login", async () => {
+  const get = vi.fn(async () => ({ body: "abc" }));
+  const worker = books(
+    {
+      url: "https://ds-test.supabase.co",
+      key: "test",
+      ids: [],
+      assets: { "book/AU/a b.webp": ["pack", 2, 3, "sum"] },
+    },
+    async () => Response.json({ id: "test" }),
+  );
+  const read = (name, headers = {}) =>
+    worker.fetch(
+      new Request(
+        "https://example.test/catalog-data/media/" + encodeURIComponent(name),
+        { headers },
+      ),
+      { BOOKS: { get } },
+    );
+  expect((await read("book/AU/a b.webp")).status).toBe(401);
+  expect((await read("book/other.webp")).status).toBe(404);
+  expect(get).not.toHaveBeenCalled();
+  const response = await read("book/AU/a b.webp", {
+    Authorization: "Bearer test",
+  });
+  expect(response.headers.get("X-Content-SHA256")).toBe("sum");
+  expect(response.headers.get("Content-Type")).toBe("image/webp");
+  expect(get).toHaveBeenCalledWith("media/pack", {
+    range: { offset: 2, length: 3 },
+  });
+  expect(await response.text()).toBe("abc");
+});

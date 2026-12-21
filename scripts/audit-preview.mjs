@@ -109,7 +109,23 @@ try {
   assert.equal(errors.length, 0);
   if (process.argv.includes("--r2")) {
     const { pack } = await import("./preview-r2.mjs");
-    await pack(index, file, resolveDetail);
+    const projected = await pack(index, file, resolveDetail);
+    assert.equal(index.rows.length, 4849);
+    assert.equal(new Set(index.rows.map((row) => row.category)).size, 48);
+    for (const row of index.rows) {
+      const data = await resolveDetail(index, row.entry, async (path) =>
+        projected.get(path),
+      );
+      const text = renderToStaticMarkup(createElement(Reading, { data }))
+        .split("<summary>Dati originali")[0]
+        .replace(/<[^>]+>/g, " ")
+        .trim();
+      assert(
+        text && !/\{[@#={]|\[object Object\]|\b(?:undefined|NaN)\b/.test(text),
+        row.entry,
+      );
+    }
+    console.log("Verificate tutte le voci R2", index.rows.length);
   }
 } finally {
   await server.close();

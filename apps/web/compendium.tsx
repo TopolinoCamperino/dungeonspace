@@ -24,13 +24,23 @@ type Page = {
 };
 type Props = { db: SupabaseClient; cid: string };
 const manuals: Record<string, string> = {
+  AU: "Arcana Unleashed",
+  RHW: "Ravenloft: The Horrors Within",
+  EFA: "Eberron: Forge of the Artificer",
+  FRHoF: "Forgotten Realms: Heroes of Faerûn",
+  FRAiF: "Forgotten Realms: Adventures in Faerûn",
+  AUD: "Arcana Unleashed: Deadfall",
+  DrDe: "Dragon Delves",
+  VEoR: "Vecna: Eve of Ruin",
+  IDRotF: "Icewind Dale: Rime of the Frostmaiden",
   XPHB: "Player’s Handbook",
   XDMG: "Dungeon Master’s Guide",
   XMM: "Monster Manual",
 };
 const category = (id: string) =>
   Object.hasOwn(kinds, id) ? kinds[id as keyof typeof kinds] : id;
-const preview = import.meta.env.MODE === "preview";
+const preview =
+  import.meta.env.MODE === "preview" || import.meta.env.VITE_LIBRARY === "r2";
 const initial = { query: "", book: "", kind: "", page: 1 };
 
 export function Compendium({ db, cid }: Props) {
@@ -160,7 +170,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
       {preview && (
         <p>
           {local
-            ? "Manuali 2024 · Le schede usano le opzioni del catalogo della campagna."
+            ? "Manuali e avventure · Le schede usano le opzioni del catalogo della campagna."
             : "Catalogo della campagna"}
         </p>
       )}
@@ -285,7 +295,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
                   <summary>
                     {r.source} · {r.edition}
                   </summary>
-                  {manuals[r.source]} · v{r.version} · {r.entry}
+                  {manuals[r.source.split("-")[0]]} · v{r.version} · {r.entry}
                 </details>
               </div>
               {local && <CatalogDetail row={r} />}

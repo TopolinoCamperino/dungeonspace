@@ -3,7 +3,9 @@ import { preview } from "vite";
 import { readFileSync } from "node:fs";
 import { books } from "./books-worker.mjs";
 
-const { packs } = JSON.parse(readFileSync("dist/catalog.json", "utf8"));
+const { packs, mediaVersion } = JSON.parse(
+  readFileSync("dist/catalog.json", "utf8"),
+);
 
 const server = await preview({
   preview: { host: "127.0.0.1", port: 5196, strictPort: true },
@@ -44,6 +46,9 @@ try {
     const worker = books(
       {
         ids: Object.values(packs),
+        assets: mediaVersion
+          ? JSON.parse(readFileSync(".local/library/assets.json"))
+          : {},
         url: "https://ds-test.supabase.co",
         key: "test",
       },
@@ -59,16 +64,27 @@ try {
         new Request(req.url(), { headers: req.headers() }),
         {
           BOOKS: {
-            get: async (key) => ({
-              body: readFileSync(
-                ".local/books/" + key.slice("catalog/".length),
-              ),
-            }),
+            get: async (key, options) =>
+              options
+                ? {
+                    body: readFileSync(
+                      ".local/library/" + key.slice(6) + ".bin",
+                    ).subarray(
+                      options.range.offset,
+                      options.range.offset + options.range.length,
+                    ),
+                  }
+                : {
+                    body: readFileSync(
+                      ".local/books/" + key.slice("catalog/".length),
+                    ),
+                  },
           },
         },
       );
       await route.fulfill({
         status: response.status,
+        headers: Object.fromEntries(response.headers),
         body: Buffer.from(await response.arrayBuffer()),
       });
     });
@@ -78,11 +94,15 @@ try {
   const panel = page.locator(".catalog");
   async function open() {
     await page.locator("#catalogo > summary").click();
-    await expect(panel.getByRole("status")).toContainText("3450 voci");
+    await expect(panel.getByRole("status")).toContainText(
+      mediaVersion ? "4849 voci" : "3450 voci",
+    );
     await panel
       .getByRole("combobox", { name: "Categoria", exact: true })
       .selectOption("subclass");
-    await expect(panel.getByRole("status")).toContainText("48 voci");
+    await expect(panel.getByRole("status")).toContainText(
+      mediaVersion ? "76 voci" : "48 voci",
+    );
     await panel.getByLabel("Cerca per nome").fill("Berserker");
     await expect(panel.getByRole("status")).toContainText("1 voce");
     await panel.getByText("Leggi la voce").click();
@@ -146,7 +166,9 @@ try {
   await dialog.getByRole("button", { name: "Chiudi" }).click();
   async function patrons() {
     const choices = panel.locator(".subclass-options");
-    await expect(choices.locator(":scope > details")).toHaveCount(4);
+    await expect(choices.locator(":scope > details")).toHaveCount(
+      mediaVersion ? 6 : 4,
+    );
     await choices.getByText("Fiend Patron", { exact: true }).click();
     await expect(choices).toContainText("Dark One's Blessing");
     await expect(choices).toContainText("Hurl Through Hell");
@@ -172,7 +194,9 @@ try {
   await panel
     .getByRole("combobox", { name: "Manuale", exact: true })
     .selectOption("XMM");
-  await expect(panel.getByRole("status")).toContainText("563 voci");
+  await expect(panel.getByRole("status")).toContainText(
+    mediaVersion ? "564 voci" : "563 voci",
+  );
   await panel.getByText("Leggi la voce").first().click();
   await expect(panel.locator(".catalog-reading").first()).toBeVisible({
     timeout: 30000,
@@ -184,7 +208,9 @@ try {
   await panel
     .getByRole("combobox", { name: "Categoria", exact: true })
     .selectOption("class");
-  await expect(panel.getByRole("status")).toContainText("12 voci");
+  await expect(panel.getByRole("status")).toContainText(
+    mediaVersion ? "13 voci" : "12 voci",
+  );
   let count = 0;
   for (const cls of index.rows.filter((r) => r.category === "class")) {
     const summary = panel.locator(
@@ -192,7 +218,12 @@ try {
     );
     await summary.click();
     const subs = panel.locator(".subclass-options > details");
-    await expect(subs).toHaveCount(4, { timeout: 20000 });
+    await expect(subs).toHaveCount(
+      index.rows.filter(
+        (r) => r.category === "subclass" && r.className === cls.label,
+      ).length,
+      { timeout: 20000 },
+    );
     const spells = index.rows.filter((r) => r.classes?.includes(cls.label));
     await expect(panel.locator(".class-spells button")).toHaveCount(
       spells.length,
@@ -208,9 +239,10 @@ try {
     await summary.click();
     await expect(subs).toHaveCount(0);
   }
-  console.log("OK classi 12, sottoclassi", count);
+  console.log("OK classi e sottoclassi", count);
   const categories = new Set(index.rows.map((r) => r.category));
-  expect(categories.size).toBe(45);
+  expect(count).toBe(mediaVersion ? 76 : 48);
+  expect(categories.size).toBe(mediaVersion ? 48 : 45);
   const examples = {
     monster: "Adult Black Dragon",
     item: "Black Dragon Scale Mail",
@@ -249,6 +281,10 @@ try {
       await expect(region).toContainText("Effetti regionali");
       await region.getByRole("button", { name: "Chiudi" }).click();
     }
+    if (category === "gallery") {
+      await body.locator(".catalog-art summary").first().click();
+      await expect(body.locator(".catalog-art img").first()).toBeVisible();
+    }
     if (category === "item") await expect(body).toContainText("acid damage");
     if (category === "baseitem")
       await expect(body).toContainText("Two-Handed (unless mounted)");
@@ -261,7 +297,7 @@ try {
         body.getByRole("button", { name: "Magic Initiate" }),
       ).toBeVisible();
   }
-  console.log("OK 45 categorie su schermo da 360 px");
+  console.log("OK categorie su schermo da 360 px", categories.size);
   expect(rpc).toBe(0);
   await page.getByText("Mostra catalogo della campagna").click();
   await expect.poll(() => rpc).toBe(1);
