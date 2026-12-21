@@ -43,6 +43,28 @@ const simple = "Semplici",
   martial = "Semplici e marziali";
 export const classes: ClassRule[] = [
   {
+    names: ["Artefice", "Artificer"],
+    die: 8,
+    gold: 150,
+    choices: [
+      "Arcano",
+      "Storia",
+      "Indagare",
+      "Medicina",
+      "Natura",
+      "Percezione",
+      "Rapidità di mano",
+    ],
+    saves: [con, int],
+    array: [8, 14, 13, 15, 12, 10],
+    features: "Incantesimi, Tinker's Magic",
+    armor: medium,
+    weapons: simple,
+    magic: int,
+    spells: "2 trucchetti e 2 incantesimi preparati",
+    slots: 2,
+  },
+  {
     names: ["Barbaro", "Barbarian"],
     die: 12,
     gold: 75,
@@ -537,6 +559,9 @@ export function initialValues(
       defaults["Slot 1 spesi"] = "0";
     }
   }
+  if (rule?.names[0] === "Artefice")
+    defaults.Strumenti =
+      "Arnesi da scasso, strumenti da inventore e uno strumento da artigiano a scelta";
   if (rule?.names[0] === "Ladro") defaults.Strumenti = "Arnesi da scasso";
   if (rule?.names[0] === "Bardo")
     defaults.Strumenti = "Tre strumenti musicali a scelta";

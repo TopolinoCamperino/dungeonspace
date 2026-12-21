@@ -1,4 +1,4 @@
-import { searchCatalog } from "./static-catalog";
+import { hasLibrary as preview, searchCatalog } from "./static-catalog";
 import { CatalogDetail } from "./catalog-detail";
 import { TokenPreview } from "./catalog-art";
 import { groupResults } from "./catalog-groups";
@@ -43,8 +43,6 @@ const manuals: Record<string, string> = {
 };
 const category = (id: string) =>
   Object.hasOwn(kinds, id) ? kinds[id as keyof typeof kinds] : id;
-const preview =
-  import.meta.env.MODE === "preview" || import.meta.env.VITE_LIBRARY === "r2";
 const initial = { query: "", book: "", kind: "", page: 1 };
 
 export function Compendium({ db, cid }: Props) {

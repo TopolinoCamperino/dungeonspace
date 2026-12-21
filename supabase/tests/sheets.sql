@@ -9,10 +9,12 @@ do $$
 declare cid uuid:=current_setting('test.table')::uuid;
 owner_id text:='30000000-0000-0000-0000-000000000001';
 player text:='30000000-0000-0000-0000-000000000002';
-sid uuid:=gen_random_uuid(); data jsonb:='{"formula":"manual-v1","fields":{"Nome":"Nira"}}';
+sid uuid:=gen_random_uuid(); data jsonb:='{"formula":"manual-v1","fields":{"Nome":"Nira"},"library":[{"category":"spell","label":"Luce","entry":"test-1","source":"test","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","level":0}]}';
 begin
  perform set_config('request.jwt.claim.sub',player,true);
  perform public.save_sheet(cid,sid,0,player::uuid,data,'Creazione');
+ if (select s.data->'library' from public.sheets(cid) s where s.sheet_id=sid) is distinct from data->'library'
+ then raise exception 'library reference lost'; end if;
  begin perform public.save_sheet(cid,sid,0,player::uuid,data,'Doppio');raise exception 'stale';exception when sqlstate 'PT409' then null;end;
  perform set_config('request.jwt.claim.sub',owner_id,true);
  perform public.save_sheet(cid,sid,1,owner_id::uuid,data,'Ritiro');

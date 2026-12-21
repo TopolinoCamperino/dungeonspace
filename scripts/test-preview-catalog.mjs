@@ -26,11 +26,19 @@ try {
       }),
     ),
   );
+  let saved;
   let rpc = 0,
     files = 0;
   await page.route("https://ds-test.supabase.co/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.includes("compendium")) rpc++;
+    if (path.endsWith("/save_sheet")) {
+      const { sid, payload } = route.request().postDataJSON();
+      saved = { sheet_id: sid, player: "owner", data: payload, revision: 1 };
+      return route.fulfill({ json: 1 });
+    }
+    if (path.endsWith("/sheets") && saved)
+      return route.fulfill({ json: [saved] });
     return route.fulfill({
       json: path.endsWith("/campaigns")
         ? [{ id: "room", name: "Il pozzo", owner_id: "owner" }]
@@ -347,6 +355,82 @@ try {
   console.log(
     "OK anteprima, sottoclasse, cache, XMM e nessuna RPC del compendio",
   );
+  if (packs) {
+    await page.getByText("Schede personaggio", { exact: true }).click();
+    await page
+      .getByRole("button", { name: "Nuova scheda", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Nome", { exact: true }).fill("Olmo");
+    const picker = dialog.locator(".sheet-library").first();
+    const openPicker = () => picker.locator(":scope > summary").click();
+    const next = () =>
+      dialog.getByRole("button", { name: "Continua", exact: true }).click();
+    async function add(kind, label) {
+      await picker
+        .getByRole("combobox", { name: "Categoria", exact: true })
+        .selectOption(kind);
+      await picker.getByLabel("Cerca nei manuali").fill(label);
+      await picker
+        .getByRole("button", { name: "Aggiungi " + label, exact: true })
+        .click();
+      await expect(
+        picker.getByRole("button", { name: "Collegato " + label, exact: true }),
+      ).toBeVisible();
+    }
+    await openPicker();
+    await expect(
+      picker
+        .getByRole("combobox", { name: "Manuale", exact: true })
+        .locator("option"),
+    ).toHaveCount(13);
+    await add("class", "Wizard");
+    await add("subclass", "Bladesinger");
+    await add("race", "Changeling");
+    await add("background", "Archaeologist");
+    await next();
+    await expect(
+      dialog.getByRole("spinbutton", { name: /^Intelligenza/ }),
+    ).toHaveValue("16");
+    await next();
+    await next();
+    await openPicker();
+    await add("baseitem", "Dagger");
+    await add("baseitem", "Chain Mail");
+    await picker
+      .getByRole("button", { name: "Indossa e aggiorna CA" })
+      .first()
+      .click();
+    await next();
+    await openPicker();
+    await add("spell", "Backlash");
+    await dialog
+      .getByLabel("Prepara dal grimorio")
+      .selectOption({ label: "Backlash" });
+    await next();
+    await dialog.getByRole("button", { name: "Salva scheda" }).click();
+    await page.getByText("Olmo · v1").click();
+    expect(saved.data.library).toHaveLength(7);
+    expect(saved.data.fields).toMatchObject({
+      "Armatura indossata": "Chain Mail",
+      CA: "16",
+      "Incantesimo preparato 1 · Livello": "4",
+      Sottoclasse: "Bladesinger",
+      "Competenza · Storia": "1",
+      "Arma o trucchetto 1 · Nome": "Dagger",
+      "Arma o trucchetto 1 · Danno e tipo": "1d4 perforanti",
+      "Incantesimo preparato 1 · Nome": "Backlash",
+    });
+    expect(saved.data.fields.Equipaggiamento).toContain("Chain Mail");
+    const rules = page.locator(".sheet-preview .sheet-library");
+    await rules.locator(":scope > summary").click();
+    await rules.getByLabel("Leggi Backlash").click();
+    await expect(rules.locator(".catalog-reading")).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(360);
+    console.log("OK scheda dai manuali R2, salvataggio, riapertura e lettura");
+  }
 } finally {
   await browser.close();
   await server.close();

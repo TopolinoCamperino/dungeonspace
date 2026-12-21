@@ -9,6 +9,7 @@ import {
   training,
   type Fields,
 } from "../../packages/domain/creation";
+import type { BookRef } from "../../packages/domain/sheet-library";
 import type { Spellbook } from "./spellbook";
 
 type Props = { fields: Fields; change: (fields: Fields) => void };
@@ -219,16 +220,22 @@ function Entries({
   change,
   kind,
   book,
-}: Props & { kind: Kind; book?: Spellbook }) {
+  learned = [],
+}: Props & { kind: Kind; book?: Spellbook; learned?: BookRef[] }) {
   const input = makeInput({ fields, change });
   const entries = rows(fields, kind);
   const count = kind + " · righe";
-  const add = (name = "") =>
+  const add = (name = "") => {
+    const level = learned.find((r) => r.label === name)?.level;
     change({
+      ...(Number.isInteger(level)
+        ? { [kind + " " + (entries.length + 1) + " · Livello"]: String(level) }
+        : {}),
       ...fields,
       [count]: String(entries.length + 1),
       [kind + " " + (entries.length + 1) + " · Nome"]: name,
     });
+  };
   function remove(index: number) {
     const next = { ...fields, [count]: String(entries.length - 1) };
     for (let i = index; i < entries.length; i++)
@@ -239,7 +246,12 @@ function Entries({
       }
     change(next);
   }
-  const names = Object.values(book ?? {}).flatMap(Object.values);
+  const names = [
+    ...new Set([
+      ...Object.values(book ?? {}).flatMap(Object.values),
+      ...learned.map((r) => r.label),
+    ]),
+  ];
   return (
     <div className="sheet-entries">
       {entries.map((prefix, i) => (
@@ -309,7 +321,9 @@ export function SheetDetails({
   change,
   part,
   book,
+  learned,
 }: Props & {
+  learned?: BookRef[];
   part: "identity" | "checks" | "gear" | "magic" | "play";
   book?: Spellbook;
 }) {
@@ -333,7 +347,8 @@ export function SheetDetails({
             })}
             {input("Allineamento", { hint: "Es. Neutrale buono" })}
             {input("Punti esperienza", { min: 0 })}
-            {fields.Livello !== "1" && input("Sottoclasse")}
+            {(fields.Livello !== "1" || fields.Sottoclasse) &&
+              input("Sottoclasse")}
           </div>
           {input("Linguaggi", {
             large: true,
@@ -424,7 +439,12 @@ export function SheetDetails({
               </div>
             ))}
           </div>
-          <Entries {...props} kind="Incantesimo preparato" book={book} />
+          <Entries
+            {...props}
+            kind="Incantesimo preparato"
+            book={book}
+            learned={learned}
+          />
         </>
       );
     case "play":

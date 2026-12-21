@@ -1,3 +1,15 @@
+import { readDetail } from "./static-catalog";
+import {
+  wearArmor,
+  backgroundRule,
+  bookRefs,
+  importChoice,
+  slotFor,
+  originFields,
+  sameEntry,
+  type BookRef,
+} from "../../packages/domain/sheet-library";
+import { SheetLibrary } from "./sheet-library";
 import { reveal } from "./reveal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -35,6 +47,7 @@ type Sheet = {
     formula: string;
     fields: Fields;
     origins?: Origins;
+    library?: BookRef[];
     spellbook?: Spellbook;
   };
 };
@@ -77,6 +90,8 @@ export function Sheets({
   players: string[];
   canAssign: boolean;
 }) {
+  const [extraBackground, setBackground] =
+    useState<ReturnType<typeof backgroundRule>>();
   const [visible, toggle] = useState(false),
     [list, set] = useState<Sheet[]>([]),
     [sheet, edit] = useState<Sheet>(),
@@ -112,10 +127,18 @@ export function Sheets({
   const fields = sheet?.data.fields ?? {};
   const previous = useRef<Fields>({});
   const suggestedScores = useRef<Fields | undefined>(undefined);
+  const links = bookRefs(sheet?.data.library);
+  const learned = links.filter((r) => r.category === "spell");
   const originsOf = sheet?.data.origins;
   const rule = lookup(classes, originsOf?.class?.label || fields.Classe);
   const background = lookup(
-    backgrounds,
+    extraBackground &&
+      links.some(
+        (r) =>
+          r.category === "background" && r.label === extraBackground.names[0],
+      )
+      ? [extraBackground, ...backgrounds]
+      : backgrounds,
     originsOf?.background?.label || fields.Background,
   );
   const classSkills =
@@ -168,6 +191,7 @@ export function Sheets({
     if (
       (rule?.magic || magicInitiate) &&
       !fields["Incantesimo preparato 1 · Nome"] &&
+      !learned.length &&
       !fields.Incantesimi
     )
       missing[4].push(rule?.spells ?? "Incantesimi del talento");
@@ -194,7 +218,104 @@ export function Sheets({
     change(next);
   }
   function change(values: Fields) {
-    if (sheet) edit({ ...sheet, data: { ...sheet.data, fields: values } });
+    if (!sheet) return;
+    const library = links.filter((ref) => {
+      const slot = slotFor(ref.category);
+      if (slot) return values[originFields[slot]] === ref.label;
+      if (ref.category === "subclass")
+        return (
+          values.Sottoclasse === ref.label && values.Classe === fields.Classe
+        );
+      return true;
+    });
+    if (
+      values.Classe !== fields.Classe &&
+      links.some((r) => r.category === "subclass")
+    )
+      delete values.Sottoclasse;
+    edit({
+      ...sheet,
+      data: {
+        ...sheet.data,
+        fields: values,
+        ...(links.length ? { library } : {}),
+      },
+    });
+  }
+  function manualPicker(section: "identity" | "gear" | "magic" | "all") {
+    if (!sheet) return null;
+    const { data } = sheet;
+    return (
+      <SheetLibrary
+        section={section}
+        links={links}
+        characterClass={originsOf?.class?.label || fields.Classe}
+        disabled={busy}
+        add={async (choice, equip) => {
+          wait(true);
+          warn("");
+          try {
+            const { record } = await readDetail(choice.entry);
+            const slot = slotFor(choice.category);
+            if (slot === "background")
+              setBackground(backgroundRule(choice.label, record));
+            edit((current) => {
+              if (!current || current.sheet_id !== sheet.sheet_id)
+                return current;
+              const origins = { ...current.data.origins };
+              if (slot) delete origins[slot];
+              const imported = importChoice(
+                current.data.fields,
+                bookRefs(current.data.library),
+                choice,
+                record,
+              );
+              if (equip)
+                imported.fields = wearArmor(imported.fields, choice, record.ac);
+              if (slot === "race" && !lookup(speciesRules, choice.label)) {
+                const walk =
+                  typeof record.speed === "object" &&
+                  record.speed &&
+                  !Array.isArray(record.speed)
+                    ? record.speed.walk
+                    : record.speed;
+                if (typeof walk === "number")
+                  imported.fields.Velocità = String(walk * 0.3);
+                if (Array.isArray(record.entries)) {
+                  const traits = record.entries.flatMap((r) =>
+                    r &&
+                    typeof r === "object" &&
+                    !Array.isArray(r) &&
+                    typeof r.name === "string"
+                      ? [r.name]
+                      : [],
+                  );
+                  if (traits.length)
+                    imported.fields["Tratti della specie"] = traits.join(", ");
+                }
+              }
+              return {
+                ...current,
+                data: { ...current.data, ...imported, origins },
+              };
+            });
+          } catch {
+            warn("Voce non disponibile. Controlla la sessione e riprova.");
+          } finally {
+            wait(false);
+          }
+        }}
+        remove={(choice) =>
+          edit({
+            ...sheet,
+            data: {
+              ...data,
+              library: links.filter((r) => !sameEntry(r, choice)),
+            },
+          })
+        }
+      />
+    );
   }
   const sourceKey = (name: string) => "mod-v1/" + name;
   const modifiers = (name: string) =>
@@ -271,6 +392,7 @@ export function Sheets({
     warn("");
   }
   function start() {
+    setBackground(undefined);
     warn("");
     showCreated(undefined);
     previous.current = {};
@@ -341,7 +463,24 @@ export function Sheets({
         const updated = { ...fields };
         for (const [slot, label] of identity)
           if (origins[slot]) delete updated[label];
-        edit({ ...sheet, data: { ...sheet.data, fields: updated, origins } });
+        const changedClass = origins.class?.label !== originsOf?.class?.label;
+        if (changedClass && links.some((r) => r.category === "subclass"))
+          delete updated.Sottoclasse;
+        const library = links.filter((r) => {
+          const slot = slotFor(r.category);
+          return slot
+            ? !origins[slot]
+            : r.category !== "subclass" || !changedClass;
+        });
+        edit({
+          ...sheet,
+          data: {
+            ...sheet.data,
+            fields: updated,
+            origins,
+            ...(links.length ? { library } : {}),
+          },
+        });
       }}
     />
   );
@@ -363,6 +502,7 @@ export function Sheets({
         fields={fields}
         change={change}
         book={sheet?.data.spellbook}
+        learned={learned}
       />
     );
   }
@@ -605,6 +745,7 @@ export function Sheets({
                   >
                     Consulta il compendio
                   </button>
+                  {manualPicker("identity")}
                   {origins}
                   {manualOrigins}
                   <p>
@@ -753,6 +894,7 @@ export function Sheets({
                       background
                     </button>
                   )}
+                  {manualPicker("gear")}
                   {details("gear")}
                   {field("CA", 0)}
                   {field("Equipaggiamento")}
@@ -777,11 +919,13 @@ export function Sheets({
                       Saggezza o Carisma e annotala con le magie del talento.
                     </p>
                   )}
+                  {manualPicker("magic")}
                   <Chapter
                     title="Incantesimi e slot"
                     expanded={
                       !!rule?.magic ||
                       !!sheet.data.spellbook ||
+                      learned.length > 0 ||
                       !!fields["Caratteristica magica"]
                     }
                   >
@@ -876,6 +1020,7 @@ export function Sheets({
             {details("play")}
           </fieldset>
           {field("Nome")}
+          {manualPicker("all")}
           {origins}
           {manualOrigins}
           {[1, 2, 3, 4].includes(Number(fields.Livello)) && (
@@ -1017,6 +1162,7 @@ export function Sheets({
                 </summary>
                 <OriginHistory origins={s.data.origins} />
                 <SpellSources book={s.data.spellbook} />
+                <SheetLibrary links={bookRefs(s.data.library)} />
                 {Object.entries(s.data.fields).map(([k, v]) => (
                   <p key={k}>
                     {k} · {String(v)}

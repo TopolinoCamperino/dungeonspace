@@ -45,8 +45,8 @@ test("fonti persistenti al riposo e cambio livello, senza duplicare condizioni",
   expect(adjustments("")).toEqual([]);
 });
 
-test("la serie standard e le competenze sono coerenti per le dodici classi", () => {
-  expect(classes).toHaveLength(12);
+test("la serie standard e le competenze sono coerenti per le tredici classi", () => {
+  expect(classes).toHaveLength(13);
   for (const rule of classes) {
     expect([...rule.array].sort((a, b) => a - b)).toEqual([
       8, 10, 12, 13, 14, 15,

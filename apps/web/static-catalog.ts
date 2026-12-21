@@ -3,6 +3,7 @@ import { groupResults } from "./catalog-groups";
 
 type Location = { path: string; index: number; type: string };
 type Row = {
+  itemType?: string;
   source: string;
   entry: string;
   category: string;
@@ -42,6 +43,37 @@ function catalog() {
       current = undefined;
       throw error;
     }));
+}
+
+export const hasLibrary =
+  import.meta.env.MODE === "preview" || import.meta.env.VITE_LIBRARY === "r2";
+
+export async function sheetIndex() {
+  const { rows, revision } = await catalog();
+  return rows.map(
+    ({
+      source,
+      entry,
+      label,
+      category,
+      alias,
+      description,
+      className,
+      level,
+      itemType,
+    }) => ({
+      source,
+      entry,
+      label,
+      category,
+      alias,
+      description,
+      className,
+      level,
+      itemType,
+      revision,
+    }),
+  );
 }
 
 export async function searchCatalog(

@@ -1,3 +1,5 @@
+import { bookRefs, type BookRef } from "../../packages/domain/sheet-library";
+import { SheetLibrary } from "./sheet-library";
 import {
   adjustments,
   explain,
@@ -34,11 +36,13 @@ export function SheetPreview({
   fields,
   origins,
   spellbook,
+  library,
   playable = false,
 }: {
   fields: Record<string, string>;
   origins?: Origins;
   spellbook?: Spellbook;
+  library?: BookRef[];
   playable?: boolean;
 }) {
   const level = Number(fields.Livello);
@@ -67,7 +71,13 @@ export function SheetPreview({
       </Chapter>
     );
   }
-  const spells = Object.values(spellbook ?? {}).flatMap(Object.values);
+  const links = bookRefs(library);
+  const spells = [
+    ...new Set([
+      ...Object.values(spellbook ?? {}).flatMap(Object.values),
+      ...links.filter((r) => r.category === "spell").map((r) => r.label),
+    ]),
+  ];
   const notes = manual.filter(
     (name) =>
       display[name] && (name !== "Incantesimi appresi" || !spells.length),
@@ -95,6 +105,7 @@ export function SheetPreview({
           })}
         </dl>
       </header>
+      <SheetLibrary links={links} />
       <dl className="sheet-statline" aria-label="Caratteristiche">
         {stats.map((name) => {
           const score = Number(fields[name]);

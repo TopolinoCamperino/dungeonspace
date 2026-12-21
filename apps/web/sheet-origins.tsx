@@ -1,3 +1,4 @@
+import { splitDescription } from "./catalog-description";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -71,7 +72,7 @@ export function SheetOrigins({
   return (
     <fieldset className="origin-picker">
       <legend>Origini e classe</legend>
-      <p>Player’s Handbook · 2024</p>
+      <p>Catalogo della campagna · Player’s Handbook 2024</p>
       {failed ? (
         <p role="alert">
           Catalogo non disponibile. Le scelte salvate restano sulla scheda.
@@ -82,7 +83,8 @@ export function SheetOrigins({
         <p>Nessuna opzione attiva. Puoi compilare la scheda a mano.</p>
       ) : (
         <p>
-          Scegli le voci del personaggio. Apri la descrizione di una voce per consultarne i dettagli.
+          Scegli le voci del personaggio. Apri la descrizione di una voce per
+          consultarne i dettagli.
         </p>
       )}
       {(!choices || failed) && <OriginHistory origins={origins} />}
@@ -94,6 +96,8 @@ export function SheetOrigins({
             if (!available.length && !saved) return null;
             const selected =
               saved && available.find((row) => key(row.ref) === key(saved));
+            const description =
+              selected && splitDescription(selected.description);
             return (
               <div key={slot}>
                 <label>
@@ -130,16 +134,25 @@ export function SheetOrigins({
                     selezionarla di nuovo.
                   </p>
                 )}
-                {selected && (
+                {selected && description && (
                   <details>
-                    <summary>{selected.description.split("\n")[0]}</summary>
-                    <p>
-                      {selected.description.split("\n").slice(1).join("\n")}
-                    </p>
+                    <summary>{description.summary.split("\n")[0]}</summary>
+                    {description.summary.includes("\n") && (
+                      <p>
+                        {description.summary.split("\n").slice(1).join("\n")}
+                      </p>
+                    )}
                     <small>
+                      {description.page && <>p. {description.page} · </>}
                       {selected.ref.source} · {selected.ref.entry} · v
                       {selected.ref.version}
                     </small>
+                    {description.page && (
+                      <details>
+                        <summary>Attribuzione SRD</summary>
+                        <small>{description.attribution}</small>
+                      </details>
+                    )}
                   </details>
                 )}
               </div>
