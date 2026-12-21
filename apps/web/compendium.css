@@ -52,6 +52,11 @@
   padding: 0;
   margin: 0;
 }
+.portal .catalog .catalog-group {
+  color: #e6d993;
+  font: 600 24px/1.3 Georgia, serif;
+  margin: 24px 0 10px;
+}
 .catalog li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(160px, 28%);

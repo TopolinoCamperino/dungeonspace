@@ -121,7 +121,25 @@ try {
   expect(files).toBe(1);
   if (mediaVersion) {
     await panel.getByRole("button", { name: "Azzera filtri" }).click();
-    await panel.getByLabel("Cerca per nome").fill("Wolf");
+    const search = panel.getByLabel("Cerca per nome");
+    await search.fill("Goblin");
+    await expect(panel.locator(".catalog-group")).toHaveText([
+      "Mostri (7)",
+      "Carte (2)",
+      "Lingue (1)",
+    ]);
+    for (const [name, n] of [
+      ["Mostri", 7],
+      ["Carte", 2],
+      ["Lingue", 1],
+    ])
+      await expect(
+        panel.getByRole("list", { name }).locator(":scope > li"),
+      ).toHaveCount(n);
+    await expect(
+      panel.getByRole("button", { name: "Esporta risultati (10)" }),
+    ).toBeVisible();
+    await search.fill("Wolf");
     await panel
       .locator('summary[aria-label="Leggi Wolf"]')
       .scrollIntoViewIfNeeded();

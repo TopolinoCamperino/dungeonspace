@@ -1,4 +1,5 @@
 import type { Detail } from "./catalog-detail";
+import { groupResults } from "./catalog-groups";
 
 type Location = { path: string; index: number; type: string };
 type Row = {
@@ -62,7 +63,15 @@ export async function searchCatalog(
         r.alias?.toLowerCase().includes(query)),
   );
   const size = 25;
+  const groups =
+    query && !args.kind && !download ? groupResults(found) : undefined;
+  const ordered = groups ? groups.flatMap((group) => group.entries) : found;
   return {
+    counts:
+      groups &&
+      Object.fromEntries(
+        groups.map((group) => [group.key, group.entries.length]),
+      ),
     details: true,
     books: [...new Set(rows.map((r) => r.source.split("-")[0]))].sort(),
     kinds: [...new Set(rows.map((r) => r.category))].sort(),
@@ -70,7 +79,7 @@ export async function searchCatalog(
     size,
     rows: (download
       ? found
-      : found.slice((args.page - 1) * size, args.page * size)
+      : ordered.slice((args.page - 1) * size, args.page * size)
     ).map(({ source, entry, label, description, category, art, alias }) => ({
       source,
       entry,
