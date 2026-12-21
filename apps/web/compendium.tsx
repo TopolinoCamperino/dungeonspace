@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import kinds from "../../packages/domain/catalog-kinds.json";
 import { CatalogCard, Credits, splitDescription } from "./compendium-card";
 import type { CardData } from "./compendium-card";
+import { subclassesFor } from "./compendium-subclasses";
 import "./compendium.css";
 
 type Entry = {
@@ -121,9 +122,21 @@ function Index({ db, cid }: Props) {
       }
       const a = document.createElement("a");
       a.href = URL.createObjectURL(
-        new Blob([JSON.stringify(data.rows, null, 2)], {
-          type: "application/json",
-        }),
+        new Blob(
+          [
+            JSON.stringify(
+              data.rows.map((row: Entry) => {
+                const subclasses = subclassesFor(row);
+                return subclasses.length ? { ...row, subclasses } : row;
+              }),
+              null,
+              2,
+            ),
+          ],
+          {
+            type: "application/json",
+          },
+        ),
       );
       a.download = "compendio.json";
       a.click();
@@ -262,6 +275,7 @@ function Index({ db, cid }: Props) {
                 label={r.label}
                 description={r.description}
                 data={r.details}
+                subclasses={subclassesFor(r)}
               />
               <div className="catalog-origin">
                 <span>{category(r.category)}</span>

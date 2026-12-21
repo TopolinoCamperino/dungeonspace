@@ -48,6 +48,12 @@ Le schede comprendono i dati di combattimento delle creature, gli effetti degli 
 
 Il supplemento aggiunge 38 armi, 13 armature e scudi, 107 voci di equipaggiamento incluse cavalcature e veicoli, e 25 strumenti. Le voci seguono l'assegnazione della stessa versione del Manuale del Giocatore. Ricerca e download applicano le autorizzazioni della campagna. Le 865 voci del pacchetto originale e i loro riferimenti rimangono la base su cui opera l'assegnazione automatica. **Fonti e licenze** raccoglie l’attribuzione e il JSON include i dettagli delle voci esportate.
 
+### Riferimenti alle sottoclassi del Manuale del Giocatore 2024
+
+L’indice `catalog/xphb-subclasses.json` collega ciascuna delle 12 classi XPHB a quattro sottoclassi. Contiene nomi, pagine e nomi delle capacità raggruppati per livello. Il client lo consulta sulle sole classi XPHB 2024 restituite dal compendio e include gli stessi riferimenti nel JSON esportato. Per la sottoclasse SRD continua a mostrare le regole presenti nel supplemento. Per le altre tre indica la pagina del manuale e il [capitolo ufficiale](https://www.dndbeyond.com/sources/dnd/phb-2024/character-classes).
+
+Per riprodurre l’indice usare `node scripts/compendium-subclasses.mjs > catalog/xphb-subclasses.json`. Il comando scarica i file alla revisione fissata, verifica le impronte e proietta i soli riferimenti. In alternativa accetta come argomento il `review.json` prodotto da `pnpm catalog:review` alla stessa revisione. Aggiornare le fonti secondo i criteri di verifica del catalogo.
+
 ## Pacchetto candidato per la beta privata
 
 `pnpm catalog:stage` richiede Node 24 o 26, Python con `pypdf==6.21.4` e accesso alla rete. Impostare `DS_PYTHON` se l’eseguibile si chiama diversamente da `python`. Il comando prepara una nuova cartella in `~/.dungeonspace/staging` senza leggere credenziali Supabase o scrivere sul servizio. Richiede le migrazioni locali fino a `20261220030100_compendium_pages.sql`.

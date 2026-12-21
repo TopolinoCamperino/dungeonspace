@@ -1,5 +1,7 @@
 import { Fragment } from "react";
+import type { ReactNode } from "react";
 import sources from "../../sources.lock.json";
+import type { subclassesFor } from "./compendium-subclasses";
 
 type RuleTable = { heading: string; headers: string[]; rows: string[][] };
 
@@ -127,10 +129,12 @@ export function CatalogCard({
   label,
   description,
   data,
+  subclasses,
 }: {
   label: string;
   description: string;
   data?: CardData;
+  subclasses: ReturnType<typeof subclassesFor>;
 }) {
   const { summary, page } = splitDescription(description);
   const reference = data?.page ?? page;
@@ -149,10 +153,13 @@ export function CatalogCard({
       <div>
         <strong>{label}</strong>
         <p>{summary}</p>
+        {!!subclasses.length && <SubclassIndex options={subclasses} />}
         {source}
       </div>
     );
-  const isClass = data.tables?.some(({ heading }) => heading === "Progression");
+  const isClass =
+    !!subclasses.length ||
+    data.tables?.some(({ heading }) => heading === "Progression");
   const rules = data.sections.map(({ heading, paragraphs, group }, index) => (
     <section
       className={group ? "catalog-rule catalog-rule-group" : "catalog-rule"}
@@ -165,6 +172,11 @@ export function CatalogCard({
       ))}
     </section>
   ));
+  const subclassStart = subclasses.length
+    ? data.sections.findIndex(({ heading }) =>
+        heading.startsWith(label + " Subclass:"),
+      )
+    : -1;
   return (
     <details className="catalog-card">
       <summary>
@@ -208,14 +220,78 @@ export function CatalogCard({
       ))}
       {isClass ? (
         <details className="catalog-class-rules">
-          <summary>Capacità, incantesimi e sottoclassi</summary>
-          {rules}
+          <summary>
+            {subclasses.length
+              ? "Capacità e incantesimi della classe"
+              : "Capacità, incantesimi e sottoclassi"}
+          </summary>
+          {subclassStart < 0 ? rules : rules.slice(0, subclassStart)}
         </details>
       ) : (
         rules
       )}
+      {!!subclasses.length && (
+        <SubclassIndex
+          options={subclasses}
+          srdRules={
+            subclassStart < 0 ? undefined : (
+              <>
+                {data.sections[subclassStart].paragraphs.map((text, i) => (
+                  <p key={i} lang="en">
+                    {text}
+                  </p>
+                ))}
+                {rules.slice(subclassStart + 1)}
+              </>
+            )
+          }
+        />
+      )}
       {source}
     </details>
+  );
+}
+
+function SubclassIndex({
+  options,
+  srdRules,
+}: {
+  options: ReturnType<typeof subclassesFor>;
+  srdRules?: ReactNode;
+}) {
+  return (
+    <section className="catalog-subclasses">
+      <h4>Sottoclassi</h4>
+      {options.map(({ label, page, srd, levels }) => (
+        <details key={label} className="catalog-subclass">
+          <summary>
+            <span lang="en">{label}</span>
+            <small>
+              {srd && srdRules ? "Regole SRD" : "Riferimento al manuale"}
+            </small>
+          </summary>
+          <dl className="catalog-facts">
+            {levels.map(({ level, features }) => (
+              <div key={level}>
+                <dt>Livello {level}</dt>
+                <dd lang="en">{features.join(", ")}</dd>
+              </div>
+            ))}
+          </dl>
+          {srd && srdRules ? (
+            srdRules
+          ) : (
+            <a
+              href="https://www.dndbeyond.com/sources/dnd/phb-2024/character-classes"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Manuale del Giocatore 2024 · p. {page}
+            </a>
+          )}
+        </details>
+      ))}
+    </section>
   );
 }
 

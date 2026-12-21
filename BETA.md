@@ -20,7 +20,7 @@ Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1
 
 I permessi valgono anche per ricerca ed esportazione. Master e giocatori possono scegliere fra 318 incantesimi. Con il supplemento esteso, entrambi vedono 183 voci aggiuntive nel Manuale del Giocatore tra **Armi**, **Armature**, **Equipaggiamento** e **Strumenti**. Le 12 classi includono la progressione dal livello 1 al 20, le capacità e le sottoclassi disponibili nello SRD. Le specie includono i tratti e le tabelle di stirpe e retaggio. L'attribuzione è in **Fonti e licenze** ed è inclusa anche nell'esportazione.
 
-Lo SRD 5.2.1 include una sottoclasse per ciascuna delle 12 classi. Le 48 sottoclassi del Manuale del Giocatore 2024 sono documentate nella [guida ufficiale alle classi](https://www.dndbeyond.com/posts/1810-updates-in-the-players-handbook-2024). Per integrare altre schede verificare la fonte, la licenza e l’edizione delle regole.
+Ogni classe del Manuale del Giocatore 2024 mostra quattro sottoclassi. Il compendio presenta le regole del supplemento per la sottoclasse SRD e i riferimenti al manuale per le altre tre, con i nomi delle capacità per livello. L'esportazione della classe include l'indice delle quattro sottoclassi.
 
 La migrazione `20261220220000_default_compendium.sql` collega i manuali nella stessa transazione che crea la campagna. Se il pacchetto manca, è incompleto o è stato ritirato, la campagna viene creata senza manuali. Per un ambiente nuovo seguire la [procedura del catalogo](docs/catalog-audit.md) prima di creare le campagne di prova. Per cambiare versione verificare il nuovo pacchetto e fissarne identificativo e conteggi in una nuova migrazione.
 

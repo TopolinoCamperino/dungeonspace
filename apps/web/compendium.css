@@ -251,3 +251,31 @@
 .catalog-rule-group h4 {
   font-size: 1.15em;
 }
+
+.catalog-subclasses {
+  margin: 14px 0;
+}
+.catalog-subclasses > h4 {
+  margin: 0 0 6px;
+  color: #cdcf83;
+}
+.portal .catalog-subclass {
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-top: 1px solid #555b45;
+}
+.portal .catalog-subclass > summary {
+  display: list-item;
+  padding: 8px 0;
+  color: #f2e8cf;
+}
+.portal .catalog-subclass > summary span {
+  display: inline;
+  color: inherit;
+}
+.catalog-subclass > summary small {
+  display: block;
+  padding: 4px 0 0 18px;
+  color: #bcc4aa;
+}

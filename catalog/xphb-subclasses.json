@@ -1,0 +1,1563 @@
+{
+  "class-barbarian-class-1": [
+    {
+      "label": "Path of the Berserker",
+      "page": 54,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Frenzy"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Mindless Rage"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Retaliation"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Intimidating Presence"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Path of the Wild Heart",
+      "page": 55,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Animal Speaker",
+            "Rage of the Wilds"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Aspect of the Wilds"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Nature Speaker"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Power of the Wilds"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Path of the World Tree",
+      "page": 56,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Vitality of the Tree"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Branches of the Tree"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Battering Roots"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Travel Along the Tree"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Path of the Zealot",
+      "page": 57,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Divine Fury",
+            "Warrior of the Gods"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Fanatical Focus"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Zealous Presence"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Rage of the Gods"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-bard-class-1": [
+    {
+      "label": "College of Dance",
+      "page": 64,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Agile Strikes",
+            "Bardic Damage",
+            "Dance Virtuoso",
+            "Dazzling Footwork",
+            "Unarmored Defense"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Inspiring Movement",
+            "Tandem Footwork"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Leading Evasion"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "College of Glamour",
+      "page": 65,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Beguiling Magic",
+            "Mantle of Inspiration"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Mantle of Majesty"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Unbreakable Majesty"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "College of Lore",
+      "page": 66,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Bonus Proficiencies",
+            "Cutting Words"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Magical Discoveries"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Peerless Skill"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "College of Valor",
+      "page": 67,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Combat Inspiration",
+            "Martial Training"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Extra Attack"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Battle Magic"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-cleric-class-1": [
+    {
+      "label": "Life Domain",
+      "page": 73,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Disciple of Life",
+            "Life Domain Spells",
+            "Preserve Life"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Blessed Healer"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Supreme Healing"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Light Domain",
+      "page": 74,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Light Domain Spells",
+            "Radiance of the Dawn",
+            "Warding Flare"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Improved Warding Flare"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Corona of Light"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Trickery Domain",
+      "page": 75,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Blessing of the Trickster",
+            "Invoke Duplicity",
+            "Trickery Domain Spells"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Trickster's Transposition"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Improved Duplicity"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "War Domain",
+      "page": 76,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Guided Strike",
+            "War Domain Spells",
+            "War Priest"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "War God's Blessing"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Avatar of Battle"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-druid-class-1": [
+    {
+      "label": "Circle of the Land",
+      "page": 84,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Circle of the Land Spells",
+            "Land's Aid"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Natural Recovery"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Nature's Ward"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Nature's Sanctuary"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Circle of the Moon",
+      "page": 86,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Circle Forms",
+            "Circle of the Moon Spells"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Improved Circle Forms"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Moonlight Step"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Lunar Form"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Circle of the Sea",
+      "page": 87,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Circle of the Sea Spells",
+            "Wrath of the Sea"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Aquatic Affinity"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Stormborn"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Oceanic Gift"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Circle of the Stars",
+      "page": 88,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Star Map",
+            "Starry Form",
+            "Archer",
+            "Chalice",
+            "Dragon"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Cosmic Omen"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Twinkling Constellations"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Full of Stars"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-fighter-class-1": [
+    {
+      "label": "Battle Master",
+      "page": 93,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Combat Superiority",
+            "Maneuver Options",
+            "Student of War"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Know Your Enemy"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Improved Combat Superiority"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Relentless"
+          ]
+        },
+        {
+          "level": 18,
+          "features": [
+            "Ultimate Combat Superiority"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Champion",
+      "page": 96,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Improved Critical",
+            "Remarkable Athlete"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Additional Fighting Style"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Heroic Warrior"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Superior Critical"
+          ]
+        },
+        {
+          "level": 18,
+          "features": [
+            "Survivor"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Eldritch Knight",
+      "page": 96,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Spellcasting",
+            "War Bond"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "War Magic"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Eldritch Strike"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Arcane Charge"
+          ]
+        },
+        {
+          "level": 18,
+          "features": [
+            "Improved War Magic"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Psi Warrior",
+      "page": 98,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Psionic Power",
+            "Protective Field",
+            "Psionic Strike",
+            "Telekinetic Movement"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Psi-Powered Leap",
+            "Telekinetic Adept",
+            "Telekinetic Thrust"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Guarded Mind"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Bulwark of Force"
+          ]
+        },
+        {
+          "level": 18,
+          "features": [
+            "Telekinetic Master"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-monk-class-1": [
+    {
+      "label": "Warrior of Mercy",
+      "page": 104,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Hand of Harm",
+            "Hand of Healing",
+            "Implements of Mercy"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Physician's Touch"
+          ]
+        },
+        {
+          "level": 11,
+          "features": [
+            "Flurry of Healing and Harm"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Hand of Ultimate Mercy"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Warrior of Shadow",
+      "page": 105,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Shadow Arts",
+            "Darkness",
+            "Darkvision",
+            "Shadowy Figments"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Shadow Step"
+          ]
+        },
+        {
+          "level": 11,
+          "features": [
+            "Improved Shadow Step"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Cloak of Shadows"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Warrior of the Elements",
+      "page": 106,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Elemental Attunement",
+            "Manipulate Elements"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Elemental Burst"
+          ]
+        },
+        {
+          "level": 11,
+          "features": [
+            "Stride of the Elements"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Elemental Epitome"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Warrior of the Open Hand",
+      "page": 107,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Open Hand Technique"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Wholeness of Body"
+          ]
+        },
+        {
+          "level": 11,
+          "features": [
+            "Fleet Step"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Quivering Palm"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-paladin-class-1": [
+    {
+      "label": "Oath of Devotion",
+      "page": 113,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Oath of Devotion Spells",
+            "Sacred Weapon"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Aura of Devotion"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Smite of Protection"
+          ]
+        },
+        {
+          "level": 20,
+          "features": [
+            "Holy Nimbus"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Oath of Glory",
+      "page": 114,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Inspiring Smite",
+            "Oath of Glory Spells",
+            "Peerless Athlete"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Aura of Alacrity"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Glorious Defense"
+          ]
+        },
+        {
+          "level": 20,
+          "features": [
+            "Living Legend"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Oath of the Ancients",
+      "page": 115,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Nature's Wrath",
+            "Oath of the Ancients Spells"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Aura of Warding"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Undying Sentinel"
+          ]
+        },
+        {
+          "level": 20,
+          "features": [
+            "Elder Champion"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Oath of Vengeance",
+      "page": 116,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Oath of Vengeance Spells",
+            "Vow of Enmity"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Relentless Avenger"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Soul of Vengeance"
+          ]
+        },
+        {
+          "level": 20,
+          "features": [
+            "Avenging Angel"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-ranger-class-1": [
+    {
+      "label": "Beast Master",
+      "page": 123,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Primal Companion"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Exceptional Training"
+          ]
+        },
+        {
+          "level": 11,
+          "features": [
+            "Bestial Fury"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Share Spells"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Fey Wanderer",
+      "page": 124,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Dreadful Strikes",
+            "Fey Wanderer Spells",
+            "Otherworldly Glamour"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Beguiling Twist"
+          ]
+        },
+        {
+          "level": 11,
+          "features": [
+            "Fey Reinforcements"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Misty Wanderer"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Gloom Stalker",
+      "page": 125,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Dread Ambusher",
+            "Gloom Stalker Spells",
+            "Umbral Sight"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Iron Mind"
+          ]
+        },
+        {
+          "level": 11,
+          "features": [
+            "Stalker's Flurry"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Shadowy Dodge"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Hunter",
+      "page": 127,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Hunter's Lore",
+            "Hunter's Prey"
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            "Defensive Tactics"
+          ]
+        },
+        {
+          "level": 11,
+          "features": [
+            "Superior Hunter's Prey"
+          ]
+        },
+        {
+          "level": 15,
+          "features": [
+            "Superior Hunter's Defense"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-rogue-class-1": [
+    {
+      "label": "Arcane Trickster",
+      "page": 132,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Mage Hand Legerdemain",
+            "Spellcasting"
+          ]
+        },
+        {
+          "level": 9,
+          "features": [
+            "Magical Ambush"
+          ]
+        },
+        {
+          "level": 13,
+          "features": [
+            "Versatile Trickster"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Spell Thief"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Assassin",
+      "page": 134,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Assassin's Tools",
+            "Assassinate"
+          ]
+        },
+        {
+          "level": 9,
+          "features": [
+            "Infiltration Expertise"
+          ]
+        },
+        {
+          "level": 13,
+          "features": [
+            "Envenom Weapons"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Death Strike"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Soulknife",
+      "page": 135,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Psionic Power",
+            "Psychic Blades",
+            "Psi-Bolstered Knack",
+            "Psychic Whispers"
+          ]
+        },
+        {
+          "level": 9,
+          "features": [
+            "Homing Strikes",
+            "Psychic Teleportation",
+            "Soul Blades"
+          ]
+        },
+        {
+          "level": 13,
+          "features": [
+            "Psychic Veil"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Rend Mind"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Thief",
+      "page": 137,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Fast Hands",
+            "Second-Story Work"
+          ]
+        },
+        {
+          "level": 9,
+          "features": [
+            "Supreme Sneak"
+          ]
+        },
+        {
+          "level": 13,
+          "features": [
+            "Use Magic Device"
+          ]
+        },
+        {
+          "level": 17,
+          "features": [
+            "Thief's Reflexes"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-sorcerer-class-1": [
+    {
+      "label": "Aberrant Sorcery",
+      "page": 145,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Psionic Spells",
+            "Telepathic Speech"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Psionic Sorcery",
+            "Psychic Defenses"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Revelation in Flesh"
+          ]
+        },
+        {
+          "level": 18,
+          "features": [
+            "Warping Implosion"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Clockwork Sorcery",
+      "page": 146,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Clockwork Spells",
+            "Restore Balance"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Bastion of Law"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Trance of Order"
+          ]
+        },
+        {
+          "level": 18,
+          "features": [
+            "Clockwork Cavalcade"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Draconic Sorcery",
+      "page": 148,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Draconic Spells",
+            "Draconic Resilience"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Elemental Affinity"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Dragon Wings"
+          ]
+        },
+        {
+          "level": 18,
+          "features": [
+            "Dragon Companion"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Wild Magic Sorcery",
+      "page": 149,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Tides of Chaos",
+            "Wild Magic Surge"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Bend Luck"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Controlled Chaos"
+          ]
+        },
+        {
+          "level": 18,
+          "features": [
+            "Tamed Surge"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-warlock-class-1": [
+    {
+      "label": "Archfey Patron",
+      "page": 159,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Archfey Spells",
+            "Steps of the Fey"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Misty Escape"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Beguiling Defenses"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Bewitching Magic"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Celestial Patron",
+      "page": 160,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Celestial Spells",
+            "Healing Light"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Radiant Soul"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Celestial Resilience"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Searing Vengeance"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Fiend Patron",
+      "page": 161,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Dark One's Blessing",
+            "Fiend Spells"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Dark One's Own Luck"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Fiendish Resilience"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Hurl Through Hell"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Great Old One Patron",
+      "page": 162,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Awakened Mind",
+            "Great Old One Spells",
+            "Psychic Spells"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Clairvoyant Combatant"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Eldritch Hex",
+            "Thought Shield"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Create Thrall"
+          ]
+        }
+      ]
+    }
+  ],
+  "class-wizard-class-1": [
+    {
+      "label": "Abjurer",
+      "page": 172,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Abjuration Savant",
+            "Arcane Ward"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Projected Ward"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Spell Breaker"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Spell Resistance"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Diviner",
+      "page": 173,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Divination Savant",
+            "Portent"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Expert Divination"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "The Third Eye"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Greater Portent"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Evoker",
+      "page": 174,
+      "srd": true,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Evocation Savant",
+            "Potent Cantrip"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Sculpt Spells"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Empowered Evocation"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Overchannel"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Illusionist",
+      "page": 175,
+      "srd": false,
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            "Illusion Savant",
+            "Improved Illusions"
+          ]
+        },
+        {
+          "level": 6,
+          "features": [
+            "Phantasmal Creatures"
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            "Illusory Self"
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            "Illusory Reality"
+          ]
+        }
+      ]
+    }
+  ]
+}

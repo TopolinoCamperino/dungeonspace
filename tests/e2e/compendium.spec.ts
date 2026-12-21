@@ -156,15 +156,20 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
   data.push(
     {
       ...rows[0],
-      entry: "class-1",
+      entry: "class-barbarian-class-1",
       category: "class",
-      label: "Custode",
+      label: "Barbarian",
       details: {
         page: 28,
         fields: [["Hit Point Die", "D10"]],
         abilities: [],
         sections: [
           { heading: "Level 1: Guardia", paragraphs: ["Regola di prova."] },
+          {
+            heading: "Barbarian Subclass: Path of the Berserker",
+            paragraphs: ["Introduzione SRD di prova."],
+          },
+          { heading: "Level 3: Frenzy", paragraphs: ["Regola SRD di prova."] },
         ],
         tables: [
           {
@@ -201,7 +206,7 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
   await panel
     .getByRole("combobox", { name: "Categoria", exact: true })
     .selectOption("class");
-  await panel.getByText("Custode", { exact: true }).click();
+  await panel.getByText("Barbarian", { exact: true }).click();
   const progression = panel.getByRole("table", {
     name: "Progressione dal livello 1 al 20",
   });
@@ -209,10 +214,33 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
   await expect(
     progression.getByRole("rowheader", { name: "20", exact: true }),
   ).toBeVisible();
-  await panel.getByText("Capacità, incantesimi e sottoclassi").click();
+  await panel.getByText("Capacità e incantesimi della classe").click();
   await expect(
     panel.getByRole("heading", { name: "Level 1: Guardia" }),
   ).toBeVisible();
+  const subclasses = panel.locator(".catalog-subclasses");
+  await expect(subclasses.locator("summary")).toHaveCount(4);
+  const wildHeart = subclasses
+    .locator("details")
+    .filter({ hasText: "Path of the Wild Heart" });
+  await wildHeart.locator("summary").click();
+  await expect(wildHeart.getByText("Aspect of the Wilds")).toBeVisible();
+  await expect(
+    wildHeart.getByRole("link", {
+      name: /Manuale del Giocatore 2024 · p\. 55/,
+    }),
+  ).toHaveAttribute("href", /\/phb-2024\/character-classes$/);
+  const berserker = subclasses
+    .locator("details")
+    .filter({ hasText: "Path of the Berserker" });
+  await berserker.locator("summary").click();
+  await expect(berserker.getByText("Regola SRD di prova.")).toBeVisible();
+  const subclassExport = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "Esporta risultati (1)" }).click();
+  let subclassRaw = "";
+  for await (const chunk of await (await subclassExport).createReadStream())
+    subclassRaw += chunk;
+  expect(JSON.parse(subclassRaw)[0].subclasses).toHaveLength(4);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
