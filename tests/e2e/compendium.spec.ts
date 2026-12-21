@@ -122,13 +122,19 @@ test("il compendio filtra, cambia pagina ed esporta tutte le voci autorizzate", 
   await expect(
     panel.getByRole("link", { name: "SRD 5.2.1 · p. 364" }),
   ).toHaveAttribute("href", /#page=364$/);
-  await panel.getByText("Fonti e licenze", { exact: true }).click();
+  await expect(panel.getByText("Fonti e licenze")).toHaveCount(0);
+  const footer = page.locator("footer.project-credits");
+  await footer.getByText("Fonti e licenze").click();
+  await expect(page.getByText(/This work includes material/)).toHaveCount(1);
   await expect(
-    panel.getByText("This work includes material", { exact: false }),
-  ).toHaveCount(1);
-  await expect(
-    panel.getByRole("link", { name: "https://www.dndbeyond.com/srd" }),
+    footer.getByRole("link", { name: "https://www.dndbeyond.com/srd" }),
   ).toBeVisible();
+  await expect(
+    footer.getByRole("link", { name: /creativecommons/ }),
+  ).toHaveAttribute(
+    "href",
+    "https://creativecommons.org/licenses/by/4.0/legalcode",
+  );
   const detailedDownload = page.waitForEvent("download");
   await panel.getByRole("button", { name: /Esporta risultati/ }).click();
   let detailedRaw = "";

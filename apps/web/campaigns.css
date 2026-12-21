@@ -458,3 +458,26 @@
 .atlas .adventures button:focus-visible {
   outline-offset: -3px;
 }
+
+.atlas .project-credits {
+  margin-top: 24px;
+  border-top: 1px solid var(--edge);
+  color: var(--sage);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.atlas .project-credits details {
+  max-width: 75ch;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.atlas .project-credits summary {
+  width: fit-content;
+  padding: 12px 0;
+  font: inherit;
+  color: inherit;
+}
+.atlas .project-credits a {
+  color: var(--lichen);
+}

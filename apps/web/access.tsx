@@ -1,3 +1,4 @@
+import { ProjectCredits } from "./project-credits";
 import { reveal } from "./reveal";
 import { Fog } from "./fog";
 import { Maps } from "./maps";
@@ -91,6 +92,7 @@ export function Access() {
           db={client}
           session={session}
         />
+        <ProjectCredits />
       </main>
     );
   return (

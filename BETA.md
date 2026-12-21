@@ -18,7 +18,7 @@ Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1
 | Giocatore | Player’s Handbook | 360 |
 | Utente esterno | Nessuno | 0 |
 
-I permessi valgono anche per ricerca ed esportazione. Master e giocatori possono scegliere fra 318 incantesimi. Con il supplemento esteso, entrambi vedono 183 voci aggiuntive nel Manuale del Giocatore tra **Armi**, **Armature**, **Equipaggiamento** e **Strumenti**. Le 12 classi includono la progressione dal livello 1 al 20, le capacità e le sottoclassi disponibili nello SRD. Le specie includono i tratti e le tabelle di stirpe e retaggio. L'attribuzione è in **Fonti e licenze** ed è inclusa anche nell'esportazione.
+I permessi valgono anche per ricerca ed esportazione. Master e giocatori possono scegliere fra 318 incantesimi. Con il supplemento esteso, entrambi vedono 183 voci aggiuntive nel Manuale del Giocatore tra **Armi**, **Armature**, **Equipaggiamento** e **Strumenti**. Le 12 classi includono la progressione dal livello 1 al 20, le capacità e le sottoclassi disponibili nello SRD. Le specie includono i tratti e le tabelle di stirpe e retaggio. In fondo al portale, **Fonti e licenze** raccoglie le attribuzioni del compendio e delle schede personaggio anche senza una ricerca attiva. Le singole voci conservano i riferimenti di pagina e il JSON esportato mantiene le attribuzioni.
 
 Ogni classe del Manuale del Giocatore 2024 mostra quattro sottoclassi. Il compendio presenta le regole del supplemento per la sottoclasse SRD e i riferimenti al manuale per le altre tre, con i nomi delle capacità per livello. L'esportazione della classe include l'indice delle quattro sottoclassi.
 

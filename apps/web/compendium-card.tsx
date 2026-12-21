@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { splitDescription } from "./catalog-description";
 import type { ReactNode } from "react";
 import sources from "../../sources.lock.json";
 import type { subclassesFor } from "./compendium-subclasses";
@@ -112,18 +112,6 @@ const labels: Record<string, string> = {
   wis: "Saggezza",
   cha: "Carisma",
 };
-
-export function splitDescription(description: string) {
-  const match = description.match(
-    /^(.*?)\n(SRD 5\.2\.1 · p\. (\d+))\s*\n(This work includes material from the System Reference Document 5\.2\.1[\s\S]*)$/s,
-  );
-  if (!match) return { summary: description };
-  return {
-    summary: match[1],
-    page: Number(match[3]),
-    credit: match[4].replace(/\\([:/.])/g, "$1").replace(/\\\s*\n/g, "\n"),
-  };
-}
 
 export function CatalogCard({
   label,
@@ -327,41 +315,5 @@ function CatalogTable({ table }: { table: RuleTable }) {
         </tbody>
       </table>
     </div>
-  );
-}
-
-const creditLinks =
-  /(https:\/\/www\.dndbeyond\.com\/srd|https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/legalcode)/g;
-
-export function Credits({
-  notices,
-  enriched,
-}: {
-  notices: string[];
-  enriched: boolean;
-}) {
-  return (
-    <details className="catalog-credits">
-      <summary>Fonti e licenze</summary>
-      {notices.map((notice) => (
-        <p key={notice}>
-          {notice.split(creditLinks).map((text, i) =>
-            i % 2 ? (
-              <a key={i} href={text}>
-                {text}
-              </a>
-            ) : (
-              <Fragment key={i}>{text}</Fragment>
-            ),
-          )}
-        </p>
-      ))}
-      {enriched && (
-        <p>
-          Le schede dettagliate riprendono le regole del documento ufficiale con
-          etichette italiane e formattazione adattata a DungeonSpace.
-        </p>
-      )}
-    </details>
   );
 }

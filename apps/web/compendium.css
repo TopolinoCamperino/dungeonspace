@@ -134,8 +134,7 @@
   min-width: 62px;
 }
 
-.portal .catalog-card,
-.portal .catalog-credits {
+.portal .catalog-card {
   border: 0;
   padding: 0;
   margin: 0;
@@ -186,11 +185,6 @@
 .catalog-source {
   display: inline-block;
   margin-top: 8px;
-}
-.portal .catalog-credits {
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid #555b45;
 }
 .portal .catalog a {
   color: #cdcf83;

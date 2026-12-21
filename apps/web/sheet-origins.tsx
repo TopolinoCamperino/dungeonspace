@@ -1,3 +1,4 @@
+import { splitDescription } from "./catalog-description";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -95,6 +96,8 @@ export function SheetOrigins({
             if (!available.length && !saved) return null;
             const selected =
               saved && available.find((row) => key(row.ref) === key(saved));
+            const description =
+              selected && splitDescription(selected.description);
             return (
               <div key={slot}>
                 <label>
@@ -131,13 +134,16 @@ export function SheetOrigins({
                     selezionarla di nuovo.
                   </p>
                 )}
-                {selected && (
+                {selected && description && (
                   <details>
-                    <summary>{selected.description.split("\n")[0]}</summary>
-                    <p>
-                      {selected.description.split("\n").slice(1).join("\n")}
-                    </p>
+                    <summary>{description.summary.split("\n")[0]}</summary>
+                    {description.summary.includes("\n") && (
+                      <p>
+                        {description.summary.split("\n").slice(1).join("\n")}
+                      </p>
+                    )}
                     <small>
+                      {description.page && <>p. {description.page} · </>}
                       {selected.ref.source} · {selected.ref.entry} · v
                       {selected.ref.version}
                     </small>

@@ -40,7 +40,8 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
           : ["class", "race", "background", "feat"].map((category) => ({
               category,
               ref: { ...ref, entry: category + "-a" },
-              description: "Dettagli della voce",
+              description:
+                "Dettagli della voce\nSRD 5.2.1 · p. 42\nThis work includes material from the System Reference Document 5.2.1.",
             })),
       });
     if (path.endsWith("/save_sheet")) saved = req.postDataJSON().payload;
@@ -59,6 +60,11 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await page.getByLabel("Nome", { exact: true }).fill("Olmo");
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
   await picker.selectOption({ label: "Custode" });
+  await page.getByText("Dettagli della voce").click();
+  await expect(page.getByText(/p\. 42/)).toBeVisible();
+  await expect(page.locator(".origin-grid")).not.toContainText(
+    "This work includes material",
+  );
   await page.getByText("Avanza al livello 2").click();
   await page.getByLabel("Motivo della modifica").fill("Creazione");
   const save = page.getByRole("button", { name: "Salva scheda" });

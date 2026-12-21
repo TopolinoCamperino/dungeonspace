@@ -2,7 +2,7 @@ import { reveal } from "./reveal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import kinds from "../../packages/domain/catalog-kinds.json";
-import { CatalogCard, Credits, splitDescription } from "./compendium-card";
+import { CatalogCard } from "./compendium-card";
 import type { CardData } from "./compendium-card";
 import { subclassesFor } from "./compendium-subclasses";
 import "./compendium.css";
@@ -152,12 +152,6 @@ function Index({ db, cid }: Props) {
   if (book) books.add(book);
   if (kind) types.add(kind);
   const filtered = !!(query || book || kind);
-  const credits = new Set(
-    result?.rows.flatMap(({ description }) => {
-      const { credit } = splitDescription(description);
-      return credit ? [credit] : [];
-    }),
-  );
   return (
     <div className="catalog">
       <div className="catalog-filters">
@@ -289,12 +283,6 @@ function Index({ db, cid }: Props) {
             </li>
           ))}
         </ul>
-      )}
-      {!pending && credits.size > 0 && (
-        <Credits
-          notices={[...credits]}
-          enriched={result?.rows.some((r) => r.details) ?? false}
-        />
       )}
     </div>
   );
