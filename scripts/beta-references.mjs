@@ -127,6 +127,18 @@ export function auditReferences(books, entries) {
     } else if (Array.isArray(value)) {
       value.forEach((v, i) => scan(from, v, path + "/" + i, field));
     } else if (value && typeof value === "object") {
+      if (
+        value.type === "refOptionalfeature" &&
+        typeof value.optionalfeature === "string"
+      )
+        link(
+          from,
+          path + "/optionalfeature",
+          "optfeature",
+          value.optionalfeature,
+        );
+      if (value.type === "refFeat" && typeof value.feat === "string")
+        link(from, path + "/feat", "feat", value.feat);
       for (const [k, v] of Object.entries(value))
         scan(
           from,

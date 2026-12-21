@@ -162,6 +162,27 @@
 .catalog-reading div + div {
   margin-top: 8px;
 }
+.portal .catalog-reading section section {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+.portal .catalog-reading div:empty {
+  display: none;
+}
+.portal .catalog-option > summary {
+  padding: 10px 0;
+  font-weight: 600;
+}
+.catalog-option small {
+  display: block;
+  margin: 3px 0 0 18px;
+  color: #bcc4aa;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+.catalog-option > div {
+  margin: 0 0 12px 18px;
+}
 .catalog-reading pre,
 .catalog-table {
   overflow: auto;

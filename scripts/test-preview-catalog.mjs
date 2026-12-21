@@ -61,6 +61,33 @@ try {
   await expect(panel).toHaveCount(0);
   await open();
   expect(files).toBe(1);
+  await panel
+    .getByRole("combobox", { name: "Categoria", exact: true })
+    .selectOption("class");
+  await panel.getByLabel("Cerca per nome").fill("Warlock");
+  await expect(panel.getByRole("status")).toContainText("1 voce");
+  await panel.getByText("Leggi la voce").click();
+  const invocations = panel
+    .locator("section")
+    .filter({
+      has: page.getByRole("heading", { name: /Eldritch Invocation Options/ }),
+    })
+    .last();
+  await expect(invocations.locator(".catalog-option")).toHaveCount(28, {
+    timeout: 30000,
+  });
+  await expect(invocations).not.toContainText(
+    /refOptionalfeature|preserve|\|XPHB|Call of the Void|Curse of Corruption/,
+  );
+  const blast = invocations
+    .locator(".catalog-option")
+    .filter({ hasText: "Agonizing Blast" });
+  await expect(blast).toContainText("Livello 2");
+  await blast.locator("summary").click();
+  await expect(blast).toContainText("Charisma", { timeout: 30000 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
   await panel.getByRole("button", { name: "Azzera filtri" }).click();
   await panel
     .getByRole("combobox", { name: "Manuale", exact: true })

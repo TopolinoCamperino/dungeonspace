@@ -14,6 +14,7 @@ type Row = {
   lore?: Location[];
 };
 type Catalog = {
+  references: Detail["references"];
   revision: string;
   hashes: Record<string, string>;
   rows: Row[];
@@ -145,5 +146,11 @@ export async function readDetail(entry: string): Promise<Detail> {
         }),
       )
     ).flat();
-  return { record, features, lore, classes: row.classes };
+  return {
+    record,
+    features,
+    lore,
+    classes: row.classes,
+    references: index.references,
+  };
 }

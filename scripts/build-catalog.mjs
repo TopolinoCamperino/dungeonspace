@@ -5,7 +5,38 @@ import { completeEntries, loadLore } from "./catalog-details.mjs";
 import { indexRows } from "./catalog-index.mjs";
 import fluff from "./beta-fluff.json" with { type: "json" };
 
-const entries = completeEntries(await fetchBooks(), await loadLore());
+const library = await fetchBooks();
+const entries = completeEntries(library, await loadLore());
+const targets = new Map(entries.map((e) => [e.id, e]));
+const references = {};
+for (const { type, uid, target, location } of library.references.links) {
+  if (
+    !target ||
+    !/\/(optionalfeature|feat|classFeature|subclassFeature)$/.test(location)
+  )
+    continue;
+  const { id, label, record } = targets.get(target.id);
+  references[type + "|" + uid] = {
+    entry: id,
+    label,
+    requirements:
+      type === "optfeature"
+        ? record.prerequisite
+            ?.map((p) =>
+              [
+                p.level && p.level.class.name + " · Livello " + p.level.level,
+                ...(p.spell?.map((s) => s.entrySummary) ?? []),
+                ...(p.optionalfeature?.map((s) =>
+                  s.split("|")[0].replace(/\b\w/g, (c) => c.toUpperCase()),
+                ) ?? []),
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            )
+            .join(" / ")
+        : undefined,
+  };
+}
 const rows = indexRows(entries)
   .map(({ source, entry, label, description, category }, i) => {
     const { path, index, detail } = entries[i];
@@ -37,6 +68,11 @@ assert.equal(
 assert.equal(rows.filter((r) => r.lore).length, 541);
 await writeFile(
   "dist/catalog.json",
-  JSON.stringify({ revision, hashes: { ...hashes, ...fluff }, rows }),
+  JSON.stringify({
+    revision,
+    hashes: { ...hashes, ...fluff },
+    rows,
+    references,
+  }),
 );
 console.log("Indice statico verificato", rows.length);
