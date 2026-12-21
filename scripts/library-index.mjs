@@ -2,6 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import { collect, root, source } from "./library-files.mjs";
 import { expand } from "./library-copy.mjs";
+import { associateTokens } from "./catalog-tokens.mjs";
 import kinds from "../packages/domain/catalog-kinds.json" with { type: "json" };
 
 export async function extend(index, selected, assets) {
@@ -118,15 +119,8 @@ export async function extend(index, selected, assets) {
     const type = category + "Fluff";
     const fluff = records.get(key(type, { source: id, name: r.name }));
     const images = fluff ? (materialize(type, fluff).images ?? []) : [];
-    const dir = { monster: "bestiary", object: "objects", vehicle: "vehicles" }[
-      category
-    ];
-    const token = paths.get(
-      (dir + "/tokens/" + id + "/" + r.name + ".webp").toLowerCase(),
-    );
     const related = [
       ...images.map((x) => x.href?.path),
-      token,
       r.face?.href?.path,
       r.back?.href?.path,
     ].filter((p) => Object.hasOwn(assets, p));
@@ -165,6 +159,16 @@ export async function extend(index, selected, assets) {
       description: files.length + " risorse",
     });
   }
+  associateTokens(
+    index.rows,
+    (row) => {
+      const data = selected.get(row.path);
+      return row.category === "chapter"
+        ? data.bookData[0].data[row.index]
+        : data[row.category][row.index];
+    },
+    assets,
+  );
   console.log(index.rows.length - start, "nuove voci");
   assert.equal(new Set(index.rows.map((r) => r.entry)).size, index.rows.length);
   index.rows.sort((a, b) => a.label.localeCompare(b.label, "en"));

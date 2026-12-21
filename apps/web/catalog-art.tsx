@@ -1,17 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadArtwork } from "./static-catalog";
 
-export function Artwork({ path, title }: { path: string; title?: string }) {
-  const [open, toggle] = useState(false);
+function useArtwork(path: string, open: boolean) {
   const [url, set] = useState<string | null>();
   const pdf = path.endsWith(".pdf");
-  const name =
-    title ||
-    path
-      .split("/")
-      .pop()
-      ?.replace(/\.\w+$/, "")
-      .replace(/[-_]/g, " ");
   useEffect(() => {
     if (!open) return;
     let active = true,
@@ -33,6 +25,53 @@ export function Artwork({ path, title }: { path: string; title?: string }) {
       if (object) URL.revokeObjectURL(object);
     };
   }, [open, path, pdf]);
+  return url;
+}
+
+function artworkName(path: string) {
+  return path
+    .split("/")
+    .pop()
+    ?.replace(/\.\w+$/, "")
+    .replace(/[-_]/g, " ");
+}
+
+export function TokenPreview({ path }: { path: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [visible, show] = useState(false);
+  const url = useArtwork(path, visible);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        show(true);
+        observer.disconnect();
+      }
+    });
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  const label = "Token di " + artworkName(path);
+  return (
+    <span ref={ref} className="catalog-token" hidden={url === null}>
+      {url && (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={label + " · Apri in una nuova scheda"}
+        >
+          <img alt={label} src={url} width="64" height="64" />
+        </a>
+      )}
+    </span>
+  );
+}
+
+export function Artwork({ path, title }: { path: string; title?: string }) {
+  const [open, toggle] = useState(false);
+  const pdf = path.endsWith(".pdf");
+  const url = useArtwork(path, open);
+  const name = title || artworkName(path);
   return (
     <details
       className="catalog-art"

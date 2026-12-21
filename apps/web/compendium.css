@@ -52,6 +52,11 @@
   padding: 0;
   margin: 0;
 }
+.portal .catalog .catalog-group {
+  color: #e6d993;
+  font: 600 24px/1.3 Georgia, serif;
+  margin: 24px 0 10px;
+}
 .catalog li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(160px, 28%);
@@ -63,6 +68,22 @@
   font:
     600 22px Georgia,
     serif;
+}
+.catalog-token {
+  float: inline-start;
+  width: 64px;
+  height: 64px;
+  margin-inline-end: 14px;
+}
+.catalog-token img {
+  display: block;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.portal .catalog-token a {
+  display: block;
+  margin: 0;
+  border-radius: 50%;
 }
 .portal .catalog p {
   color: #bcc4aa;

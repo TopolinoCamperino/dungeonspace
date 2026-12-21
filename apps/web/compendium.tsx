@@ -1,5 +1,7 @@
 import { searchCatalog } from "./static-catalog";
 import { CatalogDetail } from "./catalog-detail";
+import { TokenPreview } from "./catalog-art";
+import { groupResults } from "./catalog-groups";
 import { reveal } from "./reveal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -7,6 +9,7 @@ import kinds from "../../packages/domain/catalog-kinds.json";
 import "./compendium.css";
 
 type Entry = {
+  token?: string;
   entry: string;
   source: string;
   version: string;
@@ -16,6 +19,7 @@ type Entry = {
   description: string;
 };
 type Page = {
+  counts?: Record<string, number>;
   books: string[];
   kinds: string[];
   total: number;
@@ -165,6 +169,9 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
   if (book) books.add(book);
   if (kind) types.add(kind);
   const filtered = !!(query || book || kind);
+  const grouped = !!args.query && !kind;
+  const groups =
+    grouped && result ? groupResults(result.rows, result.counts) : [];
   return (
     <div className="catalog">
       {preview && (
@@ -281,28 +288,44 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
           Esportazione non disponibile. Aggiorna la ricerca e riprova.
         </p>
       )}
-      {!pending && result && result.rows.length > 0 && (
-        <ul aria-label="Risultati del compendio">
-          {result.rows.map((r) => (
-            <li key={JSON.stringify([r.source, r.version, r.entry])}>
-              <div>
-                <strong>{r.label}</strong>
-                <p>{r.description}</p>
-              </div>
-              <div className="catalog-origin">
-                <span>{category(r.category)}</span>
-                <details>
-                  <summary>
-                    {r.source} · {r.edition}
-                  </summary>
-                  {manuals[r.source.split("-")[0]]} · v{r.version} · {r.entry}
-                </details>
-              </div>
-              {local && <CatalogDetail row={r} />}
-            </li>
-          ))}
-        </ul>
-      )}
+      {!pending &&
+        result &&
+        result.rows.length > 0 &&
+        (grouped
+          ? groups
+          : [{ key: "", title: "", entries: result.rows, count: result.total }]
+        ).map(({ key, title, entries, count }) => (
+          <div key={key}>
+            {grouped && (
+              <h3 className="catalog-group">
+                {title} ({count})
+                {!result.counts && pages > 1 ? " in questa pagina" : ""}
+              </h3>
+            )}
+            <ul aria-label={title || "Risultati del compendio"}>
+              {entries.map((r) => (
+                <li key={JSON.stringify([r.source, r.version, r.entry])}>
+                  <div>
+                    {local && r.token && <TokenPreview path={r.token} />}
+                    <strong>{r.label}</strong>
+                    <p>{r.description}</p>
+                  </div>
+                  <div className="catalog-origin">
+                    {!grouped && <span>{category(r.category)}</span>}
+                    <details>
+                      <summary>
+                        {r.source} · {r.edition}
+                      </summary>
+                      {manuals[r.source.split("-")[0]]} · v{r.version} ·{" "}
+                      {r.entry}
+                    </details>
+                  </div>
+                  {local && <CatalogDetail row={r} />}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
     </div>
   );
 }

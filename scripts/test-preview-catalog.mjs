@@ -58,8 +58,8 @@ try {
         ),
     );
     await page.route("**/catalog-data/**", async (route) => {
-      files++;
       const req = route.request();
+      if (!req.url().includes("/catalog-data/media/")) files++;
       const response = await worker.fetch(
         new Request(req.url(), { headers: req.headers() }),
         {
@@ -119,6 +119,49 @@ try {
   await expect(panel).toHaveCount(0);
   await open();
   expect(files).toBe(1);
+  if (mediaVersion) {
+    await panel.getByRole("button", { name: "Azzera filtri" }).click();
+    const search = panel.getByLabel("Cerca per nome");
+    await search.fill("Goblin");
+    await expect(panel.locator(".catalog-group")).toHaveText([
+      "Mostri (7)",
+      "Carte (2)",
+      "Lingue (1)",
+    ]);
+    for (const [name, n] of [
+      ["Mostri", 7],
+      ["Carte", 2],
+      ["Lingue", 1],
+    ])
+      await expect(
+        panel.getByRole("list", { name }).locator(":scope > li"),
+      ).toHaveCount(n);
+    await expect(
+      panel.getByRole("button", { name: "Esporta risultati (10)" }),
+    ).toBeVisible();
+    await search.fill("Wolf");
+    await panel
+      .locator('summary[aria-label="Leggi Wolf"]')
+      .scrollIntoViewIfNeeded();
+    const wolf = panel.getByRole("img", { name: "Token di Wolf", exact: true });
+    await expect(wolf).toBeVisible({ timeout: 15000 });
+    await expect
+      .poll(() => wolf.evaluate((img) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await panel.locator('summary[aria-label="Leggi Wolf"]').click();
+    await expect(
+      panel.getByText("Immagine · Wolf", { exact: true }),
+    ).toBeVisible();
+    await panel.getByLabel("Cerca per nome").fill("Summon Beast");
+    await panel.locator('summary[aria-label="Leggi Summon Beast"]').click();
+    for (const form of ["Air", "Land", "Water"])
+      await expect(
+        panel.getByText("Token · Bestial Spirit (" + form + ")", {
+          exact: true,
+        }),
+      ).toBeVisible();
+    await panel.getByRole("button", { name: "Azzera filtri" }).click();
+  }
   await panel
     .getByRole("combobox", { name: "Categoria", exact: true })
     .selectOption("class");
