@@ -21,6 +21,7 @@ type Catalog = {
   references: Detail["references"];
   revision: string;
   hashes: Record<string, string>;
+  packs?: Record<string, string>;
   rows: Row[];
 };
 let current: Promise<Catalog> | undefined;
@@ -102,17 +103,26 @@ async function valid(bytes: ArrayBuffer, hash: string) {
   );
 }
 
-async function readFile({ revision, hashes }: Catalog, path: string) {
-  const hash = hashes[path];
-  if (!hash) throw Error();
+let sessionToken: (() => Promise<string | undefined>) | undefined;
+export function configureBooks(token: () => Promise<string | undefined>) {
+  sessionToken = token;
+}
+
+async function readFile({ revision, hashes, packs }: Catalog, path: string) {
+  const hash = (packs ?? hashes)[path];
+  if (!/^[a-f0-9]{64}$/.test(hash)) throw Error();
   let bytes = await cache(hash).catch(() => undefined);
   if (!bytes || !(await valid(bytes, hash))) {
-    const url =
-      "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/" +
-      revision +
-      "/data/" +
-      path;
+    const token = packs ? await sessionToken?.() : undefined;
+    if (packs && !token) throw Error();
+    const url = packs
+      ? location.origin + "/catalog-data/" + hash
+      : "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/" +
+        revision +
+        "/data/" +
+        path;
     const response = await fetch(url, {
+      headers: token ? { Authorization: "Bearer " + token } : undefined,
       redirect: "error",
       signal: AbortSignal.timeout(30000),
       referrerPolicy: "no-referrer",
@@ -122,7 +132,8 @@ async function readFile({ revision, hashes }: Catalog, path: string) {
     if (!(await valid(bytes, hash))) throw Error();
     await cache(hash, bytes).catch(() => undefined);
   }
-  return JSON.parse(new TextDecoder().decode(bytes));
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  return packs ? data[path] : data;
 }
 
 export async function readDetail(entry: string): Promise<Detail> {
@@ -154,7 +165,7 @@ export async function resolveDetail(
     const key = row.category === "deck" ? "name" : "abbreviation";
     const parent = data[row.category].find(
       (r: Record<string, string>) =>
-        r.source === row.source && r[key] === record._copy[key],
+        r?.source === row.source && r[key] === record._copy[key],
     );
     if (parent?.entries) {
       body = [...parent.entries];

@@ -107,6 +107,10 @@ try {
   assert.equal(categories.size, 45);
   assert.equal(index.rows.length, 3450);
   assert.equal(errors.length, 0);
+  if (process.argv.includes("--r2")) {
+    const { pack } = await import("./preview-r2.mjs");
+    await pack(index, file, resolveDetail);
+  }
 } finally {
   await server.close();
 }

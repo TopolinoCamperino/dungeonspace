@@ -1,5 +1,9 @@
 import { chromium, expect } from "@playwright/test";
 import { preview } from "vite";
+import { readFileSync } from "node:fs";
+import { books } from "./books-worker.mjs";
+
+const { packs } = JSON.parse(readFileSync("dist/catalog.json", "utf8"));
 
 const server = await preview({
   preview: { host: "127.0.0.1", port: 5196, strictPort: true },
@@ -32,9 +36,43 @@ try {
     });
   });
   await page.route("https://raw.githubusercontent.com/**", (route) => {
+    if (packs) throw Error("Richiesta GitHub inattesa");
     files++;
     return route.continue();
   });
+  if (packs) {
+    const worker = books(
+      {
+        ids: Object.values(packs),
+        url: "https://ds-test.supabase.co",
+        key: "test",
+      },
+      async (_, { headers }) =>
+        Response.json(
+          headers.authorization === "Bearer test" ? { id: "owner" } : {},
+        ),
+    );
+    await page.route("**/catalog-data/**", async (route) => {
+      files++;
+      const req = route.request();
+      const response = await worker.fetch(
+        new Request(req.url(), { headers: req.headers() }),
+        {
+          BOOKS: {
+            get: async (key) => ({
+              body: readFileSync(
+                ".local/books/" + key.slice("catalog/".length),
+              ),
+            }),
+          },
+        },
+      );
+      await route.fulfill({
+        status: response.status,
+        body: Buffer.from(await response.arrayBuffer()),
+      });
+    });
+  }
   await page.goto("http://127.0.0.1:5196/access");
   await page.locator(".adventures button").first().click({ timeout: 8000 });
   const panel = page.locator(".catalog");
