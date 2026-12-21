@@ -8,6 +8,10 @@
 4. **Creazione aperta a tutti gli utenti autenticati.** Anche chi partecipa solo come giocatore può creare una nuova campagna dalla home, senza interventi amministrativi.
 5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, gruppo e sessioni, tavolo e mappe, gestione e inviti. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Le mie campagne” riporta alla home.
 
+## Creazione del personaggio
+
+“Nuova scheda” apre una procedura guidata di livello 1 in quattro passaggi. Il giocatore sceglie identità e origini, inserisce i valori finali, registra competenze, dotazione ed eventuali incantesimi, poi controlla il riepilogo prima di salvare. Le origini si possono selezionare dal catalogo o inserire a mano. Consultare il compendio conserva la bozza. La scheda mostra caratteristiche, valori di combattimento e risorse compilate. Avanzamento guidato e multiclasse saranno sviluppati in seguito.
+
 ## Compendio automatico
 
 Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1 verificata. Il master può usare il compendio subito, senza importare dati o richiedere un’attivazione. Le campagne esistenti mantengono le proprie assegnazioni.
@@ -35,6 +39,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 3. Controllare i due ruoli nella stessa home. Passare da una campagna all’altra e verificare che schede, diario, inviti, mappe e permessi rimangano separati.
 4. Aprire il compendio nelle due campagne. Verificare che gli incantesimi siano disponibili in entrambe e che creature e oggetti siano visibili soltanto nella campagna in cui si è master.
 5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
+6. Da giocatore, creare una scheda di livello 1 nel popup. Consultare il compendio e tornare alla bozza, modificare un valore con “Indietro” e verificare riepilogo, PF iniziali e salvataggio. Ripetere a 360 px e verificare che una scheda annullata non appaia nell’elenco.
 
 Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
 

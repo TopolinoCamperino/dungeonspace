@@ -9,6 +9,8 @@ export const stats = [
 export const manual = [
   "Abilità",
   "Salvezze",
+  "Linguaggi",
+  "Tratti e capacità",
   "Equipaggiamento",
   "Attacchi",
   "Incantesimi",

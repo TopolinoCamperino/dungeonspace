@@ -305,7 +305,8 @@ test("il giocatore consulta il compendio e torna alla bozza da tastiera", async 
   await expect(page.locator("#catalogo")).toBeFocused();
   await page.getByLabel("Cerca per nome").fill("Lume");
   await page.getByRole("button", { name: "Vai alle schede" }).press("Enter");
-  await expect(page.locator("#schede")).toBeFocused();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Identità" })).toBeFocused();
   await expect(name).toBeInViewport();
   await expect(name).toHaveValue("Olmo");
 });

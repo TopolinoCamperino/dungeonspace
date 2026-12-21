@@ -24,8 +24,11 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     label: "Custode",
   };
   let saved:
-    | { origins: { class?: typeof ref }; fields: { Livello: string } }
+    | { origins: { class?: typeof ref }; fields: Record<string, string> }
     | undefined;
+  let sheetId: string;
+  let revision = 0;
+  let rejectFirstSave = true;
   await page.route("https://ds-test.supabase.co/**", (route) => {
     const req = route.request(),
       path = new URL(req.url()).pathname;
@@ -43,29 +46,81 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
               description: "Dettagli della voce",
             })),
       });
-    if (path.endsWith("/save_sheet")) saved = req.postDataJSON().payload;
+    if (path.endsWith("/save_sheet")) {
+      if (rejectFirstSave) {
+        rejectFirstSave = false;
+        return route.fulfill({ status: 422, json: { code: "PT422" } });
+      }
+      const { payload, sid } = req.postDataJSON();
+      saved = payload;
+      sheetId = sid;
+      return route.fulfill({ json: ++revision });
+    }
     if (path.endsWith("/sheets") && saved)
       return route.fulfill({
-        json: [
-          { sheet_id: "sheet", revision: 1, player: "owner", data: saved },
-        ],
+        json: [{ sheet_id: sheetId, revision, player: "owner", data: saved }],
       });
     return route.fulfill({ json: [] });
   });
   await page.goto("/access");
   await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).click();
-  await page.getByText("Nuova scheda", { exact: true }).click();
+  const create = page.getByRole("button", {
+    name: "Nuova scheda",
+    exact: true,
+  });
+  const dialog = page.getByRole("dialog");
+  await create.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  expect(saved).toBeUndefined();
+  await create.click();
   await page.getByLabel("Nome", { exact: true }).fill("Olmo");
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
   await picker.selectOption({ label: "Custode" });
-  await page.getByText("Avanza al livello 2").click();
-  await page.getByLabel("Motivo della modifica").fill("Creazione");
+  await page.getByLabel("Specie (manuale)", { exact: true }).fill("Umano");
+  await page.getByLabel("Background (manuale)", { exact: true }).fill("Guida");
+  const next = page.getByRole("button", { name: "Continua", exact: true });
+  await next.click();
+  await page.getByLabel("CA", { exact: true }).fill("12");
+  await page.getByLabel("PF massimi", { exact: true }).fill("10");
+  await page.getByLabel("Velocità", { exact: true }).fill("7.5");
+  await page.getByRole("button", { name: "Indietro", exact: true }).click();
+  await expect(picker.locator("option:checked")).toHaveText("Custode");
+  await next.click();
+  await expect(page.getByLabel("Velocità", { exact: true })).toHaveValue("7.5");
+  await next.click();
+  await next.click();
+  await expect(
+    dialog.getByRole("heading", { name: "Olmo", exact: true }),
+  ).toBeVisible();
+  expect(
+    await dialog.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
   const save = page.getByRole("button", { name: "Salva scheda" });
   await save.click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Una scelta non è più disponibile.",
+  );
+  await expect(
+    dialog.getByRole("heading", { name: "Olmo", exact: true }),
+  ).toBeVisible();
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Olmo", exact: true }),
+  ).toBeVisible();
   await page.getByText("Olmo · v1").click();
   expect(saved?.origins.class).toEqual(ref);
-  expect(saved?.fields.Livello).toBe("2");
+  expect(saved?.fields.Livello).toBe("1");
+  expect(saved?.fields.PF).toBe("10");
+  await page.getByText("Avanza al livello 2").click();
+  await expect(page.getByRole("spinbutton", { name: /^Livello/ })).toHaveValue(
+    "2",
+  );
   await expect(page.getByText(/Voce archiviata/)).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -75,4 +130,5 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await save.click();
   await expect(save).toHaveCount(0);
   expect(saved?.origins).toEqual({});
+  expect(saved?.fields.Livello).toBe("2");
 });
