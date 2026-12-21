@@ -6,23 +6,37 @@ Con Node 24 o 26 eseguire `pnpm catalog:review` da una postazione privata. Il co
 
 | Fonte | Capitoli | Incantesimi | Mostri | Oggetti diretti | Totale voci strutturate |
 |---|---:|---:|---:|---:|---:|
-| XPHB | 12 | 391 | 15 | 123 | 1.656 |
-| XDMG | 12 | 0 | 2 | 584 | 808 |
-| XMM | 5 | 0 | 503 | 1 | 519 |
+| XPHB | 12 | 391 | 15 | 123 | 1.736 |
+| XDMG | 12 | 0 | 2 | 584 | 1.127 |
+| XMM | 5 | 0 | 503 | 1 | 558 |
 
 Il controllo confronta ID e numero di capitoli con l’indice. XMM è uscito nel 2025 e appartiene alla famiglia di regole 2024. Il totale esclude i capitoli e comprende anche equipaggiamento, gruppi e varianti di oggetti, opzioni dei personaggi e regole. XPHB include 12 classi, 48 sottoclassi, 283 capacità di classe, 309 di sottoclasse, 16 background, 10 specie e 77 talenti. Per le varianti magiche la provenienza e la pagina sono in `inherits`. Il controllo rifiuta le copie non risolte. Ogni voce conserva percorso e indice originali, con identificatore univoco nella revisione.
+
+## Manuali statici in anteprima
+
+`pnpm build:preview` crea `dist/catalog.json` con 3.421 riferimenti e 29 capitoli in 45 categorie. Il file pubblico contiene nomi, metadati, percorsi e impronte. Non contiene testi integrali o dati di campagna. La build fallisce se i file sorgente non corrispondono alla revisione fissata. Per aggiornarla rivedere anche le impronte e i conteggi.
+
+Ricerca ed esportazione usano solo l’indice. «Leggi la voce» scarica da GitHub il file di origine e le eventuali descrizioni aggiuntive, verifica SHA-256 e conserva i file in IndexedDB per impronta. La prima lettura richiede la rete. Se il browser non consente la cache, i dettagli restano consultabili online. I file sorgente possono contenere altre edizioni, ma sono indicizzate solo le tre fonti della beta.
+
+Per il collaudo locale impostare VITE_SUPABASE_URL a https://ds-test.supabase.co e VITE_SUPABASE_PUBLISHABLE_KEY a sb_publishable_synthetic_preview_test. Con Chromium installato eseguire in ordine i tre passaggi seguenti.
+
+1. `pnpm build:preview` genera l’indice e verifica la struttura delle classi e delle liste degli incantesimi.
+2. `pnpm catalog:audit` legge i file di GitHub verificandone le impronte e renderizza con React tutte le 3.450 voci. Verifica fonte, contenuto visibile, residui di sintassi, risultati dei tiri nelle tabelle del tesoro e sezioni dei mostri. Non certifica la correttezza editoriale di ogni regola.
+3. `node scripts/test-preview-catalog.mjs` intercetta Supabase, prova il lettore mobile per tutte le categorie, apre le 48 sottoclassi e verifica cache e ritorno al catalogo della campagna.
+
+Ricompilare con le variabili pubbliche del progetto prima di pubblicare. I collegamenti interattivi richiedono un abbinamento univoco nella fonte indicata. I modelli generici degli oggetti segnalano i valori variabili fra parentesi quadre. Nella scheda di un oggetto specifico il lettore sostituisce quei valori con i dati della variante.
 
 ## Controllo dei rimandi
 
 In `review.json`, `references.links` indica la voce o il manuale di partenza, il percorso JSON nel file di origine, la posizione nella stringa e lo stato. Solo un abbinamento univoco ha una destinazione. Le capacità vengono distinte per classe, eventuale sottoclasse, livello e fonti. Le chiavi delle 1.602 voci iniziali sono conservate.
 
-Alla revisione fissata risultano 16.035 occorrenze risolte, 31 senza corrispondenza (21 oggetti e 10 regole), 129 esterne, 46 prive di fonte, 105 di tipi non supportati e nessuna ambigua. Il controllo copre i tag testuali riconosciuti e i riferimenti strutturati alle capacità di classe e sottoclasse. Per i rimandi ai libri verifica il manuale, senza validare la sezione interna. Rimangono da esaminare le altre strutture annidate e le eccezioni. Nessun recupero automatico di fonti aggiuntive, immagini o traduzioni.
+Alla revisione fissata risultano 20.329 occorrenze risolte, 35 senza corrispondenza (oggetti), 210 esterne, 100 prive di fonte, 19 di tipi non supportati e nessuna ambigua. Il controllo copre i tag testuali riconosciuti e i riferimenti strutturati a talenti, opzioni e capacità di classe e sottoclasse. Le opzioni con destinazione univoca nei tre manuali si aprono nel lettore con i relativi prerequisiti. Per il Warlock sono disponibili 28 invocazioni XPHB su 35 riferimenti. Per i rimandi ai libri verifica il manuale, senza validare la sezione interna. Rimangono da esaminare le altre strutture annidate e le eccezioni. Nessun recupero automatico di fonti aggiuntive, immagini o traduzioni.
 
 La copia privata contiene anche i rimandi irrisolti per l’ispezione. Prima di abilitare voci nel compendio verificare campi, riferimenti, attribuzione e visibilità per ruolo. La risoluzione di un collegamento non autorizza la pubblicazione.
 
 ## Prova del compendio su PostgreSQL in memoria
 
-`pnpm catalog:check` scarica nuovamente i dati verificati e applica le migrazioni a un database PGlite temporaneo. Proietta 2.983 voci in un indice con nome, tipo, pagina e, quando applicabile, classe, sottoclasse, livello o grado di sfida. Verifica che ogni capacità di classe e sottoclasse abbia un rimando risolto, interroga le tre fonti come proprietario, prova un esempio per ogni categoria XPHB come giocatore e aggiunge un incantesimo a una scheda. Alla chiusura del processo il database viene scartato. La prova richiede rete e resta separata dalla CI sintetica.
+`pnpm catalog:check` scarica nuovamente i dati verificati e applica le migrazioni a un database PGlite temporaneo. Proietta 3.421 voci in un indice con nome, tipo, pagina se disponibile e, quando applicabile, classe, sottoclasse, livello o grado di sfida. Verifica che ogni capacità di classe e sottoclasse abbia un rimando risolto, interroga le tre fonti come proprietario, prova un esempio per ogni categoria XPHB come giocatore e aggiunge un incantesimo a una scheda. Alla chiusura del processo il database viene scartato. La prova richiede rete e resta separata dalla CI sintetica.
 
 La vista privata `beta_entries` filtra anche le assegnazioni di campagne esistenti. Solo XPHB, XDMG e XMM con regole 2024 e versione attiva possono alimentare il compendio e le nuove sessioni. Per i primi test XDMG e XMM sono riservati a master e proprietario. Il giocatore può consultare le voci pubbliche XPHB. Le sessioni storiche conservano i riferimenti registrati. L’esportazione usa la stessa risposta filtrata della ricerca. Le assegnazioni storiche restano memorizzate per un eventuale ripristino.
 
@@ -32,7 +46,7 @@ Applicare la migrazione `20261220030100_compendium_pages.sql` prima del client a
 
 **Esporta risultati** richiede di nuovo tutte le corrispondenze autorizzate con gli stessi filtri in una singola lettura e salva `compendio.json`. Le autorizzazioni al momento del download possono differire da quelle dell’ultima ricerca. Il file contiene anche la categoria. L’operazione non include la copia di revisione o i rimandi grezzi. La funzione precedente `compendium` resta disponibile per i client esistenti con il limite di 100 risultati.
 
-`pnpm catalog:check` confronta tutte le pagine con l’esportazione completa in memoria sia per il proprietario (2.983 voci, 120 pagine) sia per il giocatore (1.656 voci, 67 pagine). Questi conteggi riguardano il collaudo privato, senza distribuzione dei dati.
+`pnpm catalog:check` confronta tutte le pagine con l’esportazione completa in memoria sia per il proprietario (3.421 voci, 137 pagine) sia per il giocatore (1.736 voci, 70 pagine). Questi conteggi riguardano il collaudo privato, senza distribuzione dei dati.
 
 ## Pacchetto candidato per la beta privata
 
@@ -52,7 +66,7 @@ Il controllo richiede `srd52 === true`, la fonte attesa, il titolo su una riga d
 | XDMG | Oggetti | 199 | Rarità |
 | XMM | Creature | 306 | CA, PF medi e grado di sfida |
 
-Il pacchetto contiene 865 voci delle 2.983 in revisione. Il collaudo esegue due attivazioni in PGlite, confronta le voci e gli incantesimi accessibili dal proprietario e dal giocatore, ritira la versione e verifica che la sua riattivazione fallisca. Il proprietario vede 865 voci, il giocatore 360. Il controllo automatico riguarda esclusivamente questi campi. La revisione del pacchetto resta distinta dalla sua attivazione.
+Il pacchetto contiene 865 voci delle 3.421 in revisione. Il collaudo esegue due attivazioni in PGlite, confronta le voci e gli incantesimi accessibili dal proprietario e dal giocatore, ritira la versione e verifica che la sua riattivazione fallisca. Il proprietario vede 865 voci, il giocatore 360. Il controllo automatico riguarda esclusivamente questi campi. La revisione del pacchetto resta distinta dalla sua attivazione.
 
 ### Controllo amministrativo
 

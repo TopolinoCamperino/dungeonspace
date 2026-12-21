@@ -16,6 +16,18 @@
 - Verificare insieme al master le scelte di classe e specie, le lingue, l’equipaggiamento e le magie. Le indicazioni nel riepilogo permettono di tornare ai passaggi incompleti. Il tavolo può usare varianti e correzioni manuali. Sottoclasse, avanzamento guidato e multiclasse esulano dalla creazione al livello 1.
 - Il giocatore assegnatario e il master modificano i valori nella campagna. Svuotare un totale personalizzato di prova, percezione o magia ripristina il calcolo. Registrare il motivo per salvare una nuova revisione. Sul tavolo, “Scheda completa e tiri” mostra i dettagli e permette tiri locali di abilità e salvezza.
 
+## Consultazione dei manuali in anteprima
+
+Prima di integrare modifiche al lettore verificare tutte le 45 categorie. Dopo la build di anteprima, `pnpm catalog:audit` controlla la resa testuale di ciascuna voce. La prova Chromium apre un esempio per categoria a 360 px, comprese le azioni leggendarie di Adult Black Dragon, il collegamento agli effetti regionali, le proprietà della Lance e la tabella delle rarità. I controlli completi e i limiti sono descritti nel [collaudo del catalogo](docs/catalog-audit.md).
+
+Con `pnpm build:preview` tutti i ruoli delle campagne esistenti e nuove possono consultare i tre manuali 2024. L’indice pubblico comprende 3.450 voci, di cui 48 sottoclassi. La ricerca avviene nel browser. Per le ricerche per nome senza filtro di categoria, il compendio raggruppa le voci per categoria in ordine di frequenza. I conteggi dei manuali includono tutte le pagine. Nel catalogo della campagna i gruppi si riferiscono alla pagina corrente. Con i dodici volumi, cercando Goblin si verificano 7 mostri, 2 carte e 1 lingua. Il dettaglio viene letto da GitHub alla revisione verificata e memorizzato sul dispositivo. Il comando «Mostra catalogo della campagna» riapre il catalogo Supabase descritto sotto. Le opzioni salvabili sulla scheda e i permessi delle campagne restano invariati.
+
+La [variante R2](docs/preview-r2.md) usa un solo bucket privato per preview e produzione. Ogni build seleziona i propri pacchetti per hash. La consultazione comprende 12 volumi, 4.849 voci in 48 categorie e 76 sottoclassi. Nei risultati visibili il token compare accanto al nome. Un clic apre il token a dimensione originale. Le varianti si consultano nella voce e negli incantesimi di evocazione collegati. Le altre immagini si aprono su richiesta. Il collaudo include Wolf e le tre forme di Summon Beast. Per i nuovi download richiede una sessione Supabase valida. La cache locale resta sul dispositivo. La beta pubblica resta invariata.
+
+Dalla classe o dalla capacità di livello 3 si aprono le sottoclassi disponibili con le capacità ordinate per livello. Gli incantesimi citati nelle capacità e nelle tabelle si consultano senza perdere la posizione. Le liste per classe sono raggruppate per livello e includono i trucchetti disponibili.
+
+Verificare su telefono Mage Armor, Levitate, i potenziamenti di Eldritch Blast, i quattro patroni del Warlock, le 28 invocazioni del Warlock con i prerequisiti di Agonizing Blast, la lettura delle capacità di una sottoclasse, la riapertura dalla cache, la ricerca su XMM e il ritorno al catalogo della campagna. Vedere [collaudo](docs/catalog-audit.md).
+
 ## Compendio automatico
 
 Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1 verificata. Il master può usare il compendio subito, senza importare dati o richiedere un’attivazione. Le campagne esistenti mantengono le proprie assegnazioni.

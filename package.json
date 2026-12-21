@@ -5,6 +5,9 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "catalog:review": "node scripts/beta-books.mjs",
+    "build:preview": "tsc --noEmit && vite build --mode preview && node scripts/build-catalog.mjs",
+    "catalog:audit": "node scripts/audit-preview.mjs",
+    "catalog:r2": "node scripts/library-media.mjs && node scripts/audit-preview.mjs --r2",
     "catalog:check": "node scripts/check-beta-catalog.mjs",
     "catalog:stage": "node scripts/stage-beta.mjs",
     "catalog:verify": "node scripts/stage-beta.mjs --verify",

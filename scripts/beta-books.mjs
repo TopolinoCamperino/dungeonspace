@@ -11,6 +11,8 @@ const origin =
   revision +
   "/data/";
 export const hashes = {
+  "spells/sources.json":
+    "c05fb0cf188a5e2cb7c09b1677ba66c926fb1819867e2623754a923ccfdb6aee",
   ...Object.fromEntries(
     Object.entries(extra).map(([path, spec]) => [path, spec.sha256]),
   ),
@@ -75,7 +77,7 @@ export function selectBooks(files) {
         kind,
         path.startsWith("class/")
           ? ["XPHB"]
-          : path.startsWith("bestiary/")
+          : path.startsWith("bestiary/bestiary-")
             ? sources.filter(
                 (s) =>
                   path === "bestiary/bestiary-" + s.toLowerCase() + ".json",
@@ -94,9 +96,31 @@ export function selectBooks(files) {
       const label = kind === "itemProperty" ? record.abbreviation : record.name;
       if (typeof label !== "string" || !label.trim())
         throw Error("Nome mancante in " + path);
+      // Only inherit page metadata from a unique local parent. Never apply
+      // prose modifications or follow a reference outside the source.
+      let page = meta.page;
+      if (record._copy) {
+        const field =
+          kind === "deck"
+            ? "name"
+            : kind === "itemType"
+              ? "abbreviation"
+              : null;
+        const parent = record._copy;
+        const matches = records.filter(
+          (r) =>
+            field &&
+            parent[field] &&
+            r[field] === parent[field] &&
+            r.source === meta.source &&
+            !r._copy,
+        );
+        if (parent.source !== meta.source || matches.length !== 1)
+          throw Error("Dipendenza non verificata in " + path);
+        page ??= matches[0].page;
+      }
       if (
-        record._copy ||
-        meta._copy ||
+        (meta !== record && meta._copy) ||
         [record.classSource, record.subclassSource].some(
           (s) => s && !allowed.includes(s),
         )
@@ -107,9 +131,20 @@ export function selectBooks(files) {
         ? path.split("/").at(-1).slice(0, -5) + "-"
         : "";
       const id = prefix + kind + "-" + index;
+      const classes =
+        kind === "spell"
+          ? files["spells/sources.json"]?.XPHB?.[label]?.class
+              ?.filter(
+                (c) =>
+                  c.source === "XPHB" &&
+                  (!c.definedInSource || c.definedInSource === "XPHB"),
+              )
+              .map((c) => c.name)
+          : undefined;
       entries.push({
+        ...(classes && { classes }),
         source: meta.source,
-        page: meta.page,
+        page,
         kind,
         path,
         index,
