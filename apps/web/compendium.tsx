@@ -1,5 +1,6 @@
 import { searchCatalog } from "./static-catalog";
 import { CatalogDetail } from "./catalog-detail";
+import { TokenPreview } from "./catalog-art";
 import { reveal } from "./reveal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -7,6 +8,7 @@ import kinds from "../../packages/domain/catalog-kinds.json";
 import "./compendium.css";
 
 type Entry = {
+  token?: string;
   entry: string;
   source: string;
   version: string;
@@ -286,6 +288,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
           {result.rows.map((r) => (
             <li key={JSON.stringify([r.source, r.version, r.entry])}>
               <div>
+                {local && r.token && <TokenPreview path={r.token} />}
                 <strong>{r.label}</strong>
                 <p>{r.description}</p>
               </div>

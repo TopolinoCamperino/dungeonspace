@@ -6,6 +6,7 @@ type Row = {
   entry: string;
   category: string;
   label: string;
+  alias?: string;
   code?: string;
   group?: string;
   description: string;
@@ -57,7 +58,8 @@ export async function searchCatalog(
     (r) =>
       (!args.book || r.source.split("-")[0] === args.book) &&
       (!args.kind || r.category === args.kind) &&
-      r.label.toLowerCase().includes(query),
+      (r.label.toLowerCase().includes(query) ||
+        r.alias?.toLowerCase().includes(query)),
   );
   const size = 25;
   return {
@@ -69,11 +71,12 @@ export async function searchCatalog(
     rows: (download
       ? found
       : found.slice((args.page - 1) * size, args.page * size)
-    ).map(({ source, entry, label, description, category }) => ({
+    ).map(({ source, entry, label, description, category, art, alias }) => ({
       source,
       entry,
       label,
-      description,
+      description: alias ? alias + " · " + description : description,
+      token: art?.find((path) => path.includes("/tokens/")),
       category,
       edition:
         source === "IDRotF"

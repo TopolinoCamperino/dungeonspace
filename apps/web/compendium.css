@@ -64,6 +64,21 @@
     600 22px Georgia,
     serif;
 }
+.catalog-token {
+  float: inline-start;
+  width: 64px;
+  height: 64px;
+  margin-inline-end: 14px;
+}
+.catalog-token img {
+  display: block;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.catalog-token a {
+  display: block;
+  border-radius: 50%;
+}
 .portal .catalog p {
   color: #bcc4aa;
   margin: 6px 0 0;
