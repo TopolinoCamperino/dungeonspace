@@ -8,6 +8,7 @@ export type BookRef = {
   revision: string;
   category: string;
   level?: number;
+  additionalFeat?: boolean;
 };
 export type BookChoice = BookRef & {
   className?: string;
@@ -65,7 +66,8 @@ export function importChoice(
   record: Record<string, unknown> = {},
 ) {
   const { category, source, entry, label, revision } = choice;
-  const slot = slotFor(category);
+  const extra = category === "feat" && choice.additionalFeat;
+  const slot = extra ? undefined : slotFor(category);
   const target = slot
     ? originFields[slot]
     : category === "subclass"
@@ -83,7 +85,7 @@ export function importChoice(
       links = links.filter((r) => r.category !== "subclass");
     }
     next[target] = label;
-    links = links.filter((r) => r.category !== category);
+    links = links.filter((r) => r.category !== category || r.additionalFeat);
   }
   function append(key: string) {
     const values = next[key]?.split("\n") ?? [];
@@ -144,6 +146,10 @@ export function importChoice(
   )
     append("Tratti e capacità");
   const ref: BookRef = { category, source, entry, label, revision };
+  if (extra) {
+    append("Talenti aggiuntivi");
+    ref.additionalFeat = true;
+  }
   if (category === "spell" && Number.isInteger(choice.level))
     ref.level = choice.level;
   return { fields: next, library: [...links, ref] };

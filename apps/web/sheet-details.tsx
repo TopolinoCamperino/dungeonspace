@@ -9,6 +9,7 @@ import {
   training,
   type Fields,
 } from "../../packages/domain/creation";
+import { hasLibrary } from "./static-catalog";
 import type { BookRef } from "../../packages/domain/sheet-library";
 import type { Spellbook } from "./spellbook";
 
@@ -347,7 +348,8 @@ export function SheetDetails({
             })}
             {input("Allineamento", { hint: "Es. Neutrale buono" })}
             {input("Punti esperienza", { min: 0 })}
-            {(fields.Livello !== "1" || fields.Sottoclasse) &&
+            {!hasLibrary &&
+              (fields.Livello !== "1" || fields.Sottoclasse) &&
               input("Sottoclasse")}
           </div>
           {input("Linguaggi", {

@@ -27,11 +27,14 @@ try {
     ),
   );
   let saved;
+  const legacyPickers = [];
   let rpc = 0,
     files = 0;
   await page.route("https://ds-test.supabase.co/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.includes("compendium")) rpc++;
+    if (path.endsWith("/sheet_origins") || path.endsWith("/available_spells"))
+      legacyPickers.push(path);
     if (path.endsWith("/save_sheet")) {
       const { sid, payload } = route.request().postDataJSON();
       saved = { sheet_id: sid, player: "owner", data: payload, revision: 1 };
@@ -363,14 +366,11 @@ try {
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome", { exact: true }).fill("Olmo");
     const picker = dialog.locator(".sheet-library").first();
-    const openPicker = () => picker.locator(":scope > summary").click();
     const next = () =>
       dialog.getByRole("button", { name: "Continua", exact: true }).click();
-    async function add(kind, label) {
-      await picker
-        .getByRole("combobox", { name: "Categoria", exact: true })
-        .selectOption(kind);
-      await picker.getByLabel("Cerca nei manuali").fill(label);
+    const menu = (name) => dialog.getByRole("combobox", { name, exact: true });
+    async function add(label) {
+      await picker.getByRole("searchbox").fill(label);
       await picker
         .getByRole("button", { name: "Aggiungi " + label, exact: true })
         .click();
@@ -378,40 +378,76 @@ try {
         picker.getByRole("button", { name: "Collegato " + label, exact: true }),
       ).toBeVisible();
     }
-    await openPicker();
+    for (const [name, count] of [
+      ["Classe", 13],
+      ["Specie", 19],
+      ["Background", 65],
+      ["Talento", 179],
+    ]) {
+      await expect(menu(name)).toHaveCount(1);
+      await expect(
+        menu(name).locator('option:not([value=""]):not([value="manual"])'),
+      ).toHaveCount(count);
+    }
+    await menu("Background").selectOption("manual");
+    await dialog.getByLabel("Background (manuale)").fill("Bozza");
+    for (const [name, label] of [
+      ["Classe", "Wizard"],
+      ["Sottoclasse", "Bladesinger"],
+      ["Specie", "Changeling"],
+      ["Background", "Archaeologist"],
+      ["Talento", "Alert"],
+    ]) {
+      await menu(name).selectOption({ label });
+      await expect(
+        picker.getByLabel("Leggi " + label, { exact: true }),
+      ).toBeVisible();
+    }
     await expect(
-      picker
-        .getByRole("combobox", { name: "Manuale", exact: true })
-        .locator("option"),
-    ).toHaveCount(13);
-    await add("class", "Wizard");
-    await add("subclass", "Bladesinger");
-    await add("race", "Changeling");
-    await add("background", "Archaeologist");
+      menu("Sottoclasse").getByRole("option", { name: "Berserker" }),
+    ).toHaveCount(0);
+    await expect
+      .poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBeLessThanOrEqual(1);
     await next();
     await expect(
       dialog.getByRole("spinbutton", { name: /^Intelligenza/ }),
     ).toHaveValue("16");
     await next();
     await next();
-    await openPicker();
-    await add("baseitem", "Dagger");
-    await add("baseitem", "Chain Mail");
+    await expect(menu("Manuale").locator("option")).toHaveCount(13);
+    await expect(picker.getByRole("status")).toHaveText("1130 risultati");
+    await menu("Categoria").selectOption("weapons");
+    await add("Dagger");
+    await menu("Categoria").selectOption("armor-shields");
+    await add("Chain Mail");
     await picker
       .getByRole("button", { name: "Indossa e aggiorna CA" })
       .first()
       .click();
+    await menu("Categoria").selectOption("feat");
+    await add("Tough");
     await next();
-    await openPicker();
-    await add("spell", "Backlash");
+    await expect(dialog.getByRole("searchbox")).toHaveCount(1);
+    await expect(picker.getByRole("status")).toHaveText("446 risultati");
+    await menu("Livello magia").selectOption("4");
+    await add("Backlash");
     await dialog
       .getByLabel("Prepara dal grimorio")
       .selectOption({ label: "Backlash" });
     await next();
     await dialog.getByRole("button", { name: "Salva scheda" }).click();
     await page.getByText("Olmo · v1").click();
-    expect(saved.data.library).toHaveLength(7);
+    expect(legacyPickers).toEqual([]);
+    expect(saved.data.library).toHaveLength(9);
+    await expect(
+      page
+        .getByRole("combobox", { name: "Background", exact: true })
+        .locator("option:checked"),
+    ).toHaveText("Archaeologist");
     expect(saved.data.fields).toMatchObject({
+      Talento: "Alert",
+      "Talenti aggiuntivi": "Tough",
       "Armatura indossata": "Chain Mail",
       CA: "16",
       "Incantesimo preparato 1 · Livello": "4",

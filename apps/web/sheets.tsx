@@ -1,4 +1,4 @@
-import { readDetail } from "./static-catalog";
+import { hasLibrary, readDetail } from "./static-catalog";
 import {
   wearArmor,
   backgroundRule,
@@ -220,6 +220,7 @@ export function Sheets({
   function change(values: Fields) {
     if (!sheet) return;
     const library = links.filter((ref) => {
+      if (ref.additionalFeat) return true;
       const slot = slotFor(ref.category);
       if (slot) return values[originFields[slot]] === ref.label;
       if (ref.category === "subclass")
@@ -242,12 +243,44 @@ export function Sheets({
       },
     });
   }
-  function manualPicker(section: "identity" | "gear" | "magic" | "all") {
+  function libraryPicker(section: "identity" | "gear" | "magic") {
     if (!sheet) return null;
     const { data } = sheet;
+    if (!hasLibrary)
+      return section === "identity" ? (
+        <>
+          {origins}
+          {manualOrigins}
+        </>
+      ) : null;
     return (
       <SheetLibrary
+        key={section}
         section={section}
+        fields={fields}
+        origins={originsOf}
+        setText={(category, value) => {
+          const slot = slotFor(category);
+          const origins = { ...originsOf };
+          if (slot) delete origins[slot];
+          const updated = {
+            ...fields,
+            [slot ? originFields[slot] : "Sottoclasse"]: value,
+          };
+          const resetSubclass =
+            category === "class" &&
+            value !== (originsOf?.class?.label || fields.Classe);
+          if (resetSubclass) delete updated.Sottoclasse;
+          const library = links.filter(
+            (r) =>
+              (r.category !== category || r.additionalFeat) &&
+              !(resetSubclass && r.category === "subclass"),
+          );
+          edit({
+            ...sheet,
+            data: { ...data, fields: updated, origins, library },
+          });
+        }}
         links={links}
         characterClass={originsOf?.class?.label || fields.Classe}
         disabled={busy}
@@ -256,7 +289,9 @@ export function Sheets({
           warn("");
           try {
             const { record } = await readDetail(choice.entry);
-            const slot = slotFor(choice.category);
+            const slot = choice.additionalFeat
+              ? undefined
+              : slotFor(choice.category);
             if (slot === "background")
               setBackground(backgroundRule(choice.label, record));
             edit((current) => {
@@ -314,7 +349,30 @@ export function Sheets({
             },
           })
         }
-      />
+      >
+        {section === "magic" &&
+          Object.entries(data.spellbook ?? {}).map(([revision, spells]) =>
+            Object.entries(spells).map(([entry, label]) => (
+              <p key={revision + entry}>
+                {label} · Campagna
+                <button
+                  type="button"
+                  onClick={() => {
+                    const spellbook = { ...data.spellbook };
+                    const remaining = { ...spells };
+                    delete remaining[entry];
+                    if (Object.keys(remaining).length)
+                      spellbook[revision] = remaining;
+                    else delete spellbook[revision];
+                    edit({ ...sheet, data: { ...data, spellbook } });
+                  }}
+                >
+                  Rimuovi {label}
+                </button>
+              </p>
+            )),
+          )}
+      </SheetLibrary>
     );
   }
   const sourceKey = (name: string) => "mod-v1/" + name;
@@ -467,6 +525,7 @@ export function Sheets({
         if (changedClass && links.some((r) => r.category === "subclass"))
           delete updated.Sottoclasse;
         const library = links.filter((r) => {
+          if (r.additionalFeat) return true;
           const slot = slotFor(r.category);
           return slot
             ? !origins[slot]
@@ -484,7 +543,7 @@ export function Sheets({
       }}
     />
   );
-  const spellPicker = sheet && (
+  const spellPicker = sheet && !hasLibrary && (
     <SpellPicker
       disabled={busy}
       db={db}
@@ -745,9 +804,7 @@ export function Sheets({
                   >
                     Consulta il compendio
                   </button>
-                  {manualPicker("identity")}
-                  {origins}
-                  {manualOrigins}
+                  {libraryPicker("identity")}
                   <p>
                     Indica nome, classe, specie e background. Se il catalogo non
                     contiene una voce, scrivila nei campi manuali.
@@ -894,7 +951,7 @@ export function Sheets({
                       background
                     </button>
                   )}
-                  {manualPicker("gear")}
+                  {libraryPicker("gear")}
                   {details("gear")}
                   {field("CA", 0)}
                   {field("Equipaggiamento")}
@@ -919,7 +976,7 @@ export function Sheets({
                       Saggezza o Carisma e annotala con le magie del talento.
                     </p>
                   )}
-                  {manualPicker("magic")}
+                  {libraryPicker("magic")}
                   <Chapter
                     title="Incantesimi e slot"
                     expanded={
@@ -1020,9 +1077,7 @@ export function Sheets({
             {details("play")}
           </fieldset>
           {field("Nome")}
-          {manualPicker("all")}
-          {origins}
-          {manualOrigins}
+          {libraryPicker("identity")}
           {[1, 2, 3, 4].includes(Number(fields.Livello)) && (
             <button
               type="button"
@@ -1058,9 +1113,13 @@ export function Sheets({
           </Chapter>
           <Chapter title="Abilità e tiri salvezza">{details("checks")}</Chapter>
           <Chapter title="Armi, armature, monete e sintonia">
+            {libraryPicker("gear")}
             {details("gear")}
           </Chapter>
-          <Chapter title="Magia e slot">{details("magic")}</Chapter>
+          <Chapter title="Magia e slot">
+            {libraryPicker("magic")}
+            {details("magic")}
+          </Chapter>
           <fieldset>
             <legend>Caratteristiche</legend>
             <div className="score-grid">{stats.map((name) => field(name))}</div>

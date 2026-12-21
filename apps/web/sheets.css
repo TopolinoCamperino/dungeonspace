@@ -560,3 +560,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.sheet-library .origin-grid > div > small {
+  display: block;
+  color: #c6ccb7;
+  margin-block: 6px;
+}
+.sheet-library .origin-grid > div > details {
+  grid-column: 1 / -1;
+}
+.sheet-library .origin-grid > div:has(> details[open]) {
+  grid-column: 1 / -1;
+}
+.sheet-library .origin-grid > div > input {
+  margin-top: 8px;
+}

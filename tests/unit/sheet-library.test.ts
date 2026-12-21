@@ -110,3 +110,24 @@ test("la descrizione SRD mostra la pagina separata dal testo", () => {
   ).toMatchObject({ summary: "Sintesi", page: 24 });
   expect(splitDescription("Voce locale")).toEqual({ summary: "Voce locale" });
 });
+
+test("il talento aggiuntivo non sostituisce il talento di origine", () => {
+  const origin = { ...ref, category: "feat", label: "Alert", entry: "feat-1" };
+  const extra = {
+    ...origin,
+    label: "Tough",
+    entry: "feat-2",
+    additionalFeat: true,
+  };
+  const first = importChoice({ Talento: "Alert" }, [origin], extra);
+  const updated = importChoice(first.fields, first.library, {
+    ...origin,
+    entry: "feat-3",
+    label: "Lucky",
+  });
+  expect(updated.fields).toMatchObject({
+    Talento: "Lucky",
+    "Talenti aggiuntivi": "Tough",
+  });
+  expect(updated.library.map((r) => r.label)).toEqual(["Tough", "Lucky"]);
+});

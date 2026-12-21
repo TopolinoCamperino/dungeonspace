@@ -18,11 +18,15 @@
 
 ### Scheda e manuali R2
 
-In anteprima e nella build con `VITE_LIBRARY=r2`, aprire i manuali nei passaggi Identità, Dotazione e Magia oppure nel compendio della scheda in modifica. Cercare per nome, categoria o volume. La scheda conserva fonte, revisione e identificatore delle voci in `data.library`. Le scelte di campagna in `origins` e `spellbook` mantengono le proprie verifiche Supabase. Se si cambia origine, prevale l’ultima selezione. Il testo dei manuali viene letto dal pacchetto autorizzato o dalla cache. Se manca l’edizione, il riferimento rimane visibile.
+Nella preview R2 e nella build con `VITE_LIBRARY=r2`, creazione e modifica usano direttamente lo stesso indice dei 12 volumi. In Identità i menu offrono 13 classi, 19 specie, 65 background e 179 talenti. Scegliere una classe per vedere le sottoclassi compatibili tra le 76 disponibili. «Inserisci a mano» permette una variante personalizzata.
+
+In Dotazione cercare fra 1.130 voci di equipaggiamento e filtrare per armi, armature e scudi, strumenti o volume. Tra le categorie si trovano anche linguaggi, capacità e talenti aggiuntivi. In Magia il grimorio permette di cercare fra 446 incantesimi per nome, livello e volume. Selezionare «Al grimorio», poi «Prepara dal grimorio». Le build senza manuali mantengono le scelte del catalogo della campagna.
+
+La scheda conserva fonte, revisione e identificatore delle voci in `data.library`. Le scelte di campagna in `origins` e `spellbook` mantengono le proprie verifiche Supabase. Se si cambia origine, prevale l’ultima selezione. Il testo dei manuali viene letto dal pacchetto autorizzato o dalla cache. Se manca l’edizione, il riferimento rimane visibile.
 
 Durante la creazione, i dati strutturati dei background aggiuntivi alimentano bonus, competenze e talento. La dotazione include le armi con il danno base. Per sostituire la CA usare «Indossa e aggiorna CA» su un’armatura base. Controllare con il master bonus situazionali, requisiti e scelte alternative. Scollegando una fonte restano i valori compilati e le preparazioni. Le altre categorie sono consultabili come riferimenti.
 
-Per il collaudo a 360 px usare `node scripts/test-preview-catalog.mjs` dopo la [build R2](docs/preview-r2.md) con configurazione di test. Creare un mago, scegliere Bladesinger, Changeling e Archaeologist, aggiungere Dagger e Chain Mail, preparare Backlash dal grimorio e riaprire la regola dalla scheda salvata. Verificare anche la compilazione manuale senza indice.
+Per il collaudo a 360 px usare `node scripts/test-preview-catalog.mjs` dopo la [build R2](docs/preview-r2.md) con configurazione di test. Creare un mago, scegliere Bladesinger, Changeling, Archaeologist e Alert, aggiungere Dagger, Chain Mail e Tough, preparare Backlash dal grimorio e riaprire la regola dalla scheda salvata. Verificare anche la compilazione manuale senza indice.
 
 ## Consultazione dei manuali in anteprima
 
