@@ -1,6 +1,14 @@
 name: Anteprima Pages
+run-name: Anteprima ${{ inputs.sha }} da ${{ inputs.branch }}
 on:
   workflow_dispatch:
+    inputs:
+      branch:
+        required: true
+        type: string
+      sha:
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency: dungeonspace-preview
@@ -11,11 +19,35 @@ jobs:
   publish:
     if: github.repository == 'TopolinoCamperino/dungeonspace' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 90
+    environment: preview
     env:
-      PREVIEW_SHA: 'bbfb3365239a4296ebad2de447caffe3ba09bdc0'
+      PREVIEW_SHA: ${{ inputs.sha }}
+      PREVIEW_BRANCH: ${{ inputs.branch }}
       PREVIEW_URL: https://preview.dungeonspace.pages.dev
     steps:
+      - name: Verifica la revisione autorizzata prima del checkout
+        run: |
+          set -euo pipefail
+          [[ "$PREVIEW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$PREVIEW_BRANCH" =~ ^(main|codex/[0-9]+-[a-z0-9-]+)$ ]]
+          test "$(git ls-remote --heads "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test "$(git ls-remote --heads "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$PREVIEW_BRANCH" | cut -f1)" = "$PREVIEW_SHA"
+      - name: Registra gli alias prima di compilare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/dungeonspace"
+          pages() {
+            curl -fsS --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api$1"
+          }
+          prod=$(pages '' | jq -er '.result | select(.production_branch == "main" and .subdomain == "dungeonspace.pages.dev") | .canonical_deployment.id')
+          preview=$(pages '/deployments?env=preview&per_page=100' | jq -er --arg url "$PREVIEW_URL" '[.result[] | select((.aliases // []) | index($url))] | select(length == 1) | .[0].id')
+          [[ "$prod" =~ ^[0-9a-f-]+$ && "$preview" =~ ^[0-9a-f-]+$ ]]
+          echo "INITIAL_PRODUCTION_ID=$prod" >> "$GITHUB_ENV"
+          echo "INITIAL_PREVIEW_ID=$preview" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.PREVIEW_SHA }}
@@ -27,8 +59,18 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$PREVIEW_SHA"
+          test -f scripts/deploy-preview.mjs
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git diff --exit-code "$GITHUB_SHA" HEAD -- .github/workflows/preview.yml
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0 wrangler@4.59.1
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          echo "WRANGLER_JS=$RUNNER_TEMP/tools/lib/node_modules/wrangler/bin/wrangler.js" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm test:preview
+        env:
+          VITE_SUPABASE_URL: https://ds-test.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_preview_test
       - name: Leggi la configurazione pubblica di DungeonSpace
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -47,39 +89,51 @@ jobs:
           [[ "$key" =~ ^sb_publishable_[a-zA-Z0-9_-]{16,}$ ]]
           echo "VITE_SUPABASE_URL=https://$SUPABASE_PROJECT_ID.supabase.co" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
-      - name: Compila e verifica la build statica
+      - name: Ricompila da zero con la configurazione pubblica
         run: |
           set -euo pipefail
-          pnpm install --frozen-lockfile
-          pnpm build
+          pnpm build:preview
           GITHUB_SHA="$PREVIEW_SHA" node scripts/report-build.mjs
           test -f dist/index.html
-          test ! -e dist/_worker.js
+          test -s dist/_worker.js
+          test -s dist/_routes.json
           test ! -e functions
-      - name: Pubblica sul branch preview di Pages
+      - name: Apri la sessione Supabase di collaudo
+        id: auth
+        env:
+          PREVIEW_TEST_EMAIL: ${{ secrets.PREVIEW_TEST_EMAIL }}
+          PREVIEW_TEST_PASSWORD: ${{ secrets.PREVIEW_TEST_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ "$SUPABASE_PROJECT_ID" =~ ^[a-z0-9]{20}$ ]]
+          test "$VITE_SUPABASE_URL" = "https://$SUPABASE_PROJECT_ID.supabase.co"
+          test -n "$PREVIEW_TEST_EMAIL" && test -n "$PREVIEW_TEST_PASSWORD" || exit 1
+          jwt=$(jq -cn '{email:env.PREVIEW_TEST_EMAIL,password:env.PREVIEW_TEST_PASSWORD}' |
+            curl -fsS --max-time 25 -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" \
+              -H 'Content-Type: application/json' --data-binary @- \
+              "$VITE_SUPABASE_URL/auth/v1/token?grant_type=password" |
+            jq -er '.access_token | select(type == "string")')
+          [[ "$jwt" =~ ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$ ]]
+          printf '::add-mask::%s\n' "$jwt"
+          printf 'jwt=%s\n' "$jwt" >> "$GITHUB_OUTPUT"
+      - run: pnpm deploy:preview
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: 'false'
+          PREVIEW_SESSION_TOKEN: ${{ steps.auth.outputs.jwt }}
+          WRANGLER_SEND_METRICS: "false"
+      - name: Chiudi solo la sessione di collaudo
+        if: always() && steps.auth.outputs.jwt != ''
+        env:
+          PREVIEW_SESSION_TOKEN: ${{ steps.auth.outputs.jwt }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: |
           set -euo pipefail
-          curl -fsS --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/dungeonspace" |
-            jq -e '.success and .result.production_branch == "main" and .result.subdomain == "dungeonspace.pages.dev"' >/dev/null
-          wrangler pages deploy dist --project-name=dungeonspace --branch=preview --commit-hash="$PREVIEW_SHA"
-      - name: Verifica il portale e lo script pubblicati
-        run: |
-          set -euo pipefail
-          entry=$(grep -oE 'src="/assets/[^"]+\.js"' dist/index.html | head -1 | cut -d'"' -f2)
-          for i in {1..15}; do
-            if curl -fsS --max-time 15 "$PREVIEW_URL/access?release=$PREVIEW_SHA" -o "$RUNNER_TEMP/access.html" &&
-               cmp -s dist/index.html "$RUNNER_TEMP/access.html" &&
-               curl -fsS --max-time 20 "$PREVIEW_URL$entry" -o "$RUNNER_TEMP/entry.js" &&
-               cmp -s "dist$entry" "$RUNNER_TEMP/entry.js"; then
-              echo "[Apri anteprima]($PREVIEW_URL/access) · $PREVIEW_SHA" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            sleep 8
-          done
-          echo "::error::Anteprima diversa dalla build attesa"
-          exit 1
+          set +x
+          [[ "$SUPABASE_PROJECT_ID" =~ ^[a-z0-9]{20}$ ]]
+          curl -fsS --max-time 25 -o /dev/null -X POST \
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" \
+            -H "Authorization: Bearer $PREVIEW_SESSION_TOKEN" \
+            "https://$SUPABASE_PROJECT_ID.supabase.co/auth/v1/logout?scope=local"
