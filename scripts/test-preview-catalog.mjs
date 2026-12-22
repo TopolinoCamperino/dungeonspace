@@ -382,7 +382,7 @@ try {
       ["Classe", 13],
       ["Specie", 19],
       ["Background", 65],
-      ["Talento", 179],
+      ["Talento", 30],
     ]) {
       await expect(menu(name)).toHaveCount(1);
       await expect(
@@ -393,7 +393,6 @@ try {
     await dialog.getByLabel("Background (manuale)").fill("Bozza");
     for (const [name, label] of [
       ["Classe", "Wizard"],
-      ["Sottoclasse", "Bladesinger"],
       ["Specie", "Changeling"],
       ["Background", "Archaeologist"],
       ["Talento", "Alert"],
@@ -403,9 +402,10 @@ try {
         picker.getByLabel("Leggi " + label, { exact: true }),
       ).toBeVisible();
     }
-    await expect(
-      menu("Sottoclasse").getByRole("option", { name: "Berserker" }),
-    ).toHaveCount(0);
+    await expect(menu("Sottoclasse")).toHaveCount(0);
+    await expect(dialog.getByText("Sottoclasse disponibile dal livello 3.")).toBeVisible();
+    await expect(menu("Talento").locator("option").filter({ hasText: "Great Weapon Master" })).toHaveCount(0);
+    await expect(menu("Talento").getByRole("option", { name: "Archery" })).toHaveCount(0);
     await expect
       .poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth))
       .toBeLessThanOrEqual(1);
@@ -426,6 +426,8 @@ try {
       .first()
       .click();
     await menu("Categoria").selectOption("feat");
+    await picker.getByRole("searchbox").fill("Great Weapon Master");
+    await expect(picker.getByRole("status")).toHaveText("Nessuna voce trovata");
     await add("Tough");
     await next();
     await expect(dialog.getByRole("searchbox")).toHaveCount(1);
@@ -449,7 +451,8 @@ try {
     await dialog.getByRole("button", { name: "Salva scheda" }).click();
     await page.getByText("Olmo · v1").click();
     expect(legacyPickers).toEqual([]);
-    expect(saved.data.library).toHaveLength(9);
+    expect(saved.data.library).toHaveLength(8);
+    expect(saved.data.fields.Sottoclasse).toBeUndefined();
     await expect(
       page
         .getByRole("combobox", { name: "Background", exact: true })
@@ -462,7 +465,6 @@ try {
       CA: "16",
       "Modalità magia": "Libera",
       "Incantesimo preparato 1 · Livello": "4",
-      Sottoclasse: "Bladesinger",
       "Competenza · Storia": "1",
       "Arma o trucchetto 1 · Nome": "Dagger",
       "Arma o trucchetto 1 · Danno e tipo": "1d4 perforanti",
@@ -476,6 +478,16 @@ try {
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(360);
+    const subclass = page.getByRole("combobox", { name: "Sottoclasse", exact: true });
+    await expect(subclass).toHaveCount(0);
+    await page.getByRole("button", { name: "Avanza al livello 2" }).click();
+    await expect(subclass).toHaveCount(0);
+    await page.getByRole("button", { name: "Avanza al livello 3" }).click();
+    await expect(subclass).toBeVisible();
+    await expect(subclass.locator("option").filter({ hasText: "Berserker" })).toHaveCount(0);
+    await subclass.selectOption({ label: "Bladesinger" });
+    await expect(subclass.locator("option:checked")).toHaveText("Bladesinger");
+    console.log("OK talenti di origine e sottoclasse del mago ai livelli 1, 2 e 3");
     console.log("OK scheda dai manuali R2, salvataggio, riapertura e lettura");
   }
 } finally {

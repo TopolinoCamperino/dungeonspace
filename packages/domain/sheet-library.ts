@@ -77,11 +77,7 @@ export function importChoice(
   const next = { ...fields };
   let links = refs.filter((r) => !sameEntry(r, choice));
   if (target) {
-    if (
-      category === "class" &&
-      fields.Classe !== label &&
-      links.some((r) => r.category === "subclass")
-    ) {
+    if (category === "class" && fields.Classe !== label) {
       delete next.Sottoclasse;
       links = links.filter((r) => r.category !== "subclass");
     }
@@ -194,6 +190,7 @@ export function backgroundRule(label: string, record: Record<string, unknown>) {
   );
   const tool = Object.keys(first("toolProficiencies") ?? {})[0];
   const feat = Object.keys(first("feats") ?? {})[0]?.split("|")[0];
+  if (feat === "anyFromCategory") return;
   if (
     !bonuses.every(Boolean) ||
     skills.length !== 2 ||

@@ -1,3 +1,4 @@
+import { characterOptions } from "./character-options.mjs";
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { fetchBooks, revision, hashes } from "./beta-books.mjs";
@@ -54,6 +55,7 @@ const rows = indexRows(entries)
       category,
       path,
       index,
+      ...characterOptions(category, record),
       className: category === "subclass" ? record.className : undefined,
       level: category === "spell" ? record.level : undefined,
       classes: detail.classes,

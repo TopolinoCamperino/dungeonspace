@@ -1,3 +1,4 @@
+import { campaignOrigin } from "../../packages/domain/character-options";
 import { splitDescription } from "./catalog-description";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -91,7 +92,9 @@ export function SheetOrigins({
       {choices && (
         <div className="origin-grid">
           {slots.map((slot) => {
-            const available = choices.filter((row) => row.category === slot);
+            const available = choices.filter((row) =>
+              row.category === slot && (slot !== "feat" || campaignOrigin(row.ref.label)),
+            );
             const saved = origins[slot];
             if (!available.length && !saved) return null;
             const selected =

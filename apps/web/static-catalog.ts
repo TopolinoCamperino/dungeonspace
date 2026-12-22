@@ -1,8 +1,9 @@
+import type { OptionRules } from "../../packages/domain/character-options";
 import type { Detail } from "./catalog-detail";
 import { groupResults } from "./catalog-groups";
 
 type Location = { path: string; index: number; type: string };
-type Row = {
+type Row = OptionRules & {
   itemType?: string;
   source: string;
   entry: string;
@@ -59,6 +60,11 @@ export async function sheetIndex() {
       alias,
       description,
       className,
+      subclassLevel,
+      styleLevel,
+      featType,
+      minimumLevel,
+      grants,
       classes,
       level,
       itemType,
@@ -70,6 +76,11 @@ export async function sheetIndex() {
       alias,
       description,
       className,
+      subclassLevel,
+      styleLevel,
+      featType,
+      minimumLevel,
+      grants,
       classes,
       level,
       itemType,

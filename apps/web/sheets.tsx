@@ -293,11 +293,7 @@ export function Sheets({
         );
       return true;
     });
-    if (
-      values.Classe !== fields.Classe &&
-      links.some((r) => r.category === "subclass")
-    )
-      delete values.Sottoclasse;
+    if (values.Classe !== fields.Classe) delete values.Sottoclasse;
     edit({
       ...sheet,
       data: {
@@ -592,8 +588,7 @@ export function Sheets({
         for (const [slot, label] of identity)
           if (origins[slot]) delete updated[label];
         const changedClass = origins.class?.label !== originsOf?.class?.label;
-        if (changedClass && links.some((r) => r.category === "subclass"))
-          delete updated.Sottoclasse;
+        if (changedClass) delete updated.Sottoclasse;
         const library = links.filter((r) => {
           if (r.additionalFeat) return true;
           const slot = slotFor(r.category);

@@ -1,3 +1,4 @@
+import { characterOptions } from "../../packages/domain/character-options";
 import { useEffect, useState } from "react";
 import { CatalogDetail } from "./catalog-detail";
 import { hasLibrary, sheetIndex } from "./static-catalog";
@@ -191,6 +192,12 @@ export function SheetLibrary({
   }, [open, version]);
   if (section ? !hasLibrary : !links.length) return null;
   const rows = open && index ? index : [];
+  const options = characterOptions(
+    rows,
+    characterClass,
+    Number(fields?.Livello || 1),
+    origins?.background?.label || fields?.Background || "",
+  );
   const magic = section === "magic";
   const belongs = (category: string) =>
     magic ? category === "spell" : category !== "spell" && !isOrigin(category);
@@ -201,7 +208,8 @@ export function SheetLibrary({
     !section || section === "identity"
       ? []
       : rows.filter(
-          (r) => belongs(r.category) || (!magic && r.category === "feat"),
+          (r) => belongs(r.category) ||
+            (!magic && r.category === "feat" && options.feat(r, true)),
         );
   const sources = [...new Set(rows.map((r) => r.source.split("-")[0]))].sort();
   const categories = [...new Set(available.map((r) => r.category))].sort(
@@ -241,6 +249,27 @@ export function SheetLibrary({
       {section === "identity" && add && setText && (
         <div className="origin-grid">
           {(Object.keys(identity) as Origin[]).map((category) => {
+            if (category === "subclass" && !options.subclass) {
+              const saved = fields?.Sottoclasse;
+              return (
+                <div key={category}>
+                  <small>
+                    {characterClass
+                      ? "Sottoclasse disponibile dal livello " + options.subclassLevel + "."
+                      : "Scegli una classe per conoscere il livello della sottoclasse."}
+                  </small>
+                  {saved && (
+                    <p>
+                      Scelta precedente fuori livello · {saved}{" "}
+                      <button type="button" disabled={disabled}
+                        onClick={() => setText("subclass", "")}>
+                        Rimuovi sottoclasse
+                      </button>
+                    </p>
+                  )}
+                </div>
+              );
+            }
             const slot = slotFor(category);
             const link = links.find(
               (r) => r.category === category && !r.additionalFeat,
@@ -249,7 +278,9 @@ export function SheetLibrary({
               <OriginMenu
                 key={category}
                 category={category}
-                rows={rows}
+                rows={category === "feat"
+                  ? rows.filter((r) => r.category === "feat" && options.feat(r, false))
+                  : rows}
                 link={link}
                 label={
                   (slot && origins?.[slot]?.label) ||

@@ -348,7 +348,7 @@ export function SheetDetails({
             {input("Allineamento", { hint: "Es. Neutrale buono" })}
             {input("Punti esperienza", { min: 0 })}
             {!hasLibrary &&
-              (fields.Livello !== "1" || fields.Sottoclasse) &&
+              Number(fields.Livello) >= 3 &&
               input("Sottoclasse")}
           </div>
           {input("Linguaggi", {

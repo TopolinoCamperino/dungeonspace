@@ -1,3 +1,4 @@
+import { characterOptions } from "./character-options.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { collect, root, source } from "./library-files.mjs";
@@ -79,6 +80,7 @@ export async function extend(index, selected, assets) {
         .filter(Boolean)
         .join(" · "),
       level: record.level,
+      ...characterOptions(category, record),
       className: category === "subclass" ? record.className : undefined,
       code: record.abbreviation,
       group: record.set ?? record.pantheon,

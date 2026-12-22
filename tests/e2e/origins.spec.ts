@@ -40,11 +40,17 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
       return route.fulfill({
         json: saved
           ? []
-          : ["class", "race", "background", "feat"].map((category) => ({
-              category,
-              ref: { ...ref, entry: category + "-a" },
-              description: "Dettagli della voce",
-            })),
+          : [
+              ...["class", "race", "background"].map((category) => ({
+                category,
+                ref: { ...ref, entry: category + "-a" },
+                description: "Dettagli della voce",
+              })),
+              ...["Alert", "Great Weapon Master"].map((label) => ({
+                category: "feat", ref: { ...ref, entry: label, label },
+                description: "Talento",
+              })),
+            ],
       });
     if (path.endsWith("/save_sheet")) {
       if (rejectFirstSave) {
@@ -79,6 +85,8 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await page.getByLabel("Nome", { exact: true }).fill("Olmo");
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
   await picker.selectOption({ label: "Custode" });
+  const feats = dialog.getByRole("combobox", { name: "Talento", exact: true });
+  await expect(feats.locator("option")).toHaveText(["Da scegliere", "Alert"]);
   await page.getByLabel("Specie (manuale)", { exact: true }).fill("Umano");
   await page.getByLabel("Background (manuale)", { exact: true }).fill("Guida");
   const next = page.getByRole("button", { name: "Continua", exact: true });
@@ -153,6 +161,7 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   );
   await page.getByLabel("Dadi vita spesi").fill("1");
   await page.getByText("Avanza al livello 2").click();
+  await expect(page.getByLabel("Sottoclasse", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("spinbutton", { name: /^Livello/ })).toHaveValue(
     "2",
   );
