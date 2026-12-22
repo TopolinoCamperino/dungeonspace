@@ -115,5 +115,12 @@ export function verifyArtifacts(sha, env, synthetic = false) {
     Object.keys(assets).length,
     "risorse",
   );
-  return { bytes, entry, ids, manifest };
+  return {
+    bytes,
+    entry,
+    ids,
+    manifest,
+    assets,
+    mediaVersion: index.mediaVersion,
+  };
 }

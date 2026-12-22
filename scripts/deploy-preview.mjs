@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { digest } from "./srd-projection.mjs";
 import { verifyArtifacts } from "./preview-artifacts.mjs";
-
+import { verifyPublishedContent } from "./preview-content.mjs";
 import { alias, pagesState } from "./preview-pages.mjs";
 
 const env = process.env;
@@ -103,7 +103,8 @@ async function publish() {
     "Alias cambiati durante la compilazione",
   );
   console.log("Prima", initial);
-  const { bytes, entry, ids, manifest } = verifyArtifacts(sha, env);
+  const build = verifyArtifacts(sha, env);
+  const { bytes, entry, ids, manifest } = build;
   writeFileSync("dist/preview-version.json", JSON.stringify(manifest));
   console.log(manifest);
   const run = (args, cwd = ".") =>
@@ -112,8 +113,10 @@ async function publish() {
       stdio: "inherit",
       env,
     });
-  for (const script of ["upload-media", "upload-preview-books"])
-    run(["scripts/" + script + ".mjs", cli]);
+  if (!(await verifyPublishedContent(build, session))) {
+    for (const script of ["upload-media", "upload-preview-books"])
+      run(["scripts/" + script + ".mjs", cli]);
+  }
   const request = (url, options = {}) =>
     fetch(url, {
       redirect: "error",
