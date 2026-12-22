@@ -27,6 +27,8 @@ try {
     ),
   );
   let saved;
+  expect(packs && mediaVersion).toBeTruthy();
+  const failures = [401, 404];
   const legacyPickers = [];
   let rpc = 0,
     files = 0;
@@ -70,6 +72,8 @@ try {
     );
     await page.route("**/catalog-data/**", async (route) => {
       const req = route.request();
+      if (failures.length && !req.url().includes("/media/"))
+        return route.fulfill({ status: failures.shift() });
       if (!req.url().includes("/catalog-data/media/")) files++;
       const response = await worker.fetch(
         new Request(req.url(), { headers: req.headers() }),
@@ -100,11 +104,29 @@ try {
       });
     });
   }
+  const invalid = [404, 200];
+  await page.route("**/catalog.json", (route) =>
+    invalid.length
+      ? route.fulfill({
+          status: invalid.shift(),
+          contentType: "text/html",
+          body: "<html>Access</html>",
+        })
+      : route.continue(),
+  );
   await page.goto("http://127.0.0.1:5196/access");
   await page.locator(".adventures button").first().click({ timeout: 8000 });
   const panel = page.locator(".catalog");
   async function open() {
     await page.locator("#catalogo > summary").click();
+    if (!files) {
+      for (let i = 0; i < 2; i++) {
+        await expect(panel.getByRole("status")).toContainText(
+          "Ricerca non disponibile",
+        );
+        await panel.getByRole("button", { name: "Riprova" }).click();
+      }
+    }
     await expect(panel.getByRole("status")).toContainText(
       mediaVersion ? "4849 voci" : "3450 voci",
     );
@@ -116,6 +138,13 @@ try {
     );
     await panel.getByLabel("Cerca per nome").fill("Berserker");
     await expect(panel.getByRole("status")).toContainText("1 voce");
+    while (failures.length) {
+      await panel.getByText("Leggi la voce").click();
+      await expect(panel.getByRole("alert")).toContainText(
+        "Voce non disponibile",
+      );
+      await panel.getByText("Leggi la voce").click();
+    }
     await panel.getByText("Leggi la voce").click();
     await expect(panel.locator(".catalog-reading h4").first()).toContainText(
       "Livello 3",
@@ -353,8 +382,7 @@ try {
   }
   console.log("OK categorie su schermo da 360 px", categories.size);
   expect(rpc).toBe(0);
-  await page.getByText("Mostra catalogo della campagna").click();
-  await expect.poll(() => rpc).toBe(1);
+  await expect(page.getByText("Mostra catalogo della campagna")).toHaveCount(0);
   console.log(
     "OK anteprima, sottoclasse, cache, XMM e nessuna RPC del compendio",
   );
@@ -389,6 +417,14 @@ try {
         menu(name).locator('option:not([value=""]):not([value="manual"])'),
       ).toHaveCount(count);
     }
+    const globalMode = menu("Modalità scheda");
+    await globalMode.press("ArrowDown");
+    await expect(globalMode).toHaveValue("Libera");
+    await expect(menu("Talento").locator("option")).toHaveCount(181);
+    await globalMode.press("ArrowUp");
+    await expect(dialog.getByLabel("Nome", { exact: true })).toHaveValue(
+      "Olmo",
+    );
     await menu("Background").selectOption("manual");
     await dialog.getByLabel("Background (manuale)").fill("Bozza");
     for (const [name, label] of [
@@ -403,9 +439,17 @@ try {
       ).toBeVisible();
     }
     await expect(menu("Sottoclasse")).toHaveCount(0);
-    await expect(dialog.getByText("Sottoclasse disponibile dal livello 3.")).toBeVisible();
-    await expect(menu("Talento").locator("option").filter({ hasText: "Great Weapon Master" })).toHaveCount(0);
-    await expect(menu("Talento").getByRole("option", { name: "Archery" })).toHaveCount(0);
+    await expect(
+      dialog.getByText("Sottoclasse disponibile dal livello 3."),
+    ).toBeVisible();
+    await expect(
+      menu("Talento")
+        .locator("option")
+        .filter({ hasText: "Great Weapon Master" }),
+    ).toHaveCount(0);
+    await expect(
+      menu("Talento").getByRole("option", { name: "Archery" }),
+    ).toHaveCount(0);
     await expect
       .poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth))
       .toBeLessThanOrEqual(1);
@@ -414,11 +458,15 @@ try {
     await expect(dialog.getByLabel("Totale Intelligenza")).toHaveText("16");
     await dialog.getByRole("button", { name: "Acquisto a punti" }).click();
     await expect(dialog.getByText("27 punti rimasti su 27")).toBeVisible();
-    await dialog.getByLabel("Distribuzione dei bonus").selectOption({ label: "+2 Intelligenza e +1 Saggezza" });
+    await dialog
+      .getByLabel("Distribuzione dei bonus")
+      .selectOption({ label: "+2 Intelligenza e +1 Saggezza" });
     await expect(dialog.getByLabel("Totale Intelligenza")).toHaveText("10");
     await dialog.getByRole("button", { name: "Serie standard" }).click();
     await expect(dialog.getByLabel("Totale Intelligenza")).toHaveText("17");
-    await dialog.getByLabel("Distribuzione dei bonus").selectOption({ index: 0 });
+    await dialog
+      .getByLabel("Distribuzione dei bonus")
+      .selectOption({ index: 0 });
     await next();
     await next();
     await expect(menu("Manuale").locator("option")).toHaveCount(13);
@@ -437,7 +485,7 @@ try {
     await add("Tough");
     await next();
     await expect(dialog.getByRole("searchbox")).toHaveCount(1);
-    const mode = menu("Modalità magia");
+    const mode = menu("Modalità scheda");
     await expect(mode).toHaveValue("Guidata");
     await expect(menu("Livello magia").locator("option")).toHaveCount(3);
     await mode.selectOption("Libera");
@@ -452,7 +500,9 @@ try {
     await next();
     await expect(mode).toBeVisible();
     await mode.selectOption("Libera");
-    await expect(dialog.getByLabel("Livello", { exact: true })).toHaveValue("4");
+    await expect(dialog.getByLabel("Livello", { exact: true })).toHaveValue(
+      "4",
+    );
     await next();
     await dialog.getByRole("button", { name: "Salva scheda" }).click();
     await page.getByText("Olmo · v1").click();
@@ -484,16 +534,37 @@ try {
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(360);
-    const subclass = page.getByRole("combobox", { name: "Sottoclasse", exact: true });
+    const subclass = page.getByRole("combobox", {
+      name: "Sottoclasse",
+      exact: true,
+    });
+    const editMode = page.getByLabel("Modalità scheda");
+    await expect(editMode).toHaveValue("Libera");
+    await expect(
+      subclass.locator("option").filter({ hasText: "Berserker" }),
+    ).toHaveCount(1);
+    await editMode.selectOption("Guidata");
     await expect(subclass).toHaveCount(0);
     await page.getByRole("button", { name: "Avanza al livello 2" }).click();
     await expect(subclass).toHaveCount(0);
     await page.getByRole("button", { name: "Avanza al livello 3" }).click();
     await expect(subclass).toBeVisible();
-    await expect(subclass.locator("option").filter({ hasText: "Berserker" })).toHaveCount(0);
+    await expect(
+      page.getByLabel("Livello magia", { exact: true }).locator("option"),
+    ).toHaveCount(4);
+    await expect(
+      page.getByText(
+        /Trucchetti di classe 3 · Preparati 6 · Livello massimo 2/,
+      ),
+    ).toBeAttached();
+    await expect(
+      subclass.locator("option").filter({ hasText: "Berserker" }),
+    ).toHaveCount(0);
     await subclass.selectOption({ label: "Bladesinger" });
     await expect(subclass.locator("option:checked")).toHaveText("Bladesinger");
-    console.log("OK talenti di origine e sottoclasse del mago ai livelli 1, 2 e 3");
+    console.log(
+      "OK talenti di origine e sottoclasse del mago ai livelli 1, 2 e 3",
+    );
     console.log("OK scheda dai manuali R2, salvataggio, riapertura e lettura");
   }
 } finally {

@@ -17,8 +17,14 @@ for (const hash of hashes) {
       [process.argv[2], "r2", "object", action, object, "--remote", ...flags],
       { maxBuffer: 16 * 1024 * 1024 },
     );
-  run("put", "--file", path, "--content-type", "application/json");
-  const bytes = run("get", "--pipe");
+  let bytes;
+  try {
+    bytes = run("get","--pipe");
+  } catch (error) {
+    if (!/does not exist|not found|NoSuchKey|404/i.test(String(error.stderr))) throw error;
+    run("put", "--file", path, "--content-type", "application/json");
+    bytes = run("get","--pipe");
+  }
   assert.equal(digest(bytes), hash);
   console.log(hash.slice(0, 10), bytes.length);
 }

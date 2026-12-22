@@ -32,9 +32,13 @@ await Promise.all(
         );
       for (let i = 0; ; i++)
         try {
-          if (!fs.existsSync(check) || digest(fs.readFileSync(check)) !== hash)
+          try {
+            await run("get", check);
+          } catch (error) {
+            if (!/does not exist|not found|NoSuchKey|404/i.test(String(error.stderr))) throw error;
             await run("put", file);
-          await run("get", check);
+            await run("get", check);
+          }
           assert.equal(digest(fs.readFileSync(check)), hash);
           console.log(hash.slice(0, 8), queue.length);
           break;

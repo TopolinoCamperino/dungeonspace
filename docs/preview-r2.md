@@ -2,22 +2,25 @@
 
 Le configurazioni Pages di preview e produzione condividono il bucket privato `dungeonspace-preview` (WEUR). Pages ospita indice e applicazione. Il Worker serve solo gli hash della build, con GET dopo verifica della sessione Supabase. HEAD verifica la presenza degli oggetti senza restituire testo. I file già verificati restano nella cache IndexedDB condivisa del browser anche dopo il logout. Non usare questo percorso per dati delle campagne.
 
-## Procedura manuale
+## Compilazione e prova privata
 
-Dalla radice pulita della versione da pubblicare esportare le due variabili pubbliche VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY della preview. Usare Wrangler 4.59.1 autenticato nell’account del progetto. In Bash indicare in WRANGLER_JS il percorso assoluto di `wrangler/bin/wrangler.js` nell’installazione npm.
+Usare Node 24, pnpm 11.25.0, Chromium e circa 7 GB liberi. `pnpm build:preview` crea l’indice di base in `.local` e include automaticamente `catalog:r2`. Solo l’indice completo arriva in dist. I pacchetti restano fuori da Pages. In Bash eseguire il collaudo con configurazione sintetica.
 
 ```bash
-pnpm build:preview
-pnpm catalog:r2
-node scripts/upload-media.mjs "$WRANGLER_JS"
-node scripts/upload-preview-books.mjs "$WRANGLER_JS"
-SHA=$(git rev-parse HEAD)
-(cd deploy/preview && node "$WRANGLER_JS" pages deploy ../../dist --project-name=dungeonspace --branch=preview --commit-hash="$SHA")
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium --only-shell
+VITE_SUPABASE_URL=https://ds-test.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_synthetic_preview_test pnpm test:preview
 ```
 
-Fermarsi a qualsiasi errore e controllare prima del deploy che la preview non sia cambiata. Il secondo comando scarica le risorse delle revisioni fissate, incluse le carte richiamate esplicitamente da XDMG. Riservare circa 7 GB locali. Confronta ogni dettaglio con la revisione GitHub verificata e prepara i pacchetti in `.local/books` fuori da Pages. I due comandi di caricamento pubblicano solo quelli indicizzati e ricontrollano ogni hash remoto. Non eliminare file di build precedenti usati da anteprime ancora attive.
+Controllare 12 volumi, 4.849 voci, 30 pacchetti e 4.484 risorse. Aggiornare le attese in packages/domain/preview-index.ts solo dopo revisione delle fonti. La CI delle PR esegue la prova senza segreti di rilascio.
 
-Per la prova locale usare una build distinta con URL https://ds-test.supabase.co e chiave sb_publishable_synthetic_preview_test. Dopo i primi due comandi eseguire `node scripts/test-preview-catalog.mjs`. Chromium usa sessione sintetica e pacchetti locali. Online controllare HEAD, rifiuto di GET anonimo e lettura con sessione valida. Per ripristinare il lettore GitHub rieseguire la build di anteprima standard e pubblicarla dalla radice senza configurazione R2. Il workflow statico esistente non pubblica la variante R2. Per preparare la variante di produzione, esportare VITE_LIBRARY=r2 e usare pnpm build seguito da node scripts/build-catalog.mjs al posto di pnpm build:preview. Il rilascio in produzione rimane separato e richiede autorizzazione.
+## Pubblicazione autorizzata
+
+1. Integrare prima il workflow R2 su main. Verificare diff, CI, branch e compatibilità SQL. La migrazione 20261222010000 blocca la creazione dai vecchi client. Tenere il database condiviso alla versione precedente finché tutti i client attivi inviano la distribuzione, oppure isolare Supabase. Il deploy Pages non applica SQL.
+2. Nell’ambiente GitHub protetto `preview`, riservato a main, impostare `PREVIEW_APPROVED_SHA` sulla revisione completa verificata. Servono i secret Cloudflare e Supabase già usati dal progetto e `PREVIEW_TEST_JWT`, sessione temporanea non privilegiata di un account di prova valida fino alla fine del controllo. Non inserirla nel repository, nei parametri di dispatch o nei log.
+3. Dal checkout pulito e pubblicato eseguire **`pnpm deploy:preview`** con GitHub CLI autenticata. Verificare la conclusione di Anteprima Pages in Actions. Il comando locale richiede che il workflow coincida con main. Anche un dispatch manuale da main con branch e sha passa per lo stesso gruppo di concorrenza. Il runner verifica lo SHA autorizzato prima del checkout, esegue il collaudo sintetico e ricompila con configurazione pubblica reale.
+4. Il runner usa Wrangler 4.59.1. Rilegge gli oggetti per hash e carica quelli assenti. Non elimina quelli precedenti. Registra gli ID iniziali, verifica un deployment isolato e ricontrolla gli alias prima di pubblicare su preview. Confronta manifest, HTML, JavaScript e indice, verifica HEAD dei pacchetti, rifiuto anonimo e lettura autenticata e ricontrolla produzione.
+5. Con un profilo senza cache e un account di prova verificare sull’alias 65 background, Dagger, Backlash e un dettaglio. Evitare salvataggi su Supabase condiviso. Se fallisce un controllo fermarsi e confrontare gli ID con il log. Per il ripristino autorizzare la revisione R2 compatibile su un branch verificato e ripetere la procedura. Evitare pubblicazioni statiche e comandi diretti sull’alias.
 
 ## Raccolta
 

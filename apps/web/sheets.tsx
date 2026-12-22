@@ -177,14 +177,12 @@ export function Sheets({
     Talento: originsOf?.feat?.label || fields.Talento,
   }, spells);
   const magicInitiate = magic.initiate;
-  const magicControls = (
-    <fieldset className="magic-controls">
-      <legend>Regole della magia</legend>
+  const modeControl = (
       <label>
-        Modalità magia
+        {hasLibrary ? "Modalità scheda" : "Modalità magia"}
         <select
-          value={magic.guided ? "Guidata" : "Libera"}
-          disabled={busy || !magic.supported}
+          value={(hasLibrary ? fields[modeKey] === "Guidata" : magic.guided) ? "Guidata" : "Libera"}
+          disabled={busy || (!hasLibrary && !magic.supported)}
           onChange={(e) => {
             warn("");
             change({ ...fields, [modeKey]: e.target.value });
@@ -194,9 +192,14 @@ export function Sheets({
           <option>Libera</option>
         </select>
       </label>
+  );
+  const magicControls = (
+    <fieldset className="magic-controls">
+      <legend>Regole della magia</legend>
+      {!hasLibrary && modeControl}
       <small>
         {!magic.supported
-          ? "Guida disponibile per le classi riconosciute al livello 1."
+          ? "Verifica le preparazioni con il master. Il conteggio automatico copre le classi riconosciute al livello 1."
           : magic.guided
             ? "Le scelte restano salvabili se rispettano i limiti. Indica l’origine delle magie extra. Le altre contano per la classe."
             : "Puoi superare i limiti di classe. Tornando alla guida conserverai tutte le scelte."}
@@ -322,7 +325,7 @@ export function Sheets({
       <SheetLibrary
         key={section}
         section={section}
-        guidedClass={magic.guided ? rule?.names : undefined}
+        guidedClass={fields[modeKey] === "Guidata" ? rule?.names : undefined}
         fields={fields}
         origins={originsOf}
         setText={(category, value) => {
@@ -827,6 +830,7 @@ export function Sheets({
             <h3 ref={heading} tabIndex={-1}>
               {steps[step]}
             </h3>
+            {hasLibrary && modeControl}
             <fieldset key={step} disabled={busy} className="wizard-step">
               {step === 0 && (
                 <>
@@ -846,6 +850,7 @@ export function Sheets({
                               formula: sheet.data.formula,
                               fields: {
                                 Livello: "1",
+                                [modeKey]: fields[modeKey],
                                 Nome: name,
                                 Classe: index ? "Guerriero" : "Ranger",
                                 Specie: "Umano",
@@ -1081,6 +1086,7 @@ export function Sheets({
             {details("play")}
           </fieldset>
           {field("Nome")}
+          {hasLibrary && modeControl}
           {libraryPicker("identity")}
           {[1, 2, 3, 4].includes(Number(fields.Livello)) && (
             <button

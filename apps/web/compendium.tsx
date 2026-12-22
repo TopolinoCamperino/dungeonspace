@@ -47,7 +47,6 @@ const initial = { query: "", book: "", kind: "", page: 1 };
 
 export function Compendium({ db, cid }: Props) {
   const [active, toggle] = useState(false);
-  const [manualsOpen, showManuals] = useState(preview);
   return (
     <details
       id="catalogo"
@@ -60,15 +59,8 @@ export function Compendium({ db, cid }: Props) {
       <button type="button" onClick={() => reveal("schede")}>
         Vai alle schede
       </button>
-      {preview && (
-        <button type="button" onClick={() => showManuals(!manualsOpen)}>
-          {manualsOpen
-            ? "Mostra catalogo della campagna"
-            : "Mostra tutti i manuali"}
-        </button>
-      )}
       {active && (
-        <Index key={cid + manualsOpen} db={db} cid={cid} local={manualsOpen} />
+        <Index key={cid} db={db} cid={cid} local={preview} />
       )}
     </details>
   );
@@ -174,9 +166,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
     <div className="catalog">
       {preview && (
         <p>
-          {local
-            ? "Manuali e avventure · Le schede usano le opzioni del catalogo della campagna."
-            : "Catalogo della campagna"}
+          Manuali e avventure · Le schede usano questi stessi 12 volumi.
         </p>
       )}
       <div className="catalog-filters">

@@ -12,17 +12,9 @@ Con Node 24 o 26 eseguire `pnpm catalog:review` da una postazione privata. Il co
 
 Il controllo confronta ID e numero di capitoli con l’indice. XMM è uscito nel 2025 e appartiene alla famiglia di regole 2024. Il totale esclude i capitoli e comprende anche equipaggiamento, gruppi e varianti di oggetti, opzioni dei personaggi e regole. XPHB include 12 classi, 48 sottoclassi, 283 capacità di classe, 309 di sottoclasse, 16 background, 10 specie e 77 talenti. Per le varianti magiche la provenienza e la pagina sono in `inherits`. Il controllo rifiuta le copie non risolte. Ogni voce conserva percorso e indice originali, con identificatore univoco nella revisione.
 
-## Manuali statici in anteprima
+## Manuali R2 in anteprima
 
-`pnpm build:preview` crea `dist/catalog.json` con 3.421 riferimenti e 29 capitoli in 45 categorie. Il file pubblico contiene nomi, metadati, percorsi e impronte. Non contiene testi integrali o dati di campagna. La build fallisce se i file sorgente non corrispondono alla revisione fissata. Per aggiornarla rivedere anche le impronte e i conteggi.
-
-Ricerca ed esportazione usano solo l’indice. «Leggi la voce» scarica da GitHub il file di origine e le eventuali descrizioni aggiuntive, verifica SHA-256 e conserva i file in IndexedDB per impronta. La prima lettura richiede la rete. Se il browser non consente la cache, i dettagli restano consultabili online. I file sorgente possono contenere altre edizioni, ma sono indicizzate solo le tre fonti della beta.
-
-Per il collaudo locale impostare VITE_SUPABASE_URL a https://ds-test.supabase.co e VITE_SUPABASE_PUBLISHABLE_KEY a sb_publishable_synthetic_preview_test. Con Chromium installato eseguire in ordine i tre passaggi seguenti.
-
-1. `pnpm build:preview` genera l’indice e verifica la struttura delle classi e delle liste degli incantesimi.
-2. `pnpm catalog:audit` legge i file di GitHub verificandone le impronte e renderizza con React tutte le 3.450 voci. Verifica fonte, contenuto visibile, residui di sintassi, risultati dei tiri nelle tabelle del tesoro e sezioni dei mostri. Non certifica la correttezza editoriale di ogni regola.
-3. `node scripts/test-preview-catalog.mjs` intercetta Supabase, prova il lettore mobile per tutte le categorie, apre le 48 sottoclassi e verifica cache e ritorno al catalogo della campagna.
+Seguire la [procedura R2](preview-r2.md). La build verifica anzitutto 3.450 voci nelle 45 categorie di base. Estende l’indice a 4.849 voci in 48 categorie e controlla la resa React di ogni dettaglio. La verifica automatica non certifica la correttezza editoriale delle regole. La prova Chromium apre le 76 sottoclassi e simula errori di indice e pacchetti. «Leggi la voce» verifica SHA-256 e conserva i pacchetti in IndexedDB. I nuovi download richiedono una sessione valida.
 
 Ricompilare con le variabili pubbliche del progetto prima di pubblicare. I collegamenti interattivi richiedono un abbinamento univoco nella fonte indicata. I modelli generici degli oggetti segnalano i valori variabili fra parentesi quadre. Nella scheda di un oggetto specifico il lettore sostituisce quei valori con i dati della variante.
 

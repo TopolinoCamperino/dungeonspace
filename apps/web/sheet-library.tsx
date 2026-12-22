@@ -1,3 +1,4 @@
+import { modeKey } from "../../packages/domain/magic";
 import { characterOptions } from "../../packages/domain/character-options";
 import { useEffect, useState } from "react";
 import { CatalogDetail } from "./catalog-detail";
@@ -66,6 +67,7 @@ function OriginMenu({
   rows,
   link,
   label,
+  free,
   characterClass,
   add,
   setText,
@@ -75,6 +77,7 @@ function OriginMenu({
   rows: Row[];
   link?: BookRef;
   label: string;
+  free: boolean;
   characterClass: string;
   add: (choice: BookChoice) => void;
   setText: (value: string) => void;
@@ -82,11 +85,12 @@ function OriginMenu({
 }) {
   const [manual, write] = useState(false);
   const choices = rows.filter(
-    (r) => r.category === category && acceptsSubclass(r, characterClass),
+    (r) =>
+      r.category === category && (free || acceptsSubclass(r, characterClass)),
   );
   const current = link && choices.find((r) => sameEntry(r, link));
   const title = identity[category];
-  const missing = category === "subclass" && !characterClass;
+  const missing = !free && category === "subclass" && !characterClass;
   const custom = manual && !link;
   return (
     <div>
@@ -120,6 +124,12 @@ function OriginMenu({
           <option value="manual">Inserisci a mano…</option>
         </select>
       </label>
+      {!free && choices.length > 0 && link && !current && (
+        <small role="alert">
+          Scelta incompatibile con classe, livello o background. Cambia opzione
+          o passa a Libera.
+        </small>
+      )}
       {custom && (
         <input
           aria-label={title + " (manuale)"}
@@ -192,13 +202,32 @@ export function SheetLibrary({
   }, [open, version]);
   if (section ? !hasLibrary : !links.length) return null;
   const rows = open && index ? index : [];
+  const free = fields?.[modeKey] !== "Guidata";
   const options = characterOptions(
     rows,
     characterClass,
     Number(fields?.Livello || 1),
     origins?.background?.label || fields?.Background || "",
+    fields,
+    links,
   );
   const magic = section === "magic";
+  const progress = options.progression;
+  // A subclass can grant spellcasting even if the base class has no slots.
+  const maxLevel = progress
+    ? progress.slots.findLastIndex(Boolean) + 1
+    : Number(fields?.Livello) === 1
+      ? 1
+      : 9;
+  const incompatible = savedFeatIssues();
+  function savedFeatIssues() {
+    if (free || !index || section !== "gear") return [];
+    return links.filter(
+      (ref) =>
+        ref.additionalFeat &&
+        rows.some((r) => sameEntry(ref, r) && !options.feat(r, true)),
+    );
+  }
   const belongs = (category: string) =>
     magic ? category === "spell" : category !== "spell" && !isOrigin(category);
   const saved = section
@@ -208,8 +237,11 @@ export function SheetLibrary({
     !section || section === "identity"
       ? []
       : rows.filter(
-          (r) => belongs(r.category) ||
-            (!magic && r.category === "feat" && options.feat(r, true)),
+          (r) =>
+            belongs(r.category) ||
+            (!magic &&
+              r.category === "feat" &&
+              (free || options.feat(r, true))),
         );
   const sources = [...new Set(rows.map((r) => r.source.split("-")[0]))].sort();
   const categories = [...new Set(available.map((r) => r.category))].sort(
@@ -218,10 +250,14 @@ export function SheetLibrary({
   const term = normalize(query);
   const results = available.filter(
     (r) =>
-      (!magic || !guidedClass ||
-        ((r.level ?? 0) <= 1 && (extras || !r.classes?.length ||
-          guidedClass.some((name) => r.classes?.includes(name))))) &&
-      (!kind || (magic && guidedClass && Number(kind) > 1) ||
+      (!magic ||
+        !guidedClass ||
+        ((r.level ?? 0) <= maxLevel &&
+          (extras ||
+            !r.classes?.length ||
+            guidedClass.some((name) => r.classes?.includes(name))))) &&
+      (!kind ||
+        (magic && guidedClass && Number(kind) > maxLevel) ||
         (magic ? String(r.level) === kind : matchesCategory(r, kind))) &&
       (!source || r.source.split("-")[0] === source) &&
       (!term ||
@@ -249,20 +285,25 @@ export function SheetLibrary({
       {section === "identity" && add && setText && (
         <div className="origin-grid">
           {(Object.keys(identity) as Origin[]).map((category) => {
-            if (category === "subclass" && !options.subclass) {
+            if (category === "subclass" && !free && !options.subclass) {
               const saved = fields?.Sottoclasse;
               return (
                 <div key={category}>
                   <small>
                     {characterClass
-                      ? "Sottoclasse disponibile dal livello " + options.subclassLevel + "."
+                      ? "Sottoclasse disponibile dal livello " +
+                        options.subclassLevel +
+                        "."
                       : "Scegli una classe per conoscere il livello della sottoclasse."}
                   </small>
                   {saved && (
                     <p>
                       Scelta precedente fuori livello · {saved}{" "}
-                      <button type="button" disabled={disabled}
-                        onClick={() => setText("subclass", "")}>
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setText("subclass", "")}
+                      >
                         Rimuovi sottoclasse
                       </button>
                     </p>
@@ -276,11 +317,16 @@ export function SheetLibrary({
             );
             return (
               <OriginMenu
+                free={free}
                 key={category}
                 category={category}
-                rows={category === "feat"
-                  ? rows.filter((r) => r.category === "feat" && options.feat(r, false))
-                  : rows}
+                rows={
+                  !free && category === "feat"
+                    ? rows.filter(
+                        (r) => r.category === "feat" && options.feat(r, false),
+                      )
+                    : rows
+                }
                 link={link}
                 label={
                   (slot && origins?.[slot]?.label) ||
@@ -292,6 +338,46 @@ export function SheetLibrary({
                 setText={(value) => setText(category, value)}
                 disabled={disabled}
               />
+            );
+          })}
+        </div>
+      )}
+      {incompatible.map((ref) => (
+        <p role="alert" key={ref.entry}>
+          {ref.label} · Verifica livello, classe, caratteristiche e talenti
+          richiesti. Scollega la voce o passa a Libera.
+        </p>
+      ))}
+      {!free && section === "gear" && (
+        <small>
+          Verifica i requisiti di campagna e l’addestramento prima di usare la
+          dotazione. Possedere un’armatura non concede l’addestramento.
+        </small>
+      )}
+      {magic && guidedClass && !progress && index && (
+        <small>
+          La classe base non indica slot. Verifica con il master le magie di
+          sottoclasse, specie e talenti.
+        </small>
+      )}
+      {magic && guidedClass && progress && Number(fields?.Livello) > 1 && (
+        <div aria-live="polite">
+          <p>
+            Trucchetti di classe {progress.cantrips} · Preparati{" "}
+            {progress.prepared} · Livello massimo {maxLevel}
+          </p>
+          {Array.from({ length: 9 }, (_, i) => {
+            const total = Number(fields?.["Slot " + (i + 1) + " totali"] || 0);
+            const spent = Number(fields?.["Slot " + (i + 1) + " spesi"] || 0);
+            const expected = progress.slots[i] ?? 0;
+            return (
+              (total !== expected || spent > total || spent < 0) && (
+                <p key={i}>
+                  Slot di livello {i + 1} · previsti {expected}, indicati{" "}
+                  {total}, spesi {spent}. Correggi i campi o verifica con il
+                  master.
+                </p>
+              )
             );
           })}
         </div>
@@ -340,8 +426,11 @@ export function SheetLibrary({
         <>
           {magic && guidedClass && (
             <label>
-              <input type="checkbox" checked={extras}
-                onChange={(e) => includeExtras(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={extras}
+                onChange={(e) => includeExtras(e.target.checked)}
+              />
               Includi altre liste per specie e talenti
             </label>
           )}
@@ -350,7 +439,9 @@ export function SheetLibrary({
               {magic ? "Livello magia" : "Categoria"}
               <select
                 aria-label={magic ? "Livello magia" : "Categoria"}
-                value={magic && guidedClass && Number(kind) > 1 ? "" : kind}
+                value={
+                  magic && guidedClass && Number(kind) > maxLevel ? "" : kind
+                }
                 onChange={(e) => {
                   select(e.target.value);
                   more(6);
@@ -360,11 +451,14 @@ export function SheetLibrary({
                   {magic ? "Tutti i livelli" : "Tutte le categorie"}
                 </option>
                 {magic ? (
-                  Array.from({ length: guidedClass ? 2 : 10 }, (_, i) => (
-                    <option key={i} value={i}>
-                      {i ? "Livello " + i : "Trucchetti"}
-                    </option>
-                  ))
+                  Array.from(
+                    { length: guidedClass ? maxLevel + 1 : 10 },
+                    (_, i) => (
+                      <option key={i} value={i}>
+                        {i ? "Livello " + i : "Trucchetti"}
+                      </option>
+                    ),
+                  )
                 ) : (
                   <>
                     <option value="equipment">Tutto l’equipaggiamento</option>

@@ -1,3 +1,4 @@
+import { verifyIndex } from "../../packages/domain/preview-index";
 import type { OptionRules } from "../../packages/domain/character-options";
 import type { Detail } from "./catalog-detail";
 import { groupResults } from "./catalog-groups";
@@ -36,8 +37,7 @@ function catalog() {
     .then(async (response) => {
       if (!response.ok) throw Error();
       const data: Catalog = await response.json();
-      if (!data.rows?.length || !/^[a-f0-9]{40}$/.test(data.revision))
-        throw Error();
+      verifyIndex(data);
       return data;
     })
     .catch((error) => {
@@ -62,6 +62,8 @@ export async function sheetIndex() {
       className,
       subclassLevel,
       styleLevel,
+      featRequirements,
+      progression,
       featType,
       minimumLevel,
       grants,
@@ -78,6 +80,8 @@ export async function sheetIndex() {
       className,
       subclassLevel,
       styleLevel,
+      featRequirements,
+      progression,
       featType,
       minimumLevel,
       grants,
@@ -174,20 +178,14 @@ export function configureBooks(token: () => Promise<string | undefined>) {
   sessionToken = token;
 }
 
-async function readFile({ revision, hashes, packs }: Catalog, path: string) {
-  const hash = (packs ?? hashes)[path];
+async function readFile({ packs }: Catalog, path: string) {
+  const hash = packs?.[path] ?? "";
   if (!/^[a-f0-9]{64}$/.test(hash)) throw Error();
   let bytes = await cache(hash).catch(() => undefined);
   if (!bytes || !(await valid(bytes, hash))) {
-    const token = packs ? await sessionToken?.() : undefined;
-    if (packs && !token) throw Error();
-    const url = packs
-      ? location.origin + "/catalog-data/" + hash
-      : "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/" +
-        revision +
-        "/data/" +
-        path;
-    const response = await fetch(url, {
+    const token = await sessionToken?.();
+    if (!token) throw Error();
+    const response = await fetch("/catalog-data/" + hash, {
       headers: token ? { Authorization: "Bearer " + token } : undefined,
       redirect: "error",
       signal: AbortSignal.timeout(30000),
@@ -199,7 +197,7 @@ async function readFile({ revision, hashes, packs }: Catalog, path: string) {
     await cache(hash, bytes).catch(() => undefined);
   }
   const data = JSON.parse(new TextDecoder().decode(bytes));
-  return packs ? data[path] : data;
+  return data[path];
 }
 
 export async function loadArtwork(path: string) {

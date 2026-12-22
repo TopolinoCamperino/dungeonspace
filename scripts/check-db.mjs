@@ -10,7 +10,15 @@ try {
       .sort();
     if (!files.length) throw Error("File SQL mancanti in " + dir);
     for (const file of files) {
-      await db.exec(readFileSync(dir + "/" + file, "utf8"));
+      const sql = readFileSync(dir + "/" + file, "utf8");
+      if (file === "20261222010000_ability_scores.sql") {
+        const [before, after] = readFileSync("scripts/score-transition.sql", "utf8").split("-- apply migration");
+        await db.exec(before);
+        await db.exec(sql);
+        await db.exec(after);
+        console.log("OK transizione caratteristiche · nuovo client compatibile, vecchia creazione bloccata dopo la migrazione");
+      }
+      await db.exec(sql);
       console.log("OK", file);
     }
   }

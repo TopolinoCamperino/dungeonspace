@@ -12,8 +12,6 @@ Il servizio email predefinito di Supabase è limitato agli indirizzi del team Su
 
 ## Ripubblicazione
 
-Da GitHub seleziona **Actions → Anteprima Pages → Run workflow** e scegli `main`. Il runner Ubuntu standard di GitHub compila il commit indicato da `PREVIEW_SHA` in [preview.yml](../.github/workflows/preview.yml), pubblica sul branch Pages `preview` e confronta HTML e JavaScript online con la build. Il workflow usa i secret della beta per leggere la configurazione Supabase e pubblicare su Cloudflare. Non applica migrazioni e non cambia Auth.
-
-Per provare una nuova versione, verifica la compatibilità con il database condiviso e aggiorna tramite PR lo SHA completo di un commit già controllato. La pubblicazione è manuale.
+Dopo la verifica dello SHA e della compatibilità del database, usa `pnpm deploy:preview` dal branch pulito con GitHub CLI autenticata. Il comando inoltra branch e SHA al workflow manuale su main. La [procedura R2](preview-r2.md) descrive autorizzazione, prove e controlli di rilascio. Finché main contiene il vecchio workflow statico, non avviarlo.
 
 Prima del prossimo rilascio beta, allineare le migrazioni su `main` e il controllo in `beta.yml` alle 28 previste per questa versione. Il controllo in `beta.yml` ne prevede ancora 17.
