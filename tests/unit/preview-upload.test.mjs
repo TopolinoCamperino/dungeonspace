@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "vitest";
 import { createHash } from "node:crypto";
 import { ensureObject } from "../../scripts/preview-upload.mjs";
@@ -54,4 +55,17 @@ test("rifiuta percorsi estranei, dati errati e riletture non conformi", async ()
       return Buffer.from("bad");
     }),
   ).rejects.toThrow(/diverso/);
+});
+
+test("collaudo e upload R2 scelgono la stessa credenziale, solo in preview", () => {
+  const selector =
+    "CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_R2_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}";
+  for (const name of ["preview", "preview-r2-check"]) {
+    const yaml = readFileSync(".github/workflows/" + name + ".yml", "utf8");
+    expect(yaml).toContain("environment: preview");
+    expect(yaml.split(selector)).toHaveLength(2);
+  }
+  expect(readFileSync(".github/workflows/beta.yml", "utf8")).not.toContain(
+    "PREVIEW_R2_API_TOKEN",
+  );
 });

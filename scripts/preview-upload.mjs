@@ -89,7 +89,9 @@ export async function upload(kind, cli = process.env.WRANGLER_JS) {
           } catch (error) {
             if (error.stderr === undefined) throw error;
             if (/\b(?:401|403)\b|Forbidden|Unauthorized/.test(error.stderr))
-              throw Error("Accesso R2 negato. Verificare PREVIEW_R2_API_TOKEN");
+              throw Error(
+                "Accesso R2 negato. Verificare i permessi del token Cloudflare",
+              );
             if (attempt >= 3)
               throw Error("Operazione Wrangler fallita per " + key);
             await sleep(1000 * (attempt + 1));
