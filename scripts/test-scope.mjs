@@ -49,7 +49,9 @@ export async function verifyScope({
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
  select 'XPHB','1',2024,'bulk-'||n,'Indice sintetico','Fixture',false,'skill' from generate_series(1,1020) n;
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
- select 'XPHB','1',2024,k,'Prova '||k,'Fixture',false,k from unnest(array['class','race','background','feat','spell']) as t(k);
+ select 'XPHB','1',2024,k,case when k='feat' then 'Alert' else 'Prova '||k end,'Fixture',false,k from unnest(array['class','race','background','feat','spell']) as t(k);
+ insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
+ values ('XPHB','1',2024,'feat-4','Great Weapon Master','Fixture',false,'feat');
  insert into ds_private.campaign_sources values('${cid}','XPHB','1',2024);`,
     ],
     {
@@ -104,8 +106,13 @@ export async function verifyScope({
   await guest.getByText("Schede personaggio", { exact: true }).click();
   await guest.getByText("Esploratrice · v2").click();
   const slots = { Classe: "class", Specie: "race", Background: "background", Talento: "feat" };
-  for (const [name, kind] of Object.entries(slots))
-    await guest.getByRole("combobox", { name, exact: true }).selectOption({ label: "Prova " + kind });
+  const fixture = (kind) => kind === "feat" ? "Alert" : "Prova " + kind;
+  for (const [name, kind] of Object.entries(slots)) {
+    const menu = guest.getByRole("combobox", { name, exact: true });
+    await menu.selectOption({ label: fixture(kind) });
+    if (kind === "feat")
+      await expect(menu.locator("option").filter({ hasText: "Great Weapon Master" })).toHaveCount(0);
+  }
   await guest.getByLabel("Cerca incantesimo").fill("prova spell");
   await guest.getByRole("checkbox", { name: "Prova spell" }).check();
   await guest.getByLabel("Motivo della modifica").fill("Origini e incantesimi 2024");
@@ -115,7 +122,7 @@ export async function verifyScope({
   assert.deepEqual(saved.data.spellbook, { "1": { spell: "Prova spell" } });
   assert.equal(saved.data.fields["Incantesimi appresi"], "Prova spell");
   for (const kind of Object.values(slots))
-    assert.equal(saved.data.origins[kind].label, "Prova " + kind);
+    assert.equal(saved.data.origins[kind].label, fixture(kind));
   const images = await master.evaluate(() =>
     ["#123456", "#abcdef", "#000000"].map((color, i) => {
       const c = document.createElement("canvas");
