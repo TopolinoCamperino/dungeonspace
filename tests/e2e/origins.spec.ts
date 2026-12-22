@@ -116,6 +116,7 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await expect(bonus.locator("option")).toHaveCount(7);
   await bonus.selectOption({ label: "+2 Saggezza e +1 Destrezza" });
   await expect(dialog.getByLabel("Totale Saggezza")).toHaveText("10");
+  await expect(page.getByLabel("CA", { exact: true })).toHaveValue("13");
   await method("Serie standard").click();
   await expect(stat("Forza")).toHaveValue("8");
   await method("Acquisto a punti").click();
@@ -180,7 +181,7 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   expect(saved?.fields).toMatchObject({
     Forza: "15", Destrezza: "16", Costituzione: "15", Saggezza: "10",
     PF: "10",
-    CA: "14",
+    CA: "15",
     Oro: "30",
     Aspetto: "Mantello verde",
     "Competenza · Percezione": "1",

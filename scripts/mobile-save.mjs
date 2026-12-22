@@ -36,6 +36,8 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await button("Continua").click();
   await save("Creazione", 1);
   await button("Olmo · v1").click();
+  await expect(guest.locator(".character-editor .score-grid").getByRole("spinbutton", { name: /^Forza/ })).toHaveJSProperty("readOnly", true);
+  await expect(guest.getByLabel("Modificatori per forza", { exact: true })).toHaveJSProperty("readOnly", true);
   await guest.getByLabel("Cerca incantesimo").fill("Prova spell");
   await spell.check();
   await save("Apprendimento", 2);
