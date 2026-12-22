@@ -16,6 +16,8 @@ Dal branch pulito esegui `pnpm deploy:preview --check` per verificare SHA remoto
 
 Da **Actions → Anteprima Pages → Run workflow** scegli `main` e indica il branch R2 e il suo SHA completo. Prima di approvare nell’ambiente `preview`, confronta la revisione nel titolo con la PR, il diff, la CI e la compatibilità con il database condiviso. Il runner verifica i riferimenti remoti e la corrispondenza del workflow, poi esegue le prove sintetiche e la build. Serve una revisione che includa `scripts/deploy-preview.mjs`.
 
+Per identificare gli alias il runner legge fino a 100 deployment in [pagine da 25](https://developers.cloudflare.com/pages/configuration/api/). Se l’alias preview manca o è ambiguo, la pubblicazione si ferma.
+
 Il runner usa `PREVIEW_TEST_EMAIL` e `PREVIEW_TEST_PASSWORD` solo per l’accesso a Supabase Auth. Maschera il JWT temporaneo e chiude la sessione di prova anche se il collaudo fallisce. Non applica migrazioni e non modifica la configurazione Auth.
 
 Prima del prossimo rilascio beta, allineare le migrazioni su `main` e il controllo in `beta.yml` alle 28 previste per questa versione. Il controllo in `beta.yml` ne prevede ancora 17.
