@@ -8,6 +8,18 @@
 4. **Creazione aperta a tutti gli utenti autenticati.** Anche chi partecipa solo come giocatore può creare una nuova campagna dalla home, senza interventi amministrativi.
 5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, gruppo e sessioni, tavolo e mappe, gestione e inviti. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Le mie campagne” riporta alla home.
 
+## Consultazione dei manuali in anteprima
+
+Prima di integrare modifiche al lettore verificare tutte le 45 categorie. Dopo la build di anteprima, `pnpm catalog:audit` controlla la resa testuale di ciascuna voce. La prova Chromium apre un esempio per categoria a 360 px, comprese le azioni leggendarie di Adult Black Dragon, il collegamento agli effetti regionali, le proprietà della Lance e la tabella delle rarità. I controlli completi e i limiti sono descritti nel [collaudo del catalogo](docs/catalog-audit.md).
+
+Con `pnpm build:preview` tutti i ruoli delle campagne esistenti e nuove possono consultare i tre manuali 2024. L’indice pubblico comprende 3.450 voci, di cui 48 sottoclassi. La ricerca avviene nel browser. Per le ricerche per nome senza filtro di categoria, il compendio raggruppa le voci per categoria in ordine di frequenza. I conteggi dei manuali includono tutte le pagine. Nel catalogo della campagna i gruppi si riferiscono alla pagina corrente. Con i dodici volumi, cercando Goblin si verificano 7 mostri, 2 carte e 1 lingua. Il dettaglio viene letto da GitHub alla revisione verificata e memorizzato sul dispositivo. Il comando «Mostra catalogo della campagna» riapre il catalogo Supabase descritto sotto. Le opzioni salvabili sulla scheda e i permessi delle campagne restano invariati.
+
+La [variante R2](docs/preview-r2.md) usa un solo bucket privato per preview e produzione. Ogni build seleziona i propri pacchetti per hash. La consultazione comprende 12 volumi, 4.849 voci in 48 categorie e 76 sottoclassi. Nei risultati visibili il token compare accanto al nome. Un clic apre il token a dimensione originale. Le varianti si consultano nella voce e negli incantesimi di evocazione collegati. Le altre immagini si aprono su richiesta. Il collaudo include Wolf e le tre forme di Summon Beast. Per i nuovi download richiede una sessione Supabase valida. La cache locale resta sul dispositivo. La beta pubblica resta invariata.
+
+Dalla classe o dalla capacità di livello 3 si aprono le sottoclassi disponibili con le capacità ordinate per livello. Gli incantesimi citati nelle capacità e nelle tabelle si consultano senza perdere la posizione. Le liste per classe sono raggruppate per livello e includono i trucchetti disponibili.
+
+Verificare su telefono Mage Armor, Levitate, i potenziamenti di Eldritch Blast, i quattro patroni del Warlock, le 28 invocazioni del Warlock con i prerequisiti di Agonizing Blast, la lettura delle capacità di una sottoclasse, la riapertura dalla cache, la ricerca su XMM e il ritorno al catalogo della campagna. Vedere [collaudo](docs/catalog-audit.md).
+
 ## Compendio automatico
 
 Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1 verificata. Il master può usare il compendio subito, senza importare dati o richiedere un’attivazione. Le campagne esistenti mantengono le proprie assegnazioni.
@@ -24,6 +36,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 ## Configurazione temporanea delle prove
 
+- Per pubblicare la [preview R2](docs/preview.md) approvare in GitHub la revisione indicata nell’esecuzione. Il collaudo autenticato usa una sessione temporanea dell’account tecnico e la chiude al termine.
 - [Apri l’anteprima](https://preview.dungeonspace.pages.dev/access). Anteprima e beta usano lo stesso progetto Supabase e condividono account e dati. Usare esclusivamente dati di prova.
 - **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare SMTP, attivare la verifica email e verificare gli account di prova.
 - Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nella home. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.

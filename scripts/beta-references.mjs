@@ -1,6 +1,7 @@
 // Only resolve typed links against records already selected from the pinned files.
 // No network lookups, fallback edition or inferred source for unqualified tags.
 const aliases = new Map([
+  ["tableGroup", "table"],
   ["itemGroup", "item"],
   ["magicvariant", "item"],
   ["monster", "creature"],
@@ -54,6 +55,13 @@ export function auditReferences(books, entries) {
     ids.add(id);
     const type = aliases.get(kind) ?? kind;
     types.add(type);
+    if (kind === "card" || kind === "deity") {
+      add(
+        [type, label, kind === "card" ? record.set : record.pantheon, source],
+        { source, id },
+      );
+      continue;
+    }
     add(
       kind.endsWith("Feature")
         ? featureKey(kind, record)
@@ -67,23 +75,28 @@ export function auditReferences(books, entries) {
     let source = src?.toUpperCase(),
       parts = [type, name, source];
     if (type === "book") parts = ["book", source];
+    if (type === "card" || type === "deity") {
+      source = fields[2]?.toUpperCase();
+      parts = [type, name, fields[1], source];
+    }
     if (type === "classFeature" || type === "subclassFeature") {
       const last = type === "classFeature" ? 4 : 6;
       source = (fields[last] || fields[last - 2])?.toUpperCase();
       parts = [type, ...fields.slice(0, last), source];
     }
     const candidates = index.get(key(parts)) ?? [];
-    const status = unsupported.has(type)
-      ? "unsupported"
-      : !source
-        ? "unqualified"
-        : !sources.has(source)
-          ? "external"
-          : !candidates.length
-            ? "missing"
-            : candidates.length > 1
-              ? "ambiguous"
-              : "resolved";
+    const status =
+      unsupported.has(type) && !types.has(type)
+        ? "unsupported"
+        : !source
+          ? "unqualified"
+          : !sources.has(source)
+            ? "external"
+            : !candidates.length
+              ? "missing"
+              : candidates.length > 1
+                ? "ambiguous"
+                : "resolved";
     counts[status]++;
     links.push({
       from,
@@ -114,6 +127,18 @@ export function auditReferences(books, entries) {
     } else if (Array.isArray(value)) {
       value.forEach((v, i) => scan(from, v, path + "/" + i, field));
     } else if (value && typeof value === "object") {
+      if (
+        value.type === "refOptionalfeature" &&
+        typeof value.optionalfeature === "string"
+      )
+        link(
+          from,
+          path + "/optionalfeature",
+          "optfeature",
+          value.optionalfeature,
+        );
+      if (value.type === "refFeat" && typeof value.feat === "string")
+        link(from, path + "/feat", "feat", value.feat);
       for (const [k, v] of Object.entries(value))
         scan(
           from,

@@ -1,3 +1,7 @@
+import { searchCatalog } from "./static-catalog";
+import { CatalogDetail } from "./catalog-detail";
+import { TokenPreview } from "./catalog-art";
+import { groupResults } from "./catalog-groups";
 import { reveal } from "./reveal";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -5,6 +9,7 @@ import kinds from "../../packages/domain/catalog-kinds.json";
 import "./compendium.css";
 
 type Entry = {
+  token?: string;
   entry: string;
   source: string;
   version: string;
@@ -14,6 +19,7 @@ type Entry = {
   description: string;
 };
 type Page = {
+  counts?: Record<string, number>;
   books: string[];
   kinds: string[];
   total: number;
@@ -22,16 +28,28 @@ type Page = {
 };
 type Props = { db: SupabaseClient; cid: string };
 const manuals: Record<string, string> = {
+  AU: "Arcana Unleashed",
+  RHW: "Ravenloft: The Horrors Within",
+  EFA: "Eberron: Forge of the Artificer",
+  FRHoF: "Forgotten Realms: Heroes of Faerûn",
+  FRAiF: "Forgotten Realms: Adventures in Faerûn",
+  AUD: "Arcana Unleashed: Deadfall",
+  DrDe: "Dragon Delves",
+  VEoR: "Vecna: Eve of Ruin",
+  IDRotF: "Icewind Dale: Rime of the Frostmaiden",
   XPHB: "Player’s Handbook",
   XDMG: "Dungeon Master’s Guide",
   XMM: "Monster Manual",
 };
 const category = (id: string) =>
   Object.hasOwn(kinds, id) ? kinds[id as keyof typeof kinds] : id;
+const preview =
+  import.meta.env.MODE === "preview" || import.meta.env.VITE_LIBRARY === "r2";
 const initial = { query: "", book: "", kind: "", page: 1 };
 
 export function Compendium({ db, cid }: Props) {
   const [active, toggle] = useState(false);
+  const [manualsOpen, showManuals] = useState(preview);
   return (
     <details
       id="catalogo"
@@ -44,12 +62,21 @@ export function Compendium({ db, cid }: Props) {
       <button type="button" onClick={() => reveal("schede")}>
         Vai alle schede
       </button>
-      {active && <Index key={cid} db={db} cid={cid} />}
+      {preview && (
+        <button type="button" onClick={() => showManuals(!manualsOpen)}>
+          {manualsOpen
+            ? "Mostra catalogo della campagna"
+            : "Mostra tutti i manuali"}
+        </button>
+      )}
+      {active && (
+        <Index key={cid + manualsOpen} db={db} cid={cid} local={manualsOpen} />
+      )}
     </details>
   );
 }
 
-function Index({ db, cid }: Props) {
+function Index({ db, cid, local }: Props & { local: boolean }) {
   const [filters, change] = useState(initial);
   const [result, set] = useState<Page>();
   const [pending, wait] = useState(true);
@@ -77,9 +104,11 @@ function Index({ db, cid }: Props) {
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      const { data, error } = await db
-        .rpc("compendium_page", args)
-        .abortSignal(controller.signal);
+      const { data, error } = local
+        ? await searchCatalog(args)
+            .then((data) => ({ data, error: false }))
+            .catch(() => ({ data: null, error: true }))
+        : await db.rpc("compendium_page", args).abortSignal(controller.signal);
       if (controller.signal.aborted) return;
       if (error || !Array.isArray(data?.rows)) {
         set(undefined);
@@ -95,7 +124,7 @@ function Index({ db, cid }: Props) {
       controller.abort();
       request.current?.abort();
     };
-  }, [filters, db, cid]);
+  }, [filters, db, cid, local]);
 
   async function download() {
     const controller = new AbortController();
@@ -103,9 +132,13 @@ function Index({ db, cid }: Props) {
     busy(true);
     warn(false);
     try {
-      const { data, error } = await db
-        .rpc("compendium_page", { ...args, download: true })
-        .abortSignal(controller.signal);
+      const { data, error } = local
+        ? await searchCatalog(args, true)
+            .then((data) => ({ data, error: false }))
+            .catch(() => ({ data: null, error: true }))
+        : await db
+            .rpc("compendium_page", { ...args, download: true })
+            .abortSignal(controller.signal);
       if (controller.signal.aborted) return;
       if (
         error ||
@@ -136,8 +169,18 @@ function Index({ db, cid }: Props) {
   if (book) books.add(book);
   if (kind) types.add(kind);
   const filtered = !!(query || book || kind);
+  const grouped = !!args.query && !kind;
+  const groups =
+    grouped && result ? groupResults(result.rows, result.counts) : [];
   return (
     <div className="catalog">
+      {preview && (
+        <p>
+          {local
+            ? "Manuali e avventure · Le schede usano le opzioni del catalogo della campagna."
+            : "Catalogo della campagna"}
+        </p>
+      )}
       <div className="catalog-filters">
         <label>
           Cerca per nome
@@ -245,27 +288,44 @@ function Index({ db, cid }: Props) {
           Esportazione non disponibile. Aggiorna la ricerca e riprova.
         </p>
       )}
-      {!pending && result && result.rows.length > 0 && (
-        <ul aria-label="Risultati del compendio">
-          {result.rows.map((r) => (
-            <li key={JSON.stringify([r.source, r.version, r.entry])}>
-              <div>
-                <strong>{r.label}</strong>
-                <p>{r.description}</p>
-              </div>
-              <div className="catalog-origin">
-                <span>{category(r.category)}</span>
-                <details>
-                  <summary>
-                    {r.source} · {r.edition}
-                  </summary>
-                  {manuals[r.source]} · v{r.version} · {r.entry}
-                </details>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      {!pending &&
+        result &&
+        result.rows.length > 0 &&
+        (grouped
+          ? groups
+          : [{ key: "", title: "", entries: result.rows, count: result.total }]
+        ).map(({ key, title, entries, count }) => (
+          <div key={key}>
+            {grouped && (
+              <h3 className="catalog-group">
+                {title} ({count})
+                {!result.counts && pages > 1 ? " in questa pagina" : ""}
+              </h3>
+            )}
+            <ul aria-label={title || "Risultati del compendio"}>
+              {entries.map((r) => (
+                <li key={JSON.stringify([r.source, r.version, r.entry])}>
+                  <div>
+                    {local && r.token && <TokenPreview path={r.token} />}
+                    <strong>{r.label}</strong>
+                    <p>{r.description}</p>
+                  </div>
+                  <div className="catalog-origin">
+                    {!grouped && <span>{category(r.category)}</span>}
+                    <details>
+                      <summary>
+                        {r.source} · {r.edition}
+                      </summary>
+                      {manuals[r.source.split("-")[0]]} · v{r.version} ·{" "}
+                      {r.entry}
+                    </details>
+                  </div>
+                  {local && <CatalogDetail row={r} />}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
     </div>
   );
 }

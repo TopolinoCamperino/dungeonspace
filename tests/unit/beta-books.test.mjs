@@ -32,6 +32,27 @@ function fixture() {
   };
 }
 
+test("indicizza le copie locali e distingue mazzi, pantheon e gruppi di tabelle", () => {
+  const f = fixture();
+  const source = "XDMG";
+  const deck = { name: "Mazzo", source, page: 5 };
+  const copy = { name: "Variante", source, _copy: { name: deck.name, source } };
+  f["decks.json"].deck.push(deck, copy);
+  f["decks.json"].card.push({ name: "Carta", set: deck.name, source });
+  f["deities.json"].deity.push({ name: "Sole", pantheon: "Est", source });
+  f["generated/gendata-tables.json"].tableGroup.push({ name: "Tiri", source });
+  f["book/book-xdmg.json"].bookData[0].data[0] = {
+    entries: [
+      "{@card Carta|Mazzo|XDMG} {@deity Sole|Est|XDMG} {@table Tiri|XDMG} {@card Carta|Altro|XDMG}",
+    ],
+  };
+  const { entries, references } = selectBooks(f);
+  expect(entries.find((e) => e.label === copy.name).page).toBe(5);
+  expect(references.counts).toMatchObject({ resolved: 3, missing: 1 });
+  copy._copy.source = "DMG";
+  expect(() => selectBooks(f)).toThrow(/Dipendenza/);
+});
+
 test("isola i tre manuali revisionati e conserva i riferimenti di origine", () => {
   const files = fixture();
   const result = selectBooks(files);
