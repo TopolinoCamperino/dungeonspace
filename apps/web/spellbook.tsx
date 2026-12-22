@@ -34,12 +34,14 @@ export function SpellPicker({
   db,
   cid,
   book = {},
+  levels,
   disabled = false,
   change,
 }: {
   db: SupabaseClient;
   cid: string;
   book?: Spellbook;
+  levels?: Map<string, number>;
   disabled?: boolean;
   change: (b: Spellbook) => void;
 }) {
@@ -77,7 +79,8 @@ export function SpellPicker({
   const term = normalize(search);
   const matching = [
     ...saved,
-    ...(selectedOnly ? [] : (rows ?? []).filter((s) => !known.has(s.entry))),
+    ...(selectedOnly ? [] : (rows ?? []).filter((s) => !known.has(s.entry) &&
+      (levels?.get(s.version + "/" + s.entry) ?? 0) <= 1)),
   ]
     .filter((s) => normalize(s.label).includes(term))
     .sort((a, b) => a.label.localeCompare(b.label, "it"));

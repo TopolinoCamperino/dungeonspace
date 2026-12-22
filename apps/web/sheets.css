@@ -575,3 +575,20 @@
 .sheet-library .origin-grid > div > input {
   margin-top: 8px;
 }
+
+.magic-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: .75rem;
+}
+.magic-counts span {
+  padding: .25rem .55rem;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+  font-variant-numeric: tabular-nums;
+}
+.magic-controls li, .magic-controls small {
+  display: block;
+  overflow-wrap: anywhere;
+}

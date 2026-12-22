@@ -10,8 +10,7 @@ import {
   type Fields,
 } from "../../packages/domain/creation";
 import { hasLibrary } from "./static-catalog";
-import type { BookRef } from "../../packages/domain/sheet-library";
-import type { Spellbook } from "./spellbook";
+import { spellKey, type SpellInfo } from "../../packages/domain/magic";
 
 type Props = { fields: Fields; change: (fields: Fields) => void };
 export const coins = ["Rame", "Argento", "Electrum", "Oro", "Platino"];
@@ -51,6 +50,7 @@ const attacks = ["Nome", "Bonus o CD", "Danno e tipo", "Note"];
 const spellFields = [
   "Nome",
   "Livello",
+  "Origine magia",
   "Tempo di lancio",
   "Gittata",
   "Concentrazione",
@@ -220,19 +220,19 @@ function Entries({
   fields,
   change,
   kind,
-  book,
-  learned = [],
-}: Props & { kind: Kind; book?: Spellbook; learned?: BookRef[] }) {
+  spells,
+  guided,
+}: Props & { kind: Kind; spells?: Map<string, SpellInfo>; guided?: boolean }) {
   const input = makeInput({ fields, change });
   const entries = rows(fields, kind);
   const count = kind + " · righe";
   const add = (name = "") => {
-    const level = learned.find((r) => r.label === name)?.level;
+    const level = spells?.get(spellKey(name))?.level;
     change({
+      ...fields,
       ...(Number.isInteger(level)
         ? { [kind + " " + (entries.length + 1) + " · Livello"]: String(level) }
         : {}),
-      ...fields,
       [count]: String(entries.length + 1),
       [kind + " " + (entries.length + 1) + " · Nome"]: name,
     });
@@ -247,12 +247,8 @@ function Entries({
       }
     change(next);
   }
-  const names = [
-    ...new Set([
-      ...Object.values(book ?? {}).flatMap(Object.values),
-      ...learned.map((r) => r.label),
-    ]),
-  ];
+  const names = Array.from(spells?.values() ?? [], (s) => s.label);
+  const used = new Set(entries.map((prefix) => spellKey(fields[prefix + " · Nome"] ?? "")));
   return (
     <div className="sheet-entries">
       {entries.map((prefix, i) => (
@@ -265,6 +261,9 @@ function Entries({
                 check: ["Concentrazione", "Rituale", "Materiale"].includes(
                   label,
                 ),
+                ...(label === "Origine magia"
+                  ? { choices: ["Classe", "Iniziato alla magia", "Specie"] }
+                  : {}),
                 ...(label === "Livello" ? { min: 0, max: 9 } : {}),
               }),
             )}
@@ -286,7 +285,7 @@ function Entries({
               Scegli incantesimo
             </option>
             {names.map((n, i) => (
-              <option key={i}>{n}</option>
+              <option key={i} disabled={guided && used.has(spellKey(n))}>{n}</option>
             ))}
           </select>
         </label>
@@ -321,12 +320,12 @@ export function SheetDetails({
   fields,
   change,
   part,
-  book,
-  learned,
+  spells,
+  guided,
 }: Props & {
-  learned?: BookRef[];
+  spells?: Map<string, SpellInfo>;
+  guided?: boolean;
   part: "identity" | "checks" | "gear" | "magic" | "play";
-  book?: Spellbook;
 }) {
   const props = { fields, change };
   const input = makeInput(props);
@@ -444,8 +443,8 @@ export function SheetDetails({
           <Entries
             {...props}
             kind="Incantesimo preparato"
-            book={book}
-            learned={learned}
+            spells={spells}
+            guided={guided}
           />
         </>
       );

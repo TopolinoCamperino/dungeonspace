@@ -8,6 +8,7 @@ export type BookRef = {
   revision: string;
   category: string;
   level?: number;
+  classes?: string[];
   additionalFeat?: boolean;
 };
 export type BookChoice = BookRef & {
@@ -152,6 +153,8 @@ export function importChoice(
   }
   if (category === "spell" && Number.isInteger(choice.level))
     ref.level = choice.level;
+  if (category === "spell" && choice.classes?.length)
+    ref.classes = choice.classes;
   return { fields: next, library: [...links, ref] };
 }
 

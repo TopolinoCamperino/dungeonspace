@@ -34,6 +34,9 @@ type ClassRule = {
   weapons: string;
   magic?: string;
   spells?: string;
+  cantrips?: number;
+  prepared?: number;
+  bookSize?: number;
   slots?: number;
 };
 const light = "Leggere",
@@ -62,6 +65,8 @@ export const classes: ClassRule[] = [
     weapons: simple,
     magic: int,
     spells: "2 trucchetti e 2 incantesimi preparati",
+    cantrips: 2,
+    prepared: 2,
     slots: 2,
   },
   {
@@ -94,6 +99,8 @@ export const classes: ClassRule[] = [
     weapons: simple,
     magic: cha,
     spells: "2 trucchetti e 4 incantesimi preparati",
+    cantrips: 2,
+    prepared: 4,
     slots: 2,
   },
   {
@@ -108,6 +115,8 @@ export const classes: ClassRule[] = [
     weapons: simple,
     magic: wis,
     spells: "3 trucchetti e 4 incantesimi preparati",
+    cantrips: 3,
+    prepared: 4,
     slots: 2,
   },
   {
@@ -131,6 +140,8 @@ export const classes: ClassRule[] = [
     weapons: simple,
     magic: wis,
     spells: "2 trucchetti e 4 incantesimi preparati",
+    cantrips: 2,
+    prepared: 4,
     slots: 2,
   },
   {
@@ -193,6 +204,8 @@ export const classes: ClassRule[] = [
     weapons: martial,
     magic: cha,
     spells: "2 incantesimi preparati",
+    cantrips: 0,
+    prepared: 2,
     slots: 2,
   },
   {
@@ -216,6 +229,8 @@ export const classes: ClassRule[] = [
     weapons: martial,
     magic: wis,
     spells: "2 incantesimi preparati e Marchio del cacciatore",
+    cantrips: 0,
+    prepared: 2,
     slots: 2,
   },
   {
@@ -260,6 +275,8 @@ export const classes: ClassRule[] = [
     weapons: simple,
     magic: cha,
     spells: "4 trucchetti e 2 incantesimi preparati",
+    cantrips: 4,
+    prepared: 2,
     slots: 2,
   },
   {
@@ -282,6 +299,8 @@ export const classes: ClassRule[] = [
     weapons: simple,
     magic: cha,
     spells: "2 trucchetti e 2 incantesimi preparati",
+    cantrips: 2,
+    prepared: 2,
     slots: 1,
   },
   {
@@ -304,6 +323,9 @@ export const classes: ClassRule[] = [
     weapons: simple,
     magic: int,
     spells: "3 trucchetti, 6 incantesimi nel libro, di cui 4 preparati",
+    cantrips: 3,
+    prepared: 4,
+    bookSize: 6,
     slots: 2,
   },
 ];

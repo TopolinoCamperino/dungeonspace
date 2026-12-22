@@ -24,9 +24,13 @@ In Dotazione cercare fra 1.130 voci di equipaggiamento e filtrare per armi, arma
 
 La scheda conserva fonte, revisione e identificatore delle voci in `data.library`. Le scelte di campagna in `origins` e `spellbook` mantengono le proprie verifiche Supabase. Se si cambia origine, prevale l’ultima selezione. Il testo dei manuali viene letto dal pacchetto autorizzato o dalla cache. Se manca l’edizione, il riferimento rimane visibile.
 
+**Magia guidata e libera.** Per le classi riconosciute al livello 1, le nuove schede iniziano in Guidata. Le schede precedenti restano libere finché si sceglie la guida. Altri livelli e classi personalizzate usano la compilazione libera. Il cambio conserva grimorio, preparazioni e slot. La guida blocca avanzamento e salvataggio per duplicati, livelli o totali incompatibili e limiti superati. Il riepilogo segnala le scelte mancanti senza bloccarle. Per le varianti scegliere Libera. Restano i vincoli sui campi numerici e il massimo di 50 righe.
+
+In Magia usare livello 0 per i trucchetti e indicare «Origine magia» per specie e Iniziato alla magia. La classe è l’origine predefinita. Il libro del mago conta i nomi distinti di livello 1, incluse le preparazioni manuali. I riferimenti di campagna usano il livello della descrizione quando presente. R2 filtra per lista di classe e permette di estendere la ricerca per i bonus. Verificare al tavolo liste mancanti, varianti di specie, stirpi e lista scelta per il talento. Le magie inserite a mano richiedono nome e livello. Per correggere gli slot si possono applicare i totali della classe senza modificare quelli spesi.
+
 Durante la creazione, i dati strutturati dei background aggiuntivi alimentano bonus, competenze e talento. La dotazione include le armi con il danno base. Per sostituire la CA usare «Indossa e aggiorna CA» su un’armatura base. Controllare con il master bonus situazionali, requisiti e scelte alternative. Scollegando una fonte restano i valori compilati e le preparazioni. Le altre categorie sono consultabili come riferimenti.
 
-Per il collaudo a 360 px usare `node scripts/test-preview-catalog.mjs` dopo la [build R2](docs/preview-r2.md) con configurazione di test. Creare un mago, scegliere Bladesinger, Changeling, Archaeologist e Alert, aggiungere Dagger, Chain Mail e Tough, preparare Backlash dal grimorio e riaprire la regola dalla scheda salvata. Verificare anche la compilazione manuale senza indice.
+Per il collaudo a 360 px usare `node scripts/test-preview-catalog.mjs` dopo la [build R2](docs/preview-r2.md) con configurazione di test. Creare un mago, scegliere Bladesinger, Changeling, Archaeologist e Alert, aggiungere Dagger, Chain Mail e Tough, passare a Libera, preparare Backlash dal grimorio, verificare che Guidata segnali il livello senza cancellare la scelta, tornare a Libera e riaprire la regola dalla scheda salvata. Verificare anche la compilazione manuale senza indice.
 
 ## Consultazione dei manuali in anteprima
 

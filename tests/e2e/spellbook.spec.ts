@@ -28,7 +28,9 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
   } = {
     fields: {
       Nome: "Lira",
-      Livello: "2",
+      Livello: "1",
+      Classe: "Mago",
+      "Slot 1 totali": "2",
       Incantesimi: "Nota precedente",
       ...Object.fromEntries(
         [
@@ -55,6 +57,11 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
       return route.fulfill({
         json: [{ id: "room", name: "Il pozzo", owner_id: "owner" }],
       });
+    if (path.endsWith("/compendium_page"))
+      return route.fulfill({ json: { rows: [
+        { ...spells[9], description: "Incantesimo · Livello 0 · Luce" },
+        { ...spells[317], description: "Incantesimo · Livello 3 · Illusione" },
+      ] } });
     if (path.endsWith("/available_spells"))
       return fail
         ? route.fulfill({ status: 403, json: { message: "test" } })
@@ -99,6 +106,16 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
   }
+  await page.getByText("Magia e slot", { exact: true }).last().click();
+  const mode = page.getByLabel("Modalità magia");
+  await expect(mode).toHaveValue("Libera");
+  await mode.selectOption("Guidata");
+  await expect(page.locator(".magic-controls")).toContainText("livello massimo 1");
+  await page.getByLabel("Prepara dal grimorio").selectOption({ label: "Luce 009" });
+  const prepared = page.locator(".sheet-entries fieldset").last();
+  await expect(prepared.getByLabel("Livello", { exact: true })).toHaveValue("0");
+  await mode.selectOption("Libera");
+  await expect(prepared.getByLabel("Nome", { exact: true })).toHaveValue("Luce 009");
   const save = async () => {
     await page.getByLabel("Motivo della modifica").fill("Scelta incantesimi");
     await page.getByRole("button", { name: "Salva scheda" }).click();
@@ -112,6 +129,8 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
     release();
   }
   await page.getByText("Lira · v2").click();
+  expect(data.fields["Modalità magia"]).toBe("Libera");
+  expect(data.fields["Incantesimo preparato 1 · Livello"]).toBe("0");
   expect(data.fields.Incantesimi).toBe("Nota precedente");
   expect(data.spellbook).toEqual({
     [version]: { s9: "Luce 009", s317: "Vèlo della sera" },

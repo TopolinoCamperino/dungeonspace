@@ -59,6 +59,7 @@ export async function sheetIndex() {
       alias,
       description,
       className,
+      classes,
       level,
       itemType,
     }) => ({
@@ -69,6 +70,7 @@ export async function sheetIndex() {
       alias,
       description,
       className,
+      classes,
       level,
       itemType,
       revision,

@@ -429,12 +429,22 @@ try {
     await add("Tough");
     await next();
     await expect(dialog.getByRole("searchbox")).toHaveCount(1);
+    const mode = menu("Modalità magia");
+    await expect(mode).toHaveValue("Guidata");
+    await expect(menu("Livello magia").locator("option")).toHaveCount(3);
+    await mode.selectOption("Libera");
     await expect(picker.getByRole("status")).toHaveText("446 risultati");
     await menu("Livello magia").selectOption("4");
     await add("Backlash");
     await dialog
       .getByLabel("Prepara dal grimorio")
       .selectOption({ label: "Backlash" });
+    await mode.selectOption("Guidata");
+    await expect(dialog.getByRole("alert")).toContainText("livello massimo 1");
+    await next();
+    await expect(mode).toBeVisible();
+    await mode.selectOption("Libera");
+    await expect(dialog.getByLabel("Livello", { exact: true })).toHaveValue("4");
     await next();
     await dialog.getByRole("button", { name: "Salva scheda" }).click();
     await page.getByText("Olmo · v1").click();
@@ -450,6 +460,7 @@ try {
       "Talenti aggiuntivi": "Tough",
       "Armatura indossata": "Chain Mail",
       CA: "16",
+      "Modalità magia": "Libera",
       "Incantesimo preparato 1 · Livello": "4",
       Sottoclasse: "Bladesinger",
       "Competenza · Storia": "1",

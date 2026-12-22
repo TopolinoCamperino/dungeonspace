@@ -1,3 +1,4 @@
+import { campaignLevels, checkMagic, modeKey, spellList } from "../../packages/domain/magic";
 import { hasLibrary, readDetail } from "./static-catalog";
 import {
   wearArmor,
@@ -62,6 +63,7 @@ function fresh(uid: string): Sheet {
       formula: "manual-v1",
       fields: {
         Nome: "",
+        [modeKey]: "Guidata",
         Livello: "1",
         ...Object.fromEntries(stats.map((s) => [s, "10"])),
       },
@@ -147,8 +149,76 @@ export function Sheets({
       : ["Bardo", "Ranger"].includes(rule?.names[0] ?? "")
         ? 3
         : 2;
-  const magicInitiate = /^(iniziato alla magia|magic initiate)/i.test(
-    originsOf?.feat?.label || fields.Talento || "",
+  const [catalog, setCatalog] = useState<{ cid: string; levels: Map<string, number> }>();
+  const needLevels = !!sheet && (!hasLibrary || !!sheet.data.spellbook) &&
+    (!creating || step >= 4);
+  useEffect(() => {
+    if (!needLevels) return;
+    const controller = new AbortController();
+    void db.rpc("compendium_page", {
+      cid, book: "XPHB", kind: "spell", download: true,
+    }).abortSignal(controller.signal).then(({ data, error }) => {
+      if (!controller.signal.aborted && !error && Array.isArray(data?.rows))
+        setCatalog({ cid, levels: campaignLevels(data.rows) });
+    });
+    return () => controller.abort();
+  }, [db, cid, needLevels]);
+  const spells = spellList(sheet?.data.spellbook, learned,
+    catalog?.cid === cid ? catalog.levels : new Map());
+  const magic = checkMagic({
+    ...fields,
+    Classe: originsOf?.class?.label || fields.Classe,
+    Specie: originsOf?.race?.label || fields.Specie,
+    Talento: originsOf?.feat?.label || fields.Talento,
+  }, spells);
+  const magicInitiate = magic.initiate;
+  const magicControls = (
+    <fieldset className="magic-controls">
+      <legend>Regole della magia</legend>
+      <label>
+        Modalità magia
+        <select
+          value={magic.guided ? "Guidata" : "Libera"}
+          disabled={busy || !magic.supported}
+          onChange={(e) => {
+            warn("");
+            change({ ...fields, [modeKey]: e.target.value });
+          }}
+        >
+          <option>Guidata</option>
+          <option>Libera</option>
+        </select>
+      </label>
+      <small>
+        {!magic.supported
+          ? "Guida disponibile per le classi riconosciute al livello 1."
+          : magic.guided
+            ? "Le scelte restano salvabili se rispettano i limiti. Indica l’origine delle magie extra. Le altre contano per la classe."
+            : "Puoi superare i limiti di classe. Tornando alla guida conserverai tutte le scelte."}
+      </small>
+      {magic.guided && (
+        <>
+          <div className="magic-counts" aria-live="polite">
+            {magic.counters.map((item) => <span key={item}>{item}</span>)}
+          </div>
+          {magic.errors.length > 0 && (
+            <ul role="alert">
+              {magic.errors.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          )}
+          {magic.errors.some((item) => item.startsWith("Slot di livello")) && (
+            <button type="button" onClick={() => {
+              const next = { ...fields };
+              for (let i = 1; i <= 9; i++)
+                next["Slot " + i + " totali"] = String(i === 1 ? magic.slots : 0);
+              change(next);
+              warn("");
+            }}>Applica i totali della classe</button>
+          )}
+          {magic.review.map((item) => item.startsWith("Verifica") && <small key={item}>{item}</small>)}
+        </>
+      )}
+    </fieldset>
   );
   function outstanding() {
     const choices =
@@ -188,13 +258,7 @@ export function Sheets({
     if (!fields["Tratti della specie"]) missing[3].push("Tratti della specie");
     if (!fields.Aspetto || !fields["Storia e personalità"])
       missing[3].push("Aspetto e storia");
-    if (
-      (rule?.magic || magicInitiate) &&
-      !fields["Incantesimo preparato 1 · Nome"] &&
-      !learned.length &&
-      !fields.Incantesimi
-    )
-      missing[4].push(rule?.spells ?? "Incantesimi del talento");
+    missing[4].push(...magic.errors, ...magic.review);
     return missing;
   }
   function suggestions(current: Fields) {
@@ -257,6 +321,7 @@ export function Sheets({
       <SheetLibrary
         key={section}
         section={section}
+        guidedClass={magic.guided ? rule?.names : undefined}
         fields={fields}
         origins={originsOf}
         setText={(category, value) => {
@@ -460,6 +525,11 @@ export function Sheets({
   }
   async function save(draft: Sheet, motive: FormDataEntryValue | null) {
     if (busy) return;
+    if (magic.errors.length) {
+      warn("Controlla Magia e slot · " + magic.errors[0]);
+      if (creating) go(4);
+      return;
+    }
     if (stats.some((name) => !modifiers(name))) {
       warn("Correggi i modificatori prima di salvare.");
       return;
@@ -549,6 +619,7 @@ export function Sheets({
       db={db}
       cid={cid}
       book={sheet.data.spellbook}
+      levels={magic.guided && catalog?.cid === cid ? catalog.levels : undefined}
       change={(spellbook) =>
         edit({ ...sheet, data: { ...sheet.data, spellbook } })
       }
@@ -560,8 +631,8 @@ export function Sheets({
         part={part}
         fields={fields}
         change={change}
-        book={sheet?.data.spellbook}
-        learned={learned}
+        spells={spells}
+        guided={magic.guided}
       />
     );
   }
@@ -700,6 +771,10 @@ export function Sheets({
                 return;
               }
               warn("");
+              if (step === 4 && magic.errors.length) {
+                warn("Correggi le magie indicate o passa alla modalità libera.");
+                return;
+              }
               if (step < steps.length - 1) {
                 if (step === 0) {
                   const current = { ...fields };
@@ -976,6 +1051,7 @@ export function Sheets({
                       Saggezza o Carisma e annotala con le magie del talento.
                     </p>
                   )}
+                  {magicControls}
                   {libraryPicker("magic")}
                   <Chapter
                     title="Incantesimi e slot"
@@ -1117,6 +1193,7 @@ export function Sheets({
             {details("gear")}
           </Chapter>
           <Chapter title="Magia e slot">
+            {magicControls}
             {libraryPicker("magic")}
             {details("magic")}
           </Chapter>

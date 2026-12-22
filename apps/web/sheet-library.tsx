@@ -145,6 +145,7 @@ export function SheetLibrary({
   section,
   links,
   characterClass = "",
+  guidedClass,
   add,
   remove,
   disabled,
@@ -156,6 +157,7 @@ export function SheetLibrary({
   section?: keyof typeof titles;
   links: BookRef[];
   characterClass?: string;
+  guidedClass?: string[];
   add?: (choice: BookChoice, equip?: boolean) => void;
   remove?: (choice: BookRef) => void;
   disabled?: boolean;
@@ -170,6 +172,7 @@ export function SheetLibrary({
   const [query, find] = useState("");
   const [kind, select] = useState(section === "gear" ? "equipment" : "");
   const [source, filter] = useState("");
+  const [extras, includeExtras] = useState(false);
   const [limit, more] = useState(6);
   useEffect(() => {
     if (!open || !hasLibrary) return;
@@ -207,7 +210,10 @@ export function SheetLibrary({
   const term = normalize(query);
   const results = available.filter(
     (r) =>
-      (!kind ||
+      (!magic || !guidedClass ||
+        ((r.level ?? 0) <= 1 && (extras || !r.classes?.length ||
+          guidedClass.some((name) => r.classes?.includes(name))))) &&
+      (!kind || (magic && guidedClass && Number(kind) > 1) ||
         (magic ? String(r.level) === kind : matchesCategory(r, kind))) &&
       (!source || r.source.split("-")[0] === source) &&
       (!term ||
@@ -301,12 +307,19 @@ export function SheetLibrary({
       )}
       {section !== "identity" && add && index && (
         <>
+          {magic && guidedClass && (
+            <label>
+              <input type="checkbox" checked={extras}
+                onChange={(e) => includeExtras(e.target.checked)} />
+              Includi altre liste per specie e talenti
+            </label>
+          )}
           <div className="origin-grid">
             <label>
               {magic ? "Livello magia" : "Categoria"}
               <select
                 aria-label={magic ? "Livello magia" : "Categoria"}
-                value={kind}
+                value={magic && guidedClass && Number(kind) > 1 ? "" : kind}
                 onChange={(e) => {
                   select(e.target.value);
                   more(6);
@@ -316,7 +329,7 @@ export function SheetLibrary({
                   {magic ? "Tutti i livelli" : "Tutte le categorie"}
                 </option>
                 {magic ? (
-                  Array.from({ length: 10 }, (_, i) => (
+                  Array.from({ length: guidedClass ? 2 : 10 }, (_, i) => (
                     <option key={i} value={i}>
                       {i ? "Livello " + i : "Trucchetti"}
                     </option>
