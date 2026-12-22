@@ -33,21 +33,6 @@ jobs:
           [[ "$PREVIEW_BRANCH" =~ ^(main|codex/[0-9]+-[a-z0-9-]+)$ ]]
           test "$(git ls-remote --heads "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           test "$(git ls-remote --heads "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$PREVIEW_BRANCH" | cut -f1)" = "$PREVIEW_SHA"
-      - name: Registra gli alias prima di compilare
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -euo pipefail
-          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/dungeonspace"
-          pages() {
-            curl -fsS --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api$1"
-          }
-          prod=$(pages '' | jq -er '.result | select(.production_branch == "main" and .subdomain == "dungeonspace.pages.dev") | .canonical_deployment.id')
-          preview=$(pages '/deployments?env=preview&per_page=100' | jq -er --arg url "$PREVIEW_URL" '[.result[] | select((.aliases // []) | index($url))] | select(length == 1) | .[0].id')
-          [[ "$prod" =~ ^[0-9a-f-]+$ && "$preview" =~ ^[0-9a-f-]+$ ]]
-          echo "INITIAL_PRODUCTION_ID=$prod" >> "$GITHUB_ENV"
-          echo "INITIAL_PREVIEW_ID=$preview" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.PREVIEW_SHA }}
@@ -55,13 +40,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Installa gli strumenti
+      - name: Verifica il codice di controllo rispetto a main
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$PREVIEW_SHA"
           test -f scripts/deploy-preview.mjs
           git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
-          git diff --exit-code "$GITHUB_SHA" HEAD -- .github/workflows/preview.yml
+          git diff --exit-code "$GITHUB_SHA" HEAD -- .github/workflows/preview.yml scripts/preview-pages.mjs
+      - name: Registra gli alias prima di compilare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from "node:fs";
+          import { pagesState } from "./scripts/preview-pages.mjs";
+          const { ids } = await pagesState(process.env);
+          for (const [name, id] of Object.entries(ids)) {
+            if (!/^[0-9a-f-]+$/.test(id)) throw Error("ID Pages non valido");
+            appendFileSync(process.env.GITHUB_ENV, "INITIAL_" + name.toUpperCase() + "_ID=" + id + "\n");
+          }
+          NODE
+      - name: Installa gli strumenti
+        run: |
+          set -euo pipefail
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0 wrangler@4.59.1
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
           echo "WRANGLER_JS=$RUNNER_TEMP/tools/lib/node_modules/wrangler/bin/wrangler.js" >> "$GITHUB_ENV"
