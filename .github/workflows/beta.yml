@@ -11,6 +11,7 @@ defaults:
 jobs:
   publish:
     if: github.repository == 'TopolinoCamperino/dungeonspace' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
