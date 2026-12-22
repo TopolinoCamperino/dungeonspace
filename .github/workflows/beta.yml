@@ -1,32 +1,30 @@
 name: Beta Pages Free
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: [Verifica]
-    branches: [main]
-    types: [completed]
 permissions:
   contents: read
   actions: read
 concurrency: dungeonspace-db-release
+defaults:
+  run:
+    shell: bash
 jobs:
   publish:
-    if: github.repository == 'TopolinoCamperino/dungeonspace' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha))
+    if: github.repository == 'TopolinoCamperino/dungeonspace' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
       - id: gate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]] && git diff --quiet HEAD^1 HEAD -- .github/workflows/beta.yml scripts/beta-auth.mjs; then exit 0; fi
           for i in {1..60}; do
-            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha | tr -d '\r')" = "$GITHUB_SHA"
             runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=push&head_sha=$GITHUB_SHA")
             if jq -e '[.workflow_runs[] | select(.head_branch=="main" and (.path==".github/workflows/check.yml" or .path==".github/workflows/database.yml"))] | length==2 and all(.conclusion=="success")' <<<"$runs" >/dev/null; then
               echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -41,9 +39,11 @@ jobs:
           node-version: 24
       - if: steps.gate.outputs.ready
         run: |
-          npm install -g pnpm@11.25.0 wrangler@4.59.1
+          npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0 wrangler@4.59.1
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/tools/bin:$PATH"
           pnpm install --frozen-lockfile
-          test "$(ls supabase/migrations)" = "$(printf '%s\n' 20261219000100_campaign_access.sql 20261219010100_table.sql 20261219020100_owner.sql 20261219030100_compendium.sql 20261219040100_sessions.sql 20261219050100_journal.sql 20261219060100_sheets.sql 20261219070100_spells.sql 20261219080100_pieces.sql 20261219090100_chat.sql 20261219100100_combat.sql 20261219110100_maps.sql 20261219120100_plans.sql 20261219130100_published.sql 20261219140100_fog.sql 20261219150100_sources.sql 20261219160100_resources.sql)"
+          node scripts/beta-migrations.mjs
       - uses: supabase/setup-cli@v1
         if: steps.gate.outputs.ready
         with:
@@ -70,15 +70,16 @@ jobs:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: |
           set -euo pipefail
+          trap 'rm -f supabase/.temp/pooler-url' EXIT
           supabase link --project-ref "$SUPABASE_PROJECT_ID"
           supabase migration list --linked | tr -d '\140' | grep -E '20261219000100[[:space:]]*\|[[:space:]]*20261219000100'
           supabase db push --linked --dry-run
           supabase db push --linked --yes
-          supabase migration list --linked | tr -d '\140' | grep -E '20261219160100[[:space:]]*\|[[:space:]]*20261219160100'
+          supabase migration list --linked | node scripts/beta-migrations.mjs --linked
       - if: steps.gate.outputs.ready
         env:
           GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha | tr -d '\r')" = "$GITHUB_SHA"
       - if: steps.gate.outputs.ready
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

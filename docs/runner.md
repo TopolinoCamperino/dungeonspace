@@ -11,4 +11,4 @@ Usare `runs-on: ubuntu-latest` e Bash in tutti i workflow. Ogni job riceve una m
 
 ## Pubblicazione
 
-Mantenere i permessi minimi, i vincoli su repository e branch e i blocchi di concorrenza dei rilasci. Non esporre segreti nei log o nelle prove delle PR. Non avviare pubblicazioni per collaudare un runner. [Anteprima Pages](preview.md) parte manualmente da main. Coordinare ogni modifica a `beta.yml` o `scripts/beta-auth.mjs` perché può attivare il [rilascio della beta](beta.md) dopo Verifica su main.
+Mantenere i permessi minimi, i vincoli su repository e branch e i blocchi di concorrenza dei rilasci. Non esporre segreti nei log o nelle prove delle PR. Non avviare pubblicazioni per collaudare un runner. [Anteprima Pages](preview.md) parte manualmente da main. Anche il [rilascio della beta](beta.md) richiede un avvio manuale concordato da main e le due verifiche riuscite sullo stesso commit.

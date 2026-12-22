@@ -36,7 +36,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 ## Configurazione temporanea delle prove
 
-- Per pubblicare la [preview R2](docs/preview.md) approvare in GitHub la revisione indicata nell’esecuzione. Il collaudo autenticato usa una sessione temporanea dell’account tecnico e la chiude al termine.
+- La [preview R2](docs/preview.md) parte su richiesta da main senza una seconda approvazione. Solo il rilascio Beta Pages Free richiede anche l’approvazione dell’ambiente GitHub production. Il collaudo autenticato usa una sessione temporanea dell’account tecnico e la chiude al termine.
 - [Apri l’anteprima](https://preview.dungeonspace.pages.dev/access). Anteprima e beta usano lo stesso progetto Supabase e condividono account e dati. Usare esclusivamente dati di prova.
 - **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare SMTP, attivare la verifica email e verificare gli account di prova.
 - Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nella home. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.
@@ -53,7 +53,7 @@ Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campa
 
 ## Stato dell’integrazione
 
-La [#133](https://github.com/TopolinoCamperino/dungeonspace/pull/133) ha riunito 27 PR, compresa la #122. La [#134](https://github.com/TopolinoCamperino/dungeonspace/pull/134) ha introdotto account, home e la migrazione `20261220212000_create_campaign.sql`. Prima del rilascio riallineare il controllo delle migrazioni di `beta.yml` e la configurazione di `beta-auth.mjs`, che disattiva la registrazione. Concordare il rilascio separatamente.
+La [#133](https://github.com/TopolinoCamperino/dungeonspace/pull/133) ha riunito 27 PR, compresa la #122. La [#134](https://github.com/TopolinoCamperino/dungeonspace/pull/134) ha introdotto account, home e la migrazione `20261220212000_create_campaign.sql`. Sul branch di rilascio la procedura manuale controlla le 28 migrazioni, verifica Auth in sola lettura e mantiene la posta predefinita. Le due partite sono rinviate. Prima della distribuzione controllare destinazioni, quote, backup e ripristino, poi concordare il rilascio. Vedere [procedura BETA](docs/beta.md).
 
 Per proseguire consultare [anteprima](docs/preview.md), [guida ai tester](docs/beta-tester.md) e [piano di consolidamento](docs/consolidamento-pr.md). La [cronologia dei collaudi della #128](https://github.com/TopolinoCamperino/dungeonspace/blob/8c441c5fb4081e351524f9ce7bf3c7ac085900c8/BETA.md) documenta anche il lavoro sui runner Windows e sul diario. La configurazione Windows è superata. Per i nove workflow usare i [runner Ubuntu standard di GitHub](docs/runner.md). Prima del merge controllare gli esiti di Verifica e Supabase locale sulla PR. Il collaudo di Anteprima Pages richiede una pubblicazione manuale separata da main.
 
