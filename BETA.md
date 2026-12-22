@@ -12,9 +12,17 @@
 
 “Nuova scheda” guida il giocatore al livello 1 in sei passaggi. Il modello di riferimento è la [scheda 2024](https://media.dndbeyond.com/compendium-images/phb/downloads/DnD_2024_Character-Sheet.pdf). Il popup conserva la bozza quando si consulta il compendio. Le scelte seguono le [regole di creazione](https://www.dndbeyond.com/sources/dnd/br-2024/creating-a-character), le [classi](https://www.dndbeyond.com/sources/dnd/br-2024/character-classes) e le [origini](https://www.dndbeyond.com/sources/dnd/br-2024/character-origins).
 
-- Le tredici classi, incluso l’Artefice, propongono serie standard, dado vita, PF, salvezze, addestramento e magia iniziale. Per i 16 background del manuale 2024 la serie standard iniziale include +1 alle tre caratteristiche indicate. È possibile scegliere +2 e +1 oppure inserire direttamente i punteggi finali. Le dieci specie propongono taglia, velocità e tratti di livello 1. Le origini del catalogo hanno precedenza sulla voce manuale.
+- Le tredici classi, incluso l’Artefice, propongono serie standard, dado vita, PF, salvezze, addestramento e magia iniziale. Il secondo passaggio offre Serie standard e Acquisto a punti. I bonus del background si sommano ai punteggi base. Le dieci specie propongono taglia, velocità e tratti di livello 1. Le origini del catalogo hanno precedenza sulla voce manuale.
 - Verificare insieme al master le scelte di classe e specie, le lingue, l’equipaggiamento e le magie. Le indicazioni nel riepilogo permettono di tornare ai passaggi incompleti. Il tavolo può usare varianti e correzioni manuali. La scelta della sottoclasse si apre alla prima capacità di sottoclasse indicata nella progressione. Le 13 classi attuali la ottengono al livello 3. Avanzamento guidato e multiclasse restano fuori ambito.
 - Il giocatore assegnatario e il master modificano i valori nella campagna. Svuotare un totale personalizzato di prova, percezione o magia ripristina il calcolo. Registrare il motivo per salvare una nuova revisione. Sul tavolo, “Scheda completa e tiri” mostra i dettagli e permette tiri locali di abilità e salvezza.
+
+### Punteggi iniziali
+
+- **Serie standard** propone l’ordine della classe. Scegliendo un altro valore si scambiano due caratteristiche. I sei valori sono 15, 14, 13, 12, 10 e 8.
+- **Acquisto a punti** parte da sei 8. Spendere 27 punti, al massimo 15 per caratteristica prima dei bonus. Passare a 14 e a 15 costa 2 punti per scatto, gli aumenti precedenti costano 1 punto ciascuno. Ridurre un valore rimborsa il costo. Il cambio di metodo conserva le due distribuzioni durante la creazione.
+- Per i 65 background riconosciuti, scegliere +1 alle tre caratteristiche ammesse oppure +2 e +1 a due diverse. Cambiare background ripristina la ripartizione +1/+1/+1. Per un nome personalizzato non riconosciuto i bonus automatici sono zero.
+- La scheda salva metodo, valori base e bonus in `data.abilities`. Dopo il salvataggio solo il master può correggere punteggi e modificatori. Per cambiare le caratteristiche ammesse dal background rivolgersi al master. Le revisioni preesistenti restano leggibili.
+- Per applicare il controllo sul server serve la migrazione `20261222010000_ability_scores.sql`. Coordinare il rilascio dei client che creano schede sullo stesso Supabase prima di applicarla. I client precedenti non inviano la distribuzione e la creazione da giocatore verrebbe rifiutata.
 
 ### Scheda e manuali R2
 

@@ -410,9 +410,15 @@ try {
       .poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth))
       .toBeLessThanOrEqual(1);
     await next();
-    await expect(
-      dialog.getByRole("spinbutton", { name: /^Intelligenza/ }),
-    ).toHaveValue("16");
+    await expect(dialog.getByLabel("Base Intelligenza")).toHaveValue("15");
+    await expect(dialog.getByLabel("Totale Intelligenza")).toHaveText("16");
+    await dialog.getByRole("button", { name: "Acquisto a punti" }).click();
+    await expect(dialog.getByText("27 punti rimasti su 27")).toBeVisible();
+    await dialog.getByLabel("Distribuzione dei bonus").selectOption({ label: "+2 Intelligenza e +1 Saggezza" });
+    await expect(dialog.getByLabel("Totale Intelligenza")).toHaveText("10");
+    await dialog.getByRole("button", { name: "Serie standard" }).click();
+    await expect(dialog.getByLabel("Totale Intelligenza")).toHaveText("17");
+    await dialog.getByLabel("Distribuzione dei bonus").selectOption({ index: 0 });
     await next();
     await next();
     await expect(menu("Manuale").locator("option")).toHaveCount(13);

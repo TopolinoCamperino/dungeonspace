@@ -17,7 +17,7 @@ sid uuid:=gen_random_uuid();
 payload jsonb; book jsonb; bad jsonb;
 begin
  perform set_config('request.jwt.claim.sub',player,true);
- payload:='{"formula":"manual-v1","fields":{"Nome":"Nira","Incantesimi":"Nota e voce (XPHB v0)"}}';
+ payload:='{"formula":"manual-v1","abilities":{"method":"standard","base":[15,14,13,12,10,8],"bonus":[0,0,0,0,0,0]},"fields":{"Forza":"15","Destrezza":"14","Costituzione":"13","Intelligenza":"12","Saggezza":"10","Carisma":"8","Nome":"Nira","Incantesimi":"Nota e voce (XPHB v0)"}}';
  perform public.save_sheet(cid,sid,0,player::uuid,payload,'Inizio');
  begin perform public.learn_spell(cid,sid,1,'XPHB','2','s');raise exception 'version';exception when insufficient_privilege then null;end;
  perform public.learn_spell(cid,sid,1,'XPHB','1','s');

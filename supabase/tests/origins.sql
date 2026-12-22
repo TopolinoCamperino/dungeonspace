@@ -15,7 +15,7 @@ do $$
 declare cid uuid:=current_setting('test.origins')::uuid;
  uid uuid:='35000000-0000-0000-0000-000000000002';
  sid uuid:='35000000-0000-0000-0000-000000000004';
- payload jsonb:='{"formula":"manual-v1","fields":{"Nome":"Nira"}}'; options jsonb; ref jsonb; bad jsonb;
+ payload jsonb:='{"formula":"manual-v1","abilities":{"method":"standard","base":[15,14,13,12,10,8],"bonus":[0,0,0,0,0,0]},"fields":{"Forza":"15","Destrezza":"14","Costituzione":"13","Intelligenza":"12","Saggezza":"10","Carisma":"8","Nome":"Nira"}}'; options jsonb; ref jsonb; bad jsonb;
 begin
  perform set_config('request.jwt.claim.sub','35000000-0000-0000-0000-000000000003',true);
  if public.sheet_origins(cid) is distinct from '[]'::jsonb then raise exception 'outsider'; end if;

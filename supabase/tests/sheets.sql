@@ -9,9 +9,49 @@ do $$
 declare cid uuid:=current_setting('test.table')::uuid;
 owner_id text:='30000000-0000-0000-0000-000000000001';
 player text:='30000000-0000-0000-0000-000000000002';
-sid uuid:=gen_random_uuid(); data jsonb:='{"formula":"manual-v1","fields":{"Nome":"Nira"},"library":[{"category":"spell","label":"Luce","entry":"test-1","source":"test","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","level":0}]}';
+sid uuid:=gen_random_uuid(); data jsonb:='{"formula":"manual-v1","abilities":{"method":"standard","base":[15,14,13,12,10,8],"bonus":[0,0,0,0,0,0]},"fields":{"Forza":"15","Destrezza":"14","Costituzione":"13","Intelligenza":"12","Saggezza":"10","Carisma":"8","Nome":"Nira"},"library":[{"category":"spell","label":"Luce","entry":"test-1","source":"test","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","level":0}]}';
 begin
  perform set_config('request.jwt.claim.sub',player,true);
+ declare
+   valid jsonb := '{"formula":"manual-v1","abilities":{"method":"points","base":[15,15,15,8,8,8],"bonus":[0,1,0,0,2,0]},"fields":{"Nome":"Ada","Background":"Guida","Forza":"15","Destrezza":"16","Costituzione":"15","Intelligenza":"8","Saggezza":"10","Carisma":"8"}}';
+   bad jsonb; other uuid := gen_random_uuid();
+ begin
+   foreach bad in array array[
+     valid-'abilities',
+     jsonb_set(valid,'{abilities,method}','"standard"'),
+     jsonb_set(valid,'{abilities,method}','"free"'),
+     jsonb_set(valid,'{fields,Forza}','"30"'),
+     jsonb_set(valid,'{fields,mod-v1/Forza}','"Extra +4"'),
+     jsonb_set(valid,'{fields,Background}','"Soldato"'),
+     jsonb_set(jsonb_set(valid,'{abilities,base,3}','9'),'{fields,Intelligenza}','"9"'),
+     jsonb_set(jsonb_set(valid,'{abilities,base,0}','14'),'{fields,Forza}','"14"'),
+     jsonb_set(valid,'{abilities,bonus}','[0,0,0,0,3,0]'),
+     jsonb_set(valid,'{abilities,base,1}','null')
+   ] loop
+     begin
+       perform public.save_sheet(cid,other,0,player::uuid,bad,'Alterata');
+       raise exception 'Assegnazione illegale accettata';
+     exception when sqlstate 'PT400' then null;
+     end;
+   end loop;
+   perform public.save_sheet(cid,other,0,player::uuid,valid,'Acquisto');
+   foreach bad in array array[
+     valid-'abilities',
+     jsonb_set(valid,'{fields,Forza}','"20"'),
+     jsonb_set(valid,'{fields,Background}','"Nobile"'),
+     jsonb_set(valid,'{fields,mod-v1/Forza}','"Extra +4"')
+   ] loop
+     begin
+       perform public.save_sheet(cid,other,1,player::uuid,bad,'Modifica');
+       raise exception 'Modifica illegale accettata';
+     exception when sqlstate 'PT400' then null;
+     end;
+   end loop;
+   perform public.save_sheet(cid,other,1,player::uuid,jsonb_set(valid,'{fields,PF}','"5"'),'PF');
+   perform set_config('request.jwt.claim.sub',owner_id,true);
+   perform public.save_sheet(cid,other,2,player::uuid,jsonb_set(valid,'{fields,Forza}','"16"'),'Master');
+   perform set_config('request.jwt.claim.sub',player,true);
+ end;
  perform public.save_sheet(cid,sid,0,player::uuid,data,'Creazione');
  if (select s.data->'library' from public.sheets(cid) s where s.sheet_id=sid) is distinct from data->'library'
  then raise exception 'library reference lost'; end if;

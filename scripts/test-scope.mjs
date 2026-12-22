@@ -49,7 +49,7 @@ export async function verifyScope({
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
  select 'XPHB','1',2024,'bulk-'||n,'Indice sintetico','Fixture',false,'skill' from generate_series(1,1020) n;
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
- select 'XPHB','1',2024,k,case when k='feat' then 'Alert' else 'Prova '||k end,'Fixture',false,k from unnest(array['class','race','background','feat','spell']) as t(k);
+ select 'XPHB','1',2024,k,case when k='feat' then 'Alert' when k='background' then 'Guide' else 'Prova '||k end,'Fixture',false,k from unnest(array['class','race','background','feat','spell']) as t(k);
  insert into ds_private.catalog(source,version,edition,entry,label,description,dm_only,category)
  values ('XPHB','1',2024,'feat-4','Great Weapon Master','Fixture',false,'feat');
  insert into ds_private.campaign_sources values('${cid}','XPHB','1',2024);`,
@@ -106,7 +106,7 @@ export async function verifyScope({
   await guest.getByText("Schede personaggio", { exact: true }).click();
   await guest.getByText("Esploratrice · v2").click();
   const slots = { Classe: "class", Specie: "race", Background: "background", Talento: "feat" };
-  const fixture = (kind) => kind === "feat" ? "Alert" : "Prova " + kind;
+  const fixture = (kind) => kind === "feat" ? "Alert" : kind === "background" ? "Guide" : "Prova " + kind;
   for (const [name, kind] of Object.entries(slots)) {
     const menu = guest.getByRole("combobox", { name, exact: true });
     await menu.selectOption({ label: fixture(kind) });

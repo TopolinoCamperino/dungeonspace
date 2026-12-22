@@ -94,10 +94,39 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await page.getByLabel("CA", { exact: true }).fill("12");
   await page.getByLabel("PF massimi", { exact: true }).fill("10");
   await page.getByLabel("Velocità", { exact: true }).fill("7.5");
+  const method = (name: string) => dialog.getByRole("button", { name, exact: true });
+  const stat = (name: string) => dialog.getByLabel("Base " + name, { exact: true });
+  await expect(method("Serie standard")).toHaveAttribute("aria-pressed", "true");
+  await stat("Forza").selectOption("8");
+  await expect(stat("Carisma")).toHaveValue("15");
+  await method("Acquisto a punti").click();
+  await expect(dialog.getByText("27 punti rimasti su 27")).toBeVisible();
+  await next.click();
+  await expect(dialog.getByRole("alert")).toContainText("27 punti");
+  for (const ability of ["Forza", "Destrezza", "Costituzione"]) {
+    const plus = method("Aumenta " + ability);
+    for (let i = 0; i < 7; i++) await plus.click();
+    await expect(plus).toBeDisabled();
+  }
+  await expect(method("Aumenta Saggezza")).toBeDisabled();
+  await method("Riduci Forza").click();
+  await expect(dialog.getByText("2 punti rimasti su 27")).toBeVisible();
+  await method("Aumenta Forza").click();
+  const bonus = dialog.getByLabel("Distribuzione dei bonus");
+  await expect(bonus.locator("option")).toHaveCount(7);
+  await bonus.selectOption({ label: "+2 Saggezza e +1 Destrezza" });
+  await expect(dialog.getByLabel("Totale Saggezza")).toHaveText("10");
+  await method("Serie standard").click();
+  await expect(stat("Forza")).toHaveValue("8");
+  await method("Acquisto a punti").click();
+  await expect(dialog.getByText("0 punti rimasti su 27")).toBeVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "Indietro", exact: true }).click();
   await expect(picker.locator("option:checked")).toHaveText("Custode");
   await next.click();
   await expect(page.getByLabel("Velocità", { exact: true })).toHaveValue("7.5");
+  await expect(dialog.getByText("0 punti rimasti su 27")).toBeVisible();
+  await expect(dialog.getByLabel("Totale Destrezza")).toHaveText("16");
   await next.click();
   await page
     .getByLabel("Competenza Percezione", { exact: true })
@@ -145,7 +174,11 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await page.getByText("Olmo · v1").click();
   expect(saved?.origins.class).toEqual(ref);
   expect(saved?.fields.Livello).toBe("1");
+  expect(saved).toMatchObject({
+    abilities: { method: "points", base: [15, 15, 15, 8, 8, 8], bonus: [0, 1, 0, 0, 2, 0] },
+  });
   expect(saved?.fields).toMatchObject({
+    Forza: "15", Destrezza: "16", Costituzione: "15", Saggezza: "10",
     PF: "10",
     CA: "14",
     Oro: "30",

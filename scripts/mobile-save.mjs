@@ -50,6 +50,13 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await guest.setViewportSize(size);
 
   const sheet = (await read(player)).find((s) => s.data.fields.Nome === "Olmo");
+  assert.equal(sheet.data.abilities.method, "standard");
+  const invalid = structuredClone(sheet.data);
+  invalid.fields.Forza = "30";
+  assert.equal(await call("rest/v1/rpc/save_sheet", {
+    cid, sid: sheet.sheet_id, expected: sheet.revision, assignee: player.user.id,
+    payload: invalid, motive: "Punteggio non ammesso",
+  }, player.access_token, true), 400);
   const history = { history: sheet.sheet_id };
   const versions = await read(player, history);
   assert.deepEqual(versions.map((v) => v.revision), [2, 1]);

@@ -1,3 +1,7 @@
+import { ScoreBuilder } from "./score-builder";
+import {
+  allocation, scoreDraft, scoreFields, validScores, type Allocation, type ScoreDraft,
+} from "../../packages/domain/scores";
 import { campaignLevels, checkMagic, modeKey, spellList } from "../../packages/domain/magic";
 import { hasLibrary, readDetail } from "./static-catalog";
 import {
@@ -24,7 +28,6 @@ import {
   initialValues,
   rankKey,
   speciesRules,
-  startingScores,
   lookup,
 } from "../../packages/domain/creation";
 import "./sheets.css";
@@ -46,6 +49,7 @@ type Sheet = {
   player: string;
   data: {
     formula: string;
+    abilities?: Allocation;
     fields: Fields;
     origins?: Origins;
     library?: BookRef[];
@@ -128,11 +132,12 @@ export function Sheets({
   }, [db, cid, visible, refresh]);
   const fields = sheet?.data.fields ?? {};
   const previous = useRef<Fields>({});
-  const suggestedScores = useRef<Fields | undefined>(undefined);
+  const [scores, setScores] = useState<ScoreDraft>();
   const links = bookRefs(sheet?.data.library);
   const learned = links.filter((r) => r.category === "spell");
   const originsOf = sheet?.data.origins;
   const rule = lookup(classes, originsOf?.class?.label || fields.Classe);
+  const backgroundName = originsOf?.background?.label || fields.Background || "";
   const background = lookup(
     extraBackground &&
       links.some(
@@ -230,11 +235,6 @@ export function Sheets({
     const missing: string[][] = [[], [], [], [], []];
     if (!originsOf?.feat && !fields.Talento)
       missing[0].push("Talento di origine");
-    if (
-      rule &&
-      stats.every((name, i) => Number(fields[name]) === rule.array[i])
-    )
-      missing[1].push("Verifica i +3 del background se usi la serie standard");
     if (rule && choices.length < classSkills)
       missing[2].push(
         "Abilità di classe da scegliere: " + (classSkills - choices.length),
@@ -280,6 +280,11 @@ export function Sheets({
     }
     previous.current = recommended;
     change(next);
+  }
+  function assignScores(next: ScoreDraft) {
+    warn("");
+    setScores(next);
+    applyDefaults({ ...fields, ...scoreFields(allocation(next)) });
   }
   function change(values: Fields) {
     if (!sheet) return;
@@ -448,10 +453,10 @@ export function Sheets({
       num = Number(val);
     const props = {
       value: val,
-      onChange: (e: { target: { value: string } }) =>
-        creating && score
-          ? applyDefaults({ ...fields, [name]: e.target.value })
-          : change({ ...fields, [name]: e.target.value }),
+      readOnly: score && !canAssign,
+      onChange: (e: { target: { value: string } }) => {
+        if (!score || canAssign) change({ ...fields, [name]: e.target.value });
+      },
     };
     return (
       <label key={name}>
@@ -515,12 +520,18 @@ export function Sheets({
     warn("");
     showCreated(undefined);
     previous.current = {};
-    suggestedScores.current = undefined;
+    setScores(undefined);
     go(0);
     edit(fresh(uid));
   }
   async function save(draft: Sheet, motive: FormDataEntryValue | null) {
     if (busy) return;
+    if (creating && (!draft.data.abilities ||
+        !validScores(draft.data.abilities, backgroundName, draft.data.fields))) {
+      warn("Controlla i punteggi e i bonus del background.");
+      go(1);
+      return;
+    }
     if (magic.errors.length) {
       warn("Controlla Magia e slot · " + magic.errors[0]);
       if (creating) go(4);
@@ -542,7 +553,9 @@ export function Sheets({
       });
       if (error) {
         warn(
-          error.code === "PT422"
+          error.code === "PT400"
+            ? "Punteggi o bonus non validi. Per modificare le caratteristiche salvate rivolgiti al master."
+            : error.code === "PT422"
             ? "Una scelta non è più disponibile. Aggiorna le origini o gli incantesimi e controlla le voci archiviate."
             : error.code === "PT409"
               ? "La scheda è cambiata. Annulla e riapri la versione aggiornata prima di riprovare."
@@ -772,29 +785,21 @@ export function Sheets({
               }
               if (step < steps.length - 1) {
                 if (step === 0) {
-                  const current = { ...fields };
-                  if (
-                    rule &&
-                    stats.every(
-                      (name) =>
-                        fields[name] ===
-                        (suggestedScores.current?.[name] ?? "10"),
-                    )
-                  ) {
-                    suggestedScores.current = startingScores(
-                      rule,
-                      background?.stats,
-                    );
-                    Object.assign(current, suggestedScores.current);
-                  }
-                  applyDefaults(current);
+                  assignScores(scoreDraft(
+                    scores, originsOf?.class?.label || fields.Classe, backgroundName, rule?.array,
+                  ));
                 }
-                if (step === 1)
+                if (step === 1) {
+                  if (!scores || !validScores(allocation(scores), backgroundName, fields)) {
+                    warn("Distribuisci tutti i 27 punti prima di continuare.");
+                    return;
+                  }
                   change({
                     ...fields,
                     PF: fields["PF massimi"],
                     "PF temporanei": "0",
                   });
+                }
                 go(step + 1);
                 return;
               }
@@ -811,6 +816,7 @@ export function Sheets({
                   ...sheet,
                   data: {
                     ...sheet.data,
+                    abilities: scores && allocation(scores),
                     fields: { ...fields, Nome: fields.Nome.trim() },
                   },
                 },
@@ -833,7 +839,7 @@ export function Sheets({
                         type="button"
                         onClick={() => {
                           previous.current = {};
-                          suggestedScores.current = undefined;
+                          setScores(undefined);
                           edit({
                             ...sheet,
                             data: {
@@ -891,80 +897,7 @@ export function Sheets({
               )}
               {step === 1 && (
                 <>
-                  {rule && (
-                    <div className="array-tools">
-                      <p>
-                        Serie standard per {rule.names[0]} ·{" "}
-                        {rule.array.join(" / ")} nell’ordine delle
-                        caratteristiche.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          applyDefaults({
-                            ...fields,
-                            ...startingScores(rule),
-                          })
-                        }
-                      >
-                        Usa la serie standard
-                      </button>
-                      {background && (
-                        <select
-                          aria-label="Applica bonus alla serie standard"
-                          value=""
-                          onChange={(event) => {
-                            const [major, minor] =
-                              event.target.value.split("/");
-                            const bonuses =
-                              major === "tutti"
-                                ? background.stats
-                                : [major, major, minor];
-                            applyDefaults({
-                              ...fields,
-                              ...startingScores(rule, bonuses),
-                            });
-                          }}
-                        >
-                          <option disabled value="">
-                            Serie standard con bonus del background
-                          </option>
-                          <option value="tutti">
-                            +1 a {background.stats.join(", ")}
-                          </option>
-                          {background.stats.flatMap((a) =>
-                            background.stats
-                              .filter((b) => a !== b)
-                              .map((b) => (
-                                <option key={a + b} value={a + "/" + b}>
-                                  +2 {a} e +1 {b}
-                                </option>
-                              )),
-                          )}
-                        </select>
-                      )}
-                    </div>
-                  )}
-                  <p>
-                    Inserisci i punteggi finali. Distribuisci +2 e +1 su due
-                    caratteristiche diverse o +1 su tutte e tre
-                    {background
-                      ? " (" + background.stats.join(", ") + ")"
-                      : " tra quelle del background"}
-                    . Massimo 20.
-                    {rule &&
-                      background &&
-                      stats.every(
-                        (name, i) =>
-                          Number(fields[name]) ===
-                          rule.array[i] +
-                            Number(background.stats.includes(name)),
-                      ) &&
-                      " I valori mostrati includono già +1 a ciascuna delle tre caratteristiche."}
-                  </p>
-                  <div className="score-grid">
-                    {stats.map((name) => field(name))}
-                  </div>
+                  {scores && <ScoreBuilder draft={scores} change={assignScores} />}
                   <p>
                     {rule
                       ? "PF massimi di base = " +
@@ -1194,6 +1127,7 @@ export function Sheets({
           </Chapter>
           <fieldset>
             <legend>Caratteristiche</legend>
+            {!canAssign && <small>Solo il master può modificare i punteggi e i loro modificatori dopo la creazione.</small>}
             <div className="score-grid">{stats.map((name) => field(name))}</div>
           </fieldset>
           <details open={stats.some((name) => !modifiers(name)) || undefined}>
@@ -1208,9 +1142,10 @@ export function Sheets({
                 Modificatori per {name.toLowerCase()}
                 <textarea
                   maxLength={1000}
+                  readOnly={!canAssign}
                   value={String(fields[sourceKey(name)] ?? "")}
                   onChange={(e) =>
-                    change({ ...fields, [sourceKey(name)]: e.target.value })
+                    canAssign && change({ ...fields, [sourceKey(name)]: e.target.value })
                   }
                   aria-invalid={!modifiers(name)}
                 />
