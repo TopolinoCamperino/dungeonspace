@@ -114,8 +114,11 @@ async function publish() {
       env,
     });
   if (!(await verifyPublishedContent(build, session))) {
-    for (const script of ["upload-media", "upload-preview-books"])
-      run(["scripts/" + script + ".mjs", cli]);
+    assert.equal(
+      env.PREVIEW_R2_CATALOG,
+      manifest.hashes["catalog.json"],
+      "Upload R2 assente o diverso dalla build",
+    );
   }
   const request = (url, options = {}) =>
     fetch(url, {
