@@ -48,7 +48,7 @@ Per il collaudo a 360 px usare `node scripts/test-preview-catalog.mjs` dopo la [
 
 La build R2 verifica tutte le 48 categorie. La prova Chromium apre un esempio per categoria a 360 px, comprese le azioni leggendarie di Adult Black Dragon, il collegamento agli effetti regionali, le proprietà della Lance e la tabella delle rarità. I controlli completi e i limiti sono descritti nel [collaudo del catalogo](docs/catalog-audit.md).
 
-La preview cerca solo nei 12 volumi R2 e raggruppa i risultati per categoria. Cercando Goblin si verificano 7 mostri, 2 carte e 1 lingua. I riferimenti storici e i permessi delle campagne restano invariati. Prima della pubblicazione verificare con `pnpm deploy:preview --check` l’allineamento del workflow. Per pubblicare usare solo `pnpm deploy:preview` dopo l’aggiornamento del workflow su main e la verifica SQL.
+La preview cerca solo nei 12 volumi R2 e raggruppa i risultati per categoria. Cercando Goblin si verificano 7 mostri, 2 carte e 1 lingua. I riferimenti storici e i permessi delle campagne restano invariati. Prima della pubblicazione verificare con `pnpm deploy:preview --check` l’allineamento del workflow. Dopo la verifica SQL seguire la procedura R2 per pubblicare la revisione approvata.
 
 La [variante R2](docs/preview-r2.md) usa un solo bucket privato per preview e produzione. Ogni build seleziona i propri pacchetti per hash. La consultazione comprende 12 volumi, 4.849 voci in 48 categorie e 76 sottoclassi. Nei risultati visibili il token compare accanto al nome. Un clic apre il token a dimensione originale. Le varianti si consultano nella voce e negli incantesimi di evocazione collegati. Le altre immagini si aprono su richiesta. Il collaudo include Wolf e le tre forme di Summon Beast. Per i nuovi download richiede una sessione Supabase valida. La cache locale resta sul dispositivo. La beta pubblica resta invariata.
 
@@ -72,6 +72,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 ## Configurazione temporanea delle prove
 
+- Per pubblicare la [preview R2](docs/preview.md) approvare in GitHub la revisione indicata nell’esecuzione. Il collaudo autenticato usa una sessione temporanea dell’account tecnico e la chiude al termine.
 - [Apri l’anteprima](https://preview.dungeonspace.pages.dev/access). Anteprima e beta usano lo stesso progetto Supabase e condividono account e dati. Usare esclusivamente dati di prova.
 - **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare SMTP, attivare la verifica email e verificare gli account di prova.
 - Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nella home. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.

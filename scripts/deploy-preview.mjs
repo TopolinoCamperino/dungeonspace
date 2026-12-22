@@ -6,6 +6,9 @@ import { digest } from "./srd-projection.mjs";
 import { verifyArtifacts } from "./preview-artifacts.mjs";
 
 const env = process.env;
+const session = env.PREVIEW_SESSION_TOKEN;
+// Keep the test session out of Git, Wrangler and the upload scripts.
+delete env.PREVIEW_SESSION_TOKEN;
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const repo = "TopolinoCamperino/dungeonspace";
 const sha = git("rev-parse", "HEAD");
@@ -76,7 +79,6 @@ async function publish() {
     CLOUDFLARE_API_TOKEN: token,
     CLOUDFLARE_ACCOUNT_ID: account,
     WRANGLER_JS: cli,
-    PREVIEW_TEST_JWT: session,
   } = env;
   assert(
     token && account && cli && session,
@@ -130,7 +132,7 @@ async function publish() {
     execFileSync(process.execPath, args, {
       cwd,
       stdio: "inherit",
-      env: { ...env, PREVIEW_TEST_JWT: "" },
+      env,
     });
   for (const script of ["upload-media", "upload-preview-books"])
     run(["scripts/" + script + ".mjs", cli]);

@@ -12,6 +12,10 @@ Il servizio email predefinito di Supabase è limitato agli indirizzi del team Su
 
 ## Ripubblicazione
 
-Usa `pnpm deploy:preview --check` per controllare branch, SHA remoto e corrispondenza del workflow con main senza avviare Actions. Dopo la verifica dello SHA e della compatibilità del database, usa `pnpm deploy:preview` dal branch pulito con GitHub CLI autenticata. Il comando inoltra branch e SHA al workflow manuale su main. La [procedura R2](preview-r2.md) descrive autorizzazione, prove e controlli di rilascio. Finché main contiene il vecchio workflow statico, non avviarlo.
+Dal branch pulito esegui `pnpm deploy:preview --check` per verificare SHA remoto e workflow senza avviare Actions. Dopo la verifica SQL usa `pnpm deploy:preview` con GitHub CLI autenticata. Consulta la [procedura R2](preview-r2.md) per i controlli.
+
+Da **Actions → Anteprima Pages → Run workflow** scegli `main` e indica il branch R2 e il suo SHA completo. Prima di approvare nell’ambiente `preview`, confronta la revisione nel titolo con la PR, il diff, la CI e la compatibilità con il database condiviso. Il runner verifica i riferimenti remoti e la corrispondenza del workflow, poi esegue le prove sintetiche e la build. Serve una revisione che includa `scripts/deploy-preview.mjs`.
+
+Il runner usa `PREVIEW_TEST_EMAIL` e `PREVIEW_TEST_PASSWORD` solo per l’accesso a Supabase Auth. Maschera il JWT temporaneo e chiude la sessione di prova anche se il collaudo fallisce. Non applica migrazioni e non modifica la configurazione Auth.
 
 Prima del prossimo rilascio beta, allineare le migrazioni su `main` e il controllo in `beta.yml` alle 28 previste per questa versione. Il controllo in `beta.yml` ne prevede ancora 17.
