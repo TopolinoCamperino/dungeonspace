@@ -5,6 +5,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { digest } from "./srd-projection.mjs";
 import { verifyArtifacts } from "./preview-artifacts.mjs";
 
+import { alias, pagesState } from "./preview-pages.mjs";
+
 const env = process.env;
 const session = env.PREVIEW_SESSION_TOKEN;
 // Keep the test session out of Git, Wrangler and the upload scripts.
@@ -40,12 +42,16 @@ checkHead();
 if (process.argv[2] === "--check" || !env.GITHUB_ACTIONS) {
   // Never dispatch the legacy static workflow, even from a recent local checkout.
   git("fetch", "origin", "main");
-  const file = ".github/workflows/preview.yml";
-  assert.equal(
-    git("rev-parse", "FETCH_HEAD:" + file),
-    git("rev-parse", "HEAD:" + file),
-    "Aggiornare prima il workflow su main",
-  );
+  for (const file of [
+    ".github/workflows/preview.yml",
+    "scripts/preview-pages.mjs",
+  ]) {
+    assert.equal(
+      git("rev-parse", "FETCH_HEAD:" + file),
+      git("rev-parse", "HEAD:" + file),
+      "Aggiornare prima " + file + " su main",
+    );
+  }
   if (process.argv[2] === "--check") {
     console.log("Branch, SHA e workflow allineati", branch, sha);
     process.exit(0);
@@ -84,41 +90,13 @@ async function publish() {
     token && account && cli && session,
     "Configurazione preview incompleta",
   );
-  const alias = "https://preview.dungeonspace.pages.dev";
-  const api =
-    "https://api.cloudflare.com/client/v4/accounts/" +
-    account +
-    "/pages/projects/dungeonspace";
-  async function cloud(path) {
-    const res = await fetch(api + path, {
-      headers: { Authorization: "Bearer " + token },
-      redirect: "error",
-      signal: AbortSignal.timeout(25000),
-    });
-    assert(res.ok);
-    const data = await res.json();
-    assert(data.success);
-    return data.result;
-  }
-  async function state() {
-    const project = await cloud("");
-    assert.equal(project.production_branch, "main");
-    assert.equal(project.subdomain, "dungeonspace.pages.dev");
-    const deployments = await cloud("/deployments?env=preview&per_page=100");
-    const preview = deployments.find((d) => d.aliases?.includes(alias));
-    assert(
-      preview?.id && project.canonical_deployment?.id,
-      "Alias Pages non identificato",
-    );
-    return { production: project.canonical_deployment.id, preview: preview.id };
-  }
   assert(/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(env.VITE_SUPABASE_URL));
   assert(
     /^sb_publishable_[a-zA-Z0-9_-]{16,}$/.test(
       env.VITE_SUPABASE_PUBLISHABLE_KEY,
     ),
   );
-  const initial = await state();
+  const { ids: initial } = await pagesState(env);
   assert.deepEqual(
     initial,
     { preview: env.INITIAL_PREVIEW_ID, production: env.INITIAL_PRODUCTION_ID },
@@ -177,10 +155,9 @@ async function publish() {
   let previous = initial;
   for (const target of ["check-" + sha.slice(0, 12), "preview"]) {
     checkHead();
-    assert.deepEqual(await state(), initial);
-    const previousIds = new Set(
-      (await cloud("/deployments?env=preview&per_page=100")).map((d) => d.id),
-    );
+    const before = await pagesState(env);
+    assert.deepEqual(before.ids, initial);
+    const previousIds = new Set(before.deployments.map((d) => d.id));
     run(
       [
         cli,
@@ -195,11 +172,11 @@ async function publish() {
     );
     for (let i = 0; ; i++) {
       try {
-        previous = await state();
+        const { ids: current, deployments } = await pagesState(env);
+        previous = current;
         assert.equal(previous.production, initial.production);
-        const deployments = await cloud(
-          "/deployments?env=preview&per_page=100",
-        );
+        if (target !== "preview")
+          assert.equal(previous.preview, initial.preview);
         const deployment = deployments.find(
           (d) =>
             !previousIds.has(d.id) &&
@@ -219,6 +196,6 @@ async function publish() {
       }
     }
   }
-  assert.deepEqual(await state(), previous);
+  assert.deepEqual((await pagesState(env)).ids, previous);
   console.log(alias + "/access", sha);
 }
