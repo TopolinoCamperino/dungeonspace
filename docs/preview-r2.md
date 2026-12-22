@@ -4,7 +4,7 @@ Le configurazioni Pages di preview e produzione condividono il bucket privato `d
 
 ## Compilazione e prova privata
 
-Usare Node 24, pnpm 11.25.0, Chromium e circa 7 GB liberi. `pnpm build:preview` crea l’indice di base in `.local` e include automaticamente `catalog:r2`. Solo l’indice completo arriva in dist. I pacchetti restano fuori da Pages. In Bash eseguire il collaudo con configurazione sintetica.
+Se GitHub non restituisce l’indice completo, il runner legge i sottoalberi della stessa revisione in ordine e verifica ogni SHA prima di salvare l’indice. Usare Node 24, pnpm 11.25.0, Chromium e circa 7 GB liberi. `pnpm build:preview` crea l’indice di base in `.local` e include automaticamente `catalog:r2`. Solo l’indice completo arriva in dist. I pacchetti restano fuori da Pages. In Bash eseguire il collaudo con configurazione sintetica.
 
 ```bash
 pnpm install --frozen-lockfile
