@@ -100,6 +100,51 @@ jobs:
           test -s dist/_worker.js
           test -s dist/_routes.json
           test ! -e functions
+      - name: Verifica se servono nuovi oggetti R2
+        id: content
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin "refs/heads/$PREVIEW_BRANCH" | cut -f1)" = "$PREVIEW_SHA"
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from "node:fs";
+          import assert from "node:assert/strict";
+          import { verifyArtifacts } from "./scripts/preview-artifacts.mjs";
+          const build = verifyArtifacts(process.env.PREVIEW_SHA, process.env);
+          const res = await fetch("https://preview.dungeonspace.pages.dev/catalog.json", {
+            redirect: "error", signal: AbortSignal.timeout(30000)
+          });
+          assert.equal(res.status, 200);
+          const index = await res.json();
+          const published = new Set(Object.values(index.packs));
+          const changed = index.mediaVersion !== build.mediaVersion || build.ids.some(id => !published.has(id));
+          appendFileSync(process.env.GITHUB_OUTPUT, "changed=" + changed + "\n");
+          NODE
+      - name: Ricontrolla gli alias prima delle scritture
+        if: steps.content.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { pagesState } from "./scripts/preview-pages.mjs";
+          const { ids } = await pagesState(process.env);
+          assert.equal(ids.production, process.env.INITIAL_PRODUCTION_ID);
+          assert.equal(ids.preview, process.env.INITIAL_PREVIEW_ID);
+          NODE
+      - name: Carica solo gli oggetti R2 mancanti
+        if: steps.content.outputs.changed == 'true'
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_R2_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Manca PREVIEW_R2_API_TOKEN"; exit 1; }
+          test "$(git ls-remote --heads origin "refs/heads/$PREVIEW_BRANCH" | cut -f1)" = "$PREVIEW_SHA"
+          git show "$GITHUB_SHA:scripts/preview-upload.mjs" > "$RUNNER_TEMP/preview-upload.mjs"
+          node "$RUNNER_TEMP/preview-upload.mjs"
       - name: Apri la sessione Supabase di collaudo
         id: auth
         env:
@@ -124,6 +169,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_R2_CATALOG: ${{ steps.upload.outputs.catalog }}
           PREVIEW_SESSION_TOKEN: ${{ steps.auth.outputs.jwt }}
           WRANGLER_SEND_METRICS: "false"
       - name: Chiudi solo la sessione di collaudo

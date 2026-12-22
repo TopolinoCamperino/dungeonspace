@@ -72,6 +72,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 ## Configurazione temporanea delle prove
 
+- Per nuovi contenuti la [preview R2](docs/preview.md) usa un token Wrangler dedicato. Collaudare i permessi con **Verifica accesso R2 preview** prima della pubblicazione.
 - La [preview R2](docs/preview.md) parte su richiesta da main senza una seconda approvazione. Solo il rilascio Beta Pages Free richiede anche l’approvazione dell’ambiente GitHub production. A parità di contenuti la [verifica R2](docs/preview-r2.md) controlla i byte tramite la preview esistente senza scrivere nel bucket. Il collaudo autenticato usa una sessione temporanea dell’account tecnico e la chiude al termine.
 - [Apri l’anteprima](https://preview.dungeonspace.pages.dev/access). Anteprima e beta usano lo stesso progetto Supabase e condividono account e dati. Usare esclusivamente dati di prova.
 - **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare SMTP, attivare la verifica email e verificare gli account di prova.
