@@ -1,3 +1,4 @@
+import type { Guidance } from "../../packages/domain/guidance";
 import { useState, type ReactNode } from "react";
 import { stats } from "../../packages/domain/sheet";
 import {
@@ -12,7 +13,7 @@ import {
 import { hasLibrary } from "./static-catalog";
 import { spellKey, type SpellInfo } from "../../packages/domain/magic";
 
-type Props = { fields: Fields; change: (fields: Fields) => void };
+type Props = { guide?: Guidance; fields: Fields; change: (fields: Fields) => void };
 export const coins = ["Rame", "Argento", "Electrum", "Oro", "Platino"];
 export const story = [
   "Aspetto",
@@ -124,13 +125,14 @@ function makeInput({ fields, change }: Props) {
   return input;
 }
 export function Checks({
+  guide,
   fields,
   change,
   readOnly = false,
   playable = false,
 }:
   | (Props & { readOnly?: false; playable?: never })
-  | { fields: Fields; readOnly: true; playable: boolean; change?: never }) {
+  | { guide?:never; fields: Fields; readOnly: true; playable: boolean; change?: never }) {
   const [roll, setRoll] = useState("");
   return (
     <div className="check-list">
@@ -189,12 +191,13 @@ export function Checks({
             </span>
             <select
               aria-label={"Competenza " + name}
+              disabled={!!guide && (!skills[name] || !guide.canTrain(name) || (guide.background.includes(name) && !guide.canMaster(name)))}
               value={fields[rank] || "0"}
               onChange={(e) => change({ ...fields, [rank]: e.target.value })}
             >
-              <option value="0">Base</option>
+              <option disabled={guide?.background.includes(name)} value="0">Base</option>
               <option value="1">Competenza</option>
-              {skills[name] && <option value="2">Maestria</option>}
+              {skills[name] && (!guide||guide.canMaster(name)) && <option value="2">Maestria</option>}
             </select>
             <input
               aria-label={"Bonus finale " + name}
@@ -317,6 +320,7 @@ export function Chapter({
   );
 }
 export function SheetDetails({
+  guide,
   fields,
   change,
   part,
@@ -382,7 +386,9 @@ export function SheetDetails({
             totale nel campo a destra per sostituirlo. Svuotalo per ripristinare
             il calcolo.
           </p>
-          <Checks {...props} />
+          {guide && <p>Maestrie {guide.masters.length}/{guide.expertise}. Le competenze del background sono già incluse.</p>}
+          {guide && (guide.skillErrors.length>0 || guide.masters.length>guide.expertise) && <p role="alert">Controlla le competenze e le maestrie. Riduci le scelte o passa a Libera. {guide.skillErrors.join(", ")}</p>}
+          <Checks {...props} guide={guide} />
         </>
       );
     case "gear":

@@ -1,3 +1,5 @@
+import type { Source } from "../../packages/domain/guidance";
+import { sameEntry, type BookRef } from "../../packages/domain/sheet-library";
 import { verifyIndex } from "../../packages/domain/preview-index";
 import type { OptionRules } from "../../packages/domain/character-options";
 import type { Detail } from "./catalog-detail";
@@ -6,6 +8,12 @@ import { groupResults } from "./catalog-groups";
 type Location = { path: string; index: number; type: string };
 type Row = OptionRules & {
   itemType?: string;
+  weaponCategory?: string;
+  properties?: string[];
+  featureType?: string[];
+  subclassShortName?: string;
+  sheetClasses?: string[];
+  featureClass?: string;
   source: string;
   entry: string;
   category: string;
@@ -67,9 +75,14 @@ export async function sheetIndex() {
       featType,
       minimumLevel,
       grants,
-      classes,
+      sheetClasses,
       level,
+      featureClass,
       itemType,
+      weaponCategory,
+      properties,
+      featureType,
+      subclassShortName,
     }) => ({
       source,
       entry,
@@ -85,9 +98,14 @@ export async function sheetIndex() {
       featType,
       minimumLevel,
       grants,
-      classes,
+      classes: sheetClasses,
       level,
+      featureClass,
       itemType,
+      weaponCategory,
+      properties,
+      featureType,
+      subclassShortName,
       revision,
     }),
   );
@@ -178,8 +196,7 @@ export function configureBooks(token: () => Promise<string | undefined>) {
   sessionToken = token;
 }
 
-async function readFile({ packs }: Catalog, path: string) {
-  const hash = packs?.[path] ?? "";
+async function readPack(hash: string) {
   if (!/^[a-f0-9]{64}$/.test(hash)) throw Error();
   let bytes = await cache(hash).catch(() => undefined);
   if (!bytes || !(await valid(bytes, hash))) {
@@ -196,8 +213,43 @@ async function readFile({ packs }: Catalog, path: string) {
     if (!(await valid(bytes, hash))) throw Error();
     await cache(hash, bytes).catch(() => undefined);
   }
-  const data = JSON.parse(new TextDecoder().decode(bytes));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function readFile({ packs }: Catalog, path: string) {
+  const data = await readPack(packs?.[path] ?? "");
   return data[path];
+}
+
+// Group only active sources by content hash. Never fetch the whole collection.
+export async function characterRules(links: BookRef[]) {
+  const index = await catalog();
+  const packs = new Map<string, ReturnType<typeof readPack>>();
+  return Promise.all(
+    links.flatMap((link) => {
+      const row = index.rows.find((r) =>
+        sameEntry({ ...r, revision: index.revision }, link),
+      );
+      if (!row) return [];
+      const hash = index.packs?.[row.path] ?? "";
+      if (!packs.has(hash)) packs.set(hash, readPack(hash));
+      return [
+        packs.get(hash)!.then((data): Source => {
+          const record = data[row.path]?.[row.category]?.[row.index];
+          if (!record) throw Error("Regole mancanti");
+          return {
+            ...record,
+            entry: row.entry,
+            label: row.label,
+            category: row.category,
+            progression: row.progression,
+            subclassLevel: row.subclassLevel,
+            grants: row.grants,
+            minimumLevel: row.minimumLevel,
+          };
+        }),
+      ];
+    }),
+  );
 }
 
 export async function loadArtwork(path: string) {

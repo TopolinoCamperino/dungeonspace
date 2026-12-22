@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { digest } from "./srd-projection.mjs";
-import { verifyIndex } from "../packages/domain/preview-index.ts";
+import { verifyArtifacts } from "./preview-artifacts.mjs";
 
 const env = process.env;
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -28,8 +28,13 @@ function checkHead() {
     sha,
   );
 }
+assert(
+  process.argv.length === 2 ||
+    (process.argv.length === 3 && process.argv[2] === "--check"),
+  "Parametro non supportato",
+);
 checkHead();
-if (!env.GITHUB_ACTIONS) {
+if (process.argv[2] === "--check" || !env.GITHUB_ACTIONS) {
   // Never dispatch the legacy static workflow, even from a recent local checkout.
   git("fetch", "origin", "main");
   const file = ".github/workflows/preview.yml";
@@ -38,6 +43,10 @@ if (!env.GITHUB_ACTIONS) {
     git("rev-parse", "HEAD:" + file),
     "Aggiornare prima il workflow su main",
   );
+  if (process.argv[2] === "--check") {
+    console.log("Branch, SHA e workflow allineati", branch, sha);
+    process.exit(0);
+  }
   execFileSync(
     "gh",
     [
@@ -108,69 +117,13 @@ async function publish() {
     ),
   );
   const initial = await state();
+  assert.deepEqual(
+    initial,
+    { preview: env.INITIAL_PREVIEW_ID, production: env.INITIAL_PRODUCTION_ID },
+    "Alias cambiati durante la compilazione",
+  );
   console.log("Prima", initial);
-  const bytes = (name) => readFileSync("dist/" + name);
-  const json = (name) => JSON.parse(bytes(name));
-  const index = json("catalog.json");
-  const ids = verifyIndex(index);
-  const assets = JSON.parse(readFileSync(".local/library/assets.json"));
-  assert.equal(Object.keys(assets).length, 4484);
-  assert.equal(digest(Buffer.from(JSON.stringify(assets))), index.mediaVersion);
-  assert.deepEqual(json("_routes.json"), {
-    version: 1,
-    include: ["/catalog-data/*"],
-    exclude: [],
-  });
-  const worker = bytes("_worker.js").toString();
-  const config = JSON.stringify({
-    url: env.VITE_SUPABASE_URL,
-    key: env.VITE_SUPABASE_PUBLISHABLE_KEY,
-    ids,
-    assets,
-  });
-  assert(
-    worker ===
-      readFileSync("scripts/books-worker.mjs", "utf8") +
-        "\nexport default books(" +
-        config +
-        ");\n",
-  );
-  const files = readdirSync("dist", {
-    recursive: true,
-    withFileTypes: true,
-  }).filter((f) => f.isFile());
-  for (const file of files) {
-    const content = readFileSync(file.parentPath + "/" + file.name);
-    assert(
-      !content.includes("ds-test.supabase.co") &&
-        !content.includes("sb_publishable_synthetic_preview_test"),
-    );
-  }
-  const scripts = files.filter(
-    (f) => f.name.endsWith(".js") && f.name !== "_worker.js",
-  );
-  for (const value of [
-    env.VITE_SUPABASE_URL,
-    env.VITE_SUPABASE_PUBLISHABLE_KEY,
-  ])
-    assert(
-      scripts.some((f) =>
-        readFileSync(f.parentPath + "/" + f.name).includes(value),
-      ),
-      "Configurazione assente nel client",
-    );
-  const entry = bytes("index.html")
-    .toString()
-    .match(/src="\/(assets\/[^"]+\.js)"/)[1];
-  const manifest = {
-    sha,
-    revision: index.revision,
-    hashes: Object.fromEntries(
-      ["catalog.json", "_routes.json", "_worker.js", "index.html", entry].map(
-        (name) => [name, digest(bytes(name))],
-      ),
-    ),
-  };
+  const { bytes, entry, ids, manifest } = verifyArtifacts(sha, env);
   writeFileSync("dist/preview-version.json", JSON.stringify(manifest));
   console.log(manifest);
   const run = (args, cwd = ".") =>
@@ -223,6 +176,9 @@ async function publish() {
   for (const target of ["check-" + sha.slice(0, 12), "preview"]) {
     checkHead();
     assert.deepEqual(await state(), initial);
+    const previousIds = new Set(
+      (await cloud("/deployments?env=preview&per_page=100")).map((d) => d.id),
+    );
     run(
       [
         cli,
@@ -244,6 +200,7 @@ async function publish() {
         );
         const deployment = deployments.find(
           (d) =>
+            !previousIds.has(d.id) &&
             d.deployment_trigger.metadata.branch === target &&
             d.deployment_trigger.metadata.commit_hash === sha &&
             d.latest_stage.status === "success" &&

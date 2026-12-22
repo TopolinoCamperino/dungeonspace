@@ -516,6 +516,9 @@ export function modifier(f: Fields, stat: string) {
     ? explain(score, adjustments(f["mod-v1/" + stat] ?? "") ?? []).total
     : 0;
 }
+export function classSkillCount(rule?: ClassRule) {
+  return rule?.names[0]==="Ladro"?4:["Bardo","Ranger"].includes(rule?.names[0]??"")?3:2;
+}
 export function training(f: Fields) {
   const level = Number(f.Livello);
   return Number(
@@ -526,9 +529,12 @@ export function training(f: Fields) {
   );
 }
 export function checkBonus(f: Fields, name: string, stat: string) {
+  const cls=lookup(classes,f.Classe)?.names[0];
+  const orderSkill=cls==="Druido"&&f.Ordine==="Magician"?"Natura":cls==="Chierico"&&f.Ordine==="Thaumaturge"?"Religione":undefined;
+  const orderBonus=orderSkill && (name==="Arcano"||name===orderSkill)?Math.max(1,modifier(f,"Saggezza")):0;
   return Number(
     f["Bonus · " + name] ||
-      modifier(f, stat) + Number(f[rankKey(name)] || 0) * training(f),
+      modifier(f, stat) + Number(f[rankKey(name)] || 0) * training(f) + orderBonus,
   );
 }
 export function calculated(f: Fields): Fields {
@@ -574,6 +580,12 @@ export function initialValues(
       "Addestramento armature": rule.armor,
       "Competenza armi": rule.weapons,
     });
+    const protector=rule.names[0]==="Chierico"&&f.Ordine==="Protector";
+    const warden=rule.names[0]==="Druido"&&f.Ordine==="Warden";
+    if(protector||warden){
+      defaults["Addestramento armature"]=protector?heavy:medium;
+      defaults["Competenza armi"]=martial;
+    }
     for (const stat of rule.saves) defaults[rankKey(saveKey(stat))] = "1";
     if (rule.magic) {
       defaults["Caratteristica magica"] = rule.magic;

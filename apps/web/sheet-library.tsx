@@ -1,4 +1,5 @@
-import { modeKey } from "../../packages/domain/magic";
+import type { Guidance } from "../../packages/domain/guidance";
+import { spellKey, modeKey } from "../../packages/domain/magic";
 import { characterOptions } from "../../packages/domain/character-options";
 import { useEffect, useState } from "react";
 import { CatalogDetail } from "./catalog-detail";
@@ -157,6 +158,8 @@ export function SheetLibrary({
   links,
   characterClass = "",
   guidedClass,
+  guide,
+  setOption,
   add,
   remove,
   disabled,
@@ -169,7 +172,9 @@ export function SheetLibrary({
   links: BookRef[];
   characterClass?: string;
   guidedClass?: string[];
-  add?: (choice: BookChoice, equip?: boolean) => void;
+  guide?: Guidance;
+  setOption?: (name: string, value: string) => void;
+  add?: (choice: BookChoice, equip?: boolean, granted?: BookChoice) => void;
   remove?: (choice: BookRef) => void;
   disabled?: boolean;
   fields?: Record<string, string>;
@@ -210,9 +215,14 @@ export function SheetLibrary({
     origins?.background?.label || fields?.Background || "",
     fields,
     links,
+    guide?.className ? guide : undefined,
   );
   const magic = section === "magic";
-  const progress = options.progression;
+  const progress = guide?.progress ?? options.progression;
+  const grant = rows.find(
+    (r) => r.category === "background" && r.label === fields?.Background,
+  )?.grants?.[0];
+  const suggested = grant?.includes("|") ? grant.split(/[;|]/)[0] : undefined;
   // A subclass can grant spellcasting even if the base class has no slots.
   const maxLevel = progress
     ? progress.slots.findLastIndex(Boolean) + 1
@@ -233,12 +243,41 @@ export function SheetLibrary({
   const saved = section
     ? links.filter((r) => belongs(r.category) || (!magic && r.additionalFeat))
     : links;
+  function featureEligible(row: Row) {
+    if (!guide?.className) return true;
+    const level = Number(fields?.Livello || 1);
+    if (row.category === "classFeature" || row.category === "subclassFeature")
+      return (
+        row.featureClass === guide.className &&
+        (row.level ?? 1) <= level &&
+        (!row.subclassShortName || row.subclassShortName === guide.subclass)
+      );
+    if (row.category === "optionalfeature" && row.featureType?.length)
+      return (
+        options.requirements(row) &&
+        guide.features.some(
+          (group) =>
+            group.featureType.some((type) => row.featureType?.includes(type)) &&
+            links.filter(
+              (ref) =>
+                ref.entry !== row.entry &&
+                ref.category === "optionalfeature" &&
+                rows.some(
+                  (r) =>
+                    sameEntry(r, ref) &&
+                    group.featureType.some((t) => r.featureType?.includes(t)),
+                ),
+            ).length < (group.progression[level - 1] ?? 0),
+        )
+      );
+    return true;
+  }
   const available =
     !section || section === "identity"
       ? []
       : rows.filter(
           (r) =>
-            belongs(r.category) ||
+            (belongs(r.category) && featureEligible(r)) ||
             (!magic &&
               r.category === "feat" &&
               (free || options.feat(r, true))),
@@ -252,10 +291,12 @@ export function SheetLibrary({
     (r) =>
       (!magic ||
         !guidedClass ||
-        ((r.level ?? 0) <= maxLevel &&
-          (extras ||
-            !r.classes?.length ||
-            guidedClass.some((name) => r.classes?.includes(name))))) &&
+        (guide?.className && !extras
+          ? guide.canAdd(r) || links.some((link) => sameEntry(link, r))
+          : (r.level ?? 0) <= maxLevel &&
+            (extras ||
+              !r.classes?.length ||
+              guidedClass.some((name) => r.classes?.includes(name))))) &&
       (!kind ||
         (magic && guidedClass && Number(kind) > maxLevel) ||
         (magic ? String(r.level) === kind : matchesCategory(r, kind))) &&
@@ -334,13 +375,97 @@ export function SheetLibrary({
                   ""
                 }
                 characterClass={characterClass}
-                add={add}
+                add={(choice) => {
+                  const grant =
+                    !free &&
+                    category === "background" &&
+                    !fields?.Talento &&
+                    !origins?.feat
+                      ? rows.find((r) => r.entry === choice.entry)?.grants?.[0]
+                      : undefined;
+                  const [name, source] = grant?.split("|") ?? [];
+                  const feat = source
+                    ? rows.find(
+                        (r) =>
+                          r.category === "feat" &&
+                          r.source.toLowerCase() === source &&
+                          r.label.toLowerCase() === name.split(";")[0],
+                      )
+                    : undefined;
+                  add(choice, false, feat);
+                }}
                 setText={(value) => setText(category, value)}
                 disabled={disabled}
               />
             );
           })}
         </div>
+      )}
+      {!free &&
+        section === "identity" &&
+        suggested &&
+        fields?.Talento &&
+        fields.Talento.toLowerCase() !== suggested && (
+          <small>
+            Il background indica {suggested}. Verifica la variante scelta con il
+            master.
+          </small>
+        )}
+      {section === "identity" && guide && setOption && (
+        <div className="origin-grid">
+          {[
+            ...(guide.order.length
+              ? [{ field: "Ordine", options: guide.order }]
+              : []),
+            ...guide.variants,
+          ].map(({ field, options }) => (
+            <label key={field}>
+              {field}
+              <select
+                aria-label={field}
+                disabled={disabled}
+                value={
+                  options.includes(fields?.[field] ?? "") ? fields?.[field] : ""
+                }
+                onChange={(event) => setOption(field, event.target.value)}
+              >
+                <option value="">Scegli…</option>
+                {options.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
+      {magic && guide && (
+        <>
+          {!!guide.fixed.size && (
+            <details>
+              <summary>Magie concesse · {guide.fixed.size}</summary>
+              {[...guide.fixed].map(([key, from]) => {
+                const spell = rows.find(
+                  (r) => r.category === "spell" && spellKey(r.label) === key,
+                );
+                return (
+                  <div key={key}>
+                    {spell?.label ?? key} · {from}
+                    {spell && <CatalogDetail row={spell} />}
+                  </div>
+                );
+              })}
+            </details>
+          )}
+          {Number(fields?.Livello) > 1 && guide.invalid.length > 0 && (
+            <p>
+              Verifica origine, livello e quantità delle magie o passa a Libera
+              · {guide.invalid.join(", ")}
+            </p>
+          )}
+          {guide.variants.some(
+            (v) => !v.options.includes(fields?.[v.field] ?? ""),
+          ) && <p>Completa le opzioni di magia in Identità.</p>}
+        </>
       )}
       {incompatible.map((ref) => (
         <p role="alert" key={ref.entry}>
@@ -393,6 +518,15 @@ export function SheetLibrary({
                   <strong>{link.label}</strong>
                   <small>
                     {group(link.category)} · {link.source}
+                    {magic &&
+                      guide?.assigned.has(spellKey(link.label)) &&
+                      " · " + guide.assigned.get(spellKey(link.label))}
+                    {live &&
+                      guide?.untrained(live) &&
+                      " · Addestramento da verificare"}
+                    {live &&
+                      !featureEligible(live) &&
+                      " · Verifica classe e livello"}
                   </small>
                 </div>
                 {remove && (
@@ -523,6 +657,8 @@ export function SheetLibrary({
                     <strong>{r.label}</strong>
                     <small>
                       {r.source} · {r.description}
+                      {guide?.untrained(r) &&
+                        " · Puoi possederlo. Verifica l’addestramento prima di usarlo."}
                     </small>
                   </div>
                   <button

@@ -1,3 +1,4 @@
+import type { Guidance } from "./guidance";
 import { classes, lookup, type Fields } from "./creation";
 import type { BookRef } from "./sheet-library";
 
@@ -7,9 +8,13 @@ export const modeKey = "Modalità magia";
 export const spellKey = (name: string) =>
   name.trim().replaceAll("’", "'").replace(/\s+/g, " ").toLowerCase();
 
-export function campaignLevels(rows: {
-  version: string; entry: string; description: string;
-}[]) {
+export function campaignLevels(
+  rows: {
+    version: string;
+    entry: string;
+    description: string;
+  }[],
+) {
   const levels = new Map<string, number>();
   for (const row of rows) {
     const match = /\bLivello ([0-9])\b/i.exec(row.description);
@@ -18,22 +23,37 @@ export function campaignLevels(rows: {
   return levels;
 }
 
-export function spellList(book: Book = {}, learned: SpellInfo[], levels: Map<string, number>) {
+export function spellList(
+  book: Book = {},
+  learned: SpellInfo[],
+  levels: Map<string, number>,
+) {
   const spells = new Map<string, SpellInfo>();
   for (const [version, entries] of Object.entries(book))
     for (const [id, label] of Object.entries(entries))
-      spells.set(spellKey(label), { label, level: levels.get(version + "/" + id) });
-  for (const spell of learned)
-    spells.set(spellKey(spell.label), spell);
+      spells.set(spellKey(label), {
+        label,
+        level: levels.get(version + "/" + id),
+      });
+  for (const spell of learned) spells.set(spellKey(spell.label), spell);
   return spells;
 }
 
 const huntersMark = /^(hunter's mark|marchio del cacciatore)$/;
 const speciesLimits = new Map([
-  ["aasimar", 1], ["elfo", 1], ["elf", 1], ["gnomo", 2], ["gnome", 2], ["tiefling", 2],
+  ["aasimar", 1],
+  ["elfo", 1],
+  ["elf", 1],
+  ["gnomo", 2],
+  ["gnome", 2],
+  ["tiefling", 2],
 ]);
 
-export function checkMagic(fields: Fields, spells: Map<string, SpellInfo>) {
+export function checkMagic(
+  fields: Fields,
+  spells: Map<string, SpellInfo>,
+  guide?: Guidance,
+) {
   const rule = lookup(classes, fields.Classe);
   const supported = !!rule && Number(fields.Livello) === 1;
   const guided = supported && fields[modeKey] === "Guidata";
@@ -42,21 +62,41 @@ export function checkMagic(fields: Fields, spells: Map<string, SpellInfo>) {
   const counters: string[] = [];
   const names = new Set<string>();
   const book = new Set<string>();
-  const feats = new Set([fields.Talento, ...(fields["Talenti aggiuntivi"] ?? "").split("\n")]
-    .map((s) => spellKey(s || ""))
-    .filter((s) => /^(iniziato alla magia|magic initiate)\b/.test(s)));
+  const feats = new Set(
+    [fields.Talento, ...(fields["Talenti aggiuntivi"] ?? "").split("\n")]
+      .map((s) => spellKey(s || ""))
+      .filter((s) => /^(iniziato alla magia|magic initiate)\b/.test(s)),
+  );
   const species = spellKey(fields.Specie || "");
   const racial = speciesLimits.get(species) ?? 0;
   const ranger = rule?.names[0] === "Ranger";
-  let prepared = 0, cantrips = 0, bonus = 0, tricks = 0, innate = 0, mark = 0;
+  let prepared = 0,
+    cantrips = 0,
+    bonus = 0,
+    tricks = 0,
+    innate = 0,
+    mark = 0;
   const classSpell = (label: string, level: number, info?: SpellInfo) => {
     if (level > 1) issues.add(label + " · livello massimo 1");
     if (info?.classes?.length) {
-      if (!rule?.names.some((n) => info.classes?.includes(n)))
+      if (
+        !guide?.extended(info) &&
+        !rule?.names.some((n) => info.classes?.includes(n))
+      )
         issues.add(label + " · fuori dalla lista di classe");
     } else review.add("Verifica con il master le liste di classe mancanti.");
     if (level > 0) book.add(spellKey(label));
   };
+  function granted(key: string) {
+    const from = guide?.assigned.get(key);
+    return from && from !== "Classe";
+  }
+  if (guide?.className)
+    for (const label of guide.invalid)
+      issues.add(
+        label +
+          " · origine o limite incompatibile. Cambia fonte, rimuovi la magia o passa a Libera.",
+      );
   const kind = "Incantesimo preparato";
   const rows = Math.min(50, Number(fields[kind + " · righe"]) || 0);
   for (let i = 1; i <= rows; i++) {
@@ -78,16 +118,23 @@ export function checkMagic(fields: Fields, spells: Map<string, SpellInfo>) {
     const level = Number(raw);
     if (info?.level !== undefined && level !== info.level)
       issues.add(label + " · il livello del manuale è " + info.level);
+    if (granted(key)) continue;
     const origin = fields[prefix + "Origine magia"];
     if (origin === "Iniziato alla magia") {
       if (level > 1) issues.add(label + " · il talento arriva al livello 1");
-      if (info?.classes?.length && !["Wizard", "Druid", "Cleric"].some((c) => info.classes?.includes(c)))
+      if (
+        info?.classes?.length &&
+        !["Wizard", "Druid", "Cleric"].some((c) => info.classes?.includes(c))
+      )
         issues.add(label + " · verifica la lista del talento");
       if (level === 0) tricks++;
       else bonus++;
     } else if (origin === "Specie") {
       innate++;
-      if (level !== 0 || (species === "aasimar" && !["luce", "light"].includes(key)))
+      if (
+        level !== 0 ||
+        (species === "aasimar" && !["luce", "light"].includes(key))
+      )
         issues.add(label + " · verifica il trucchetto di specie");
       review.add("Verifica i trucchetti della stirpe con il master.");
     } else if (ranger && huntersMark.test(key)) {
@@ -100,15 +147,18 @@ export function checkMagic(fields: Fields, spells: Map<string, SpellInfo>) {
     }
   }
   for (const [key, info] of spells) {
-    if (names.has(key)) continue;
+    if (names.has(key) || granted(key)) continue;
     if (info.level === undefined) {
-      issues.add(info.label + " · prepara e indica il livello o usa la modalità libera");
+      issues.add(
+        info.label + " · prepara e indica il livello o usa la modalità libera",
+      );
       continue;
     }
     if (ranger && huntersMark.test(key)) continue;
     classSpell(info.label, info.level, info);
     if (info.level === 0) cantrips++;
-    else if (!rule?.magic) issues.add(info.label + " · indica la fonte nella preparazione");
+    else if (!rule?.magic)
+      issues.add(info.label + " · indica la fonte nella preparazione");
   }
   function count(title: string, value: number, limit = 0, required = true) {
     if (!limit && !value) return;
@@ -117,25 +167,57 @@ export function checkMagic(fields: Fields, spells: Map<string, SpellInfo>) {
     if (value > limit) issues.add(message + " · limite superato");
     if (required && value < limit) review.add(message);
   }
-  count("Trucchetti", cantrips, rule?.cantrips);
+  count("Trucchetti", cantrips, (rule?.cantrips ?? 0) + (guide?.bonus ?? 0));
   count("Preparati", prepared, rule?.prepared);
   if (rule?.bookSize) count("Libro", book.size, rule.bookSize);
-  count("Trucchetti del talento", tricks, feats.size * 2);
-  count("Incantesimi del talento", bonus, feats.size);
-  count("Trucchetti di specie", innate, racial, species !== "gnomo" && species !== "gnome");
-  if (ranger) count("Marchio del cacciatore", mark, 1);
+  if (guide?.className) {
+    for (const [name, limit] of guide.limits) {
+      count(
+        name,
+        [...guide.assigned].filter(
+          ([key, from]) => from === name && !guide.fixed.has(key),
+        ).length,
+        limit,
+      );
+    }
+    for (const note of guide.reviews) review.add(note);
+  }
+  if (!guide?.className || tricks || bonus) {
+    count("Trucchetti del talento", tricks, feats.size * 2);
+    count("Incantesimi del talento", bonus, feats.size);
+  }
+  if (!guide?.className || innate)
+    count(
+      "Trucchetti di specie",
+      innate,
+      racial,
+      species !== "gnomo" && species !== "gnome",
+    );
+  if (ranger && !guide?.className) count("Marchio del cacciatore", mark, 1);
   const slots = rule?.slots ?? 0;
   for (let i = 1; i <= 9; i++) {
     const total = Number(fields["Slot " + i + " totali"] || 0);
     const spent = Number(fields["Slot " + i + " spesi"] || 0);
     if (total !== (i === 1 ? slots : 0))
-      issues.add("Slot di livello " + i + " · previsti " + (i === 1 ? slots : 0));
+      issues.add(
+        "Slot di livello " + i + " · previsti " + (i === 1 ? slots : 0),
+      );
     if (spent < 0 || spent > total || !Number.isInteger(spent))
       issues.add("Slot di livello " + i + " · controlla quelli spesi");
   }
-  if (slots) counters.push("Slot disponibili " + (slots - Number(fields["Slot 1 spesi"] || 0)) + "/" + slots);
+  if (slots)
+    counters.push(
+      "Slot disponibili " +
+        (slots - Number(fields["Slot 1 spesi"] || 0)) +
+        "/" +
+        slots,
+    );
   return {
-    guided, supported, slots, counters, initiate: feats.size > 0,
+    guided,
+    supported,
+    slots,
+    counters,
+    initiate: feats.size > 0,
     errors: guided ? [...issues] : [],
     review: guided ? [...review] : [],
   };

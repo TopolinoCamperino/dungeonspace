@@ -1,8 +1,18 @@
+import { verifyArtifacts } from "./preview-artifacts.mjs";
+import { execFileSync } from "node:child_process";
 import { chromium, expect } from "@playwright/test";
 import { preview } from "vite";
 import { readFileSync } from "node:fs";
 import { books } from "./books-worker.mjs";
 
+verifyArtifacts(
+  execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  {
+    VITE_SUPABASE_URL: "https://ds-test.supabase.co",
+    VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_synthetic_preview_test",
+  },
+  true,
+);
 const { packs, mediaVersion } = JSON.parse(
   readFileSync("dist/catalog.json", "utf8"),
 );
@@ -323,6 +333,12 @@ try {
     await expect(subs).toHaveCount(0);
   }
   console.log("OK classi e sottoclassi", count);
+  const sheetSpells = index.rows.filter((row) => row.category === "spell");
+  expect(sheetSpells).toHaveLength(446);
+  expect(sheetSpells.every((row) => row.sheetClasses?.length > 0)).toBe(true);
+  expect(
+    sheetSpells.find((row) => row.label === "Magic Missile").sheetClasses,
+  ).not.toContain("Druid");
   const categories = new Set(index.rows.map((r) => r.category));
   expect(count).toBe(mediaVersion ? 76 : 48);
   expect(categories.size).toBe(mediaVersion ? 48 : 45);
@@ -425,6 +441,77 @@ try {
     await expect(dialog.getByLabel("Nome", { exact: true })).toHaveValue(
       "Olmo",
     );
+    const choose = async (name, label) => {
+      await menu(name).selectOption({ label });
+      await expect(
+        picker.getByLabel("Leggi " + label, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        dialog.getByText("Caricamento delle regole selezionate…"),
+      ).toHaveCount(0);
+    };
+    const beforeRules = files,
+      startRules = performance.now();
+    await choose("Classe", "Druid");
+    await choose("Specie", "Elf");
+    await menu("Opzione · Elf").selectOption("High Elf");
+    await choose("Background", "Soldier");
+    await expect(menu("Talento").locator("option:checked")).toHaveText(
+      "Savage Attacker",
+    );
+    await menu("Ordine").selectOption("Magician");
+    console.log(
+      "Regole druido con cache del lettore",
+      files - beforeRules,
+      "download,",
+      Math.round(performance.now() - startRules),
+      "ms incluse le selezioni",
+    );
+    await next();
+    await next();
+    await expect(menu("Competenza Atletica")).toBeDisabled();
+    await expect(menu("Competenza Atletica")).toHaveValue("1");
+    await next();
+    await menu("Categoria").selectOption("armor-shields");
+    await picker.getByRole("searchbox").fill("Chain Mail");
+    await expect(
+      picker.getByRole("button", { name: "Aggiungi Chain Mail", exact: true }),
+    ).toBeVisible();
+    await expect(picker.getByText(/Puoi possederlo/).first()).toBeVisible();
+    await next();
+    await expect(
+      dialog.getByText("Trucchetti 0/3", { exact: true }),
+    ).toBeVisible();
+    await picker.getByText(/Magie concesse/).click();
+    await expect(picker.getByText(/Speak with Animals · Druid/i)).toBeVisible();
+    for (const label of ["Fireball", "Magic Missile"]) {
+      await picker.getByRole("searchbox").fill(label);
+      await expect(picker.getByRole("status")).toHaveText(
+        "Nessuna voce trovata",
+      );
+    }
+    await add("Cure Wounds");
+    await dialog
+      .getByLabel("Prepara dal grimorio")
+      .selectOption({ label: "Cure Wounds" });
+    await globalMode.selectOption("Libera");
+    await picker.getByRole("searchbox").fill("Fireball");
+    await expect(
+      picker.getByRole("button", { name: "Aggiungi Fireball", exact: true }),
+    ).toBeVisible();
+    await globalMode.selectOption("Guidata");
+    await expect(picker.getByRole("status")).toHaveText("Nessuna voce trovata");
+    await expect(
+      dialog
+        .locator(".sheet-entries")
+        .getByLabel("Nome", { exact: true })
+        .last(),
+    ).toHaveValue("Cure Wounds");
+    await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Nuova scheda", exact: true })
+      .click();
+    await dialog.getByLabel("Nome", { exact: true }).fill("Olmo");
     await menu("Background").selectOption("manual");
     await dialog.getByLabel("Background (manuale)").fill("Bozza");
     for (const [name, label] of [

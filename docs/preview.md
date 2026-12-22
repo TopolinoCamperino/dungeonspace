@@ -12,6 +12,6 @@ Il servizio email predefinito di Supabase è limitato agli indirizzi del team Su
 
 ## Ripubblicazione
 
-Dopo la verifica dello SHA e della compatibilità del database, usa `pnpm deploy:preview` dal branch pulito con GitHub CLI autenticata. Il comando inoltra branch e SHA al workflow manuale su main. La [procedura R2](preview-r2.md) descrive autorizzazione, prove e controlli di rilascio. Finché main contiene il vecchio workflow statico, non avviarlo.
+Usa `pnpm deploy:preview --check` per controllare branch, SHA remoto e corrispondenza del workflow con main senza avviare Actions. Dopo la verifica dello SHA e della compatibilità del database, usa `pnpm deploy:preview` dal branch pulito con GitHub CLI autenticata. Il comando inoltra branch e SHA al workflow manuale su main. La [procedura R2](preview-r2.md) descrive autorizzazione, prove e controlli di rilascio. Finché main contiene il vecchio workflow statico, non avviarlo.
 
 Prima del prossimo rilascio beta, allineare le migrazioni su `main` e il controllo in `beta.yml` alle 28 previste per questa versione. Il controllo in `beta.yml` ne prevede ancora 17.

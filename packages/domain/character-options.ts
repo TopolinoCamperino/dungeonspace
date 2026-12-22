@@ -4,7 +4,16 @@ export type OptionRules = {
   subclassLevel?: number;
   styleLevel?: number;
   progression?: { slots: number[]; prepared: number; cantrips: number }[];
-  featRequirements?: { ability?: Record<string, number>[]; feat?: string[] }[];
+  featRequirements?: {
+    ability?: Record<string, number>[];
+    feat?: string[];
+    spellcasting2020?: boolean;
+    proficiency?: { armor?: string; weaponGroup?: string }[];
+    featCategory?: string[];
+    optionalfeature?: string[];
+    className?: string;
+    level?: number;
+  }[];
   featType?: string;
   minimumLevel?: number;
   grants?: string[];
@@ -37,6 +46,7 @@ export function characterOptions(
   background: string,
   fields: Record<string, string> = {},
   selected: Option[] = [],
+  training?: { armor: Set<string>; martial: boolean; progress?: unknown },
 ) {
   const names = lookup(classes, className)?.names ?? [className];
   const cls = rows.find(
@@ -48,7 +58,7 @@ export function characterOptions(
   const subclassLevel = cls?.subclassLevel ?? 3;
   const valid = Number.isInteger(level) && level >= 1 && level <= 20;
   const style = valid && !!cls?.styleLevel && level >= cls.styleLevel;
-  function feat(row: Option, extra: boolean) {
+  function requirements(row: Option) {
     if (!valid || level < (row.minimumLevel ?? 1)) return false;
     const stats: Record<string, string> = {
       str: "Forza",
@@ -62,6 +72,37 @@ export function characterOptions(
       row.featRequirements?.length &&
       !row.featRequirements.some(
         (req) =>
+          (!req.className || cls?.label === req.className) &&
+          (!req.level || level >= req.level) &&
+          (!req.spellcasting2020 || !training || !!training.progress) &&
+          (!req.proficiency ||
+            !training ||
+            req.proficiency.some((p) =>
+              p.armor
+                ? training.armor.has(p.armor)
+                : p.weaponGroup === "martial" && training.martial,
+            )) &&
+          (!req.optionalfeature ||
+            req.optionalfeature.every((id) =>
+              selected.some(
+                (item) =>
+                  item.category === "optionalfeature" &&
+                  (item.label + "|" + item.source).toLowerCase() ===
+                    id.toLowerCase(),
+              ),
+            )) &&
+          (!req.featCategory ||
+            selected.some(
+              (item) =>
+                item.category === "feat" &&
+                rows.some(
+                  (r) =>
+                    r.category === "feat" &&
+                    r.label === item.label &&
+                    r.source === item.source &&
+                    req.featCategory?.includes(r.featType ?? ""),
+                ),
+            )) &&
           (!req.ability ||
             req.ability.some((group) =>
               Object.entries(group).every(
@@ -81,6 +122,10 @@ export function characterOptions(
       )
     )
       return false;
+    return true;
+  }
+  function feat(row: Option, extra: boolean) {
+    if (!requirements(row)) return false;
     switch (row.featType) {
       case "O":
         return true;
@@ -107,6 +152,7 @@ export function characterOptions(
   }
   return {
     progression: valid ? cls?.progression?.[level - 1] : undefined,
+    requirements,
     subclassLevel,
     subclass: valid && !!className?.trim() && level >= subclassLevel,
     feat,

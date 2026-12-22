@@ -1,9 +1,10 @@
+import { guidance, type Source } from "../../packages/domain/guidance";
 import { ScoreBuilder } from "./score-builder";
 import {
   allocation, scoreDraft, scoreFields, validScores, type Allocation, type ScoreDraft,
 } from "../../packages/domain/scores";
 import { campaignLevels, checkMagic, modeKey, spellList } from "../../packages/domain/magic";
-import { hasLibrary, readDetail } from "./static-catalog";
+import { characterRules, hasLibrary, readDetail } from "./static-catalog";
 import {
   wearArmor,
   backgroundRule,
@@ -24,6 +25,7 @@ import { identity, SheetPreview } from "./sheet-preview";
 import { Chapter, SheetDetails } from "./sheet-details";
 import {
   backgrounds,
+  classSkillCount,
   classes,
   initialValues,
   rankKey,
@@ -148,12 +150,7 @@ export function Sheets({
       : backgrounds,
     originsOf?.background?.label || fields.Background,
   );
-  const classSkills =
-    rule?.names[0] === "Ladro"
-      ? 4
-      : ["Bardo", "Ranger"].includes(rule?.names[0] ?? "")
-        ? 3
-        : 2;
+  const classSkills=classSkillCount(rule);
   const [catalog, setCatalog] = useState<{ cid: string; levels: Map<string, number> }>();
   const needLevels = !!sheet && (!hasLibrary || !!sheet.data.spellbook) &&
     (!creating || step >= 4);
@@ -170,14 +167,30 @@ export function Sheets({
   }, [db, cid, needLevels]);
   const spells = spellList(sheet?.data.spellbook, learned,
     catalog?.cid === cid ? catalog.levels : new Map());
+  const rulesKey=JSON.stringify(links.filter(r=>["class","subclass","race","background","feat","optionalfeature"].includes(r.category)));
+  const [loaded,setLoaded]=useState<{key:string;rows:Source[]|null}>();
+  const [attempt,retryRules]=useState(0);
+  useEffect(()=>{
+    if(!hasLibrary || rulesKey==="[]")return;
+    let active=true;
+    characterRules(JSON.parse(rulesKey)).then(rows=>{
+      if(active)setLoaded({key:rulesKey,rows});
+    },()=>{if(active)setLoaded({key:rulesKey,rows:null})});
+    return ()=>{active=false};
+  },[rulesKey,attempt]);
+  const guiding=hasLibrary&&fields[modeKey]==="Guidata";
+  const waiting=guiding&&rulesKey!=="[]"&&(loaded?.key!==rulesKey||!loaded.rows);
+  const guide=guiding&&loaded?.key===rulesKey&&loaded.rows
+    ? guidance(loaded.rows,fields,spells,background?.skills):undefined;
   const magic = checkMagic({
     ...fields,
     Classe: originsOf?.class?.label || fields.Classe,
     Specie: originsOf?.race?.label || fields.Specie,
     Talento: originsOf?.feat?.label || fields.Talento,
-  }, spells);
+  }, spells, guide);
   const magicInitiate = magic.initiate;
   const modeControl = (
+    <>
       <label>
         {hasLibrary ? "Modalità scheda" : "Modalità magia"}
         <select
@@ -192,6 +205,10 @@ export function Sheets({
           <option>Libera</option>
         </select>
       </label>
+      {waiting && (loaded?.key===rulesKey && !loaded.rows
+        ? <p role="alert">Regole non disponibili. Verifica la sessione o passa a Libera. <button type="button" onClick={()=>{setLoaded(undefined);retryRules(v=>v+1)}}>Riprova</button></p>
+        : <small>Caricamento delle regole selezionate…</small>)}
+    </>
   );
   const magicControls = (
     <fieldset className="magic-controls">
@@ -261,6 +278,11 @@ export function Sheets({
     if (!fields["Tratti della specie"]) missing[3].push("Tratti della specie");
     if (!fields.Aspetto || !fields["Storia e personalità"])
       missing[3].push("Aspetto e storia");
+    if(guide){
+      if(guide.order.length&&!guide.chosenOrder)missing[0].push("Ordine della classe");
+      for(const variant of guide.variants)if(!variant.options.includes(fields[variant.field]))missing[0].push(variant.field);
+      if(guide.skillErrors.length)missing[2].push("Rivedi le competenze · "+guide.skillErrors.join(", "));
+    }
     missing[4].push(...magic.errors, ...magic.review);
     return missing;
   }
@@ -325,6 +347,8 @@ export function Sheets({
       <SheetLibrary
         key={section}
         section={section}
+        guide={guide}
+        setOption={(name,value)=>change({...fields,[name]:value})}
         guidedClass={fields[modeKey] === "Guidata" ? rule?.names : undefined}
         fields={fields}
         origins={originsOf}
@@ -353,7 +377,7 @@ export function Sheets({
         links={links}
         characterClass={originsOf?.class?.label || fields.Classe}
         disabled={busy}
-        add={async (choice, equip) => {
+        add={async (choice, equip, granted) => {
           wait(true);
           warn("");
           try {
@@ -368,12 +392,13 @@ export function Sheets({
                 return current;
               const origins = { ...current.data.origins };
               if (slot) delete origins[slot];
-              const imported = importChoice(
+              let imported = importChoice(
                 current.data.fields,
                 bookRefs(current.data.library),
                 choice,
                 record,
               );
+              if(granted) imported=importChoice(imported.fields,imported.library,granted);
               if (equip)
                 imported.fields = wearArmor(imported.fields, choice, record.ac);
               if (slot === "race" && !lookup(speciesRules, choice.label)) {
@@ -528,7 +553,7 @@ export function Sheets({
     edit(fresh(uid));
   }
   async function save(draft: Sheet, motive: FormDataEntryValue | null) {
-    if (busy) return;
+    if (busy || waiting) return;
     if (creating && (!draft.data.abilities ||
         !validScores(draft.data.abilities, backgroundName, draft.data.fields))) {
       warn("Controlla i punteggi e i bonus del background.");
@@ -643,6 +668,7 @@ export function Sheets({
         fields={fields}
         change={change}
         spells={spells}
+        guide={creating && guide?.className ? guide : undefined}
         guided={magic.guided}
       />
     );
@@ -782,6 +808,7 @@ export function Sheets({
                 return;
               }
               warn("");
+              if (waiting) return;
               if (step === 4 && magic.errors.length) {
                 warn("Correggi le magie indicate o passa alla modalità libera.");
                 return;

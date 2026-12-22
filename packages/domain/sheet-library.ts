@@ -154,7 +154,7 @@ export function importChoice(
   return { fields: next, library: [...links, ref] };
 }
 
-const skillNames = new Map(
+export const skillNames = new Map(
   Object.entries({
     athletics: "Atletica",
     acrobatics: "Acrobazia",

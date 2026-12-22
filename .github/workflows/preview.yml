@@ -33,6 +33,21 @@ jobs:
           [[ "$PREVIEW_SHA" =~ ^[0-9a-f]{40}$ && "$PREVIEW_SHA" == "$APPROVED_SHA" ]]
           [[ "$PREVIEW_BRANCH" =~ ^(main|codex/[0-9]+-[a-z0-9-]+)$ ]]
           test "$(git ls-remote --heads "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$PREVIEW_BRANCH" | cut -f1)" = "$PREVIEW_SHA"
+      - name: Registra gli alias prima di compilare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/dungeonspace"
+          pages() {
+            curl -fsS --max-time 25 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api$1"
+          }
+          prod=$(pages '' | jq -er '.result | select(.production_branch == "main" and .subdomain == "dungeonspace.pages.dev") | .canonical_deployment.id')
+          preview=$(pages '/deployments?env=preview&per_page=100' | jq -er --arg url "$PREVIEW_URL" '[.result[] | select((.aliases // []) | index($url))] | select(length == 1) | .[0].id')
+          [[ "$prod" =~ ^[0-9a-f-]+$ && "$preview" =~ ^[0-9a-f-]+$ ]]
+          echo "INITIAL_PRODUCTION_ID=$prod" >> "$GITHUB_ENV"
+          echo "INITIAL_PREVIEW_ID=$preview" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.PREVIEW_SHA }}

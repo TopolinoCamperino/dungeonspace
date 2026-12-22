@@ -47,15 +47,31 @@ export function characterOptions(kind, record) {
       });
     return { subclassLevel, styleLevel, progression };
   }
-  if (kind === "feat") {
+  if (kind === "feat" || kind === "optionalfeature") {
     const levels = (record.prerequisite ?? [])
       .map((p) => p.level?.level ?? p.level)
       .filter(Number.isInteger);
     return {
-      featRequirements: record.prerequisite?.map(({ ability, feat }) => ({
-        ability,
-        feat,
-      })),
+      featRequirements: record.prerequisite?.map(
+        ({
+          ability,
+          feat,
+          spellcasting2020,
+          proficiency,
+          featCategory,
+          optionalfeature,
+          level,
+        }) => ({
+          ability,
+          feat,
+          spellcasting2020,
+          proficiency,
+          featCategory,
+          optionalfeature,
+          className: level?.class?.name,
+          level: level?.level ?? level,
+        }),
+      ),
       featType: record.category,
       minimumLevel: levels.length ? Math.min(...levels) : undefined,
     };
