@@ -10,6 +10,12 @@ Usa l’indirizzo dell’account già abilitato. Il codice della campagna non cr
 
 Il servizio email predefinito di Supabase è limitato agli indirizzi del team Supabase. Il limite configurato è di due email all’ora per l’intero progetto, condiviso con la beta. Per inviare email a tester esterni, configurare un [provider SMTP](https://supabase.com/docs/guides/auth/auth-smtp) in Supabase Auth con mittente verificato e adeguare il limite di invio. Le credenziali restano sul server.
 
+## Permessi per i nuovi contenuti
+
+Per nuovi contenuti configurare solo nell’ambiente GitHub `preview` il secret `PREVIEW_R2_API_TOKEN` con permesso **Workers R2 Storage → Edit** sul solo account del progetto. [Cloudflare](https://developers.cloudflare.com/r2/api/tokens/) limita i token per singolo bucket all’API S3. Il token REST di Wrangler ha quindi accesso a tutti i bucket dell’account. Tenerlo separato da `CLOUDFLARE_API_TOKEN`, usato per Pages. Prima di pubblicare, controllare il codice della revisione e avviare **Verifica accesso R2 preview** da `main`. Il test crea un oggetto sintetico casuale sotto `checks/`, confronta i byte e lo rimuove, senza avviare Pages o Supabase. Se il runner viene interrotto, verificare la chiave del test nel log.
+
+Il workflow di preview legge il token R2 per gli upload solo quando cambiano i contenuti. Lo script da `main` verifica gli hash e carica solo chiavi assenti sotto `catalog/` e `media/`. Un errore di accesso interrompe il deploy. Nessuna cancellazione di contenuti precedenti.
+
 ## Ripubblicazione
 
 Da **Actions → Anteprima Pages → Run workflow** scegli `main` e indica il branch R2 e il suo SHA completo. Prima di avviare il workflow, verifica SHA e diff della PR, esito della CI e compatibilità con il database condiviso. L’ambiente `preview` accetta solo esecuzioni da `main` e prosegue senza approvazione manuale. Il runner verifica i riferimenti remoti e la corrispondenza del workflow, poi esegue le prove sintetiche e la build. Serve una revisione che includa `scripts/deploy-preview.mjs`.

@@ -4,7 +4,7 @@ Le configurazioni Pages di preview e produzione condividono il bucket privato `d
 
 ## Procedura manuale
 
-Dalla radice pulita della versione da pubblicare esportare le due variabili pubbliche VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY della preview. Usare Wrangler 4.59.1 autenticato nell’account del progetto. In Bash indicare in WRANGLER_JS il percorso assoluto di `wrangler/bin/wrangler.js` nell’installazione npm.
+Dalla radice pulita della versione da pubblicare esportare le due variabili pubbliche VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY della preview. Preferire il [workflow di preview](preview.md). Per le operazioni manuali usare Wrangler 4.59.1 con CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN configurati per la sola operazione autorizzata. Impostare il token R2 per i due upload e quello Pages per il deploy. In Bash indicare in WRANGLER_JS il percorso assoluto di `wrangler/bin/wrangler.js` nell’installazione npm.
 
 ```bash
 pnpm build:preview
