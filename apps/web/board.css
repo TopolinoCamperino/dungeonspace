@@ -207,7 +207,7 @@
   color: var(--lichen);
   font-size: 20px;
 }
-.field-sheet dl div {
+.field-sheet > dl div {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;

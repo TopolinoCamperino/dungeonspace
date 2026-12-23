@@ -7,11 +7,11 @@ import { fetchBooks, revision } from "./beta-books.mjs";
 const owner = "10000000-0000-0000-0000-000000000001";
 const player = "10000000-0000-0000-0000-000000000002";
 const sheet = "10000000-0000-0000-0000-000000000003";
-import kinds from "../packages/domain/catalog-kinds.json" with { type: "json" };
+import { indexRows } from "./catalog-index.mjs";
 
 const { entries, references } = await fetchBooks();
 console.log("Rimandi in revisione privata", references.counts);
-assert.equal(entries.length, 2983);
+assert.equal(entries.length, 3421);
 for (const [kind, count] of [
   ["class", 12],
   ["subclass", 48],
@@ -33,25 +33,7 @@ for (const type of ["classFeature", "subclassFeature"]) {
     entries.filter((e) => e.kind === type).length,
   );
 }
-const rows = entries.map(({ kind, source, id, label, page, record }) => {
-  assert(Number.isInteger(page) && page > 0);
-  assert(!record._copy);
-  assert(kinds[kind]);
-  const fields = [kinds[kind], "p. " + page];
-  if (record.className) fields.push(record.className);
-  if (record.subclassShortName) fields.push(record.subclassShortName);
-  if (kind.endsWith("Feature")) fields.push("Livello " + record.level);
-  if (kind === "spell") fields.push("Livello " + record.level);
-  if (kind === "monster" && record.cr != null)
-    fields.push("GS " + (record.cr.cr ?? record.cr));
-  return {
-    source,
-    entry: id,
-    label,
-    description: fields.join(" · "),
-    category: kind,
-  };
-});
+const rows = indexRows(entries);
 const db = new PGlite();
 try {
   await db.exec(readFileSync("scripts/supabase-fixture.sql", "utf8"));

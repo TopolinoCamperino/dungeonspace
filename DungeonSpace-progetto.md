@@ -267,18 +267,7 @@ La sequenza delle PR fotografa il prototipo. La PR #4 ha anticipato la sincroniz
 
 ## 7. Flusso Git
 
-**Repository** [TopolinoCamperino/dungeonspace](https://github.com/TopolinoCamperino/dungeonspace), privato, branch predefinito `main`, commit iniziale `59aaaf7`. Il checkout usa già `origin` via HTTPS. Al 18 dicembre il piano iniziale è nella PR #1 e il codice nelle PR #2 → #3 → #4 → #5. Seguire [CONTRIBUTING.md](CONTRIBUTING.md) e [AGENTS.md](AGENTS.md).
-
-### Regola di consegna di una funzionalità
-
-1. Aprire una issue con obiettivo, criteri di accettazione, test, dipendenze e referente. Creare da `origin/main` aggiornato un branch `codex/<id>-<descrizione>`. Se la dipendenza è in revisione, partire dal suo branch, dichiarare la base nella PR e riallinearla dopo ogni integrazione. Una modifica funzionale per PR. Coordinare le migrazioni prima di modificare lo stesso schema.
-2. Usare `pnpm feature:finish` come comando di completamento obbligatorio per sviluppatori e agenti. Verificare lo SHA remoto dopo il push. Dopo aver completato la funzione, creare commit mirati ed eseguire il comando come ultimo passo automatico del lavoro. Nessuna selezione indiscriminata di file.
-3. Lo script controlla remote, branch, albero pulito e presenza di commit oltre `origin/main`. Il controllo non rileva se il branch è già pubblicato. Memorizza SHA e branch, cerca segreti e asset vietati, esegue `pnpm verify` e ricontrolla SHA, branch e albero pulito. Se tutto passa, esegue automaticamente `git push --set-upstream origin HEAD` sul branch corrente. Vietare main, master, HEAD scollegato e push forzati. Se il remoto è avanzato, integrare le modifiche, risolvere i conflitti e ripetere i test.
-4. `pnpm verify` esegue lint, test unitari, controllo migrazioni, tipi, build ed E2E Chromium. DS-02 aggiunge un database locale da zero e test delle policy. Fallimento o dipendenza mancante interrompono il push e mostrano come riprovare. Un hook `pre-push` può richiamare lo stesso controllo per i push manuali, senza invocare di nuovo il push.
-5. GitHub Actions ripete i controlli su push e pull request con Node 24. La CI aggiunge Firefox e WebKit. Aprire una PR in bozza con riepilogo, prove, migrazioni e procedura di ritorno. Con la CI verde, l’autore può integrare la propria PR seguendo [CONTRIBUTING.md](CONTRIBUTING.md).
-6. Richiedere a un amministratore di verificare la disponibilità delle [protezioni per branch privati](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) nel piano corrente e configurare verifiche obbligatorie e divieto di force push su main. Se il piano non lo permette, applicare la stessa procedura nel team esplicitandone il limite.
-
-Il push automatico parte localmente alla conclusione della funzione. La CI remota può verificare solo commit già arrivati su GitHub. Separare quindi push, merge e rilascio. Evitare un push a ogni salvataggio, che esporrebbe anche modifiche parziali. Nessun deploy di produzione dai branch di lavoro.
+Il flusso attuale, dalla PR al sito, è in [Come si lavora](docs/flusso.md). Le regole di consegna sono in [CONTRIBUTING.md](CONTRIBUTING.md) e quelle per gli agenti in [AGENTS.md](AGENTS.md).
 
 ## 8. Collaudo e rilascio
 
@@ -307,7 +296,7 @@ Scenario comune con un DM, cinque giocatori, 40 token, 300 segmenti e mappa da 4
 
 ### Gestione operativa
 
-- Ambienti locale, test e produzione separati. Hosting statico HTTPS su [Cloudflare Pages, esclusivamente piano Free](docs/adr/0002-cloudflare-pages-free.md) e progetto Supabase in regione vicina al gruppo. Usare dati sintetici nelle anteprime. Conservare segreti nei gestori degli ambienti e fornire un file di esempio privo di credenziali.
+- Sviluppo in locale e [un solo ambiente online](docs/adr/0004-ambiente-unico.md), con link di prova per le PR sugli stessi dati. Hosting statico HTTPS su [Cloudflare Pages, esclusivamente piano Free](docs/adr/0002-cloudflare-pages-free.md) e progetto Supabase in regione vicina al gruppo. Usare dati sintetici in locale e nella CI. Conservare segreti nei gestori degli ambienti e fornire un file di esempio privo di credenziali.
 - Prima della beta misurare storage delle varianti, traffico in uscita, connessioni simultanee, messaggi e minuti CPU per mappa. Stimare il costo mensile da tali consumi e dalle tariffe del piano scelto. Impostare allarmi di spesa e quote per caricamento.
 - Backup separati di database e file, con verifica periodica di ripristino in ambiente isolato. Obiettivi iniziali di perdita massima di 24 ore in caso di disastro e ripristino entro 4 ore, da confermare con una prova. Salvare ogni azione confermata durante il normale funzionamento.
 - Migrazioni additive compatibili con il client precedente. Provare il ritorno alla build precedente e conservare una copia prima di interventi distruttivi. Registrare errori con ID richiesta e versione, escludendo chat, note, token di invito e contenuti protetti.

@@ -12,7 +12,7 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   const read = (user, args = {}) =>
     call("rest/v1/rpc/sheets", { cid, ...args }, user.access_token);
   const save = async (reason, revision) => {
-    await guest.getByLabel("Motivo della modifica").fill(reason);
+    await guest.getByLabel(revision === 1 ? "Motivo della creazione" : "Motivo della modifica").fill(reason);
     await button("Salva scheda").click();
     await expect(button("Olmo · v" + revision)).toBeVisible();
   };
@@ -20,19 +20,30 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await button("Nuova scheda").click();
   await name.fill("Olmo");
   await picker.selectOption({ label: "Prova class" });
-  await notes.fill("Nota manuale");
   await button("Consulta il compendio").click();
   await guest.getByLabel("Cerca per nome").fill("Prova class");
   await expect(guest.locator(".catalog li")).toContainText(["Prova class"]);
   await button("Vai alle schede").click();
+  await guest.getByLabel("Specie (manuale)").fill("Umano");
+  await guest.getByLabel("Background (manuale)").fill("Guida");
+  await button("Continua").click();
+  await guest.getByLabel("CA", { exact: true }).fill("12");
+  await guest.getByLabel("PF massimi", { exact: true }).fill("10");
+  await guest.getByLabel("Velocità", { exact: true }).fill("30");
+  for (let step = 1; step < 4; step++) await button("Continua").click();
+  await guest.getByText("Incantesimi e slot", { exact: true }).click();
+  await notes.fill("Nota manuale");
+  await button("Continua").click();
   await save("Creazione", 1);
-  await button("Olmo · v1").click();
+  await button("Modifica Olmo · v1").click();
+  await expect(guest.locator(".character-editor .score-grid").getByRole("spinbutton", { name: /^Forza/ })).toHaveJSProperty("readOnly", true);
+  await expect(guest.getByLabel("Modificatori per forza", { exact: true })).toHaveJSProperty("readOnly", true);
   await guest.getByLabel("Cerca incantesimo").fill("Prova spell");
   await spell.check();
   await save("Apprendimento", 2);
   await guest.reload();
   await sheets.click();
-  await button("Olmo · v2").click();
+  await button("Modifica Olmo · v2").click();
   await expect(name).toHaveValue("Olmo");
   await expect(notes).toHaveValue("Nota manuale");
   await expect(picker.locator("option:checked")).toHaveText("Prova class");
@@ -41,6 +52,13 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await guest.setViewportSize(size);
 
   const sheet = (await read(player)).find((s) => s.data.fields.Nome === "Olmo");
+  assert.equal(sheet.data.abilities.method, "standard");
+  const invalid = structuredClone(sheet.data);
+  invalid.fields.Forza = "30";
+  assert.equal(await call("rest/v1/rpc/save_sheet", {
+    cid, sid: sheet.sheet_id, expected: sheet.revision, assignee: player.user.id,
+    payload: invalid, motive: "Punteggio non ammesso",
+  }, player.access_token, true), 400);
   const history = { history: sheet.sheet_id };
   const versions = await read(player, history);
   assert.deepEqual(versions.map((v) => v.revision), [2, 1]);

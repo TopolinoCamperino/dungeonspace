@@ -1,3 +1,4 @@
+import { scoreFixture } from "./score-fixture.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -150,9 +151,11 @@ export async function rehearse(bundle, rows) {
         const origins = Object.fromEntries(
           choices.map((c) => [c.category, c.ref]),
         );
+        const scores = scoreFixture(origins.background?.label);
         const payload = {
           formula: "manual-v1",
-          fields: { Nome: "Prova" },
+          abilities: scores.abilities,
+          fields: { ...scores.fields, Nome: "Prova" },
           origins,
           spellbook: spells
             ? {
@@ -221,7 +224,10 @@ export function verifyPackage(dir) {
   const bundle = prepare(info.rows, info.notice);
   if (
     JSON.stringify(info.lock) !== JSON.stringify(manifest.beta) ||
-    JSON.stringify(info.hashes) !== JSON.stringify(expectedHashes) ||
+    // Packages staged before the additional index files remain verifiable.
+    (JSON.stringify(info.hashes) !== JSON.stringify(expectedHashes) &&
+      digest(JSON.stringify(info.hashes)) !==
+        "ce705b30f55b1b6b282a562aef4a27eb755e341a7346c896a8ff5b2aa5949cc1") ||
     info.version !== bundle.version ||
     info.activate !== digest(bundle.sql) ||
     info.withdraw !== digest(bundle.withdraw) ||

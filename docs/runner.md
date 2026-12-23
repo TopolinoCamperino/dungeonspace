@@ -6,9 +6,10 @@ Usare `runs-on: ubuntu-latest` e Bash in tutti i workflow. Ogni job riceve una m
 
 - **Verifica** esegue `pnpm verify`, Firefox, WebKit e la partita sintetica. Installare i browser Playwright con `--with-deps`. Con un prefisso npm locale aggiungere la sottocartella `bin` al PATH.
 - **Supabase locale** richiede Docker Linux, psql e xxd. Usare un progetto distinto per esecuzione e tentativo, Mailpit locale e soli dati sintetici. Mantenere le prove di ripristino e la pulizia con `supabase stop --no-backup` anche in caso di errore.
-- Controllare entrambi i job sull’ultimo commit della PR. **Mappe sintetiche** parte manualmente o quando la PR cambia il benchmark o il relativo workflow.
+- **Link di prova** pubblica la versione della PR e ne scrive l’indirizzo in un commento. Il job `library` di Verifica prova i manuali con dati sintetici.
+- Controllare tutti i job sull’ultimo commit della PR. **Mappe sintetiche** parte manualmente o quando la PR cambia il benchmark o il relativo workflow.
 - Se un job resta in coda, controllare evento, concorrenza e [stato di Actions](https://www.githubstatus.com/). Segnalare all’amministratore URL del job, SHA ed etichetta richiesta. Se un vecchio branch richiede Windows, aggiornarlo prima di una nuova esecuzione. Conservare tutti i controlli.
 
 ## Pubblicazione
 
-Mantenere i permessi minimi, i vincoli su repository e branch e i blocchi di concorrenza dei rilasci. Non esporre segreti nei log o nelle prove delle PR. Non avviare pubblicazioni per collaudare un runner. [Anteprima Pages](preview.md) parte manualmente da main. Coordinare ogni modifica a `beta.yml` o `scripts/beta-auth.mjs` perché può attivare il [rilascio della beta](beta.md) dopo Verifica su main.
+Mantenere i permessi minimi, i vincoli su repository e branch e i blocchi di concorrenza dei rilasci. Non esporre segreti nei log o nelle prove delle PR. Non avviare pubblicazioni per collaudare un runner. Il [rilascio](beta.md) parte a ogni integrazione in main e pubblica solo dopo le due verifiche riuscite sullo stesso commit.

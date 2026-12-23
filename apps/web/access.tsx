@@ -7,6 +7,7 @@ import { Sheets } from "./sheets";
 import { Journal } from "./journal";
 import { Sessions } from "./sessions";
 import { Compendium } from "./compendium";
+import { configureBooks } from "./static-catalog";
 import { useState, useEffect, type FormEvent } from "react";
 import {
   createClient,
@@ -22,6 +23,10 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const client =
   url && key?.startsWith("sb_publishable_") ? createClient(url, key) : null;
+if (client)
+  configureBooks(
+    async () => (await client.auth.getSession()).data.session?.access_token,
+  );
 
 type Campaign = { id: string; name: string; owner_id: string };
 type Member = { user_id: string; campaign_id: string; role: string };
@@ -578,6 +583,7 @@ function Lobby({
                 db={db}
                 cid={c.id}
                 uid={user.id}
+                canAssign={role === "owner" || role === "dm"}
                 players={members
                   .filter((m) => m.campaign_id === c.id && m.role === "player")
                   .map((m) => m.user_id)}

@@ -1,3 +1,4 @@
+import { scoreFixture } from "./score-fixture.mjs";
 // Run only in the assembled snapshot. The database and all three identities are disposable.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -155,6 +156,7 @@ async function run(dir) {
         return [k, options[index % options.length].ref];
       }),
     );
+    const scores = scoreFixture(origins.background?.label);
     const model = id();
     await rpc(
       "save_sheet($1,$2,0,$3,$4,'Creazione')",
@@ -162,7 +164,8 @@ async function run(dir) {
       uid,
       JSON.stringify({
         formula: "manual-v1",
-        fields: { Nome: "Eroe " + index, PF: "12", Incantesimi: "Nota manuale" },
+        abilities: scores.abilities,
+        fields: { ...scores.fields, Nome: "Eroe " + index, PF: "12", Incantesimi: "Nota manuale" },
         origins,
       }),
     );
