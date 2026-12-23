@@ -6,9 +6,13 @@ export async function libraryTree(repo, sha, request = fetch) {
     "https://api.github.com/repos/5etools-mirror-3/5etools-" +
     repo +
     "/git/trees/";
+  // Anonymous calls share a small hourly quota with every job on the same IP.
+  const token = process.env.GH_TOKEN;
+  const headers = token ? { Authorization: "Bearer " + token } : {};
   async function load(id, recursive) {
     assert(/^[a-f0-9]{40}$/.test(id));
     const r = await request(base + id + (recursive ? "?recursive=1" : ""), {
+      headers,
       signal: AbortSignal.timeout(60000),
     });
     if (!r.ok) throw Error("Indice " + repo + " HTTP " + r.status);

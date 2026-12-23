@@ -28,7 +28,7 @@ jobs:
       - run: pnpm verify
       - run: pnpm e2e:extra
       - run: node scripts/test-private-party.mjs --synthetic
-  preview-r2:
+  library:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -44,7 +44,8 @@ jobs:
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium --only-shell
-      - run: pnpm test:preview
+      - run: pnpm test:library
         env:
           VITE_SUPABASE_URL: https://ds-test.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_preview_test
+          GH_TOKEN: ${{ github.token }}

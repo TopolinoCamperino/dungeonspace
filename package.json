@@ -6,9 +6,7 @@
   "scripts": {
     "catalog:review": "node scripts/beta-books.mjs",
     "build:release": "tsc --noEmit && vite build --mode preview && node scripts/build-catalog.mjs && pnpm catalog:r2",
-    "build:preview": "pnpm build:release",
-    "test:preview": "pnpm build:preview && node scripts/test-preview-catalog.mjs",
-    "deploy:preview": "node scripts/deploy-preview.mjs",
+    "test:library": "pnpm build:release && node scripts/test-preview-catalog.mjs",
     "catalog:audit": "node scripts/audit-preview.mjs",
     "catalog:r2": "node scripts/library-media.mjs && node scripts/audit-preview.mjs --r2",
     "catalog:check": "node scripts/check-beta-catalog.mjs",

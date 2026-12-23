@@ -1,4 +1,4 @@
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import { libraryTree } from "../../scripts/library-tree.mjs";
 const sha = "a".repeat(40),
   sub = "b".repeat(40);
@@ -49,4 +49,18 @@ test("rifiuta un indice di un'altra revisione e un sottoalbero incompleto", asyn
   await expect(
     libraryTree("img", sha, async () => Response.json(responses.shift())),
   ).rejects.toThrow();
+});
+test("usa il token del runner solo se presente", async () => {
+  const seen = [];
+  const request = async (url, { headers }) => {
+    expect(new URL(url).origin).toBe("https://api.github.com");
+    seen.push(headers.Authorization);
+    return Response.json({ sha, truncated: false, tree: [] });
+  };
+  for (const token of ["", "synthetic"]) {
+    vi.stubEnv("GH_TOKEN", token);
+    await libraryTree("img", sha, request);
+  }
+  vi.unstubAllEnvs();
+  expect(seen).toEqual([undefined, "Bearer synthetic"]);
 });

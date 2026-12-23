@@ -11,14 +11,13 @@ Il progetto è a uso personale del gruppo. Anteprima e produzione condividevano 
 - La produzione pubblica la stessa build dell’anteprima, `pnpm build:release`. Il punto di partenza è la revisione `58a60eb` della #142, online in anteprima dal 23 dicembre.
 - Ogni utente registrato legge tutti i 12 volumi, senza distinzione tra master e giocatore. La registrazione resta libera per il lavoro dei collaboratori. Da rivedere insieme ai diritti sui manuali prima di allargare l’accesso.
 - Pages Free serve i file statici. Un Worker in `/catalog-data/*` legge il bucket privato dopo aver verificato la sessione Supabase. Le richieste al Worker consumano la quota gratuita. Se si esaurisce, sospendere i rilasci e mantenere il piano Free.
-- Il rilascio resta manuale, da main, con CI verde e approvazione. Le prove si fanno in locale e in CI. Questa scelta sostituisce il criterio di staging separato di DS-28.
+- L’avvio del rilascio resta manuale, da main, con CI verde. Dal 23 dicembre non serve più l’approvazione di un revisore. Le prove si fanno in locale e in CI. Questa scelta sostituisce il criterio di staging separato di DS-28.
 
-## Passaggi
+## Conseguenze
 
-1. Integrare la #142 e questo intervento, senza rilasciare.
-2. Avviare e verificare il [rilascio](../beta.md), che salva una copia cifrata del database prima delle migrazioni e reindirizza il vecchio indirizzo di anteprima alla produzione.
-3. Con una modifica successiva rimuovere i workflow Anteprima Pages e Verifica accesso R2 preview, i relativi script e i secret inutilizzati. Mantenere gli script condivisi con il rilascio, tra cui `preview-artifacts.mjs`, `preview-upload.mjs` e `preview-r2.mjs`.
-4. **Conservare il bucket `dungeonspace-preview`.** Nonostante il nome contiene i manuali usati dalla produzione. Conservare anche `deploy/preview/wrangler.toml`, che lo collega al sito.
+- Rimossi i workflow, gli script e le guide dell’anteprima. Il suo vecchio indirizzo reindirizza alla produzione.
+- **Conservare il bucket `dungeonspace-preview`.** Nonostante il nome contiene i manuali usati dalla produzione e le copie cifrate del database. `deploy/preview/wrangler.toml` lo collega al sito.
+- `preview-artifacts.mjs`, `preview-upload.mjs` e `preview-r2.mjs` mantengono il nome storico e fanno parte del rilascio.
 
 ## Ritorno alla versione precedente
 
