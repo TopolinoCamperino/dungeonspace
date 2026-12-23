@@ -583,6 +583,7 @@ function Lobby({
                 db={db}
                 cid={c.id}
                 uid={user.id}
+                canAssign={role === "owner" || role === "dm"}
                 players={members
                   .filter((m) => m.campaign_id === c.id && m.role === "player")
                   .map((m) => m.user_id)}

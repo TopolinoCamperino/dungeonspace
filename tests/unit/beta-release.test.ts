@@ -30,7 +30,7 @@ test("la beta richiede tutte le versioni remote in ordine", () => {
         stdio: "pipe",
       },
     );
-  expect(verify(rows).toString()).toContain("28 migrazioni");
+  expect(verify(rows).toString()).toContain("29 migrazioni");
   expect(() => verify(rows.slice(0, -1))).toThrow();
   expect(() => verify([...rows, " | 20261221000000 | date"])).toThrow();
   expect(() => verify(rows.reverse())).toThrow();

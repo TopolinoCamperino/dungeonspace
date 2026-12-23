@@ -18,6 +18,8 @@ Il workflow di preview esegue il passaggio di upload R2 solo quando cambiano i c
 
 ## Ripubblicazione
 
+Dal branch pulito esegui `pnpm deploy:preview --check` per verificare SHA remoto e workflow senza avviare Actions. Dopo la verifica SQL usa `pnpm deploy:preview` con GitHub CLI autenticata. Consulta la [procedura R2](preview-r2.md) per i controlli.
+
 Da **Actions → Anteprima Pages → Run workflow** scegli `main` e indica il branch R2 e il suo SHA completo. Prima di avviare il workflow, verifica SHA e diff della PR, esito della CI e compatibilità con il database condiviso. L’ambiente `preview` accetta solo esecuzioni da `main` e prosegue senza approvazione manuale. Il runner verifica i riferimenti remoti e la corrispondenza del workflow, poi esegue le prove sintetiche e la build. Serve una revisione che includa `scripts/deploy-preview.mjs`.
 
 Per identificare gli alias il runner legge fino a 100 deployment in [pagine da 25](https://developers.cloudflare.com/pages/configuration/api/). Se l’alias preview manca o è ambiguo, la pubblicazione si ferma.

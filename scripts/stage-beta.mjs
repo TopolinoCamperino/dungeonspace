@@ -1,3 +1,4 @@
+import { scoreFixture } from "./score-fixture.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -150,9 +151,11 @@ export async function rehearse(bundle, rows) {
         const origins = Object.fromEntries(
           choices.map((c) => [c.category, c.ref]),
         );
+        const scores = scoreFixture(origins.background?.label);
         const payload = {
           formula: "manual-v1",
-          fields: { Nome: "Prova" },
+          abilities: scores.abilities,
+          fields: { ...scores.fields, Nome: "Prova" },
           origins,
           spellbook: spells
             ? {
