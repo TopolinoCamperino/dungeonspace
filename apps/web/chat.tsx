@@ -1,3 +1,4 @@
+import { reveal } from "./reveal";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 type Message = {
@@ -26,9 +27,10 @@ export function Chat({
   uid?: string;
 }) {
   const [active, toggle] = useState(false),
-    [items, set] = useState<Message[]>([]),
+    [items, set] = useState<Message[]>(),
     [version, reload] = useState(0),
     [busy, wait] = useState(false),
+    [readError, fail] = useState(false),
     [error, warn] = useState("");
   const attempt = useRef({ key: "", id: "" });
   useEffect(() => {
@@ -41,7 +43,7 @@ export function Chat({
     void db.rpc("messages", { cid }).then(({ data, error }) => {
       if (current) {
         set(Array.isArray(data) ? data : []);
-        if (error) warn("Chat non disponibile.");
+        fail(!!error);
       }
     });
     return () => {
@@ -52,12 +54,20 @@ export function Chat({
   return (
     <details
       open={embedded}
+      id="chat"
+      tabIndex={-1}
       onToggle={(e) => {
         toggle(e.currentTarget.open);
-        set([]);
+        fail(false);
+        set(undefined);
       }}
     >
       <summary>Chat e dadi</summary>
+      {embedded === undefined && (
+        <button type="button" onClick={() => reveal("schede")}>
+          Torna alle schede
+        </button>
+      )}
       <form
         className="chat-form"
         onSubmit={async (e) => {
@@ -128,8 +138,15 @@ export function Chat({
         <button disabled={busy}>Invia</button>
       </form>
       {error && <p role="alert">{error}</p>}
+      {readError ? (
+        <p role="alert">Chat non disponibile. Riprova tra poco.</p>
+      ) : !items ? (
+        <p>Caricamento dei messaggi…</p>
+      ) : (
+        items.length === 0 && <p>Ancora nessun messaggio.</p>
+      )}
       <div className="chat-log" aria-label="Messaggi della campagna" role="log">
-        {items.map((m) => (
+        {items?.map((m) => (
           <section key={m.sender + m.request}>
             <small>
               {new Date(m.sent).toLocaleTimeString("it-IT", {
