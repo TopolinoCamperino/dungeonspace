@@ -78,7 +78,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 ## Configurazione temporanea delle prove
 
-- Il [rilascio](docs/beta.md) parte a mano da main e richiede l’approvazione dell’ambiente GitHub production. Per le prove usare una campagna dedicata, perché il database online è unico.
+- Il [rilascio](docs/beta.md) si avvia a mano da main e prosegue senza un’altra approvazione. Per le prove usare una campagna dedicata, perché il database online è unico.
 - **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare SMTP, attivare la verifica email e verificare gli account di prova.
 - Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nella home. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.
 

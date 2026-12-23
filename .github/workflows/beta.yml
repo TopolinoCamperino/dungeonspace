@@ -52,6 +52,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://ds-test.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_preview_test
+          GH_TOKEN: ${{ github.token }}
         run: pnpm test:library
       - uses: supabase/setup-cli@v1
         if: steps.gate.outputs.ready
