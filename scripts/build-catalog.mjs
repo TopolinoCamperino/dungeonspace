@@ -1,4 +1,5 @@
-import { writeFile } from "node:fs/promises";
+import { characterOptions } from "./character-options.mjs";
+import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { fetchBooks, revision, hashes } from "./beta-books.mjs";
 import { completeEntries, loadLore } from "./catalog-details.mjs";
@@ -54,6 +55,7 @@ const rows = indexRows(entries)
       category,
       path,
       index,
+      ...characterOptions(category, record),
       className: category === "subclass" ? record.className : undefined,
       level: category === "spell" ? record.level : undefined,
       classes: detail.classes,
@@ -94,8 +96,9 @@ assert.equal(
   309,
 );
 assert.equal(rows.filter((r) => r.lore).length, 541);
+await mkdir(".local", { recursive: true });
 await writeFile(
-  "dist/catalog.json",
+  ".local/catalog-base.json",
   JSON.stringify({
     revision,
     hashes: { ...hashes, ...fluff },

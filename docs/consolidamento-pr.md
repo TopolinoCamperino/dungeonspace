@@ -1,5 +1,7 @@
 # Consolidamento delle PR di DungeonSpace
 
+> **Documento storico.** Serve solo a recuperare contributi dalle PR precedenti alla #133, che ne ha riunite 27. Le indicazioni su anteprima, Windows, avvio dei rilasci e numero di migrazioni sono superate. Per lavorare seguire [Come si lavora](flusso.md) e verificare lo stato su GitHub.
+
 Fotografia del 20 dicembre 2026, prima della PR che aggiunge questo piano. Base `origin/main` a `a30f482`. Tutte le 44 PR erano bozze, 11 verso main e 33 verso un altro branch. La tabella riporta la base GitHub dichiarata. I gruppi seguono anche i merge già presenti nella storia Git.
 
 ## Decisione proposta

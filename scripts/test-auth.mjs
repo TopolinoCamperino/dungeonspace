@@ -201,19 +201,22 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(guest.getByText("Attendi il turno di Lira.")).toBeVisible();
     await master.getByRole("button", { name: "Campagne" }).click();
     await master.getByText("Schede personaggio", { exact: true }).click();
-    await master.getByText(/Creazione guidata/).click();
+    await master.getByRole("button", { name: "Nuova scheda" }).click();
+    await master.getByText("Profili di esempio", { exact: true }).click();
     await master.getByRole("button", { name: "Esploratrice" }).click();
     await master
       .getByLabel("Assegnazione", { exact: true })
       .selectOption(player.user.id);
+    for (let step = 0; step < 5; step++)
+      await master.getByRole("button", { name: "Continua", exact: true }).click();
     await master
-      .getByLabel("Motivo della modifica")
+      .getByLabel("Motivo della creazione")
       .fill("Assegnazione PG pronto");
     await master.getByRole("button", { name: "Salva scheda" }).click();
     await expect(master.getByText("Esploratrice · v1")).toBeVisible();
     await guest.getByRole("button", { name: "Campagne" }).click();
     await guest.getByText("Schede personaggio", { exact: true }).click();
-    await guest.getByText("Esploratrice · v1").click();
+    await guest.getByRole("button",{name:"Modifica Esploratrice · v1"}).click();
     await guest.getByText("Avanza al livello 2").click();
     await expect(guest.getByLabel("Scelte pendenti")).toHaveValue(/Livello 2/);
     await guest.getByLabel("Motivo della modifica").fill("Livello 2");

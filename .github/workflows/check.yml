@@ -28,3 +28,24 @@ jobs:
       - run: pnpm verify
       - run: pnpm e2e:extra
       - run: node scripts/test-private-party.mjs --synthetic
+  library:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: pnpm test:library
+        env:
+          VITE_SUPABASE_URL: https://ds-test.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_preview_test
+          GH_TOKEN: ${{ github.token }}

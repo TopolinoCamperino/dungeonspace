@@ -1,4 +1,4 @@
-import { searchCatalog } from "./static-catalog";
+import { hasLibrary as preview, searchCatalog } from "./static-catalog";
 import { CatalogDetail } from "./catalog-detail";
 import { TokenPreview } from "./catalog-art";
 import { groupResults } from "./catalog-groups";
@@ -43,13 +43,10 @@ const manuals: Record<string, string> = {
 };
 const category = (id: string) =>
   Object.hasOwn(kinds, id) ? kinds[id as keyof typeof kinds] : id;
-const preview =
-  import.meta.env.MODE === "preview" || import.meta.env.VITE_LIBRARY === "r2";
 const initial = { query: "", book: "", kind: "", page: 1 };
 
 export function Compendium({ db, cid }: Props) {
   const [active, toggle] = useState(false);
-  const [manualsOpen, showManuals] = useState(preview);
   return (
     <details
       id="catalogo"
@@ -65,15 +62,8 @@ export function Compendium({ db, cid }: Props) {
       <button type="button" onClick={() => reveal("diario")}>
         Vai al diario
       </button>
-      {preview && (
-        <button type="button" onClick={() => showManuals(!manualsOpen)}>
-          {manualsOpen
-            ? "Mostra catalogo della campagna"
-            : "Mostra tutti i manuali"}
-        </button>
-      )}
       {active && (
-        <Index key={cid + manualsOpen} db={db} cid={cid} local={manualsOpen} />
+        <Index key={cid} db={db} cid={cid} local={preview} />
       )}
     </details>
   );
@@ -179,9 +169,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
     <div className="catalog">
       {preview && (
         <p>
-          {local
-            ? "Manuali e avventure · Le schede usano le opzioni del catalogo della campagna."
-            : "Catalogo della campagna"}
+          Manuali e avventure · Le schede usano questi stessi 12 volumi.
         </p>
       )}
       <div className="catalog-filters">

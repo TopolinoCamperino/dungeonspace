@@ -1,8 +1,19 @@
+import type { Source } from "../../packages/domain/guidance";
+import { sameEntry, type BookRef } from "../../packages/domain/sheet-library";
+import { verifyIndex } from "../../packages/domain/preview-index";
+import type { OptionRules } from "../../packages/domain/character-options";
 import type { Detail } from "./catalog-detail";
 import { groupResults } from "./catalog-groups";
 
 type Location = { path: string; index: number; type: string };
-type Row = {
+type Row = OptionRules & {
+  itemType?: string;
+  weaponCategory?: string;
+  properties?: string[];
+  featureType?: string[];
+  subclassShortName?: string;
+  sheetClasses?: string[];
+  featureClass?: string;
   source: string;
   entry: string;
   category: string;
@@ -34,14 +45,70 @@ function catalog() {
     .then(async (response) => {
       if (!response.ok) throw Error();
       const data: Catalog = await response.json();
-      if (!data.rows?.length || !/^[a-f0-9]{40}$/.test(data.revision))
-        throw Error();
+      verifyIndex(data);
       return data;
     })
     .catch((error) => {
       current = undefined;
       throw error;
     }));
+}
+
+export const hasLibrary =
+  import.meta.env.MODE === "preview" || import.meta.env.VITE_LIBRARY === "r2";
+
+export async function sheetIndex() {
+  const { rows, revision } = await catalog();
+  return rows.map(
+    ({
+      source,
+      entry,
+      label,
+      category,
+      alias,
+      description,
+      className,
+      subclassLevel,
+      styleLevel,
+      featRequirements,
+      progression,
+      featType,
+      minimumLevel,
+      grants,
+      sheetClasses,
+      level,
+      featureClass,
+      itemType,
+      weaponCategory,
+      properties,
+      featureType,
+      subclassShortName,
+    }) => ({
+      source,
+      entry,
+      label,
+      category,
+      alias,
+      description,
+      className,
+      subclassLevel,
+      styleLevel,
+      featRequirements,
+      progression,
+      featType,
+      minimumLevel,
+      grants,
+      classes: sheetClasses,
+      level,
+      featureClass,
+      itemType,
+      weaponCategory,
+      properties,
+      featureType,
+      subclassShortName,
+      revision,
+    }),
+  );
 }
 
 export async function searchCatalog(
@@ -129,20 +196,13 @@ export function configureBooks(token: () => Promise<string | undefined>) {
   sessionToken = token;
 }
 
-async function readFile({ revision, hashes, packs }: Catalog, path: string) {
-  const hash = (packs ?? hashes)[path];
+async function readPack(hash: string) {
   if (!/^[a-f0-9]{64}$/.test(hash)) throw Error();
   let bytes = await cache(hash).catch(() => undefined);
   if (!bytes || !(await valid(bytes, hash))) {
-    const token = packs ? await sessionToken?.() : undefined;
-    if (packs && !token) throw Error();
-    const url = packs
-      ? location.origin + "/catalog-data/" + hash
-      : "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/" +
-        revision +
-        "/data/" +
-        path;
-    const response = await fetch(url, {
+    const token = await sessionToken?.();
+    if (!token) throw Error();
+    const response = await fetch("/catalog-data/" + hash, {
       headers: token ? { Authorization: "Bearer " + token } : undefined,
       redirect: "error",
       signal: AbortSignal.timeout(30000),
@@ -153,8 +213,46 @@ async function readFile({ revision, hashes, packs }: Catalog, path: string) {
     if (!(await valid(bytes, hash))) throw Error();
     await cache(hash, bytes).catch(() => undefined);
   }
-  const data = JSON.parse(new TextDecoder().decode(bytes));
-  return packs ? data[path] : data;
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function readFile({ packs }: Catalog, path: string) {
+  const data = await readPack(packs?.[path] ?? "");
+  return data[path];
+}
+
+// Group only active sources by content hash. Never fetch the whole collection.
+export async function characterRules(links: BookRef[]) {
+  const index = await catalog();
+  const packs = new Map<string, ReturnType<typeof readPack>>();
+  return Promise.all(
+    links.flatMap((link) => {
+      const row = index.rows.find((r) =>
+        sameEntry({ ...r, revision: index.revision }, link),
+      );
+      if (!row) return [];
+      const hash = index.packs?.[row.path] ?? "";
+      if (!packs.has(hash)) packs.set(hash, readPack(hash));
+      return [
+        packs.get(hash)!.then((data): Source => {
+          const record = data[row.path]?.[row.category]?.[row.index];
+          if (!record) throw Error("Regole mancanti");
+          return {
+            ...record,
+            entry: row.entry,
+            label: row.label,
+            category: row.category,
+            progression: row.progression,
+            subclassLevel: row.subclassLevel,
+            grants: row.grants,
+            featType: row.featType,
+            styleLevel: row.styleLevel,
+            source: row.source,
+            minimumLevel: row.minimumLevel,
+          };
+        }),
+      ];
+    }),
+  );
 }
 
 export async function loadArtwork(path: string) {
@@ -347,7 +445,7 @@ const distances: Record<string, string> = {
   sight: "Vista",
   unlimited: "Illimitata",
   feet: "ft",
-  miles: "mi",
+  miles: "ft",
 };
 const shapes: Record<string, string> = {
   cone: "Cono",
@@ -385,7 +483,11 @@ function spellFacts(s: Spell) {
       )
       .join(" / "),
     Gittata: d
-      ? [shapes[type], d.amount, distances[d.type] ?? d.type]
+      ? [
+          shapes[type],
+          d.type === "miles" && d.amount ? d.amount * 5280 : d.amount,
+          distances[d.type] ?? d.type,
+        ]
           .filter(Boolean)
           .join(" ")
       : "Speciale",

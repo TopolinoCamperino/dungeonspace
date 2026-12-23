@@ -1,3 +1,4 @@
+import { characterOptions } from "./character-options.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { collect, root, source } from "./library-files.mjs";
@@ -79,6 +80,7 @@ export async function extend(index, selected, assets) {
         .filter(Boolean)
         .join(" · "),
       level: record.level,
+      ...characterOptions(category, record),
       className: category === "subclass" ? record.className : undefined,
       code: record.abbreviation,
       group: record.set ?? record.pantheon,
@@ -113,9 +115,37 @@ export async function extend(index, selected, assets) {
   assert.equal(volumes.size, 12);
   for (const row of index.rows) {
     const { category, source: id, path, index: i } = row;
+    if (category === "spell") {
+      const list = spells[id]?.[row.label]?.class ?? [];
+      row.sheetClasses = [
+        ...new Set(
+          list
+            .filter(
+              (c) =>
+                (c.source === "XPHB" || c.source === "EFA") &&
+                (!c.definedInSource ||
+                  c.definedInSource === "XPHB" ||
+                  source.test(c.definedInSource)),
+            )
+            .map((c) => c.name),
+        ),
+      ];
+    }
     if (category === "chapter") continue;
     const target = selected.get(path),
       r = target[category][i];
+    if (r.weaponCategory) {
+      row.weaponCategory = r.weaponCategory;
+      row.properties = (r.property ?? []).map(
+        (p) => (p.uid ?? p).split("|")[0],
+      );
+    }
+    if (category === "optionalfeature") row.featureType = r.featureType;
+    if (category === "classFeature" || category === "subclassFeature") {
+      row.featureClass = r.className;
+      row.subclassShortName = r.subclassShortName;
+      row.level = r.level;
+    }
     const type = category + "Fluff";
     const fluff = records.get(key(type, { source: id, name: r.name }));
     const images = fluff ? (materialize(type, fluff).images ?? []) : [];

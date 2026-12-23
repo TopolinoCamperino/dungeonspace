@@ -1,3 +1,5 @@
+import { campaignOrigin } from "../../packages/domain/character-options";
+import { splitDescription } from "./catalog-description";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -41,12 +43,13 @@ export function OriginHistory({ origins }: { origins?: Origins }) {
 }
 
 export function SheetOrigins({
+  creating,
   db,
   cid,
   origins = {},
   change,
 }: {
-  db: SupabaseClient;
+  creating?:boolean; db: SupabaseClient;
   cid: string;
   origins?: Origins;
   change: (next: Origins) => void;
@@ -71,7 +74,7 @@ export function SheetOrigins({
   return (
     <fieldset className="origin-picker">
       <legend>Origini e classe</legend>
-      <p>Player’s Handbook · 2024</p>
+      <p>Catalogo della campagna · Player’s Handbook 2024</p>
       {failed ? (
         <p role="alert">
           Catalogo non disponibile. Le scelte salvate restano sulla scheda.
@@ -82,19 +85,24 @@ export function SheetOrigins({
         <p>Nessuna opzione attiva. Puoi compilare la scheda a mano.</p>
       ) : (
         <p>
-          Scegli le voci del personaggio. Inserisci caratteristiche, PF e bonus
-          a mano.
+          Scegli le voci del personaggio. Apri la descrizione di una voce per
+          consultarne i dettagli.
         </p>
       )}
       {(!choices || failed) && <OriginHistory origins={origins} />}
       {choices && (
         <div className="origin-grid">
           {slots.map((slot) => {
-            const available = choices.filter((row) => row.category === slot);
+            if(creating&&slot==="feat")return null;
+            const available = choices.filter((row) =>
+              row.category === slot && (slot !== "feat" || campaignOrigin(row.ref.label)),
+            );
             const saved = origins[slot];
             if (!available.length && !saved) return null;
             const selected =
               saved && available.find((row) => key(row.ref) === key(saved));
+            const description =
+              selected && splitDescription(selected.description);
             return (
               <div key={slot}>
                 <label>
@@ -131,16 +139,25 @@ export function SheetOrigins({
                     selezionarla di nuovo.
                   </p>
                 )}
-                {selected && (
+                {selected && description && (
                   <details>
-                    <summary>{selected.description.split("\n")[0]}</summary>
-                    <p>
-                      {selected.description.split("\n").slice(1).join("\n")}
-                    </p>
+                    <summary>{description.summary.split("\n")[0]}</summary>
+                    {description.summary.includes("\n") && (
+                      <p>
+                        {description.summary.split("\n").slice(1).join("\n")}
+                      </p>
+                    )}
                     <small>
+                      {description.page && <>p. {description.page} · </>}
                       {selected.ref.source} · {selected.ref.entry} · v
                       {selected.ref.version}
                     </small>
+                    {description.page && (
+                      <details>
+                        <summary>Attribuzione SRD</summary>
+                        <small>{description.attribution}</small>
+                      </details>
+                    )}
                   </details>
                 )}
               </div>

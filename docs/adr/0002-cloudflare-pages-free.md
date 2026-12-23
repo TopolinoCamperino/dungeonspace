@@ -9,8 +9,8 @@ Il frontend deve restare sempre su Cloudflare Pages **Free**. Escludere upgrade,
 ## Configurazione prevista
 
 - Usare la radice del repository, Node 24, pnpm 11.25.0 e il lockfile congelato. Eseguire `pnpm build` e pubblicare soltanto `dist/` su HTTPS.
-- Consentire il rilascio da `main` dopo CI verde. Disabilitare build automatiche dei branch e anteprime non necessarie. Non pubblicare credenziali, contenuti riservati o asset del DM.
-- Usare Pages per i file statici. Auth, comandi, persistenza e dati privati restano nel backend previsto su Supabase. Non attivare Pages Functions.
+- Consentire il rilascio da `main` dopo CI verde. Le uniche altre pubblicazioni sono i [link di prova delle PR](../flusso.md), rimossi alla chiusura. Non pubblicare credenziali, contenuti riservati o asset del DM.
+- Usare Pages per i file statici. Auth, comandi, persistenza e dati privati restano nel backend previsto su Supabase. Unica eccezione, il Worker dei manuali descritto nella [decisione 0004](0004-ambiente-unico.md).
 - Rinviare la pubblicazione finché il client dipende dalle rotte locali `/table` del plugin Vite. Prima del rilascio, collaudare accessi e ripresa tramite il backend remoto e verificare il ritorno alla versione precedente.
 
 ## Controlli prima della pubblicazione

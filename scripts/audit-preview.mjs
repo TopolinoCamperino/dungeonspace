@@ -7,7 +7,7 @@ import { digest } from "./srd-projection.mjs";
 import { revision, hashes } from "./beta-books.mjs";
 import fluff from "./beta-fluff.json" with { type: "json" };
 
-const index = JSON.parse(readFileSync("dist/catalog.json", "utf8"));
+const index = JSON.parse(readFileSync(".local/catalog-base.json", "utf8"));
 assert.equal(index.revision, revision);
 assert.deepEqual(index.hashes, { ...hashes, ...fluff });
 const files = new Map();

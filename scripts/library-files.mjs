@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { libraryTree } from "./library-tree.mjs";
 import { createHash } from "node:crypto";
 import { revision } from "./beta-books.mjs";
 const versions = {
@@ -13,16 +14,7 @@ export async function collect(repo, extra = new Set()) {
   const sha = versions[repo],
     cache = root + sha + ".json";
   if (!fs.existsSync(cache)) {
-    const r = await fetch(
-      "https://api.github.com/repos/5etools-mirror-3/5etools-" +
-        repo +
-        "/git/trees/" +
-        sha +
-        "?recursive=1",
-    );
-    const tree = await r.json();
-    if (tree.truncated || tree.sha !== sha)
-      throw Error("Indice non verificato " + repo);
+    const tree = await libraryTree(repo, sha);
     fs.writeFileSync(cache, JSON.stringify(tree));
   }
   const files = JSON.parse(fs.readFileSync(cache)).tree.filter(

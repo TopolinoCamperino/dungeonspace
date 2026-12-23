@@ -1,12 +1,14 @@
 # DungeonSpace
 
+**Per contribuire:** [Come si lavora](docs/flusso.md). Ogni PR ha un link di prova e il merge in main pubblica il sito.
+
 [Obiettivo della beta per i primi test](docs/beta-base.md) · [Stile definitivo · Il Grimorio Sommerso](DESIGN.md)
 
 [Piano di sviluppo](DungeonSpace-progetto.md) · [Roadmap e issue](docs/roadmap.md) · [Demo locale](docs/adr/0001-tavolo-locale.md) · [Architettura della beta](docs/adr/0003-beta-privata.md) · [Riferimento funzionale Roll20](roll20_documentazione_tecnica.md)
 
-[Beta privata](https://dungeonspace.pages.dev/access) · [Esito delle verifiche](docs/beta-review.md) · [Distribuzione](docs/beta.md)
+[Sito ufficiale](https://dungeonspace.pages.dev/access) · [Esito delle verifiche](docs/beta-review.md) · [Rilascio](docs/beta.md)
 
-La beta richiede un account invitato e l’appartenenza a una campagna. La **Mappa di campagna** usa la scena pubblicata in 2D. **Apri tavolo** conserva la stanza dimostrativa 2D/3D con turni separati.
+La registrazione è libera. Per entrare in una campagna esistente serve l’invito del master. La **Mappa di campagna** usa la scena pubblicata in 2D. **Apri tavolo** conserva la stanza dimostrativa 2D/3D con turni separati.
 
 ## Giocare sulla mappa pubblicata
 
@@ -58,9 +60,9 @@ pnpm dev
 
 Il server locale conserva in memoria la scena fino al riavvio. Tutti i client giocatore condividono il controllo di Lira. Il conteggio online indica le connessioni. La chiave temporanea del master cambia al riavvio. Non esporre Vite su internet. La build statica usa Supabase. Il master può caricare un PNG autorizzato nel portale e importare la geometria UVTT.
 
-## Hosting previsto
+## Hosting
 
-Il frontend userà [Cloudflare Pages esclusivamente sul piano gratuito](docs/adr/0002-cloudflare-pages-free.md). La pubblicazione resta sospesa finché le rotte locali del tavolo dipendono da Vite.
+Il sito usa [Cloudflare Pages esclusivamente sul piano gratuito](docs/adr/0002-cloudflare-pages-free.md) in un [unico ambiente online](docs/adr/0004-ambiente-unico.md). Si pubblica da solo a ogni merge in main. Le PR hanno un [link di prova](docs/flusso.md) sugli stessi dati. La demo con le rotte locali del tavolo resta sul computer di chi sviluppa.
 
 ## Verifica
 
@@ -74,6 +76,6 @@ Per le decisioni di prodotto e le prove leggere [BETA.md](BETA.md).
 
 La build statica apre il portale delle campagne. In sviluppo usare /access per il portale e / per la demo Vite. Definire in .env.local le variabili VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY con URL e chiave pubblicabile del progetto. Ogni variabile VITE è visibile al client. Usare soltanto la chiave pubblicabile con prefisso sb_publishable_.
 
-Configurare Site URL e autorizzare il percorso /access del sito nelle destinazioni Auth. La preview permette la registrazione libera e l’accesso con email e password. Ogni utente può creare campagne e ne diventa master. Il proprietario o il master genera nel portale un codice di campagna da inviare privatamente al destinatario. È possibile revocarlo dalla schermata di generazione. Il riscatto aggiunge la campagna all’elenco. Apri tavolo carica la scena della campagna dopo la verifica dei permessi. Il master assegna Lira a un giocatore tramite il suo identificativo. La scena predefinita comprende Lira e Varek. Turno, porta e posizioni sono salvati dal database a ogni comando accettato.
+Configurare Site URL e autorizzare il percorso /access del sito nelle destinazioni Auth. Il sito permette la registrazione libera e l’accesso con email e password. Ogni utente può creare campagne e ne diventa master. Il proprietario o il master genera nel portale un codice di campagna da inviare privatamente al destinatario. È possibile revocarlo dalla schermata di generazione. Il riscatto aggiunge la campagna all’elenco. Apri tavolo carica la scena della campagna dopo la verifica dei permessi. Il master assegna Lira a un giocatore tramite il suo identificativo. La scena predefinita comprende Lira e Varek. Turno, porta e posizioni sono salvati dal database a ogni comando accettato.
 
 I messaggi privati di Realtime segnalano gli aggiornamenti. Il client rilegge lo stato anche al ritorno online, al rientro nella scheda e ogni 15 secondi. Se manca la conferma, usare Riprova comando nella stessa pagina per riutilizzare l’identificativo della richiesta. Ricaricando la scheda si recupera l’ultimo stato confermato, senza ripetere azioni in sospeso. Campagne torna all’elenco.

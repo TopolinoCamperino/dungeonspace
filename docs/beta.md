@@ -1,12 +1,49 @@
-# Beta privata su Pages Free
+# Rilascio e link di prova
 
-**Prima di rilasciare**, consultare [BETA.md](../BETA.md). La procedura seguente descrive la beta precedente. Il workflow richiede un aggiornamento delle migrazioni e delle impostazioni Auth per supportare la registrazione libera.
+Dettagli tecnici della pubblicazione. Per il lavoro quotidiano leggere [Come si lavora](flusso.md). Requisiti in [BETA.md](../BETA.md).
 
-Il rilascio parte con la modifica del workflow beta o dello script Auth su main, oppure manualmente da Actions su main. Richiede Verifica e Supabase locale riusciti sullo stesso commit. Il controllo si ferma se cambiano le migrazioni previste. Per aggiungerne una, riesaminare SQL e aggiornare elenco e controllo finale.
+**Ogni merge in main va online da solo**, migrazioni comprese. Beta Pages Free compila mentre girano Verifica e Supabase locale, poi pubblica solo se entrambe riescono sullo stesso commit. Se main avanza nel frattempo, termina senza pubblicare e lascia il posto al commit più recente. Per ripetere un rilascio usare **Re-run** o l’avvio manuale da Actions su main.
 
-Il runner configura il sito Auth e aggiunge /access alle destinazioni, mantenendo quelle esistenti. Blocca le iscrizioni pubbliche. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
+Il runner legge Auth e si ferma se mancano la registrazione libera, il provider email, la conferma automatica, il sito https://dungeonspace.pages.dev o la destinazione /access su quel dominio. Conserva la posta predefinita. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
 
-La distribuzione usa Direct Upload statico sul progetto dungeonspace, senza Functions o richieste di cambio piano. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Verificare /access e il rientro di un membro invitato. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo. Al primo rilascio, se manca un deployment precedente, pubblicare una pagina di manutenzione.
+La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di cambio piano. Un [Worker limitato a /catalog-data](adr/0004-ambiente-unico.md) legge i manuali dal bucket R2 privato. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo.
+
+## Link di prova delle PR
+
+Ogni PR dal repository pubblica la propria versione su `https://pr-NUMERO.dungeonspace.pages.dev/access`. Il workflow **Link di prova** scrive l’indirizzo in un commento, lo aggiorna a ogni push e rimuove le versioni alla chiusura. Non attende la CI, che resta necessaria per il merge.
+
+Il link usa il database e i manuali del sito ufficiale. Non applica migrazioni e non carica manuali: il commento avvisa se la PR li cambia. Le PR in conflitto con la base e quelle da fork non ricevono il link.
+
+## Ordine del rilascio
+
+1. Il runner compila con la configurazione pubblica e verifica pacchetti e archivi. La prova dei manuali con una build sintetica gira in parallelo, nel job `library` di Verifica.
+2. Se l’indice dei manuali online coincide con la build salta R2, perché gli hash indicano il contenuto. Altrimenti, o se non riesce a leggerlo, controlla tutti gli oggetti e carica quelli assenti. Per forzare il controllo eseguire `scripts/preview-upload.mjs`. Un errore ferma il rilascio prima del database.
+3. **Copia di sicurezza, solo se ci sono nuove migrazioni.** `scripts/backup-db.sh` salva schema e dati in `backups/` nel bucket R2 privato, cifrati con SUPABASE_DB_PASSWORD, poi rilegge e decifra la copia. Senza una copia valida il rilascio si ferma. Se si cambia la password del database conservare quella precedente, che serve per aprire le vecchie copie.
+4. Applica le migrazioni, pubblica il sito e lo controlla. Tra i due passaggi il vecchio client può non riuscire a creare schede.
+5. Far ricaricare le pagine aperte, poi creare una scheda di prova e aprire un manuale come giocatore.
+
+Il token CLOUDFLARE_API_TOKEN deve poter scrivere su Pages e R2. La build scarica circa 2 GB di manuali. Il primo caricamento completo su R2 richiede più tempo.
+
+## Migrazioni
+
+Le migrazioni raggiungono il database online solo con il rilascio da main. Per aggiungerne una:
+
+1. Creare il file in `supabase/migrations` con una versione successiva all’ultima e i relativi test.
+2. Aggiungere il nome in fondo a `scripts/beta-migrations.txt`. Il rilascio si ferma se l’elenco non coincide con i file locali e, dopo l’applicazione, con il database.
+3. Mantenere la compatibilità con il client online: tra migrazione e pubblicazione passano alcuni secondi e le pagine già aperte restano alla versione precedente. Anche i link delle altre PR usano subito il nuovo schema.
+
+## Tornare all’avvio manuale
+
+Serve una decisione del proprietario, prima di usare dati da conservare.
+
+1. Togliere `push` da `.github/workflows/beta.yml` e lasciare `workflow_dispatch`.
+2. In `scripts/migrate-db.sh` eseguire `backup-db.sh` anche senza nuove migrazioni.
+3. Decidere se i link di prova possono ancora usare il database ufficiale.
+4. Aggiornare i test in `tests/unit/beta-release.test.ts`, [Come si lavora](flusso.md), [BETA.md](../BETA.md) e AGENTS.md.
+
+## Link di accesso
+
+Registrazione e login con password non inviano email. Il servizio predefinito di Supabase, usato per i link, scrive solo agli indirizzi del team e ha un limite di due email all’ora. Per altri destinatari configurare un [provider SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 
 ## Segnalazioni di rilascio
 
@@ -16,11 +53,11 @@ Il registro della build riporta SHA, ID di esecuzione, numero di file, peso tota
 
 ## Controllo della pubblicazione
 
-Dopo il caricamento su Pages, la pipeline confronta la risposta di `/access` con l’indice HTML della build e verifica anche i byte dello script principale. Ripete la richiesta fino a 15 volte per consentire la propagazione. Il controllo non apre una sessione e non invia email. Se fallisce, il caricamento può essere già avvenuto. Verificare la distribuzione attiva e la cache prima di ripetere il rilascio. Il controllo non annulla le migrazioni.
+Dopo il caricamento su Pages, `release-check.mjs --live` confronta con la build i byte di `/access`, dello script principale e dell’indice dei manuali. Controlla che ogni pacchetto e ogni archivio R2 sia raggiungibile e che la lettura anonima riceva 401. Ripete le prove fino a 15 volte per consentire la propagazione. Dopo il rilascio aprire una voce con un account registrato, perché il controllo non prova la lettura autenticata. Il controllo non apre una sessione e non invia email. Se fallisce, il caricamento può essere già avvenuto. Verificare la distribuzione attiva e la cache prima di ripetere il rilascio. Il controllo non annulla le migrazioni.
 
 ## Preparare la prima partita con due giocatori
 
-Nella [preview](preview.md) ogni partecipante crea il proprio account con email e password. Chi organizza la partita sceglie **Nuova campagna** dalla home. Il portale genera i codici della campagna. Non invia email.
+Nel [sito](https://dungeonspace.pages.dev/access) ogni partecipante crea il proprio account con email e password. Chi organizza la partita sceglie **Nuova campagna** dalla home. Il portale genera i codici della campagna. Non invia email.
 
 1. Seleziona la campagna e premi **Invita al tavolo**. Inserisci l’email usata dal giocatore per accedere. Se sei proprietario, lascia il ruolo **Giocatore**.
 2. Premi **Genera codice**, poi **Copia codice** e condividilo in privato con quel giocatore. Il codice dura 24 ore ed è monouso. Con **Nuovo invito** ripeti la procedura per il secondo giocatore.

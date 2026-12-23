@@ -1,3 +1,4 @@
+import { verifyIndex } from "../packages/domain/preview-index.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { digest } from "./srd-projection.mjs";
@@ -73,6 +74,7 @@ export async function pack(index, file, resolveDetail) {
     JSON.stringify({ version: 1, include: ["/catalog-data/*"], exclude: [] }),
   );
   index.mediaVersion = digest(Buffer.from(JSON.stringify(assets)));
+  verifyIndex({ ...index, packs });
   writeFileSync("dist/catalog.json", JSON.stringify({ ...index, packs }));
   console.log(ids.length, "pacchetti R2 equivalenti agli originali");
   return projected;

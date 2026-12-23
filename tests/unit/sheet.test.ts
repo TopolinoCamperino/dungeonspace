@@ -1,3 +1,15 @@
+import {
+  classes,
+  backgrounds,
+  speciesRules,
+  startingScores,
+  initialValues,
+  checkBonus,
+  calculated,
+  rankKey,
+  lookup,
+  skills,
+} from "../../packages/domain/creation";
 import { test, expect } from "vitest";
 import {
   adjustments,
@@ -31,4 +43,89 @@ test("fonti persistenti al riposo e cambio livello, senza duplicare condizioni",
   expect(adjustments("Fatica -1\nfatica -2")).toBeNull();
   expect(adjustments("Fatica 0.1")).toBeNull();
   expect(adjustments("")).toEqual([]);
+});
+
+test("la serie standard e le competenze sono coerenti per le tredici classi", () => {
+  expect(classes).toHaveLength(13);
+  for (const rule of classes) {
+    expect([...rule.array].sort((a, b) => a - b)).toEqual([
+      8, 10, 12, 13, 14, 15,
+    ]);
+    expect(rule.saves).toHaveLength(2);
+    expect(rule.choices.every((name) => Object.hasOwn(skills, name))).toBe(
+      true,
+    );
+    const seed = initialValues({ Costituzione: "14", Destrezza: "12" }, rule);
+    expect(seed["PF massimi"]).toBe(String(rule.die + 2));
+    expect(seed["Dado vita"]).toBe("d" + rule.die);
+  }
+});
+test("mago nano, maestria, modifiche del master e riposo lungo", () => {
+  const base = {
+    Livello: "1",
+    Intelligenza: "16",
+    Costituzione: "14",
+    Destrezza: "12",
+    Saggezza: "8",
+  };
+  const fields = {
+    ...base,
+    ...initialValues(
+      base,
+      lookup(classes, "Wizard"),
+      lookup(backgrounds, "Criminal"),
+      "Dwarf",
+    ),
+  };
+  expect(fields).toMatchObject({
+    "PF massimi": "9",
+    Iniziativa: "3",
+    "Slot 1 totali": "2",
+    Talento: "Allerta",
+  });
+  expect(checkBonus(fields, "TS Intelligenza", "Intelligenza")).toBe(5);
+  expect(calculated({ ...fields, [rankKey("Percezione")]: "2" })).toMatchObject(
+    {
+      "Percezione passiva": "13",
+      "CD incantesimi": "13",
+      "Attacco magico": "5",
+    },
+  );
+  expect(
+    calculated({ ...fields, "Bonus · Percezione": "0" })["Percezione passiva"],
+  ).toBe("10");
+  expect(
+    rest({ ...fields, "Slot 1 spesi": "2", "Dadi vita spesi": "1" }),
+  ).toMatchObject({
+    "Slot 1 spesi": "0",
+    "Dadi vita spesi": "0",
+    "Slot 1 totali": "2",
+  });
+});
+
+test("i sedici background distribuiscono tre punti senza accumulare aumenti", () => {
+  expect(backgrounds).toHaveLength(16);
+  expect(speciesRules).toHaveLength(10);
+  const fighter = lookup(classes, "Guerriero")!;
+  for (const b of backgrounds) {
+    expect(new Set(b.stats).size).toBe(3);
+    expect(b.skills.every((skill) => Object.hasOwn(skills, skill))).toBe(true);
+    expect(
+      Object.values(startingScores(fighter, b.stats)).reduce(
+        (sum, n) => sum + Number(n),
+        0,
+      ),
+    ).toBe(75);
+  }
+  expect(
+    startingScores(fighter, ["Forza", "Forza", "Costituzione"]),
+  ).toMatchObject({ Forza: "17", Costituzione: "14" });
+  expect(
+    initialValues(
+      { Costituzione: "14" },
+      fighter,
+      lookup(backgrounds, "Contadino"),
+      "Nano",
+    )["PF massimi"],
+  ).toBe("15");
 });
