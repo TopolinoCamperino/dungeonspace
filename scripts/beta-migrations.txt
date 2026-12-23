@@ -26,4 +26,6 @@
 20261220060300_clear_initiative.sql
 20261220212000_create_campaign.sql
 20261220220000_default_compendium.sql
+20261220230000_compendium_details.sql
+20261221000100_compendium_equipment.sql
 20261222010000_ability_scores.sql
