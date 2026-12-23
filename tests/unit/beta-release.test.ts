@@ -22,10 +22,12 @@ test("la produzione pubblica la build con i manuali R2, prima dello schema", () 
     "release-check.mjs --local",
     "run: node scripts/preview-upload.mjs",
     'commits/main" --jq .sha | tr -d \'\\r\')" = "$GITHUB_SHA"\n      - if',
+    "bash scripts/backup-db.sh",
     "supabase db push --linked --yes",
     "working-directory: deploy/preview",
     "wrangler pages deploy ../../dist --project-name=dungeonspace --branch=main",
     "release-check.mjs --live",
+    "wrangler pages deploy site --project-name=dungeonspace --branch=preview",
   ].map((step) => beta.indexOf(step));
   expect(steps).not.toContain(-1);
   expect(steps).toEqual([...steps].sort((a, b) => a - b));

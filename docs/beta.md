@@ -1,6 +1,6 @@
 # Beta privata su Pages Free
 
-**Prima di rilasciare**, consultare [BETA.md](../BETA.md), confermare la copia di sicurezza, la build precedente e le quote disponibili. Il database online è unico. Per le prove usare una campagna dedicata.
+**Prima di rilasciare**, consultare [BETA.md](../BETA.md), confermare la build precedente e le quote disponibili. Il database online è unico. Per le prove usare una campagna dedicata.
 
 Avviare Beta Pages Free manualmente da Actions su main dopo autorizzazione. Prima di procedere, il job attende l’approvazione del revisore dell’ambiente GitHub `production`. In Actions controllare lo SHA e scegliere **Review deployments** per approvare o rifiutare il rilascio. Richiede Verifica e Supabase locale riusciti sullo stesso commit. Il controllo si ferma se cambiano le migrazioni previste. Per aggiungerne una, riesaminare SQL e aggiornare scripts/beta-migrations.txt. Dopo il push lo stesso elenco deve coincidere con tutte le versioni locali e remote.
 
@@ -10,9 +10,9 @@ La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di
 
 ## Ordine del rilascio
 
-1. **Copia di sicurezza.** Prima dell’approvazione salvare il database in una destinazione privata. Mai negli artefatti di Actions, perché il repository è pubblico. Il ripristino del sito non annulla le migrazioni.
-2. Il runner prova i manuali con una build sintetica, ricompila con la configurazione pubblica e verifica pacchetti e archivi.
-3. Confronta gli oggetti già presenti su R2 con la build e carica solo quelli assenti. Un errore ferma il rilascio prima del database.
+1. Il runner prova i manuali con una build sintetica, ricompila con la configurazione pubblica e verifica pacchetti e archivi.
+2. Confronta gli oggetti già presenti su R2 con la build e carica solo quelli assenti. Un errore ferma il rilascio prima del database.
+3. **Copia di sicurezza.** `scripts/backup-db.sh` salva schema e dati in `backups/` nel bucket R2 privato, cifrati con SUPABASE_DB_PASSWORD, poi rilegge e decifra la copia. Senza una copia valida il rilascio si ferma. Se si cambia la password del database conservare quella precedente, che serve per aprire le vecchie copie.
 4. Applica le migrazioni, pubblica il sito e lo controlla. Tra i due passaggi il vecchio client può non riuscire a creare schede. Scegliere un momento senza sessioni in corso.
 5. Far ricaricare le pagine aperte, poi creare una scheda di prova e aprire un manuale come giocatore.
 

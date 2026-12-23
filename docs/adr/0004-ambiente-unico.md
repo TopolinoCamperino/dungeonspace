@@ -16,7 +16,7 @@ Il progetto è a uso personale del gruppo. Anteprima e produzione condividevano 
 ## Passaggi
 
 1. Integrare la #142 e questo intervento, senza rilasciare.
-2. Salvare una copia del database, poi avviare e verificare il [rilascio](../beta.md).
+2. Avviare e verificare il [rilascio](../beta.md), che salva una copia cifrata del database prima delle migrazioni e reindirizza il vecchio indirizzo di anteprima alla produzione.
 3. Con una modifica successiva rimuovere i workflow Anteprima Pages e Verifica accesso R2 preview, i relativi script e i secret inutilizzati. Mantenere gli script condivisi con il rilascio, tra cui `preview-artifacts.mjs`, `preview-upload.mjs` e `preview-r2.mjs`.
 4. **Conservare il bucket `dungeonspace-preview`.** Nonostante il nome contiene i manuali usati dalla produzione. Conservare anche `deploy/preview/wrangler.toml`, che lo collega al sito.
 
