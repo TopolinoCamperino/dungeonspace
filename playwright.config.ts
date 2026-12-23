@@ -8,7 +8,11 @@ export default defineConfig({
       name: "chromium",
       use: {
         browserName: "chromium",
-        launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+        launchOptions: {
+          args: ["--enable-unsafe-swiftshader"],
+          // Set by scripts/cloud.sh where Playwright cannot download its browser.
+          executablePath: process.env.DS_CHROMIUM || undefined,
+        },
       },
     },
     { name: "firefox", use: { browserName: "firefox" } },
