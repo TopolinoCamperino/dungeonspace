@@ -8,6 +8,12 @@ Il runner legge Auth e si ferma se mancano la registrazione libera, il provider 
 
 La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di cambio piano. Un [Worker limitato a /catalog-data](adr/0004-ambiente-unico.md) legge i manuali dal bucket R2 privato. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Verificare /access e il rientro di un membro invitato. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo. Al primo rilascio, se manca un deployment precedente, pubblicare una pagina di manutenzione.
 
+## Link di prova delle PR
+
+Ogni PR dal repository pubblica la propria versione su `https://pr-NUMERO.dungeonspace.pages.dev/access`. Il workflow **Link di prova** scrive l’indirizzo in un commento, lo aggiorna a ogni push e rimuove le versioni alla chiusura. Non attende la CI, che resta necessaria per il merge.
+
+Il link usa il database e i manuali del sito ufficiale. Non applica migrazioni e non carica manuali: il commento avvisa se la PR li cambia. Le PR in conflitto con la base e quelle da fork non ricevono il link.
+
 ## Ordine del rilascio
 
 1. Il runner compila con la configurazione pubblica e verifica pacchetti e archivi. La prova dei manuali con una build sintetica gira in parallelo, nel job `library` di Verifica.
