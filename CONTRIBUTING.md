@@ -25,6 +25,19 @@ Integrare dalla base verso le dipendenti. Prima di rimuovere un branch padre, ve
 
 Usare `pnpm verify` per il solo collaudo. Ogni migrazione richiede test delle policy e l’aggiornamento di `scripts/beta-migrations.txt`.
 
+## Agenti in cloud
+
+Nelle sessioni cloud, per esempio Claude Code sul web, la versione predefinita di Node può essere diversa e Playwright non può scaricare i browser. Usare lo stesso comando attraverso lo script:
+
+```bash
+bash scripts/cloud.sh feature:finish
+```
+
+Lo script sceglie Node 24, usa il Chromium già installato, installa le dipendenze ed esegue **tutti i controlli** prima del push. Può durare diversi minuti: avviarlo in background se i comandi hanno un limite di tempo. Funziona anche con `verify` e gli altri comandi pnpm. Se Node o Chromium sono altrove, impostare `DS_NODE_BIN` (cartella `bin`) e `DS_CHROMIUM` (eseguibile).
+
+- Usare un branch `codex/numero-descrizione` anche se la sessione ne propone un altro.
+- Se il comando non può completarsi per un limite dell’ambiente, non modificarlo e non saltare test. Eseguire ciò che è possibile, dichiarare nella PR controlli mancanti e motivo, e integrare solo con la CI verde.
+
 ## Verifiche DS-01
 
 `pnpm verify` esegue Oxlint, test unitari, controllo Supabase, tipi, build e Chromium. La CI aggiunge Firefox e WebKit. Per riprodurre le prove aggiuntive installare i browser con `pnpm exec playwright install firefox webkit` ed eseguire `pnpm e2e:extra`. Chromium deve mostrare il 3D. Sugli altri browser senza WebGL2 la prova attraversa la porta sulla pianta semplificata.

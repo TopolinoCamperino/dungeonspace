@@ -17,7 +17,7 @@ branch codex/ → PR → link di prova → correzioni → CI verde → merge in 
 ## Passo per passo
 
 1. **Parti da main aggiornato.** Esegui `git fetch origin`, controlla le [PR aperte](https://github.com/TopolinoCamperino/dungeonspace/pulls) e crea `codex/numero-descrizione` da `origin/main`.
-2. **Sviluppa e consegna.** Per ritocchi rapidi usa `pnpm dev`. Dopo il commit esegui `pnpm feature:finish` e apri la PR in bozza. Regole in [CONTRIBUTING.md](../CONTRIBUTING.md).
+2. **Sviluppa e consegna.** Per ritocchi rapidi usa `pnpm dev`. Dopo il commit esegui `pnpm feature:finish` (gli [agenti in cloud](../CONTRIBUTING.md#agenti-in-cloud) usano `bash scripts/cloud.sh feature:finish`) e apri la PR in bozza. Regole in [CONTRIBUTING.md](../CONTRIBUTING.md).
 3. **Prova dal link.** Apri `https://pr-NUMERO.dungeonspace.pages.dev/access`, scritto nel commento della PR. Accedi con email e password. Il commento indica il commit pubblicato.
 4. **Correggi sulla stessa PR.** Ogni push aggiorna il link. Non serve integrare per provare.
 5. **Integra quando va bene.** Servono CI verde sull’ultimo commit e base corrente. **Il merge in main è la pubblicazione.** Integra solo ciò che può andare online subito.

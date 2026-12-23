@@ -16,6 +16,6 @@ Prima di aprire un branch, aggiornare i riferimenti Git e controllare PR aperte,
 - Verificare lo SHA remoto e aggiornare la PR esistente se presente. Ogni collaboratore può integrare la propria PR dopo aver verificato il diff e la CI verde sull’ultimo commit e sulla base corrente.
 - Niente force push. Non chiudere PR, eliminare branch o avviare rilasci a mano senza autorizzazione. Prima della pulizia verificare PR dipendenti, commit esclusivi e worktree attivi.
 
-Seguire CONTRIBUTING.md. Una funzionalità per branch codex/. Dopo il commit eseguire pnpm feature:finish, verificare il push e aprire PR in bozza. Evitare push diretti su main.
+Seguire CONTRIBUTING.md. Una funzionalità per branch codex/. Dopo il commit eseguire `pnpm feature:finish`, o `bash scripts/cloud.sh feature:finish` [in una sessione cloud](CONTRIBUTING.md#agenti-in-cloud), verificare il push e aprire PR in bozza. Evitare push diretti su main.
 
 Per le decisioni di prodotto leggere [BETA.md](BETA.md) e aggiornarlo quando cambiano requisiti, collaudi o condizioni di rilascio.
