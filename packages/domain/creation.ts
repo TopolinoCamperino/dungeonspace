@@ -559,7 +559,8 @@ export function initialValues(
   species = "",
 ): Fields {
   const dwarf = /^(dwarf|nano)$/i.test(species.trim());
-  const tough = /^(tough|robusto)$/i.test(f.Talento || background?.feat || "");
+  const feats=[f.Talento||background?.feat||"",...(f["Talenti aggiuntivi"]||"").split("\n")];
+  const tough=feats.some(name=>/^(tough|robusto)$/i.test(name));
   const defaults: Fields = {
     "Punti esperienza": "0",
     "Dadi vita massimi": "1",
@@ -568,7 +569,7 @@ export function initialValues(
     "Fallimenti contro morte": "0",
     Linguaggi: "Comune",
     Taglia: /^(gnome|gnomo|halfling)$/i.test(species) ? "Piccola" : "Media",
-    Velocità: /^(goliath)$/i.test(species) ? "10.5" : "9",
+    Velocità: /^(goliath)$/i.test(species)||(/^(elf|elfo)$/i.test(species)&&f["Opzione · Elf"]==="Wood Elf") ? "35" : "30",
   };
   const ancestry = lookup(speciesRules, species);
   if (ancestry) defaults["Tratti della specie"] = ancestry.traits;
@@ -622,7 +623,7 @@ export function initialValues(
     );
   defaults.Iniziativa = String(
     modifier(f, dex) +
-      (/^(alert|allerta)$/i.test(f.Talento || background?.feat || "") ? 2 : 0),
+      (feats.some(name=>/^(alert|allerta)$/i.test(name)) ? 2 : 0),
   );
   return defaults;
 }

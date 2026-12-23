@@ -1,9 +1,21 @@
+import { characterOptions } from "../../packages/domain/character-options";
+import { useSheetWindow } from "./sheet-window";
 import { guidance, type Source } from "../../packages/domain/guidance";
 import { ScoreBuilder } from "./score-builder";
 import {
-  allocation, scoreDraft, scoreFields, validScores, type Allocation, type ScoreDraft,
+  allocation,
+  scoreDraft,
+  scoreFields,
+  validScores,
+  type Allocation,
+  type ScoreDraft,
 } from "../../packages/domain/scores";
-import { campaignLevels, checkMagic, modeKey, spellList } from "../../packages/domain/magic";
+import {
+  campaignLevels,
+  checkMagic,
+  modeKey,
+  spellList,
+} from "../../packages/domain/magic";
 import { characterRules, hasLibrary, readDetail } from "./static-catalog";
 import {
   wearArmor,
@@ -38,6 +50,8 @@ import {
   manual,
   values,
   explain,
+  inFeet,
+  measure,
   adjustments,
   rest,
   proficiency,
@@ -71,6 +85,7 @@ function fresh(uid: string): Sheet {
         Nome: "",
         [modeKey]: "Guidata",
         Livello: "1",
+        "Unità di misura": "ft",
         ...Object.fromEntries(stats.map((s) => [s, "10"])),
       },
     },
@@ -124,7 +139,12 @@ export function Sheets({
     let active = true;
     void db.rpc("sheets", { cid }).then(({ data, error }) => {
       if (active) {
-        set(data ?? []);
+        set(
+          (data ?? []).map((s: Sheet) => ({
+            ...s,
+            data: { ...s.data, fields: inFeet(s.data.fields) },
+          })),
+        );
         if (error) warn("Schede non disponibili.");
       }
     });
@@ -132,6 +152,7 @@ export function Sheets({
       active = false;
     };
   }, [db, cid, visible, refresh]);
+  const popup = useSheetWindow(() => showCreated(undefined));
   const fields = sheet?.data.fields ?? {};
   const previous = useRef<Fields>({});
   const [scores, setScores] = useState<ScoreDraft>();
@@ -139,7 +160,8 @@ export function Sheets({
   const learned = links.filter((r) => r.category === "spell");
   const originsOf = sheet?.data.origins;
   const rule = lookup(classes, originsOf?.class?.label || fields.Classe);
-  const backgroundName = originsOf?.background?.label || fields.Background || "";
+  const backgroundName =
+    originsOf?.background?.label || fields.Background || "";
   const background = lookup(
     extraBackground &&
       links.some(
@@ -150,51 +172,142 @@ export function Sheets({
       : backgrounds,
     originsOf?.background?.label || fields.Background,
   );
-  const classSkills=classSkillCount(rule);
-  const [catalog, setCatalog] = useState<{ cid: string; levels: Map<string, number> }>();
-  const needLevels = !!sheet && (!hasLibrary || !!sheet.data.spellbook) &&
+  const classSkills = classSkillCount(rule);
+  const [catalog, setCatalog] = useState<{
+    cid: string;
+    levels: Map<string, number>;
+  }>();
+  const needLevels =
+    !!sheet &&
+    (!hasLibrary || !!sheet.data.spellbook) &&
     (!creating || step >= 4);
   useEffect(() => {
     if (!needLevels) return;
     const controller = new AbortController();
-    void db.rpc("compendium_page", {
-      cid, book: "XPHB", kind: "spell", download: true,
-    }).abortSignal(controller.signal).then(({ data, error }) => {
-      if (!controller.signal.aborted && !error && Array.isArray(data?.rows))
-        setCatalog({ cid, levels: campaignLevels(data.rows) });
-    });
+    void db
+      .rpc("compendium_page", {
+        cid,
+        book: "XPHB",
+        kind: "spell",
+        download: true,
+      })
+      .abortSignal(controller.signal)
+      .then(({ data, error }) => {
+        if (!controller.signal.aborted && !error && Array.isArray(data?.rows))
+          setCatalog({ cid, levels: campaignLevels(data.rows) });
+      });
     return () => controller.abort();
   }, [db, cid, needLevels]);
-  const spells = spellList(sheet?.data.spellbook, learned,
-    catalog?.cid === cid ? catalog.levels : new Map());
-  const rulesKey=JSON.stringify(links.filter(r=>["class","subclass","race","background","feat","optionalfeature"].includes(r.category)));
-  const [loaded,setLoaded]=useState<{key:string;rows:Source[]|null}>();
-  const [attempt,retryRules]=useState(0);
-  useEffect(()=>{
-    if(!hasLibrary || rulesKey==="[]")return;
-    let active=true;
-    characterRules(JSON.parse(rulesKey)).then(rows=>{
-      if(active)setLoaded({key:rulesKey,rows});
-    },()=>{if(active)setLoaded({key:rulesKey,rows:null})});
-    return ()=>{active=false};
-  },[rulesKey,attempt]);
-  const guiding=hasLibrary&&fields[modeKey]==="Guidata";
-  const waiting=guiding&&rulesKey!=="[]"&&(loaded?.key!==rulesKey||!loaded.rows);
-  const guide=guiding&&loaded?.key===rulesKey&&loaded.rows
-    ? guidance(loaded.rows,fields,spells,background?.skills):undefined;
-  const magic = checkMagic({
-    ...fields,
-    Classe: originsOf?.class?.label || fields.Classe,
-    Specie: originsOf?.race?.label || fields.Specie,
-    Talento: originsOf?.feat?.label || fields.Talento,
-  }, spells, guide);
+  const spells = spellList(
+    sheet?.data.spellbook,
+    learned,
+    catalog?.cid === cid ? catalog.levels : new Map(),
+  );
+  const rulesKey = JSON.stringify(
+    links.filter((r) =>
+      [
+        "class",
+        "subclass",
+        "race",
+        "background",
+        "feat",
+        "optionalfeature",
+      ].includes(r.category),
+    ),
+  );
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    rows: Source[] | null;
+  }>();
+  const [attempt, retryRules] = useState(0);
+  useEffect(() => {
+    if (!hasLibrary || rulesKey === "[]") return;
+    let active = true;
+    characterRules(JSON.parse(rulesKey)).then(
+      (rows) => {
+        if (active) setLoaded({ key: rulesKey, rows });
+      },
+      () => {
+        if (active) setLoaded({ key: rulesKey, rows: null });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [rulesKey, attempt]);
+  const guiding = hasLibrary && fields[modeKey] === "Guidata";
+  const waiting =
+    guiding && rulesKey !== "[]" && (loaded?.key !== rulesKey || !loaded.rows);
+  const guide =
+    guiding && loaded?.key === rulesKey && loaded.rows
+      ? guidance(loaded.rows, fields, spells, background?.skills)
+      : undefined;
+  function featIssue() {
+    if (!guiding || !creating) return;
+    const rows = (loaded?.key === rulesKey ? (loaded.rows ?? []) : []).map(
+      (r) => ({ ...r, source: r.source || "" }),
+    );
+    const options = characterOptions(
+      rows,
+      fields.Classe,
+      1,
+      backgroundName,
+      fields,
+      links,
+    );
+    const primary = links.find(
+      (r) => r.category === "feat" && !r.additionalFeat,
+    );
+    const extras = links.filter((r) => r.additionalFeat);
+    const allowed = (ref: BookRef) =>
+      rows.some(
+        (row) =>
+          row.entry === ref.entry && options.feat(row, !!ref.additionalFeat),
+      );
+    if (
+      primary
+        ? !allowed(primary)
+        : options.grants.length > 0 ||
+          (!!fields.Talento &&
+            fields.Talento !== background?.feat &&
+            previous.current.Talento !== fields.Talento)
+    )
+      return {
+        step: 0,
+        text: "Scegli il talento previsto dal background. Riseleziona il background per applicare il talento fisso.",
+      };
+    if (
+      extras.some((r) => !allowed(r)) ||
+      fields["Talenti aggiuntivi"]
+        ?.split("\n")
+        .some((n) => n && !extras.some((r) => r.label === n))
+    )
+      return {
+        step: 3,
+        text: "Controlla i talenti aggiuntivi. Scollega quelli incompatibili o passa a Libera.",
+      };
+  }
+  const magic = checkMagic(
+    {
+      ...fields,
+      Classe: originsOf?.class?.label || fields.Classe,
+      Specie: originsOf?.race?.label || fields.Specie,
+      Talento: originsOf?.feat?.label || fields.Talento,
+    },
+    spells,
+    guide,
+  );
   const magicInitiate = magic.initiate;
   const modeControl = (
     <>
       <label>
         {hasLibrary ? "Modalità scheda" : "Modalità magia"}
         <select
-          value={(hasLibrary ? fields[modeKey] === "Guidata" : magic.guided) ? "Guidata" : "Libera"}
+          value={
+            (hasLibrary ? fields[modeKey] === "Guidata" : magic.guided)
+              ? "Guidata"
+              : "Libera"
+          }
           disabled={busy || (!hasLibrary && !magic.supported)}
           onChange={(e) => {
             warn("");
@@ -205,9 +318,23 @@ export function Sheets({
           <option>Libera</option>
         </select>
       </label>
-      {waiting && (loaded?.key===rulesKey && !loaded.rows
-        ? <p role="alert">Regole non disponibili. Verifica la sessione o passa a Libera. <button type="button" onClick={()=>{setLoaded(undefined);retryRules(v=>v+1)}}>Riprova</button></p>
-        : <small>Caricamento delle regole selezionate…</small>)}
+      {waiting &&
+        (loaded?.key === rulesKey && !loaded.rows ? (
+          <p role="alert">
+            Regole non disponibili. Verifica la sessione o passa a Libera.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setLoaded(undefined);
+                retryRules((v) => v + 1);
+              }}
+            >
+              Riprova
+            </button>
+          </p>
+        ) : (
+          <small>Caricamento delle regole selezionate…</small>
+        ))}
     </>
   );
   const magicControls = (
@@ -224,23 +351,37 @@ export function Sheets({
       {magic.guided && (
         <>
           <div className="magic-counts" aria-live="polite">
-            {magic.counters.map((item) => <span key={item}>{item}</span>)}
+            {magic.counters.map((item) => (
+              <span key={item}>{item}</span>
+            ))}
           </div>
           {magic.errors.length > 0 && (
             <ul role="alert">
-              {magic.errors.map((item) => <li key={item}>{item}</li>)}
+              {magic.errors.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
           )}
           {magic.errors.some((item) => item.startsWith("Slot di livello")) && (
-            <button type="button" onClick={() => {
-              const next = { ...fields };
-              for (let i = 1; i <= 9; i++)
-                next["Slot " + i + " totali"] = String(i === 1 ? magic.slots : 0);
-              change(next);
-              warn("");
-            }}>Applica i totali della classe</button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = { ...fields };
+                for (let i = 1; i <= 9; i++)
+                  next["Slot " + i + " totali"] = String(
+                    i === 1 ? magic.slots : 0,
+                  );
+                change(next);
+                warn("");
+              }}
+            >
+              Applica i totali della classe
+            </button>
           )}
-          {magic.review.map((item) => item.startsWith("Verifica") && <small key={item}>{item}</small>)}
+          {magic.review.map(
+            (item) =>
+              item.startsWith("Verifica") && <small key={item}>{item}</small>,
+          )}
         </>
       )}
     </fieldset>
@@ -272,16 +413,36 @@ export function Sheets({
       missing[3].push("Dotazione iniziale o monete");
     if (
       /^(human|umano)$/i.test(originsOf?.race?.label || fields.Specie) &&
-      !fields["Talenti aggiuntivi"]
+      !(guiding
+        ? loaded?.rows?.some(
+            (row) =>
+              row.featType === "O" &&
+              links.some(
+                (link) => link.additionalFeat && link.entry === row.entry,
+              ),
+          )
+        : fields["Talenti aggiuntivi"])
     )
       missing[3].push("Talento di origine umano");
+    if (
+      guiding &&
+      rule?.names[0] === "Guerriero" &&
+      !loaded?.rows?.some((row) => row.featType === "FS")
+    )
+      missing[3].push("Stile di combattimento");
     if (!fields["Tratti della specie"]) missing[3].push("Tratti della specie");
     if (!fields.Aspetto || !fields["Storia e personalità"])
       missing[3].push("Aspetto e storia");
-    if(guide){
-      if(guide.order.length&&!guide.chosenOrder)missing[0].push("Ordine della classe");
-      for(const variant of guide.variants)if(!variant.options.includes(fields[variant.field]))missing[0].push(variant.field);
-      if(guide.skillErrors.length)missing[2].push("Rivedi le competenze · "+guide.skillErrors.join(", "));
+    if (guide) {
+      if (guide.order.length && !guide.chosenOrder)
+        missing[0].push("Ordine della classe");
+      for (const variant of guide.variants)
+        if (!variant.options.includes(fields[variant.field]))
+          missing[0].push(variant.field);
+      if (guide.skillErrors.length)
+        missing[2].push(
+          "Rivedi le competenze · " + guide.skillErrors.join(", "),
+        );
     }
     missing[4].push(...magic.errors, ...magic.review);
     return missing;
@@ -293,6 +454,20 @@ export function Sheets({
       background,
       originsOf?.race?.label || current.Specie,
     );
+  }
+  function updateFeatBonuses(next: Fields) {
+    if (!creating) return next;
+    const before = suggestions(fields),
+      after = suggestions(next);
+    for (const name of ["PF massimi", "Iniziativa"]) {
+      if (before[name] === after[name] || !before[name] || !after[name])
+        continue;
+      const delta = Number(after[name]) - Number(before[name]);
+      for (const field of name === "Iniziativa" ? [name] : [name, "PF"]) {
+        if (next[field]) next[field] = String(Number(next[field]) + delta);
+      }
+    }
+    return next;
   }
   function applyDefaults(current: Fields) {
     const next = { ...current };
@@ -348,7 +523,15 @@ export function Sheets({
         key={section}
         section={section}
         guide={guide}
-        setOption={(name,value)=>change({...fields,[name]:value})}
+        setOption={(name, value) =>
+          change({
+            ...fields,
+            [name]: value,
+            ...(name === "Opzione · Elf"
+              ? { Velocità: value === "Wood Elf" ? "35" : "30" }
+              : {}),
+          })
+        }
         guidedClass={fields[modeKey] === "Guidata" ? rule?.names : undefined}
         fields={fields}
         origins={originsOf}
@@ -364,8 +547,14 @@ export function Sheets({
             category === "class" &&
             value !== (originsOf?.class?.label || fields.Classe);
           if (resetSubclass) delete updated.Sottoclasse;
+          const clear = guiding && category === "background";
+          if (clear) {
+            delete updated.Talento;
+            delete origins.feat;
+          }
           const library = links.filter(
             (r) =>
+              (!clear || r.category !== "feat" || r.additionalFeat) &&
               (r.category !== category || r.additionalFeat) &&
               !(resetSubclass && r.category === "subclass"),
           );
@@ -398,7 +587,24 @@ export function Sheets({
                 choice,
                 record,
               );
-              if(granted) imported=importChoice(imported.fields,imported.library,granted);
+              if (guiding && slot === "background") {
+                delete origins.feat;
+                delete imported.fields.Talento;
+                imported.library = imported.library.filter(
+                  (r) => r.category !== "feat" || r.additionalFeat,
+                );
+              }
+              if (granted)
+                imported = importChoice(
+                  imported.fields,
+                  imported.library,
+                  granted,
+                );
+              if (slot === "race" && creating) {
+                delete imported.fields.Velocità;
+                delete imported.fields["Opzione · Elf"];
+              }
+              if (choice.additionalFeat) updateFeatBonuses(imported.fields);
               if (equip)
                 imported.fields = wearArmor(imported.fields, choice, record.ac);
               if (slot === "race" && !lookup(speciesRules, choice.label)) {
@@ -409,7 +615,7 @@ export function Sheets({
                     ? record.speed.walk
                     : record.speed;
                 if (typeof walk === "number")
-                  imported.fields.Velocità = String(walk * 0.3);
+                  imported.fields.Velocità = String(walk);
                 if (Array.isArray(record.entries)) {
                   const traits = record.entries.flatMap((r) =>
                     r &&
@@ -439,6 +645,15 @@ export function Sheets({
             ...sheet,
             data: {
               ...data,
+              fields: choice.additionalFeat
+                ? updateFeatBonuses({
+                    ...fields,
+                    "Talenti aggiuntivi": (fields["Talenti aggiuntivi"] || "")
+                      .split("\n")
+                      .filter((n) => n !== choice.label)
+                      .join("\n"),
+                  })
+                : fields,
               library: links.filter((r) => !sameEntry(r, choice)),
             },
           })
@@ -488,13 +703,18 @@ export function Sheets({
     };
     return (
       <label key={name}>
-        {name === "Incantesimi" ? "Note sugli incantesimi" : name}
+        {name === "Incantesimi"
+          ? "Note sugli incantesimi"
+          : name === "Velocità"
+            ? "Velocità (ft)"
+            : name}
         {manual.includes(name) ? (
           <textarea {...props} maxLength={3000} />
         ) : name === "Nome" ? (
           <input required maxLength={100} {...props} />
         ) : (
           <input
+            aria-label={name === "Velocità" ? name : undefined}
             required={minimum !== undefined || min === 1}
             type="number"
             min={min}
@@ -546,6 +766,7 @@ export function Sheets({
   function start() {
     setBackground(undefined);
     warn("");
+    popup.close();
     showCreated(undefined);
     previous.current = {};
     setScores(undefined);
@@ -554,8 +775,11 @@ export function Sheets({
   }
   async function save(draft: Sheet, motive: FormDataEntryValue | null) {
     if (busy || waiting) return;
-    if (creating && (!draft.data.abilities ||
-        !validScores(draft.data.abilities, backgroundName, draft.data.fields))) {
+    if (
+      creating &&
+      (!draft.data.abilities ||
+        !validScores(draft.data.abilities, backgroundName, draft.data.fields))
+    ) {
       warn("Controlla i punteggi e i bonus del background.");
       go(1);
       return;
@@ -569,6 +793,11 @@ export function Sheets({
       warn("Correggi i modificatori prima di salvare.");
       return;
     }
+    draft = {
+      ...draft,
+      data: { ...draft.data, fields: inFeet(draft.data.fields) },
+    };
+    if (!draft.revision) popup.open(draft.data.fields.Nome);
     wait(true);
     try {
       const { error } = await db.rpc("save_sheet", {
@@ -580,14 +809,15 @@ export function Sheets({
         motive,
       });
       if (error) {
+        popup.close();
         warn(
           error.code === "PT400"
             ? "Punteggi o bonus non validi. Per modificare le caratteristiche salvate rivolgiti al master."
             : error.code === "PT422"
-            ? "Una scelta non è più disponibile. Aggiorna le origini o gli incantesimi e controlla le voci archiviate."
-            : error.code === "PT409"
-              ? "La scheda è cambiata. Annulla e riapri la versione aggiornata prima di riprovare."
-              : "Salvataggio rifiutato. Controlla permessi e dati.",
+              ? "Una scelta non è più disponibile. Aggiorna le origini o gli incantesimi e controlla le voci archiviate."
+              : error.code === "PT409"
+                ? "La scheda è cambiata. Annulla e riapri la versione aggiornata prima di riprovare."
+                : "Salvataggio rifiutato. Controlla permessi e dati.",
         );
         return;
       }
@@ -599,9 +829,19 @@ export function Sheets({
       discard();
       history([]);
       update((n) => n + 1);
+    } catch {
+      popup.close();
+      warn("Salvataggio non confermato. Controlla la connessione.");
     } finally {
       wait(false);
     }
+  }
+  function startEditing(s: Sheet) {
+    popup.close();
+    edit(s);
+    showCreated(undefined);
+    warn("");
+    history([]);
   }
   const assignment = sheet && (
     <label>
@@ -621,6 +861,7 @@ export function Sheets({
   );
   const origins = sheet && (
     <SheetOrigins
+      creating={creating}
       db={db}
       cid={cid}
       origins={sheet.data.origins}
@@ -670,6 +911,7 @@ export function Sheets({
         spells={spells}
         guide={creating && guide?.className ? guide : undefined}
         guided={magic.guided}
+        lockFeats={creating && fields[modeKey] === "Guidata"}
       />
     );
   }
@@ -692,6 +934,7 @@ export function Sheets({
       </datalist>
       {identity.map(
         ([slot, label]) =>
+          (!creating || slot !== "feat") &&
           !sheet.data.origins?.[slot] && (
             <label key={slot}>
               {label} (manuale)
@@ -744,24 +987,58 @@ export function Sheets({
           <button type="button" className="sheet-primary" onClick={start}>
             Nuova scheda
           </button>
-          {created && <SheetPreview {...created.data} playable />}
+          {created &&
+            popup.render(
+              <>
+                <div className="window-tools">
+                  <button
+                    type="button"
+                    className="sheet-primary"
+                    onClick={() => startEditing(created)}
+                  >
+                    Modifica nella campagna
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      popup.close();
+                      showCreated(undefined);
+                    }}
+                  >
+                    Chiudi scheda
+                  </button>
+                </div>
+                <SheetPreview {...created.data} playable />
+              </>,
+            )}
           {list.map((s) => (
             <div key={s.sheet_id}>
               <button
                 type="button"
                 onClick={() => {
-                  edit(s);
-                  showCreated(undefined);
-                  warn("");
-                  history([]);
+                  popup.open(s.data.fields.Nome);
+                  showCreated(s);
                 }}
               >
                 {String(s.data.fields.Nome)} · v{s.revision}
+              </button>
+              <button
+                type="button"
+                aria-label={
+                  "Modifica " + s.data.fields.Nome + " · v" + s.revision
+                }
+                onClick={() => startEditing(s)}
+              >
+                Modifica
               </button>
             </div>
           ))}
         </>
       )}
+      {busy &&
+        creating &&
+        popup.active &&
+        popup.render(<p role="status">Salvataggio in corso…</p>)}
       {sheet && creating && (
         <dialog
           className="sheet-dialog"
@@ -809,18 +1086,34 @@ export function Sheets({
               }
               warn("");
               if (waiting) return;
+              const issue = featIssue();
+              if (issue && step >= issue.step) {
+                go(issue.step);
+                warn(issue.text);
+                return;
+              }
               if (step === 4 && magic.errors.length) {
-                warn("Correggi le magie indicate o passa alla modalità libera.");
+                warn(
+                  "Correggi le magie indicate o passa alla modalità libera.",
+                );
                 return;
               }
               if (step < steps.length - 1) {
                 if (step === 0) {
-                  assignScores(scoreDraft(
-                    scores, originsOf?.class?.label || fields.Classe, backgroundName, rule?.array,
-                  ));
+                  assignScores(
+                    scoreDraft(
+                      scores,
+                      originsOf?.class?.label || fields.Classe,
+                      backgroundName,
+                      rule?.array,
+                    ),
+                  );
                 }
                 if (step === 1) {
-                  if (!scores || !validScores(allocation(scores), backgroundName, fields)) {
+                  if (
+                    !scores ||
+                    !validScores(allocation(scores), backgroundName, fields)
+                  ) {
                     warn("Distribuisci tutti i 27 punti prima di continuare.");
                     return;
                   }
@@ -877,6 +1170,7 @@ export function Sheets({
                               formula: sheet.data.formula,
                               fields: {
                                 Livello: "1",
+                                "Unità di misura": "ft",
                                 [modeKey]: fields[modeKey],
                                 Nome: name,
                                 Classe: index ? "Guerriero" : "Ranger",
@@ -890,7 +1184,7 @@ export function Sheets({
                                 Saggezza: index ? "10" : "15",
                                 Carisma: index ? "12" : "10",
                                 "PF massimi": "12",
-                                Velocità: "9",
+                                Velocità: "30",
                                 Attacchi: index ? "Lancia" : "Arco",
                               },
                             },
@@ -929,7 +1223,9 @@ export function Sheets({
               )}
               {step === 1 && (
                 <>
-                  {scores && <ScoreBuilder draft={scores} change={assignScores} />}
+                  {scores && (
+                    <ScoreBuilder draft={scores} change={assignScores} />
+                  )}
                   <p>
                     {rule
                       ? "PF massimi di base = " +
@@ -937,7 +1233,7 @@ export function Sheets({
                         " + modificatore di Costituzione. "
                       : ""}
                     La CA proposta è senza armatura. Inserisci il valore finale
-                    con equipaggiamento e bonus. Velocità in metri.
+                    con equipaggiamento e bonus. Velocità in feet (ft).
                   </p>
                   <div className="score-grid">
                     {field("CA", 0)}
@@ -1160,7 +1456,12 @@ export function Sheets({
           </Chapter>
           <fieldset>
             <legend>Caratteristiche</legend>
-            {!canAssign && <small>Solo il master può modificare i punteggi e i loro modificatori dopo la creazione.</small>}
+            {!canAssign && (
+              <small>
+                Solo il master può modificare i punteggi e i loro modificatori
+                dopo la creazione.
+              </small>
+            )}
             <div className="score-grid">{stats.map((name) => field(name))}</div>
           </fieldset>
           <details open={stats.some((name) => !modifiers(name)) || undefined}>
@@ -1178,7 +1479,8 @@ export function Sheets({
                   readOnly={!canAssign}
                   value={String(fields[sourceKey(name)] ?? "")}
                   onChange={(e) =>
-                    canAssign && change({ ...fields, [sourceKey(name)]: e.target.value })
+                    canAssign &&
+                    change({ ...fields, [sourceKey(name)]: e.target.value })
                   }
                   aria-invalid={!modifiers(name)}
                 />
@@ -1262,9 +1564,9 @@ export function Sheets({
                 <OriginHistory origins={s.data.origins} />
                 <SpellSources book={s.data.spellbook} />
                 <SheetLibrary links={bookRefs(s.data.library)} />
-                {Object.entries(s.data.fields).map(([k, v]) => (
+                {Object.entries(inFeet(s.data.fields)).map(([k, v]) => (
                   <p key={k}>
-                    {k} · {String(v)}
+                    {k} · {measure(k, String(v))}
                   </p>
                 ))}
               </details>

@@ -34,6 +34,9 @@ export type Source = Pick<BookRef, "category" | "label" | "entry"> & {
   subclassLevel?: number;
   shortName?: string;
   grants?: string[];
+  featType?: string;
+  styleLevel?: number;
+  source?: string;
   progression?: { slots: number[]; prepared: number; cantrips: number }[];
 };
 

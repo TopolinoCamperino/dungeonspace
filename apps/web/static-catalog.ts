@@ -244,6 +244,9 @@ export async function characterRules(links: BookRef[]) {
             progression: row.progression,
             subclassLevel: row.subclassLevel,
             grants: row.grants,
+            featType: row.featType,
+            styleLevel: row.styleLevel,
+            source: row.source,
             minimumLevel: row.minimumLevel,
           };
         }),
@@ -442,7 +445,7 @@ const distances: Record<string, string> = {
   sight: "Vista",
   unlimited: "Illimitata",
   feet: "ft",
-  miles: "mi",
+  miles: "ft",
 };
 const shapes: Record<string, string> = {
   cone: "Cono",
@@ -480,7 +483,11 @@ function spellFacts(s: Spell) {
       )
       .join(" / "),
     Gittata: d
-      ? [shapes[type], d.amount, distances[d.type] ?? d.type]
+      ? [
+          shapes[type],
+          d.type === "miles" && d.amount ? d.amount * 5280 : d.amount,
+          distances[d.type] ?? d.type,
+        ]
           .filter(Boolean)
           .join(" ")
       : "Speciale",

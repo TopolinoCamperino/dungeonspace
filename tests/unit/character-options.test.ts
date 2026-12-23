@@ -69,7 +69,8 @@ test("la prima capacità di sottoclasse dipende dalla progressione della classe"
 
 test("origine, stile di combattimento, talenti generali e doni epici", () => {
   const wizard = characterOptions(rows, "Mago", 1, "");
-  expect(wizard.feat(feat("O"), false)).toBe(true);
+  expect(wizard.feat(feat("O"), false)).toBe(false);
+  expect(wizard.feat(feat("O"), true)).toBe(false);
   expect(wizard.feat(feat("O", 4), false)).toBe(false);
   for (const kind of ["G", "EB", "FS", "D", "DG", "FS:P", "FS:R", "unknown"]) {
     expect(wizard.feat(feat(kind), false)).toBe(false);
@@ -137,4 +138,27 @@ test("i requisiti alternativi e i talenti collegati seguono la bozza", () => {
       true,
     ),
   ).toBe(true);
+});
+
+test("il background fissa talento, fonte e lista. Umano e Guerriero hanno scelte distinte", () => {
+  const bg = {
+    category: "background",
+    label: "Guide",
+    source: "XPHB",
+    grants: ["magic initiate; druid|xphb"],
+  };
+  const fixed = { ...feat("O"), label: "Magic Initiate" };
+  const bonus = { ...feat("O"), label: "Alert", additionalFeat: true };
+  const style = { ...feat("FS"), label: "Defense", additionalFeat: true };
+  const catalog = [...rows, bg, fixed, bonus, style];
+  const options = (Specie: string, selected: (typeof bonus)[] = []) =>
+    characterOptions(catalog, "Fighter", 1, "Guide", { Specie }, selected);
+  expect(options("Elf").feat(fixed, false)).toBe(true);
+  expect(options("Elf").feat({ ...fixed, source: "Other" }, false)).toBe(false);
+  expect(options("Elf").feat(bonus, false)).toBe(false);
+  expect(options("Elf").feat(bonus, true)).toBe(false);
+  expect(options("Human").feat(bonus, true)).toBe(true);
+  expect(options("Human", [bonus]).feat(feat("O"), true)).toBe(false);
+  expect(options("Human", [bonus]).feat(style, true)).toBe(true);
+  expect(options("Human", [bonus, style]).feat(feat("FS"), true)).toBe(false);
 });

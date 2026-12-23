@@ -216,7 +216,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(master.getByText("Esploratrice · v1")).toBeVisible();
     await guest.getByRole("button", { name: "Campagne" }).click();
     await guest.getByText("Schede personaggio", { exact: true }).click();
-    await guest.getByText("Esploratrice · v1").click();
+    await guest.getByRole("button",{name:"Modifica Esploratrice · v1"}).click();
     await guest.getByText("Avanza al livello 2").click();
     await expect(guest.getByLabel("Scelte pendenti")).toHaveValue(/Livello 2/);
     await guest.getByLabel("Motivo della modifica").fill("Livello 2");

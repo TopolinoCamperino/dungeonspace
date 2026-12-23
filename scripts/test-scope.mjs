@@ -104,7 +104,7 @@ export async function verifyScope({
   assert.ok(records.every((r) => r.category === "skill" && r.source === "XPHB"));
   console.log("Esportazione autenticata di 1020 voci verificata");
   await guest.getByText("Schede personaggio", { exact: true }).click();
-  await guest.getByText("Esploratrice · v2").click();
+  await guest.getByRole("button",{name:"Modifica Esploratrice · v2"}).click();
   const slots = { Classe: "class", Specie: "race", Background: "background", Talento: "feat" };
   const fixture = (kind) => kind === "feat" ? "Alert" : kind === "background" ? "Guide" : "Prova " + kind;
   for (const [name, kind] of Object.entries(slots)) {

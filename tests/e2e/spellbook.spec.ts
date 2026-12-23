@@ -82,7 +82,7 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
   await page.goto("/access");
   await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).click();
-  await page.getByText("Lira · v1").click();
+  await page.getByRole("button",{name:"Modifica Lira · v1"}).click();
   const panel = page.locator(".spell-picker");
   await expect(panel.getByRole("alert")).toBeVisible();
   fail = false;
@@ -128,7 +128,7 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
   } finally {
     release();
   }
-  await page.getByText("Lira · v2").click();
+  await page.getByRole("button",{name:"Modifica Lira · v2"}).click();
   expect(data.fields["Modalità magia"]).toBe("Libera");
   expect(data.fields["Incantesimo preparato 1 · Livello"]).toBe("0");
   expect(data.fields.Incantesimi).toBe("Nota precedente");

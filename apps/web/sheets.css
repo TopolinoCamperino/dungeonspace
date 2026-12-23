@@ -652,3 +652,7 @@
   .ability-line > :nth-child(2) { width: 128px; }
   .portal .score-methods button { padding: 8px; font-size: 15px; }
 }
+
+body.portal.sheet-window{margin:0;display:block;padding:clamp(10px,3vw,26px);background:#10140f;overflow:auto;height:auto}
+.sheet-window .character-sheets{max-width:920px;margin:auto}
+.window-tools{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}

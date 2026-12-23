@@ -13,7 +13,11 @@ import {
 import { hasLibrary } from "./static-catalog";
 import { spellKey, type SpellInfo } from "../../packages/domain/magic";
 
-type Props = { guide?: Guidance; fields: Fields; change: (fields: Fields) => void };
+type Props = {
+  guide?: Guidance;
+  fields: Fields;
+  change: (fields: Fields) => void;
+};
 export const coins = ["Rame", "Argento", "Electrum", "Oro", "Platino"];
 export const story = [
   "Aspetto",
@@ -132,7 +136,13 @@ export function Checks({
   playable = false,
 }:
   | (Props & { readOnly?: false; playable?: never })
-  | { guide?:never; fields: Fields; readOnly: true; playable: boolean; change?: never }) {
+  | {
+      guide?: never;
+      fields: Fields;
+      readOnly: true;
+      playable: boolean;
+      change?: never;
+    }) {
   const [roll, setRoll] = useState("");
   return (
     <div className="check-list">
@@ -191,13 +201,22 @@ export function Checks({
             </span>
             <select
               aria-label={"Competenza " + name}
-              disabled={!!guide && (!skills[name] || !guide.canTrain(name) || (guide.background.includes(name) && !guide.canMaster(name)))}
+              disabled={
+                !!guide &&
+                (!skills[name] ||
+                  !guide.canTrain(name) ||
+                  (guide.background.includes(name) && !guide.canMaster(name)))
+              }
               value={fields[rank] || "0"}
               onChange={(e) => change({ ...fields, [rank]: e.target.value })}
             >
-              <option disabled={guide?.background.includes(name)} value="0">Base</option>
+              <option disabled={guide?.background.includes(name)} value="0">
+                Base
+              </option>
               <option value="1">Competenza</option>
-              {skills[name] && (!guide||guide.canMaster(name)) && <option value="2">Maestria</option>}
+              {skills[name] && (!guide || guide.canMaster(name)) && (
+                <option value="2">Maestria</option>
+              )}
             </select>
             <input
               aria-label={"Bonus finale " + name}
@@ -251,7 +270,9 @@ function Entries({
     change(next);
   }
   const names = Array.from(spells?.values() ?? [], (s) => s.label);
-  const used = new Set(entries.map((prefix) => spellKey(fields[prefix + " · Nome"] ?? "")));
+  const used = new Set(
+    entries.map((prefix) => spellKey(fields[prefix + " · Nome"] ?? "")),
+  );
   return (
     <div className="sheet-entries">
       {entries.map((prefix, i) => (
@@ -267,6 +288,7 @@ function Entries({
                 ...(label === "Origine magia"
                   ? { choices: ["Classe", "Iniziato alla magia", "Specie"] }
                   : {}),
+                ...(label === "Gittata" ? { label: "Gittata (ft)" } : {}),
                 ...(label === "Livello" ? { min: 0, max: 9 } : {}),
               }),
             )}
@@ -288,7 +310,9 @@ function Entries({
               Scegli incantesimo
             </option>
             {names.map((n, i) => (
-              <option key={i} disabled={guided && used.has(spellKey(n))}>{n}</option>
+              <option key={i} disabled={guided && used.has(spellKey(n))}>
+                {n}
+              </option>
             ))}
           </select>
         </label>
@@ -326,7 +350,9 @@ export function SheetDetails({
   part,
   spells,
   guided,
+  lockFeats,
 }: Props & {
+  lockFeats?: boolean;
   spells?: Map<string, SpellInfo>;
   guided?: boolean;
   part: "identity" | "checks" | "gear" | "magic" | "play";
@@ -351,9 +377,7 @@ export function SheetDetails({
             })}
             {input("Allineamento", { hint: "Es. Neutrale buono" })}
             {input("Punti esperienza", { min: 0 })}
-            {!hasLibrary &&
-              Number(fields.Livello) >= 3 &&
-              input("Sottoclasse")}
+            {!hasLibrary && Number(fields.Livello) >= 3 && input("Sottoclasse")}
           </div>
           {input("Linguaggi", {
             large: true,
@@ -364,7 +388,9 @@ export function SheetDetails({
             extra della classe.
           </p>
           <div className="origin-grid">
-            {story.map((name) => input(name, { large: true }))}
+            {story
+              .filter((name) => !lockFeats || name !== "Talenti aggiuntivi")
+              .map((name) => input(name, { large: true }))}
           </div>
         </>
       );
@@ -386,8 +412,20 @@ export function SheetDetails({
             totale nel campo a destra per sostituirlo. Svuotalo per ripristinare
             il calcolo.
           </p>
-          {guide && <p>Maestrie {guide.masters.length}/{guide.expertise}. Le competenze del background sono già incluse.</p>}
-          {guide && (guide.skillErrors.length>0 || guide.masters.length>guide.expertise) && <p role="alert">Controlla le competenze e le maestrie. Riduci le scelte o passa a Libera. {guide.skillErrors.join(", ")}</p>}
+          {guide && (
+            <p>
+              Maestrie {guide.masters.length}/{guide.expertise}. Le competenze
+              del background sono già incluse.
+            </p>
+          )}
+          {guide &&
+            (guide.skillErrors.length > 0 ||
+              guide.masters.length > guide.expertise) && (
+              <p role="alert">
+                Controlla le competenze e le maestrie. Riduci le scelte o passa
+                a Libera. {guide.skillErrors.join(", ")}
+              </p>
+            )}
           <Checks {...props} guide={guide} />
         </>
       );

@@ -19,7 +19,12 @@ export type OptionRules = {
   grants?: string[];
 };
 
-type Option = OptionRules & { category: string; label: string; source: string };
+type Option = OptionRules & {
+  additionalFeat?: boolean;
+  category: string;
+  label: string;
+  source: string;
+};
 
 // The campaign RPC only supplies XPHB labels, without categories for feats.
 const originFeats = new Set([
@@ -39,6 +44,17 @@ export function campaignOrigin(label: string) {
   return originFeats.has(label.split(";")[0].trim());
 }
 
+export function grantsFeat(grants: string[], row: Option) {
+  if (row.category !== "feat") return false;
+  return grants.some((id) => {
+    if (!id.includes("|")) return id === row.featType;
+    const [label, source] = id.toLowerCase().split("|");
+    return (
+      row.label.toLowerCase() === label.split(";")[0] &&
+      row.source.toLowerCase() === source
+    );
+  });
+}
 export function characterOptions(
   rows: Option[],
   className: string,
@@ -124,33 +140,53 @@ export function characterOptions(
       return false;
     return true;
   }
+  const human = /^(human|umano)$/i.test(fields.Specie?.trim() ?? "");
+  const extraFeats = selected
+    .filter((s) => s.category === "feat" && s.additionalFeat)
+    .map((s) =>
+      rows.find(
+        (r) =>
+          r.category === "feat" && s.label === r.label && s.source === r.source,
+      ),
+    );
+  const origins = extraFeats.filter((r) => r?.featType === "O").length;
+  const styles = extraFeats.filter((r) => r?.featType?.startsWith("FS")).length;
   function feat(row: Option, extra: boolean) {
+    if (!extra) return valid && grantsFeat(grants, row);
+    const chosen = extraFeats.includes(row);
+    if (
+      level === 1 &&
+      row.featType?.startsWith("FS") &&
+      styles > Number(chosen)
+    )
+      return false;
     if (!requirements(row)) return false;
     switch (row.featType) {
       case "O":
-        return true;
-      case "D":
-      case "DG":
         return (
-          !extra &&
-          (grants.includes(row.featType) ||
-            grants.includes((row.label + "|" + row.source).toLowerCase()))
+          level > 1 ||
+          (human && origins <= Number(chosen) && !grantsFeat(grants, row))
         );
       case "FS":
-        return extra && style;
+        return style;
       case "FS:P":
-        return extra && style && cls?.label === "Paladin";
+        return style && cls?.label === "Paladin";
       case "FS:R":
-        return extra && style && cls?.label === "Ranger";
+        return style && cls?.label === "Ranger";
       case "G":
-        return extra && level >= (row.minimumLevel ?? 4);
+        return level >= Math.max(4, row.minimumLevel ?? 4);
       case "EB":
-        return extra && level >= (row.minimumLevel ?? 19);
+        return level >= Math.max(19, row.minimumLevel ?? 19);
       default:
         return false;
     }
   }
   return {
+    origins,
+    styles,
+    human,
+    style,
+    grants,
     progression: valid ? cls?.progression?.[level - 1] : undefined,
     requirements,
     subclassLevel,

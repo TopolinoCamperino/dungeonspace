@@ -92,3 +92,35 @@ export function adjustments(raw: string) {
   }
   return Array.from(sources, ([id, amount]) => ({ id, amount }));
 }
+
+// Legacy sheets use the tabletop scale 1.5 m = 5 ft.
+export function inFeet(fields: Record<string, string>) {
+  const legacy = fields["Unità di misura"] !== "ft";
+  const result: Record<string, string> = { ...fields, "Unità di misura": "ft" };
+  for (const [name, value] of Object.entries(fields)) {
+    if (name !== "Velocità" && !name.endsWith(" · Gittata")) continue;
+    const raw = String(value).trim();
+    const feet = (v: string) =>
+      String(Math.round((Number(v.replace(",", ".")) * 1000) / 3) / 100);
+    if (legacy && /^\d+(?:[.,]\d+)?$/.test(raw)) result[name] = feet(raw);
+    else
+      result[name] = raw
+        .replace(
+          /(\d+(?:[.,]\d+)?)\s*(?:metri|metro|m)\b/gi,
+          (_, v: string) => feet(v) + " ft",
+        )
+        .replace(
+          /(\d+(?:[.,]\d+)?)\s*(?:mi|miles?|miglia)\b/gi,
+          (_, v: string) => Number(v.replace(",", ".")) * 5280 + " ft",
+        );
+    if (name === "Velocità")
+      result[name] = result[name].replace(/\s*(?:ft|feet)$/i, "");
+  }
+  return result;
+}
+export function measure(name: string, value: string) {
+  return (name === "Velocità" || name.endsWith(" · Gittata")) &&
+    /^\d+(?:[.,]\d+)?$/.test(value)
+    ? value + " ft"
+    : value;
+}

@@ -29,13 +29,13 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await button("Continua").click();
   await guest.getByLabel("CA", { exact: true }).fill("12");
   await guest.getByLabel("PF massimi", { exact: true }).fill("10");
-  await guest.getByLabel("Velocità", { exact: true }).fill("9");
+  await guest.getByLabel("Velocità", { exact: true }).fill("30");
   for (let step = 1; step < 4; step++) await button("Continua").click();
   await guest.getByText("Incantesimi e slot", { exact: true }).click();
   await notes.fill("Nota manuale");
   await button("Continua").click();
   await save("Creazione", 1);
-  await button("Olmo · v1").click();
+  await button("Modifica Olmo · v1").click();
   await expect(guest.locator(".character-editor .score-grid").getByRole("spinbutton", { name: /^Forza/ })).toHaveJSProperty("readOnly", true);
   await expect(guest.getByLabel("Modificatori per forza", { exact: true })).toHaveJSProperty("readOnly", true);
   await guest.getByLabel("Cerca incantesimo").fill("Prova spell");
@@ -43,7 +43,7 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await save("Apprendimento", 2);
   await guest.reload();
   await sheets.click();
-  await button("Olmo · v2").click();
+  await button("Modifica Olmo · v2").click();
   await expect(name).toHaveValue("Olmo");
   await expect(notes).toHaveValue("Nota manuale");
   await expect(picker.locator("option:checked")).toHaveText("Prova class");

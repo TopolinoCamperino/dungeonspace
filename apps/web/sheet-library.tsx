@@ -1,6 +1,9 @@
 import type { Guidance } from "../../packages/domain/guidance";
 import { spellKey, modeKey } from "../../packages/domain/magic";
-import { characterOptions } from "../../packages/domain/character-options";
+import {
+  grantsFeat,
+  characterOptions,
+} from "../../packages/domain/character-options";
 import { useEffect, useState } from "react";
 import { CatalogDetail } from "./catalog-detail";
 import { hasLibrary, sheetIndex } from "./static-catalog";
@@ -92,14 +95,19 @@ function OriginMenu({
   const current = link && choices.find((r) => sameEntry(r, link));
   const title = identity[category];
   const missing = !free && category === "subclass" && !characterClass;
-  const custom = manual && !link;
+  const custom = manual && !link && (free || category !== "feat");
   return (
     <div>
       <label>
         {title}
         <select
           aria-label={title}
-          disabled={disabled}
+          disabled={
+            disabled ||
+            (!free &&
+              category === "feat" &&
+              (choices.length === 0 || (choices.length === 1 && !!current)))
+          }
           value={custom ? "manual" : (current?.entry ?? (label ? "saved" : ""))}
           onChange={(event) => {
             const value = event.target.value;
@@ -122,7 +130,9 @@ function OriginMenu({
               {r.label}
             </option>
           ))}
-          <option value="manual">Inserisci a mano…</option>
+          {(free || category !== "feat") && (
+            <option value="manual">Inserisci a mano…</option>
+          )}
         </select>
       </label>
       {!free && choices.length > 0 && link && !current && (
@@ -147,7 +157,15 @@ function OriginMenu({
           <CatalogDetail key={current.entry} row={current} />
         </>
       ) : (
-        !missing && <small>{choices.length} opzioni</small>
+        !missing && (
+          <small>
+            {category === "feat" && !free
+              ? choices.length
+                ? "Scegli 1 tra " + choices.length + " opzioni del background"
+                : "Scegli un background con un talento previsto."
+              : choices.length + " opzioni"}
+          </small>
+        )
       )}
     </div>
   );
@@ -213,16 +231,12 @@ export function SheetLibrary({
     characterClass,
     Number(fields?.Livello || 1),
     origins?.background?.label || fields?.Background || "",
-    fields,
+    { ...fields, Specie: origins?.race?.label || fields?.Specie || "" },
     links,
     guide?.className ? guide : undefined,
   );
   const magic = section === "magic";
   const progress = guide?.progress ?? options.progression;
-  const grant = rows.find(
-    (r) => r.category === "background" && r.label === fields?.Background,
-  )?.grants?.[0];
-  const suggested = grant?.includes("|") ? grant.split(/[;|]/)[0] : undefined;
   // A subclass can grant spellcasting even if the base class has no slots.
   const maxLevel = progress
     ? progress.slots.findLastIndex(Boolean) + 1
@@ -376,23 +390,17 @@ export function SheetLibrary({
                 }
                 characterClass={characterClass}
                 add={(choice) => {
-                  const grant =
-                    !free &&
-                    category === "background" &&
-                    !fields?.Talento &&
-                    !origins?.feat
-                      ? rows.find((r) => r.entry === choice.entry)?.grants?.[0]
-                      : undefined;
-                  const [name, source] = grant?.split("|") ?? [];
-                  const feat = source
-                    ? rows.find(
-                        (r) =>
-                          r.category === "feat" &&
-                          r.source.toLowerCase() === source &&
-                          r.label.toLowerCase() === name.split(";")[0],
-                      )
-                    : undefined;
-                  add(choice, false, feat);
+                  const grants =
+                    rows.find((r) => r.entry === choice.entry)?.grants ?? [];
+                  const matches =
+                    !free && category === "background"
+                      ? rows.filter((r) => grantsFeat(grants, r))
+                      : [];
+                  add(
+                    choice,
+                    false,
+                    matches.length === 1 ? matches[0] : undefined,
+                  );
                 }}
                 setText={(value) => setText(category, value)}
                 disabled={disabled}
@@ -403,14 +411,25 @@ export function SheetLibrary({
       )}
       {!free &&
         section === "identity" &&
-        suggested &&
-        fields?.Talento &&
-        fields.Talento.toLowerCase() !== suggested && (
+        options.grants.length === 1 &&
+        options.grants[0].includes("|") && (
           <small>
-            Il background indica {suggested}. Verifica la variante scelta con il
-            master.
+            Talento assegnato dal background ·{" "}
+            {fields?.Talento || "verifica la voce nel manuale"}
           </small>
         )}
+      {!free && section === "gear" && fields?.Livello === "1" && (
+        <>
+          {options.human && (
+            <p>
+              Umano · talento di origine aggiuntivo · {options.origins} di 1
+            </p>
+          )}
+          {options.style && (
+            <p>Stile di combattimento · {options.styles} di 1</p>
+          )}
+        </>
+      )}
       {section === "identity" && guide && setOption && (
         <div className="origin-grid">
           {[

@@ -426,7 +426,7 @@ try {
       ["Classe", 13],
       ["Specie", 19],
       ["Background", 65],
-      ["Talento", 30],
+      ["Talento", 0],
     ]) {
       await expect(menu(name)).toHaveCount(1);
       await expect(
@@ -459,6 +459,10 @@ try {
     await expect(menu("Talento").locator("option:checked")).toHaveText(
       "Savage Attacker",
     );
+    await expect(menu("Talento")).toBeDisabled();
+    await choose("Background","Guard");
+    await expect(menu("Talento").locator("option:checked")).toHaveText("Alert");
+    await choose("Background","Soldier");
     await menu("Ordine").selectOption("Magician");
     console.log(
       "Regole druido con cache del lettore",
@@ -518,13 +522,15 @@ try {
       ["Classe", "Wizard"],
       ["Specie", "Changeling"],
       ["Background", "Archaeologist"],
-      ["Talento", "Alert"],
+
     ]) {
       await menu(name).selectOption({ label });
       await expect(
         picker.getByLabel("Leggi " + label, { exact: true }),
       ).toBeVisible();
     }
+    await expect(menu("Talento").locator("option:checked")).toHaveText("Skilled");
+    await choose("Specie","Human");
     await expect(menu("Sottoclasse")).toHaveCount(0);
     await expect(
       dialog.getByText("Sottoclasse disponibile dal livello 3."),
@@ -570,6 +576,7 @@ try {
     await picker.getByRole("searchbox").fill("Great Weapon Master");
     await expect(picker.getByRole("status")).toHaveText("Nessuna voce trovata");
     await add("Tough");
+    await expect(picker.getByText(/talento di origine aggiuntivo · 1 di 1/)).toBeVisible();
     await next();
     await expect(dialog.getByRole("searchbox")).toHaveCount(1);
     const mode = menu("Modalità scheda");
@@ -592,7 +599,7 @@ try {
     );
     await next();
     await dialog.getByRole("button", { name: "Salva scheda" }).click();
-    await page.getByText("Olmo · v1").click();
+    await page.getByRole("button",{name:"Modifica Olmo · v1"}).click();
     expect(legacyPickers).toEqual([]);
     expect(saved.data.library).toHaveLength(8);
     expect(saved.data.fields.Sottoclasse).toBeUndefined();
@@ -602,7 +609,8 @@ try {
         .locator("option:checked"),
     ).toHaveText("Archaeologist");
     expect(saved.data.fields).toMatchObject({
-      Talento: "Alert",
+      Talento: "Skilled",
+      "PF massimi":"9", Velocità:"30",
       "Talenti aggiuntivi": "Tough",
       "Armatura indossata": "Chain Mail",
       CA: "16",

@@ -47,7 +47,8 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
                 description: "Dettagli della voce",
               })),
               ...["Alert", "Great Weapon Master"].map((label) => ({
-                category: "feat", ref: { ...ref, entry: label, label },
+                category: "feat",
+                ref: { ...ref, entry: label, label },
                 description: "Talento",
               })),
             ],
@@ -86,17 +87,22 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
   await picker.selectOption({ label: "Custode" });
   const feats = dialog.getByRole("combobox", { name: "Talento", exact: true });
-  await expect(feats.locator("option")).toHaveText(["Da scegliere", "Alert"]);
+  await expect(feats).toHaveCount(0);
   await page.getByLabel("Specie (manuale)", { exact: true }).fill("Umano");
   await page.getByLabel("Background (manuale)", { exact: true }).fill("Guida");
   const next = page.getByRole("button", { name: "Continua", exact: true });
   await next.click();
   await page.getByLabel("CA", { exact: true }).fill("12");
   await page.getByLabel("PF massimi", { exact: true }).fill("10");
-  await page.getByLabel("Velocità", { exact: true }).fill("7.5");
-  const method = (name: string) => dialog.getByRole("button", { name, exact: true });
-  const stat = (name: string) => dialog.getByLabel("Base " + name, { exact: true });
-  await expect(method("Serie standard")).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Velocità", { exact: true }).fill("25");
+  const method = (name: string) =>
+    dialog.getByRole("button", { name, exact: true });
+  const stat = (name: string) =>
+    dialog.getByLabel("Base " + name, { exact: true });
+  await expect(method("Serie standard")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await stat("Forza").selectOption("8");
   await expect(stat("Carisma")).toHaveValue("15");
   await method("Acquisto a punti").click();
@@ -121,11 +127,13 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await expect(stat("Forza")).toHaveValue("8");
   await method("Acquisto a punti").click();
   await expect(dialog.getByText("0 punti rimasti su 27")).toBeVisible();
-  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  expect(
+    await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "Indietro", exact: true }).click();
   await expect(picker.locator("option:checked")).toHaveText("Custode");
   await next.click();
-  await expect(page.getByLabel("Velocità", { exact: true })).toHaveValue("7.5");
+  await expect(page.getByLabel("Velocità", { exact: true })).toHaveValue("25");
   await expect(dialog.getByText("0 punti rimasti su 27")).toBeVisible();
   await expect(dialog.getByLabel("Totale Destrezza")).toHaveText("16");
   await next.click();
@@ -167,19 +175,35 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await expect(
     dialog.getByRole("heading", { name: "Olmo", exact: true }),
   ).toBeVisible();
+  const opening = page.waitForEvent("popup");
   await save.click();
+  const popup = await opening;
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Olmo", exact: true }),
+    popup.getByRole("heading", { name: "Olmo", exact: true }),
   ).toBeVisible();
+  await expect(popup.getByText("25 ft")).toBeVisible();
+  await popup.close();
+  const reopening = page.waitForEvent("popup");
   await page.getByText("Olmo · v1").click();
+  const reopened = await reopening;
+  await reopened
+    .getByRole("button", { name: "Modifica nella campagna" })
+    .click();
   expect(saved?.origins.class).toEqual(ref);
   expect(saved?.fields.Livello).toBe("1");
   expect(saved).toMatchObject({
-    abilities: { method: "points", base: [15, 15, 15, 8, 8, 8], bonus: [0, 1, 0, 0, 2, 0] },
+    abilities: {
+      method: "points",
+      base: [15, 15, 15, 8, 8, 8],
+      bonus: [0, 1, 0, 0, 2, 0],
+    },
   });
   expect(saved?.fields).toMatchObject({
-    Forza: "15", Destrezza: "16", Costituzione: "15", Saggezza: "10",
+    Forza: "15",
+    Destrezza: "16",
+    Costituzione: "15",
+    Saggezza: "10",
     PF: "10",
     CA: "15",
     Oro: "30",

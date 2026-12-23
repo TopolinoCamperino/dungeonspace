@@ -1,6 +1,7 @@
 import { bookRefs, type BookRef } from "../../packages/domain/sheet-library";
 import { SheetLibrary } from "./sheet-library";
 import {
+  measure,
   adjustments,
   explain,
   stats,
@@ -64,7 +65,7 @@ export function SheetPreview({
           {filled.map((name) => (
             <div key={name}>
               <dt>{name}</dt>
-              <dd>{display[name]}</dd>
+              <dd>{measure(name, display[name])}</dd>
             </div>
           ))}
         </dl>
@@ -133,7 +134,7 @@ export function SheetPreview({
           {combat.map((name) => (
             <div key={name}>
               <dt>{name}</dt>
-              <dd>{display[name]}</dd>
+              <dd>{measure(name, display[name])}</dd>
             </div>
           ))}
         </dl>
@@ -172,7 +173,7 @@ export function SheetPreview({
                       value && (
                         <div key={key}>
                           <dt>{key}</dt>
-                          <dd>{value}</dd>
+                          <dd>{measure(prefix + " · " + key, value)}</dd>
                         </div>
                       )
                     );
@@ -205,7 +206,7 @@ export function SheetPreview({
               <dt>
                 {name === "Incantesimi" ? "Note sugli incantesimi" : name}
               </dt>
-              <dd>{display[name]}</dd>
+              <dd>{measure(name, display[name])}</dd>
             </div>
           ))}
           {!!spells.length && (

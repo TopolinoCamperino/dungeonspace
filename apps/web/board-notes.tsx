@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { stats, manual, values } from "../../packages/domain/sheet";
+import {
+  stats,
+  manual,
+  values,
+  inFeet,
+  measure,
+} from "../../packages/domain/sheet";
 import { SheetPreview } from "./sheet-preview";
 import "./sheets.css";
 import { Journal } from "./journal";
@@ -41,7 +47,7 @@ export function FieldSheets({ db, cid, version }: Props & { version: string }) {
     return (
       <p>Nessuna scheda assegnata. Crea o assegna una scheda dalla campagna.</p>
     );
-  const fields = sheet.data.fields;
+  const fields = inFeet(sheet.data.fields);
   return (
     <div className="field-sheet">
       <label>
@@ -61,7 +67,7 @@ export function FieldSheets({ db, cid, version }: Props & { version: string }) {
             fields[name] !== "" && (
               <div key={name}>
                 <dt>{name}</dt>
-                <dd>{fields[name]}</dd>
+                <dd>{measure(name, fields[name])}</dd>
               </div>
             ),
         )}
@@ -69,7 +75,12 @@ export function FieldSheets({ db, cid, version }: Props & { version: string }) {
       <details onToggle={(event) => expand(event.currentTarget.open)}>
         <summary>Scheda completa e tiri</summary>
         {expanded && (
-          <SheetPreview key={sheet.sheet_id} {...sheet.data} playable />
+          <SheetPreview
+            key={sheet.sheet_id}
+            {...sheet.data}
+            fields={fields}
+            playable
+          />
         )}
       </details>
       <p>Per modificare la scheda, apri Schede personaggio nella campagna.</p>
