@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { site, verifyRelease } from "../../scripts/release-check.mjs";
+import {
+  contentChanged,
+  site,
+  verifyRelease,
+} from "../../scripts/release-check.mjs";
 
 const files = {
   "index.html": "html",
@@ -58,4 +62,23 @@ test("rifiuta build diverse, manuali assenti e letture anonime", async () => {
     await expect(
       verifyRelease(build, "sha", server({ [call]: response }).request),
     ).rejects.toThrow();
+});
+
+test("salta il caricamento solo se tutti i manuali sono già pubblicati", async () => {
+  const index = { mediaVersion: "m", packs: { a: "1", b: "2" } };
+  const live = (data) => async () => Response.json(data);
+  expect(
+    await contentChanged(index, live({ ...index, packs: { x: "2", y: "1" } })),
+  ).toBe(false);
+  for (const request of [
+    live({ ...index, mediaVersion: "altro" }),
+    live({ ...index, packs: { a: "1" } }),
+    live({}),
+    async () => new Response("html"),
+    async () => new Response(null, { status: 503 }),
+    async () => {
+      throw Error("rete");
+    },
+  ])
+    expect(await contentChanged(index, request)).toBe(true);
 });

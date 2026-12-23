@@ -1,8 +1,8 @@
 # Beta privata su Pages Free
 
-**Prima di rilasciare**, consultare [BETA.md](../BETA.md), confermare la build precedente e le quote disponibili. Il database online è unico. Per le prove usare una campagna dedicata.
+**Ogni integrazione in main va online da sola**, migrazioni comprese. I dati attuali sono di prova. Prima delle sessioni reali togliere `push` da `.github/workflows/beta.yml` per tornare all’avvio manuale. Requisiti in [BETA.md](../BETA.md).
 
-Avviare Beta Pages Free manualmente da Actions su main dopo autorizzazione. Il rilascio parte subito, senza un’altra approvazione. Può avviarlo chi ha accesso in scrittura al repository. Prima controllare lo SHA di main e avvisare chi sta giocando. Richiede Verifica e Supabase locale riusciti sullo stesso commit. Il controllo si ferma se cambiano le migrazioni previste. Applicare migrazioni al database online solo con questo rilascio, da main. Per aggiungerne una, riesaminare SQL e aggiornare scripts/beta-migrations.txt. Dopo il push lo stesso elenco deve coincidere con tutte le versioni locali e remote.
+Beta Pages Free compila mentre girano Verifica e Supabase locale, poi pubblica solo se entrambe riescono sullo stesso commit. Se main avanza nel frattempo, termina senza pubblicare e lascia il posto al commit più recente. Per ripetere un rilascio usare **Re-run** o l’avvio manuale da Actions su main. Il controllo si ferma se cambiano le migrazioni previste. Applicare migrazioni al database online solo con questo rilascio, da main. Per aggiungerne una, riesaminare SQL e aggiornare scripts/beta-migrations.txt. Dopo il push lo stesso elenco deve coincidere con tutte le versioni locali e remote.
 
 Il runner legge Auth e si ferma se mancano la registrazione libera, il provider email, la conferma automatica, il sito https://dungeonspace.pages.dev o la destinazione /access su quel dominio. Conserva la posta predefinita. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
 
@@ -10,13 +10,13 @@ La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di
 
 ## Ordine del rilascio
 
-1. Il runner prova i manuali con una build sintetica, ricompila con la configurazione pubblica e verifica pacchetti e archivi.
-2. Confronta gli oggetti già presenti su R2 con la build e carica solo quelli assenti. Un errore ferma il rilascio prima del database.
-3. **Copia di sicurezza.** `scripts/backup-db.sh` salva schema e dati in `backups/` nel bucket R2 privato, cifrati con SUPABASE_DB_PASSWORD, poi rilegge e decifra la copia. Senza una copia valida il rilascio si ferma. Se si cambia la password del database conservare quella precedente, che serve per aprire le vecchie copie.
-4. Applica le migrazioni, pubblica il sito e lo controlla. Tra i due passaggi il vecchio client può non riuscire a creare schede. Scegliere un momento senza sessioni in corso.
+1. Il runner compila con la configurazione pubblica e verifica pacchetti e archivi. La prova dei manuali con una build sintetica gira in parallelo, nel job `library` di Verifica.
+2. Se l’indice dei manuali online coincide con la build salta R2, perché gli hash indicano il contenuto. Altrimenti, o se non riesce a leggerlo, controlla tutti gli oggetti e carica quelli assenti. Per forzare il controllo eseguire `scripts/preview-upload.mjs`. Un errore ferma il rilascio prima del database.
+3. **Copia di sicurezza, solo se ci sono nuove migrazioni.** `scripts/backup-db.sh` salva schema e dati in `backups/` nel bucket R2 privato, cifrati con SUPABASE_DB_PASSWORD, poi rilegge e decifra la copia. Senza una copia valida il rilascio si ferma. Se si cambia la password del database conservare quella precedente, che serve per aprire le vecchie copie.
+4. Applica le migrazioni, pubblica il sito e lo controlla. Tra i due passaggi il vecchio client può non riuscire a creare schede.
 5. Far ricaricare le pagine aperte, poi creare una scheda di prova e aprire un manuale come giocatore.
 
-Il token CLOUDFLARE_API_TOKEN deve poter scrivere su Pages e R2. Il rilascio scarica circa 7 GB e può durare fino a 90 minuti.
+Il token CLOUDFLARE_API_TOKEN deve poter scrivere su Pages e R2. La build scarica circa 2 GB di manuali. Il primo caricamento completo su R2 richiede più tempo.
 
 ## Link di accesso
 

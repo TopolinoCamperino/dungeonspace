@@ -7,7 +7,8 @@ Prima di aprire un branch, aggiornare i riferimenti Git e controllare PR aperte,
 - Riunire le modifiche correlate a un unico obiettivo verificabile con test e documentazione. Partire da `origin/main`, salvo dipendenza dichiarata.
 - Puntare a 4–6 PR aperte complessive, bozze incluse. Oltre sei, privilegiare il completamento. Motivare eccezioni e catene, che non devono superare tre PR per i nuovi lavori.
 - Verificare lo SHA remoto e aggiornare la PR esistente se presente. Ogni collaboratore può integrare la propria PR dopo aver verificato il diff e la CI verde sull’ultimo commit e sulla base corrente.
-- Niente force push. Non chiudere PR, eliminare branch o rilasciare senza autorizzazione. Prima della pulizia verificare PR dipendenti, commit esclusivi e worktree attivi.
+- Il merge in main avvia il [rilascio automatico](docs/beta.md), migrazioni comprese. Integrare solo ciò che può andare online subito.
+- Niente force push. Non chiudere PR, eliminare branch o avviare rilasci a mano senza autorizzazione. Prima della pulizia verificare PR dipendenti, commit esclusivi e worktree attivi.
 
 Seguire CONTRIBUTING.md. Una funzionalità per branch codex/. Dopo il commit eseguire pnpm feature:finish, verificare il push e aprire PR in bozza. Evitare push diretti su main.
 

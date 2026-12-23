@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { appendFileSync, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { verifyArtifacts } from "./preview-artifacts.mjs";
 
@@ -46,9 +47,38 @@ export async function verifyRelease(
   }
 }
 
-if (import.meta.main) {
+// Hashes name the content, so an equal index means that R2 already has it.
+// If the live index cannot be read, check every object again.
+export async function contentChanged(index, request = fetch) {
+  try {
+    const res = await request(site + "/catalog.json", {
+      redirect: "error",
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) return true;
+    const live = await res.json();
+    const published = new Set(Object.values(live.packs));
+    return (
+      live.mediaVersion !== index.mediaVersion ||
+      !Object.values(index.packs).every((id) => published.has(id))
+    );
+  } catch {
+    return true;
+  }
+}
+
+if (process.argv[2] === "--content" && import.meta.main) {
+  const changed = await contentChanged(
+    JSON.parse(readFileSync("dist/catalog.json")),
+  );
+  appendFileSync(process.env.GITHUB_OUTPUT, "changed=" + changed + "\n");
+  console.log(changed ? "Manuali da verificare su R2" : "Manuali invariati");
+} else if (import.meta.main) {
   const mode = process.argv[2];
-  assert(["--local", "--live"].includes(mode), "Usare --local o --live");
+  assert(
+    ["--local", "--live"].includes(mode),
+    "Usare --local, --content o --live",
+  );
   const sha = process.env.GITHUB_SHA;
   const build = verifyArtifacts(sha, process.env);
   if (mode === "--live")

@@ -10,7 +10,7 @@
 
 ## Un solo ambiente online
 
-Decisione del 23 dicembre 2026. La [produzione](https://dungeonspace.pages.dev/access) riceve la stessa build dell’anteprima, con i 12 volumi R2, la creazione guidata e le schede collegate. Tutti gli utenti registrati, giocatori compresi, leggono tutti i volumi, inclusi mostri e contenuti per il master. La registrazione resta libera per i collaboratori. Le modifiche si provano in locale e in CI, poi si rilasciano a mano. Il vecchio indirizzo di anteprima reindirizza alla produzione. Motivi nella [decisione tecnica](docs/adr/0004-ambiente-unico.md).
+Decisione del 23 dicembre 2026. La [produzione](https://dungeonspace.pages.dev/access) riceve la stessa build dell’anteprima, con i 12 volumi R2, la creazione guidata e le schede collegate. Tutti gli utenti registrati, giocatori compresi, leggono tutti i volumi, inclusi mostri e contenuti per il master. La registrazione resta libera per i collaboratori. Ogni integrazione in main va online dopo la CI verde e si prova lì, perché i dati attuali sono di prova. Prima delle sessioni reali tornare all’avvio manuale. Il vecchio indirizzo di anteprima reindirizza alla produzione. Motivi nella [decisione tecnica](docs/adr/0004-ambiente-unico.md).
 
 ## Creazione del personaggio
 
@@ -78,7 +78,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 ## Configurazione temporanea delle prove
 
-- Il [rilascio](docs/beta.md) si avvia a mano da main e prosegue senza un’altra approvazione. Per le prove usare una campagna dedicata, perché il database online è unico.
+- Il [rilascio](docs/beta.md) parte da solo a ogni integrazione in main. Se i controlli falliscono il sito resta alla versione precedente.
 - **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare SMTP, attivare la verifica email e verificare gli account di prova.
 - Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nella home. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.
 
