@@ -90,6 +90,8 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 4. Aprire il compendio nelle due campagne. Verificare che i 12 volumi siano disponibili in entrambe per ogni ruolo e che un visitatore senza accesso non possa leggerli.
 5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
 6. Da giocatore, creare una scheda di livello 1 nel popup. Consultare il compendio e tornare alla bozza, modificare un valore con “Indietro” e verificare riepilogo, PF iniziali e salvataggio. Ripetere a 360 px e verificare che una scheda annullata non appaia nell’elenco. Provare maestria, scudo, arma e incantesimo preparato, poi modificare un contatore da master e controllare la revisione del giocatore.
+7. Da telefono, passare dal compendio al diario. Come master, compilare una voce privata, selezionare un destinatario e aprire la sua anteprima. Tornando alla vista master, verificare che titolo, testo e destinatario restino invariati anche se il salvataggio fallisce. Se il destinatario lascia la campagna, scegliere di nuovo la visibilità prima di salvare. Passare alla chat e tornare alle schede.
+8. Al tavolo, scegliere un personaggio in “Scheda”, passare a chat e diario e tornare. La scelta deve restare.
 
 Il 20 dicembre 2026 la prova con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
 
