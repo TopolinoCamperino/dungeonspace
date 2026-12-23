@@ -250,11 +250,32 @@ async function run(dir) {
   assert.equal((await sheet(foe)).data.fields.PF, hp);
   phase = "ripristino e ritrasmissione";
   const before = await board();
+  const note = await rpc(
+    "write_journal($1,'diary','Segreto','Solo per il primo',false,$2)",
+    players[0],
+  );
+  await as(players[0]);
+  const { other } = await one("select public.create_campaign('Seconda prova') as other");
+  await db.exec("reset role");
+  await query(
+    "insert into ds_private.campaign_sources select $1,source,version,edition from ds_private.campaign_sources where campaign_id=$2 on conflict do nothing",
+    other, cid,
+  );
   await db.exec("reset role");
   const snapshot = await db.dumpDataDir();
+  // Simulate a bad update in the disposable copy and roll back to the snapshot.
+  phase = "rollback della copia isolata";
+  await as(owner);
+  await rpc("remove_member($1,$2)", players[0]);
+  await as(players[0]);
+  assert.deepEqual(await query("select * from public.read_journal($1)", cid), []);
+  assert.equal((await query("select id from public.campaigns where id=$1",cid)).length, 0);
   await db.close();
   db = new PGlite({ loadDataDir: snapshot });
   await as(owner);
+  assert.equal((await rpc("map_image($1,$2)",mid)).replace(/\s/g,""), original);
+  assert.equal((await rpc("map_image($1,$2,true)",mid)).replace(/\s/g,""), safe);
+  assert.equal((await query("select id from public.campaigns where id=$1",other)).length,0);
   assert.deepEqual(await board(), before);
   assert.deepEqual(await inventory(), all);
   await combat("damage", heroes[0].piece, 3, request);
@@ -262,11 +283,19 @@ async function run(dir) {
   for (const hero of heroes) {
     await as(hero.uid);
     assert.deepEqual((await inventory()).rows, allowed);
-    assert.equal(
-      (await query("select * from public.read_journal($1)", cid)).length,
-      0,
+    assert.equal(await rpc("map_image($1,$2)",mid), null);
+    assert.deepEqual(
+      await query("select id from public.read_journal($1)",cid),
+      hero.uid === players[0] ? [{id:note}] : [],
     );
   }
+  await as(players[0]);
+  assert.deepEqual((await one("select public.compendium_page($1,download=>true) as page",other)).page, all);
+  assert.deepEqual((await one("select public.pending_invites($1) as invites", other)).invites, []);
+  for (const fn of ["sheets","map_list","read_journal"])
+    assert.deepEqual(await query("select * from public."+fn+"($1)",other),[]);
+  assert.deepEqual((await inventory()).rows, allowed);
+  console.log("Rollback isolato, mappe, diario individuale e doppio ruolo verificati");
   phase = "browser";
   await inspectParty({
     cid,

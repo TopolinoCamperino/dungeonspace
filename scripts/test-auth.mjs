@@ -269,6 +269,44 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     assert.deepEqual(await call(list, null, second.access_token), []);
     assert.deepEqual(await call(list, null, owner.access_token), [{ id: cid }]);
     console.log("Trasferimento, rimozione e ruoli verificati");
+    const otherCampaign = await call(
+      "rest/v1/rpc/create_campaign",
+      { title: "Seconda prova" },
+      player.access_token,
+    );
+    assert.deepEqual(await call(list, null, owner.access_token), [{ id: cid }]);
+    const [access] = await call(
+      "rest/v1/rpc/invite_member",
+      { cid: otherCampaign, email_address: credentials.email },
+      player.access_token,
+    );
+    assert.equal(
+      await call("rest/v1/rpc/redeem_invite", { code: access.code }, owner.access_token),
+      otherCampaign,
+    );
+    for (const width of [1440, 360]) {
+      const page = await browser.newPage({
+        viewport: { width, height: 800 },
+        hasTouch: width === 360,
+      });
+      await page.goto("http://127.0.0.1:5191/access");
+      await page.locator('input[name="email"]').fill(credentials.email);
+      await page.locator('input[name="password"]').fill(credentials.password);
+      const click = (name) => page.getByRole("button", { name, exact: true }).click();
+      await click("Accedi");
+      for (const [name, role] of [["Access test", "Master"], ["Seconda prova", "Giocatore"]]) {
+        const card = page.locator(".adventures button").filter({ hasText: name });
+        await expect(card).toContainText(role);
+        await card.click();
+        await expect(page.locator("#scelta")).toHaveText(name);
+        await expect(page.locator(".campaign > small")).toHaveText(role);
+        await click("Le mie campagne");
+      }
+      await click("Esci");
+      await expect(page.locator('input[name="email"]')).toBeVisible();
+      await page.close();
+    }
+    console.log("Rientro con password e cambio di ruolo a 1440 e 360 px verificati");
     console.log(
       "Tre browser autenticati, PG, vista individuale e diario verificati",
     );
