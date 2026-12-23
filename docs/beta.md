@@ -1,12 +1,12 @@
-# Beta privata su Pages Free
+# Rilascio e link di prova
 
-**Ogni integrazione in main va online da sola**, migrazioni comprese. I dati attuali sono di prova. Prima delle sessioni reali togliere `push` da `.github/workflows/beta.yml` per tornare all’avvio manuale. Requisiti in [BETA.md](../BETA.md).
+Dettagli tecnici della pubblicazione. Per il lavoro quotidiano leggere [Come si lavora](flusso.md). Requisiti in [BETA.md](../BETA.md).
 
-Beta Pages Free compila mentre girano Verifica e Supabase locale, poi pubblica solo se entrambe riescono sullo stesso commit. Se main avanza nel frattempo, termina senza pubblicare e lascia il posto al commit più recente. Per ripetere un rilascio usare **Re-run** o l’avvio manuale da Actions su main. Il controllo si ferma se cambiano le migrazioni previste. Applicare migrazioni al database online solo con questo rilascio, da main. Per aggiungerne una, riesaminare SQL e aggiornare scripts/beta-migrations.txt. Dopo il push lo stesso elenco deve coincidere con tutte le versioni locali e remote.
+**Ogni merge in main va online da solo**, migrazioni comprese. Beta Pages Free compila mentre girano Verifica e Supabase locale, poi pubblica solo se entrambe riescono sullo stesso commit. Se main avanza nel frattempo, termina senza pubblicare e lascia il posto al commit più recente. Per ripetere un rilascio usare **Re-run** o l’avvio manuale da Actions su main.
 
 Il runner legge Auth e si ferma se mancano la registrazione libera, il provider email, la conferma automatica, il sito https://dungeonspace.pages.dev o la destinazione /access su quel dominio. Conserva la posta predefinita. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
 
-La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di cambio piano. Un [Worker limitato a /catalog-data](adr/0004-ambiente-unico.md) legge i manuali dal bucket R2 privato. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Verificare /access e il rientro di un membro invitato. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo. Al primo rilascio, se manca un deployment precedente, pubblicare una pagina di manutenzione.
+La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di cambio piano. Un [Worker limitato a /catalog-data](adr/0004-ambiente-unico.md) legge i manuali dal bucket R2 privato. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo.
 
 ## Link di prova delle PR
 
@@ -23,6 +23,23 @@ Il link usa il database e i manuali del sito ufficiale. Non applica migrazioni e
 5. Far ricaricare le pagine aperte, poi creare una scheda di prova e aprire un manuale come giocatore.
 
 Il token CLOUDFLARE_API_TOKEN deve poter scrivere su Pages e R2. La build scarica circa 2 GB di manuali. Il primo caricamento completo su R2 richiede più tempo.
+
+## Migrazioni
+
+Le migrazioni raggiungono il database online solo con il rilascio da main. Per aggiungerne una:
+
+1. Creare il file in `supabase/migrations` con una versione successiva all’ultima e i relativi test.
+2. Aggiungere il nome in fondo a `scripts/beta-migrations.txt`. Il rilascio si ferma se l’elenco non coincide con i file locali e, dopo l’applicazione, con il database.
+3. Mantenere la compatibilità con il client online: tra migrazione e pubblicazione passano alcuni secondi e le pagine già aperte restano alla versione precedente. Anche i link delle altre PR usano subito il nuovo schema.
+
+## Tornare all’avvio manuale
+
+Serve una decisione del proprietario, prima di usare dati da conservare.
+
+1. Togliere `push` da `.github/workflows/beta.yml` e lasciare `workflow_dispatch`.
+2. In `scripts/migrate-db.sh` eseguire `backup-db.sh` anche senza nuove migrazioni.
+3. Decidere se i link di prova possono ancora usare il database ufficiale.
+4. Aggiornare i test in `tests/unit/beta-release.test.ts`, [Come si lavora](flusso.md), [BETA.md](../BETA.md) e AGENTS.md.
 
 ## Link di accesso
 
