@@ -93,7 +93,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 Il 20 dicembre 2026 la prova con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
 
-Sul branch `codex/30-beta-recovery` la [prova isolata](docs/restore.md) con dati sintetici ha confermato il ripristino dopo revoca, i due PNG e il diario individuale. Chromium a 1440 e 360 px ha verificato il passaggio da giocatore a master in una seconda campagna e il ritorno ai soli manuali autorizzati. Per le identità Supabase e il rientro con password controllare il job Supabase locale sullo SHA della PR. Restano separati il collaudo sul dispositivo fisico e il ritorno alla build precedente di Pages.
+La [prova isolata](docs/restore.md) con dati sintetici ha confermato il ripristino dopo revoca, i due PNG e il diario individuale. Chromium a 1440 e 360 px ha verificato il passaggio da giocatore a master in una seconda campagna e il ritorno ai soli manuali autorizzati. Il job Supabase locale prova anche la copia delle identità e il rientro con password. Restano separati il collaudo sul dispositivo fisico e il ritorno alla build precedente di Pages.
 
 ## Stato dell’integrazione
 

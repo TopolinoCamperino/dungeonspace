@@ -1,6 +1,6 @@
 # DungeonSpace · Due partite di prova
 
-**Stato al 20 dicembre 2026 · In preparazione.** Aspetta la conferma del coordinatore prima di entrare. Partecipano un master e due giocatori, ciascuno sul proprio dispositivo e con il proprio account. Usa nomi di fantasia.
+**Stato al 23 dicembre 2026 · Partite rinviate.** Aspetta la conferma del coordinatore prima di entrare. Partecipano un master e due giocatori, ciascuno sul proprio dispositivo e con il proprio account. Usa nomi di fantasia.
 
 ## Dati da ricevere prima di iniziare
 
@@ -11,7 +11,7 @@ Il coordinatore comunica al gruppo i dati della tabella solo dopo aver verificat
 | Ambiente | [DungeonSpace](https://dungeonspace.pages.dev/access) |
 | Versione per le due partite | Da assegnare dopo la verifica della pubblicazione. Riportare lo SHA del commit e il numero della pubblicazione |
 | Appuntamenti e canale di assistenza | Da concordare in privato con il coordinatore |
-| Limiti da tenere presenti | Una bozza aperta conserva le scelte passando al compendio. Salva prima di ricaricare o uscire. La posta esterna e la ripresa su dispositivi fisici sono ancora da verificare |
+| Limiti da tenere presenti | Una bozza aperta conserva le scelte passando al compendio. Salva prima di ricaricare o uscire. La posta predefinita di Supabase raggiunge solo il team del progetto: accedi con email e password. La ripresa su dispositivi fisici resta da verificare |
 
 ## Come entrare
 
