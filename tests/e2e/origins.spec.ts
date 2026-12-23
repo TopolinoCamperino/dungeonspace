@@ -187,9 +187,17 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   const reopening = page.waitForEvent("popup");
   await page.getByText("Olmo · v1").click();
   const reopened = await reopening;
+  // Firefox can close the popup before Playwright acknowledges the click.
+  const closed = reopened.waitForEvent("close");
   await reopened
     .getByRole("button", { name: "Modifica nella campagna" })
-    .click();
+    .click()
+    .catch((error:Error) => {
+      if (!error.message.includes("Target page, context or browser has been closed")) throw error;
+    });
+  await closed;
+  await expect(page.locator(".character-editor")).toBeVisible();
+  await expect(page.getByLabel("Velocità", { exact: true })).toHaveValue("25");
   expect(saved?.origins.class).toEqual(ref);
   expect(saved?.fields.Livello).toBe("1");
   expect(saved).toMatchObject({
