@@ -14,7 +14,9 @@ const versions = files.map((file) => {
 });
 assert.equal(new Set(versions).size, versions.length);
 if (process.argv[2] === "--linked") {
+  // The CLI wraps versions in backticks when the output is not a terminal.
   const rows = readFileSync(0, "utf8")
+    .replaceAll("`", "")
     .split(/\r?\n/)
     .filter((line) => /^\s*(?:\d+\s*\||\|\s*\d+)/.test(line))
     .map((line) =>
