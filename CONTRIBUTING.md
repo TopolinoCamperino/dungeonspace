@@ -1,10 +1,12 @@
 # Consegna di una funzionalità
 
+Il percorso completo, dalla PR al sito, è in [Come si lavora](docs/flusso.md). Qui le regole di consegna e revisione.
+
 Usare Node 24 o 26 e pnpm 11.25.0. Installare con `pnpm install --frozen-lockfile` e `pnpm exec playwright install chromium --only-shell`. Avviare con `pnpm dev`.
 
 ## Prima di iniziare
 
-1. Eseguire `git fetch origin` e consultare le [PR aperte](https://github.com/TopolinoCamperino/dungeonspace/pulls). Contare anche le bozze. Verificare chi sta lavorando sugli stessi file, quali basi sono ancora in revisione e quali controlli sono bloccati. Per le PR storiche consultare [il piano di consolidamento](docs/consolidamento-pr.md).
+1. Eseguire `git fetch origin` e consultare le [PR aperte](https://github.com/TopolinoCamperino/dungeonspace/pulls). Contare anche le bozze. Verificare chi sta lavorando sugli stessi file, quali basi sono ancora in revisione e quali controlli sono bloccati. Per le PR precedenti alla #133 consultare [il piano storico](docs/consolidamento-pr.md).
 2. Scegliere un risultato che il collega possa verificare in autonomia. Tenere insieme codice, test, documentazione e correzioni dello stesso comportamento. Separare interventi indipendenti o con rischi di rilascio diversi. Se esiste già una PR adatta, coordinarsi con l’autore prima di aggiornarla.
 3. Per due collaboratori puntare a 4–6 PR aperte in totale, senza un minimo obbligatorio. Oltre sei, dare precedenza ogni giorno alle revisioni e ai blocchi. Motivare nella PR eventuali eccezioni, per esempio una regressione urgente o un intervento di consolidamento. Puntare a 1–3 giorni per PR. Se dura di più, indicare il blocco e la prossima azione.
 
@@ -17,11 +19,11 @@ Integrare dalla base verso le dipendenti. Prima di rimuovere un branch padre, ve
 ## Consegna e revisione
 
 - Registrare solo i file necessari. Dopo il commit eseguire `pnpm feature:finish`. Su checkout pulito verifica origin HTTPS, branch, file sensibili comuni, diff, test, tipi, build ed E2E e pubblica il branch se i controlli riescono. Verificare che lo SHA remoto coincida con `git rev-parse HEAD`. Niente force push o push diretti su `main`.
-- Aprire o aggiornare la PR in bozza con obiettivo, base, dipendenze, prove eseguite, rischi e controlli mancanti. Indicare se il merge può avviare un rilascio. La revisione da parte di un collega è facoltativa.
+- Aprire o aggiornare la PR in bozza con obiettivo, base, dipendenze, prove eseguite, rischi e controlli mancanti. Indicare se la PR aggiunge migrazioni o cambia i manuali. Provare il risultato dal [link di prova](docs/flusso.md) della PR e correggere sulla stessa PR. La revisione da parte di un collega è facoltativa.
 - Ogni collaboratore può rivedere e integrare autonomamente la propria PR dopo aver verificato il diff e il superamento di tutti i controlli previsti sull’ultimo commit e sulla base corrente. Ricontrollare dopo modifiche alla base o al codice. Il merge in main pubblica il sito e applica le nuove migrazioni al database online. Integrare solo ciò che può andare online subito.
-- Dopo l’integrazione verificare il risultato su `main`. Prima di chiudere PR sovrapposte, documentare dove è finito ogni contributo e collegare il commit integrato. Eliminare branch solo con autorizzazione, dopo aver escluso dipendenze, lavoro esclusivo e worktree ancora in uso con `git worktree list`.
+- Dopo l’integrazione attendere **Beta Pages Free** e verificare il sito ufficiale. Prima di chiudere PR sovrapposte, documentare dove è finito ogni contributo e collegare il commit integrato. Eliminare branch solo con autorizzazione, dopo aver escluso dipendenze, lavoro esclusivo e worktree ancora in uso con `git worktree list`.
 
-Usare `pnpm verify` per il solo collaudo. Aggiungere i test delle policy e delle migrazioni quando viene introdotto Supabase.
+Usare `pnpm verify` per il solo collaudo. Ogni migrazione richiede test delle policy e l’aggiornamento di `scripts/beta-migrations.txt`.
 
 ## Verifiche DS-01
 

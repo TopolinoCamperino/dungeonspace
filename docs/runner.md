@@ -6,7 +6,8 @@ Usare `runs-on: ubuntu-latest` e Bash in tutti i workflow. Ogni job riceve una m
 
 - **Verifica** esegue `pnpm verify`, Firefox, WebKit e la partita sintetica. Installare i browser Playwright con `--with-deps`. Con un prefisso npm locale aggiungere la sottocartella `bin` al PATH.
 - **Supabase locale** richiede Docker Linux, psql e xxd. Usare un progetto distinto per esecuzione e tentativo, Mailpit locale e soli dati sintetici. Mantenere le prove di ripristino e la pulizia con `supabase stop --no-backup` anche in caso di errore.
-- Controllare entrambi i job sull’ultimo commit della PR. **Mappe sintetiche** parte manualmente o quando la PR cambia il benchmark o il relativo workflow.
+- **Link di prova** pubblica la versione della PR e ne scrive l’indirizzo in un commento. Il job `library` di Verifica prova i manuali con dati sintetici.
+- Controllare tutti i job sull’ultimo commit della PR. **Mappe sintetiche** parte manualmente o quando la PR cambia il benchmark o il relativo workflow.
 - Se un job resta in coda, controllare evento, concorrenza e [stato di Actions](https://www.githubstatus.com/). Segnalare all’amministratore URL del job, SHA ed etichetta richiesta. Se un vecchio branch richiede Windows, aggiornarlo prima di una nuova esecuzione. Conservare tutti i controlli.
 
 ## Pubblicazione

@@ -4,11 +4,11 @@
 
 ## Dati da ricevere prima di iniziare
 
-Il coordinatore comunica al gruppo i dati della tabella solo dopo aver verificato il [rilascio privato](beta.md). I codici di campagna arrivano separatamente a ciascun giocatore.
+Il coordinatore comunica al gruppo i dati della tabella solo dopo aver verificato il [rilascio](beta.md). I codici di campagna arrivano separatamente a ciascun giocatore.
 
 | Dato | Stato |
 | --- | --- |
-| Ambiente | [DungeonSpace](https://dungeonspace.pages.dev/access), dopo il primo rilascio dell’ambiente unico |
+| Ambiente | [DungeonSpace](https://dungeonspace.pages.dev/access) |
 | Versione per le due partite | Da assegnare dopo la verifica della pubblicazione. Riportare lo SHA del commit e il numero della pubblicazione |
 | Appuntamenti e canale di assistenza | Da concordare in privato con il coordinatore |
 | Limiti da tenere presenti | Una bozza aperta conserva le scelte passando al compendio. Salva prima di ricaricare o uscire. La posta esterna e la ripresa su dispositivi fisici sono ancora da verificare |
