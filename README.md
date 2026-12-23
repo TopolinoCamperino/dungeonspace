@@ -58,9 +58,9 @@ pnpm dev
 
 Il server locale conserva in memoria la scena fino al riavvio. Tutti i client giocatore condividono il controllo di Lira. Il conteggio online indica le connessioni. La chiave temporanea del master cambia al riavvio. Non esporre Vite su internet. La build statica usa Supabase. Il master può caricare un PNG autorizzato nel portale e importare la geometria UVTT.
 
-## Hosting previsto
+## Hosting
 
-Il frontend userà [Cloudflare Pages esclusivamente sul piano gratuito](docs/adr/0002-cloudflare-pages-free.md). La pubblicazione resta sospesa finché le rotte locali del tavolo dipendono da Vite.
+Il sito usa [Cloudflare Pages esclusivamente sul piano gratuito](docs/adr/0002-cloudflare-pages-free.md) e si pubblica manualmente in un [unico ambiente online](docs/adr/0004-ambiente-unico.md). La demo con le rotte locali del tavolo resta sul computer di chi sviluppa.
 
 ## Verifica
 

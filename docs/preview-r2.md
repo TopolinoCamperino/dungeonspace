@@ -1,4 +1,6 @@
-# Manuali su R2 nella preview
+# Manuali su R2
+
+Produzione e anteprima usano la stessa build, creata da `pnpm build:release`. Per pubblicare in produzione seguire la [procedura di rilascio](beta.md). I passaggi sull’alias di anteprima valgono fino alla sua [dismissione](adr/0004-ambiente-unico.md).
 
 Le configurazioni Pages di preview e produzione condividono il bucket privato `dungeonspace-preview` (WEUR). Pages ospita indice e applicazione. Il Worker serve solo gli hash della build, con GET dopo verifica della sessione Supabase. HEAD verifica la presenza degli oggetti senza restituire testo. I file già verificati restano nella cache IndexedDB condivisa del browser anche dopo il logout. Non usare questo percorso per dati delle campagne.
 
