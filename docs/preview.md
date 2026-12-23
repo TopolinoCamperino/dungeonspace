@@ -1,5 +1,7 @@
 # Anteprima di DungeonSpace
 
+**In dismissione.** La produzione usa la stessa build secondo la [decisione sull’ambiente unico](adr/0004-ambiente-unico.md). Questa procedura resta disponibile fino alla verifica del primo rilascio.
+
 Apri [DungeonSpace in anteprima](https://preview.dungeonspace.pages.dev/access). Registrati con email e password o accedi al tuo account. Per gli account senza password usa **Accedi con un link**, poi **Imposta password** dalla home. La conferma email è sospesa per le prove, come descritto in [BETA.md](../BETA.md).
 
 **Beta e anteprima condividono Supabase.** Le modifiche a campagne, mappe e altri dati sono visibili in entrambe, comprese le eliminazioni. Per le prove usa una campagna dedicata.

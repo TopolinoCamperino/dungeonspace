@@ -1,12 +1,22 @@
 # Beta privata su Pages Free
 
-**Prima di rilasciare**, consultare [BETA.md](../BETA.md), confermare la copia di sicurezza, la build precedente e le quote disponibili. Il progetto è condiviso con l’anteprima. Usare dati sintetici.
+**Prima di rilasciare**, consultare [BETA.md](../BETA.md), confermare la build precedente e le quote disponibili. Il database online è unico. Per le prove usare una campagna dedicata.
 
 Avviare Beta Pages Free manualmente da Actions su main dopo autorizzazione. Prima di procedere, il job attende l’approvazione del revisore dell’ambiente GitHub `production`. In Actions controllare lo SHA e scegliere **Review deployments** per approvare o rifiutare il rilascio. Richiede Verifica e Supabase locale riusciti sullo stesso commit. Il controllo si ferma se cambiano le migrazioni previste. Per aggiungerne una, riesaminare SQL e aggiornare scripts/beta-migrations.txt. Dopo il push lo stesso elenco deve coincidere con tutte le versioni locali e remote.
 
 Il runner legge Auth e si ferma se mancano la registrazione libera, il provider email, la conferma automatica, il sito https://dungeonspace.pages.dev o la destinazione /access su quel dominio. Conserva la posta predefinita e le destinazioni dell’anteprima. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
 
-La distribuzione usa Direct Upload statico sul progetto dungeonspace, senza Functions o richieste di cambio piano. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Verificare /access e il rientro di un membro invitato. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo. Al primo rilascio, se manca un deployment precedente, pubblicare una pagina di manutenzione.
+La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di cambio piano. Un [Worker limitato a /catalog-data](adr/0004-ambiente-unico.md) legge i manuali dal bucket R2 privato. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Verificare /access e il rientro di un membro invitato. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo. Al primo rilascio, se manca un deployment precedente, pubblicare una pagina di manutenzione.
+
+## Ordine del rilascio
+
+1. Il runner prova i manuali con una build sintetica, ricompila con la configurazione pubblica e verifica pacchetti e archivi.
+2. Confronta gli oggetti già presenti su R2 con la build e carica solo quelli assenti. Un errore ferma il rilascio prima del database.
+3. **Copia di sicurezza.** `scripts/backup-db.sh` salva schema e dati in `backups/` nel bucket R2 privato, cifrati con SUPABASE_DB_PASSWORD, poi rilegge e decifra la copia. Senza una copia valida il rilascio si ferma. Se si cambia la password del database conservare quella precedente, che serve per aprire le vecchie copie.
+4. Applica le migrazioni, pubblica il sito e lo controlla. Tra i due passaggi il vecchio client può non riuscire a creare schede. Scegliere un momento senza sessioni in corso.
+5. Far ricaricare le pagine aperte, poi creare una scheda di prova e aprire un manuale come giocatore.
+
+Il token CLOUDFLARE_API_TOKEN deve poter scrivere su Pages e R2. Il rilascio scarica circa 7 GB e può durare fino a 90 minuti.
 
 ## Segnalazioni di rilascio
 
@@ -16,11 +26,11 @@ Il registro della build riporta SHA, ID di esecuzione, numero di file, peso tota
 
 ## Controllo della pubblicazione
 
-Dopo il caricamento su Pages, la pipeline confronta la risposta di `/access` con l’indice HTML della build e verifica anche i byte dello script principale. Ripete la richiesta fino a 15 volte per consentire la propagazione. Il controllo non apre una sessione e non invia email. Se fallisce, il caricamento può essere già avvenuto. Verificare la distribuzione attiva e la cache prima di ripetere il rilascio. Il controllo non annulla le migrazioni.
+Dopo il caricamento su Pages, `release-check.mjs --live` confronta con la build i byte di `/access`, dello script principale e dell’indice dei manuali. Controlla che ogni pacchetto e ogni archivio R2 sia raggiungibile e che la lettura anonima riceva 401. Ripete le prove fino a 15 volte per consentire la propagazione. Dopo il rilascio aprire una voce con un account registrato, perché il controllo non prova la lettura autenticata. Il controllo non apre una sessione e non invia email. Se fallisce, il caricamento può essere già avvenuto. Verificare la distribuzione attiva e la cache prima di ripetere il rilascio. Il controllo non annulla le migrazioni.
 
 ## Preparare la prima partita con due giocatori
 
-Nella [preview](preview.md) ogni partecipante crea il proprio account con email e password. Chi organizza la partita sceglie **Nuova campagna** dalla home. Il portale genera i codici della campagna. Non invia email.
+Nel [sito](https://dungeonspace.pages.dev/access) ogni partecipante crea il proprio account con email e password. Chi organizza la partita sceglie **Nuova campagna** dalla home. Il portale genera i codici della campagna. Non invia email.
 
 1. Seleziona la campagna e premi **Invita al tavolo**. Inserisci l’email usata dal giocatore per accedere. Se sei proprietario, lascia il ruolo **Giocatore**.
 2. Premi **Genera codice**, poi **Copia codice** e condividilo in privato con quel giocatore. Il codice dura 24 ore ed è monouso. Con **Nuovo invito** ripeti la procedura per il secondo giocatore.

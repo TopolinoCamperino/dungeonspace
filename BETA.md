@@ -8,6 +8,10 @@
 4. **Creazione aperta a tutti gli utenti autenticati.** Anche chi partecipa solo come giocatore può creare una nuova campagna dalla home, senza interventi amministrativi.
 5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, gruppo e sessioni, tavolo e mappe, gestione e inviti. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Le mie campagne” riporta alla home.
 
+## Un solo ambiente online
+
+Decisione del 23 dicembre 2026. La [produzione](https://dungeonspace.pages.dev/access) riceve la stessa build dell’anteprima, con i 12 volumi R2, la creazione guidata e le schede collegate. Tutti gli utenti registrati, giocatori compresi, leggono tutti i volumi, inclusi mostri e contenuti per il master. La registrazione resta libera per i collaboratori. Le modifiche si provano in locale e in CI, poi si rilasciano a mano. L’[anteprima](docs/preview.md) resta attiva solo fino alla verifica del primo rilascio. Motivi e passaggi nella [decisione tecnica](docs/adr/0004-ambiente-unico.md).
+
 ## Creazione del personaggio
 
 “Nuova scheda” guida il giocatore al livello 1 in sei passaggi. Il modello di riferimento è la [scheda 2024](https://media.dndbeyond.com/compendium-images/phb/downloads/DnD_2024_Character-Sheet.pdf). Il popup conserva la bozza quando si consulta il compendio. Le scelte seguono le [regole di creazione](https://www.dndbeyond.com/sources/dnd/br-2024/creating-a-character), le [classi](https://www.dndbeyond.com/sources/dnd/br-2024/character-classes) e le [origini](https://www.dndbeyond.com/sources/dnd/br-2024/character-origins).
@@ -46,17 +50,17 @@ Per il collaudo a 360 px usare `node scripts/test-preview-catalog.mjs` dopo la [
 
 La scheda finale si apre in una finestra del browser al primo salvataggio e dal nome nell’elenco. Con popup bloccati resta nella campagna. Provare chiusura, riapertura, tiri e modifica a 360 px e su desktop. Velocità e gittate numeriche sono in ft. Per le vecchie schede senza unità si assume la scala di gioco di 5 ft per 1,5 m. La conversione si registra alla modifica successiva. Le note libere e il testo originale dei manuali restano invariati.
 
-## Consultazione dei manuali in anteprima
+## Consultazione dei manuali
 
 La build R2 verifica tutte le 48 categorie. La prova Chromium apre un esempio per categoria a 360 px, comprese le azioni leggendarie di Adult Black Dragon, il collegamento agli effetti regionali, le proprietà della Lance e la tabella delle rarità. I controlli completi e i limiti sono descritti nel [collaudo del catalogo](docs/catalog-audit.md).
 
-La preview cerca solo nei 12 volumi R2 e raggruppa i risultati per categoria. Cercando Goblin si verificano 7 mostri, 2 carte e 1 lingua. I riferimenti storici e i permessi delle campagne restano invariati. Prima della pubblicazione verificare con `pnpm deploy:preview --check` l’allineamento del workflow. Dopo la verifica SQL seguire la procedura R2 per pubblicare la revisione approvata.
+Il compendio online cerca solo nei 12 volumi R2 e raggruppa i risultati per categoria. Cercando Goblin si verificano 7 mostri, 2 carte e 1 lingua. I riferimenti storici e i permessi delle campagne restano invariati. Per pubblicare seguire la [procedura di rilascio](docs/beta.md).
 
-La [variante R2](docs/preview-r2.md) usa un solo bucket privato per preview e produzione. Ogni build seleziona i propri pacchetti per hash. La consultazione comprende 12 volumi, 4.849 voci in 48 categorie e 76 sottoclassi. Nei risultati visibili il token compare accanto al nome. Un clic apre il token a dimensione originale. Le varianti si consultano nella voce e negli incantesimi di evocazione collegati. Le altre immagini si aprono su richiesta. Il collaudo include Wolf e le tre forme di Summon Beast. Per i nuovi download richiede una sessione Supabase valida. La cache locale resta sul dispositivo. La beta pubblica resta invariata.
+La [variante R2](docs/preview-r2.md) usa un solo bucket privato per preview e produzione. Ogni build seleziona i propri pacchetti per hash. La consultazione comprende 12 volumi, 4.849 voci in 48 categorie e 76 sottoclassi. Nei risultati visibili il token compare accanto al nome. Un clic apre il token a dimensione originale. Le varianti si consultano nella voce e negli incantesimi di evocazione collegati. Le altre immagini si aprono su richiesta. Il collaudo include Wolf e le tre forme di Summon Beast. Per i nuovi download richiede una sessione Supabase valida. La cache locale resta sul dispositivo.
 
 Dalla classe o dalla capacità di livello 3 si aprono le sottoclassi disponibili con le capacità ordinate per livello. Gli incantesimi citati nelle capacità e nelle tabelle si consultano senza perdere la posizione. Le liste per classe sono raggruppate per livello e includono i trucchetti disponibili.
 
-Verificare su telefono Mage Armor, Levitate, i potenziamenti di Eldritch Blast, i quattro patroni del Warlock, le 28 invocazioni del Warlock con i prerequisiti di Agonizing Blast, la lettura delle capacità di una sottoclasse, la riapertura dalla cache, la ricerca su XMM e il ritorno al catalogo della campagna. Vedere [collaudo](docs/catalog-audit.md).
+Verificare su telefono Mage Armor, Levitate, i potenziamenti di Eldritch Blast, i quattro patroni del Warlock, le 28 invocazioni del Warlock con i prerequisiti di Agonizing Blast, la lettura delle capacità di una sottoclasse, la riapertura dalla cache e la ricerca su XMM. Vedere [collaudo](docs/catalog-audit.md).
 
 ## Compendio automatico
 
@@ -68,7 +72,7 @@ Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1
 | Giocatore | Player’s Handbook | 360 |
 | Utente esterno | Nessuno | 0 |
 
-I permessi valgono anche per ricerca ed esportazione. Master e giocatori possono scegliere fra 318 incantesimi. Le voci contengono i campi verificati del pacchetto, senza i testi integrali dei manuali.
+Questi permessi riguardano il catalogo Supabase, usato dalle funzioni del database e dalle build senza manuali. Non limitano la lettura dei volumi R2 online. Valgono anche per ricerca ed esportazione di quel catalogo. Master e giocatori possono scegliere fra 318 incantesimi. Le voci contengono i campi verificati del pacchetto, senza i testi integrali dei manuali.
 
 La migrazione `20261220220000_default_compendium.sql` collega i manuali nella stessa transazione che crea la campagna. Se il pacchetto manca, è incompleto o è stato ritirato, la campagna viene creata senza manuali. Per un ambiente nuovo seguire la [procedura del catalogo](docs/catalog-audit.md) prima di creare le campagne di prova. Per cambiare versione verificare il nuovo pacchetto e fissarne identificativo e conteggi in una nuova migrazione.
 
@@ -85,7 +89,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 1. Registrare due account di prova. Con il primo creare una campagna e invitare il secondo come giocatore.
 2. Verificare che il secondo non veda la campagna prima del riscatto. Accettare l’invito e creare una seconda campagna.
 3. Controllare i due ruoli nella stessa home. Passare da una campagna all’altra e verificare che schede, diario, inviti, mappe e permessi rimangano separati.
-4. Aprire il compendio nelle due campagne. Verificare che gli incantesimi siano disponibili in entrambe e che creature e oggetti siano visibili soltanto nella campagna in cui si è master.
+4. Aprire il compendio nelle due campagne. Verificare che i 12 volumi siano disponibili in entrambe per ogni ruolo e che un visitatore senza accesso non possa leggerli.
 5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
 6. Da giocatore, creare una scheda di livello 1 nel popup. Consultare il compendio e tornare alla bozza, modificare un valore con “Indietro” e verificare riepilogo, PF iniziali e salvataggio. Ripetere a 360 px e verificare che una scheda annullata non appaia nell’elenco. Provare maestria, scudo, arma e incantesimo preparato, poi modificare un contatore da master e controllare la revisione del giocatore.
 
@@ -93,7 +97,7 @@ Il 20 dicembre 2026 la prova in anteprima con due account temporanei e due campa
 
 ## Stato dell’integrazione
 
-La [#133](https://github.com/TopolinoCamperino/dungeonspace/pull/133) ha riunito 27 PR, compresa la #122. La [#134](https://github.com/TopolinoCamperino/dungeonspace/pull/134) ha introdotto account, home e la migrazione `20261220212000_create_campaign.sql`. La #139 verifica 28 migrazioni su main. La #142 aggiunge al manifest la ventinovesima, da applicare solo dopo il coordinamento dei client. La procedura manuale controlla il manifest completo, verifica Auth in sola lettura e mantiene la posta predefinita. Le due partite sono rinviate. Prima della distribuzione controllare destinazioni, quote, backup e ripristino, poi concordare il rilascio. Vedere [procedura BETA](docs/beta.md).
+La [#133](https://github.com/TopolinoCamperino/dungeonspace/pull/133) ha riunito 27 PR, compresa la #122. La [#134](https://github.com/TopolinoCamperino/dungeonspace/pull/134) ha introdotto account, home e la migrazione `20261220212000_create_campaign.sql`. La #139 verifica 28 migrazioni su main. La #142 aggiunge al manifest la ventinovesima, applicata dal primo rilascio dell’ambiente unico insieme al nuovo client. Dopo il rilascio ricaricare le schede del browser rimaste aperte. La procedura manuale controlla il manifest completo, verifica Auth in sola lettura e mantiene la posta predefinita. Le due partite sono rinviate. Prima della distribuzione controllare destinazioni, quote, backup e ripristino, poi concordare il rilascio. Vedere [procedura BETA](docs/beta.md).
 
 Per proseguire consultare [anteprima](docs/preview.md), [guida ai tester](docs/beta-tester.md) e [piano di consolidamento](docs/consolidamento-pr.md). La [cronologia dei collaudi della #128](https://github.com/TopolinoCamperino/dungeonspace/blob/8c441c5fb4081e351524f9ce7bf3c7ac085900c8/BETA.md) documenta anche il lavoro sui runner Windows e sul diario. La configurazione Windows è superata. Per i nove workflow usare i [runner Ubuntu standard di GitHub](docs/runner.md). Prima del merge controllare gli esiti di Verifica e Supabase locale sulla PR. Il collaudo di Anteprima Pages richiede una pubblicazione manuale separata da main.
 

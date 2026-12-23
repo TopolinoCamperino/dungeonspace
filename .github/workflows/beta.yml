@@ -13,7 +13,7 @@ jobs:
     if: github.repository == 'TopolinoCamperino/dungeonspace' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     environment: production
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,9 +41,18 @@ jobs:
         run: |
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0 wrangler@4.59.1
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          echo "WRANGLER_JS=$RUNNER_TEMP/tools/lib/node_modules/wrangler/bin/wrangler.js" >> "$GITHUB_ENV"
           export PATH="$RUNNER_TEMP/tools/bin:$PATH"
           pnpm install --frozen-lockfile
           node scripts/beta-migrations.mjs
+      - if: steps.gate.outputs.ready
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: Prova i manuali con una build sintetica
+        if: steps.gate.outputs.ready
+        env:
+          VITE_SUPABASE_URL: https://ds-test.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_preview_test
+        run: pnpm test:preview
       - uses: supabase/setup-cli@v1
         if: steps.gate.outputs.ready
         with:
@@ -55,52 +64,66 @@ jobs:
         run: node scripts/beta-auth.mjs
       - if: steps.gate.outputs.ready
         run: |
-          pnpm build
+          pnpm build:release
           node scripts/report-build.mjs
-          test -f dist/index.html
-          test ! -e dist/_worker.js
+          node scripts/release-check.mjs --local
           test ! -e functions
           test "$(find dist -type f | wc -l)" -le 20000
           test -z "$(find dist -size +25M)"
-          grep -qF "$VITE_SUPABASE_PUBLISHABLE_KEY" dist/assets/*.js
-      - if: steps.gate.outputs.ready
+      - name: Verifica i manuali su R2 e carica solo quelli assenti
+        if: steps.gate.outputs.ready
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
-        run: |
-          set -euo pipefail
-          trap 'rm -f supabase/.temp/pooler-url' EXIT
-          supabase link --project-ref "$SUPABASE_PROJECT_ID"
-          supabase migration list --linked | tr -d '\140' | grep -E '20261219000100[[:space:]]*\|[[:space:]]*20261219000100'
-          supabase db push --linked --dry-run
-          supabase db push --linked --yes
-          supabase migration list --linked | node scripts/beta-migrations.mjs --linked
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: node scripts/preview-upload.mjs
       - if: steps.gate.outputs.ready
         env:
           GH_TOKEN: ${{ github.token }}
         run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha | tr -d '\r')" = "$GITHUB_SHA"
       - if: steps.gate.outputs.ready
         env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
-        run: wrangler pages deploy dist --project-name=dungeonspace --branch=main --commit-hash="$GITHUB_SHA"
-      - name: Verifica il portale su Pages senza inviare email
-        if: steps.gate.outputs.ready
         run: |
           set -euo pipefail
+          trap 'rm -f supabase/.temp/pooler-url' EXIT
+          supabase link --project-ref "$SUPABASE_PROJECT_ID"
+          supabase migration list --linked | tr -d '\140' | grep -E '20261219000100[[:space:]]*\|[[:space:]]*20261219000100'
+          supabase db push --linked --dry-run
+          bash scripts/backup-db.sh
+          supabase db push --linked --yes
+          supabase migration list --linked | node scripts/beta-migrations.mjs --linked
+      - if: steps.gate.outputs.ready
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        working-directory: deploy/preview
+        run: wrangler pages deploy ../../dist --project-name=dungeonspace --branch=main --commit-hash="$GITHUB_SHA"
+      - name: Verifica portale e manuali senza inviare email
+        if: steps.gate.outputs.ready
+        run: node scripts/release-check.mjs --live
+      - name: Reindirizza la vecchia anteprima alla produzione
+        if: steps.gate.outputs.ready
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          mkdir -p "$RUNNER_TEMP/redirect/site"
+          cd "$RUNNER_TEMP/redirect"
+          echo '/* https://dungeonspace.pages.dev/:splat 302' > site/_redirects
+          echo '<a href="https://dungeonspace.pages.dev/access">DungeonSpace</a>' > site/index.html
+          wrangler pages deploy site --project-name=dungeonspace --branch=preview --commit-hash="$GITHUB_SHA"
           for i in {1..15}; do
-            if curl -fsS --max-time 10 "https://dungeonspace.pages.dev/access?release=$GITHUB_SHA" -o "$RUNNER_TEMP/access.html" && cmp -s dist/index.html "$RUNNER_TEMP/access.html"; then
-              entry=$(grep -oE 'src="/assets/[^"]+\.js"' dist/index.html | head -1 | cut -d'"' -f2)
-              if ! curl -fsS --max-time 20 "https://dungeonspace.pages.dev$entry" -o "$RUNNER_TEMP/entry.js" || ! cmp -s "dist$entry" "$RUNNER_TEMP/entry.js"; then
-                sleep 8
-                continue
-              fi
-              echo "Il portale serve la build appena distribuita."
-              exit 0
-            fi
+            target=$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' https://preview.dungeonspace.pages.dev/access || true)
+            if [[ "$target" == https://dungeonspace.pages.dev/access ]]; then exit 0; fi
             sleep 8
           done
-          echo "::error::Il portale non serve ancora l'indice o lo script previsto. Verificare Pages prima di un nuovo rilascio."
+          echo "::error::La produzione è pubblicata, ma la vecchia anteprima non reindirizza ancora."
           exit 1

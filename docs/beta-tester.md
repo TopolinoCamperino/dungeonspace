@@ -8,14 +8,14 @@ Il coordinatore comunica al gruppo i dati della tabella solo dopo aver verificat
 
 | Dato | Stato |
 | --- | --- |
-| Ambiente | [Anteprima di DungeonSpace](https://preview.dungeonspace.pages.dev/access) |
+| Ambiente | [DungeonSpace](https://dungeonspace.pages.dev/access), dopo il primo rilascio dell’ambiente unico |
 | Versione per le due partite | Da assegnare dopo la verifica della pubblicazione. Riportare lo SHA del commit e il numero della pubblicazione |
 | Appuntamenti e canale di assistenza | Da concordare in privato con il coordinatore |
 | Limiti da tenere presenti | Una bozza aperta conserva le scelte passando al compendio. Salva prima di ricaricare o uscire. La posta esterna e la ripresa su dispositivi fisici sono ancora da verificare |
 
 ## Come entrare
 
-1. Apri l’anteprima. Seleziona **Crea account** e scegli email e password. Durante le prove entri subito, senza conferma via email. Per gli accessi successivi usa **Accedi**.
+1. Apri il sito. Seleziona **Crea account** e scegli email e password. Durante le prove entri subito, senza conferma via email. Per gli accessi successivi usa **Accedi**.
 2. Dalla home puoi creare una campagna con **Nuova campagna**. Ne diventi master. Se partecipi alla campagna di un’altra persona chiedi il codice in privato.
 3. Se la campagna è già in elenco, selezionala. Altrimenti inserisci il tuo **Codice di invito** e premi **Accetta invito**. Il codice si usa una sola volta. Se viene rifiutato, comunica solo l’errore.
 4. Controlla il ruolo. Se vedi dati riservati ad altri, fermati e contatta il coordinatore in privato senza copiare il contenuto.
