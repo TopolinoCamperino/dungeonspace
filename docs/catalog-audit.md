@@ -12,9 +12,9 @@ Con Node 24 o 26 eseguire `pnpm catalog:review` da una postazione privata. Il co
 
 Il controllo confronta ID e numero di capitoli con l’indice. XMM è uscito nel 2025 e appartiene alla famiglia di regole 2024. Il totale esclude i capitoli e comprende anche equipaggiamento, gruppi e varianti di oggetti, opzioni dei personaggi e regole. XPHB include 12 classi, 48 sottoclassi, 283 capacità di classe, 309 di sottoclasse, 16 background, 10 specie e 77 talenti. Per le varianti magiche la provenienza e la pagina sono in `inherits`. Il controllo rifiuta le copie non risolte. Ogni voce conserva percorso e indice originali, con identificatore univoco nella revisione.
 
-## Manuali R2 in anteprima
+## Manuali R2
 
-Seguire la [procedura R2](preview-r2.md). La build verifica anzitutto 3.450 voci nelle 45 categorie di base. Estende l’indice a 4.849 voci in 48 categorie e controlla la resa React di ogni dettaglio. La verifica automatica non certifica la correttezza editoriale delle regole. La prova Chromium apre le 76 sottoclassi e simula errori di indice e pacchetti. «Leggi la voce» verifica SHA-256 e conserva i pacchetti in IndexedDB. I nuovi download richiedono una sessione valida.
+Seguire la [procedura R2](manuali.md). La build verifica anzitutto 3.450 voci nelle 45 categorie di base. Estende l’indice a 4.849 voci in 48 categorie e controlla la resa React di ogni dettaglio. La verifica automatica non certifica la correttezza editoriale delle regole. La prova Chromium apre le 76 sottoclassi e simula errori di indice e pacchetti. «Leggi la voce» verifica SHA-256 e conserva i pacchetti in IndexedDB. I nuovi download richiedono una sessione valida.
 
 Ricompilare con le variabili pubbliche del progetto prima di pubblicare. I collegamenti interattivi richiedono un abbinamento univoco nella fonte indicata. I modelli generici degli oggetti segnalano i valori variabili fra parentesi quadre. Nella scheda di un oggetto specifico il lettore sostituisce quei valori con i dati della variante.
 

@@ -13,12 +13,11 @@ Il progetto è a uso personale del gruppo. Anteprima e produzione condividevano 
 - Pages Free serve i file statici. Un Worker in `/catalog-data/*` legge il bucket privato dopo aver verificato la sessione Supabase. Le richieste al Worker consumano la quota gratuita. Se si esaurisce, sospendere i rilasci e mantenere il piano Free.
 - Il rilascio resta manuale, da main, con CI verde e approvazione. Le prove si fanno in locale e in CI. Questa scelta sostituisce il criterio di staging separato di DS-28.
 
-## Passaggi
+## Conseguenze
 
-1. Integrare la #142 e questo intervento, senza rilasciare.
-2. Avviare e verificare il [rilascio](../beta.md), che salva una copia cifrata del database prima delle migrazioni e reindirizza il vecchio indirizzo di anteprima alla produzione.
-3. Con una modifica successiva rimuovere i workflow Anteprima Pages e Verifica accesso R2 preview, i relativi script e i secret inutilizzati. Mantenere gli script condivisi con il rilascio, tra cui `preview-artifacts.mjs`, `preview-upload.mjs` e `preview-r2.mjs`.
-4. **Conservare il bucket `dungeonspace-preview`.** Nonostante il nome contiene i manuali usati dalla produzione. Conservare anche `deploy/preview/wrangler.toml`, che lo collega al sito.
+- Rimossi i workflow, gli script e le guide dell’anteprima. Il suo vecchio indirizzo reindirizza alla produzione.
+- **Conservare il bucket `dungeonspace-preview`.** Nonostante il nome contiene i manuali usati dalla produzione e le copie cifrate del database. `deploy/preview/wrangler.toml` lo collega al sito.
+- `preview-artifacts.mjs`, `preview-upload.mjs` e `preview-r2.mjs` mantengono il nome storico e fanno parte del rilascio.
 
 ## Ritorno alla versione precedente
 

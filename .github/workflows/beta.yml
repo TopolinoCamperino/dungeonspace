@@ -52,7 +52,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://ds-test.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_preview_test
-        run: pnpm test:preview
+        run: pnpm test:library
       - uses: supabase/setup-cli@v1
         if: steps.gate.outputs.ready
         with:
@@ -108,22 +108,3 @@ jobs:
       - name: Verifica portale e manuali senza inviare email
         if: steps.gate.outputs.ready
         run: node scripts/release-check.mjs --live
-      - name: Reindirizza la vecchia anteprima alla produzione
-        if: steps.gate.outputs.ready
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: 'false'
-        run: |
-          mkdir -p "$RUNNER_TEMP/redirect/site"
-          cd "$RUNNER_TEMP/redirect"
-          echo '/* https://dungeonspace.pages.dev/:splat 302' > site/_redirects
-          echo '<a href="https://dungeonspace.pages.dev/access">DungeonSpace</a>' > site/index.html
-          wrangler pages deploy site --project-name=dungeonspace --branch=preview --commit-hash="$GITHUB_SHA"
-          for i in {1..15}; do
-            target=$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' https://preview.dungeonspace.pages.dev/access || true)
-            if [[ "$target" == https://dungeonspace.pages.dev/access ]]; then exit 0; fi
-            sleep 8
-          done
-          echo "::error::La produzione è pubblicata, ma la vecchia anteprima non reindirizza ancora."
-          exit 1

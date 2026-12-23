@@ -4,7 +4,7 @@
 
 Avviare Beta Pages Free manualmente da Actions su main dopo autorizzazione. Prima di procedere, il job attende l’approvazione del revisore dell’ambiente GitHub `production`. In Actions controllare lo SHA e scegliere **Review deployments** per approvare o rifiutare il rilascio. Richiede Verifica e Supabase locale riusciti sullo stesso commit. Il controllo si ferma se cambiano le migrazioni previste. Per aggiungerne una, riesaminare SQL e aggiornare scripts/beta-migrations.txt. Dopo il push lo stesso elenco deve coincidere con tutte le versioni locali e remote.
 
-Il runner legge Auth e si ferma se mancano la registrazione libera, il provider email, la conferma automatica, il sito https://dungeonspace.pages.dev o la destinazione /access su quel dominio. Conserva la posta predefinita e le destinazioni dell’anteprima. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
+Il runner legge Auth e si ferma se mancano la registrazione libera, il provider email, la conferma automatica, il sito https://dungeonspace.pages.dev o la destinazione /access su quel dominio. Conserva la posta predefinita. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
 
 La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di cambio piano. Un [Worker limitato a /catalog-data](adr/0004-ambiente-unico.md) legge i manuali dal bucket R2 privato. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Verificare /access e il rientro di un membro invitato. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo. Al primo rilascio, se manca un deployment precedente, pubblicare una pagina di manutenzione.
 
@@ -17,6 +17,10 @@ La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di
 5. Far ricaricare le pagine aperte, poi creare una scheda di prova e aprire un manuale come giocatore.
 
 Il token CLOUDFLARE_API_TOKEN deve poter scrivere su Pages e R2. Il rilascio scarica circa 7 GB e può durare fino a 90 minuti.
+
+## Link di accesso
+
+Registrazione e login con password non inviano email. Il servizio predefinito di Supabase, usato per i link, scrive solo agli indirizzi del team e ha un limite di due email all’ora. Per altri destinatari configurare un [provider SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 
 ## Segnalazioni di rilascio
 
