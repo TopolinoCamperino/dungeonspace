@@ -33,7 +33,7 @@ Nelle sessioni cloud, per esempio Claude Code sul web, la versione predefinita d
 bash scripts/cloud.sh feature:finish
 ```
 
-Lo script sceglie Node 24, usa il Chromium già installato, installa le dipendenze ed esegue **tutti i controlli** prima del push. Può durare diversi minuti: avviarlo in background se i comandi hanno un limite di tempo. Funziona anche con `verify` e gli altri comandi pnpm. Se Node o Chromium sono altrove, impostare `DS_NODE_BIN` (cartella `bin`) e `DS_CHROMIUM` (eseguibile).
+Lo script sceglie Node 24, usa il Chromium già installato, installa le dipendenze ed esegue **tutti i controlli** prima del push. Dura circa un minuto. Funziona anche con `verify` e gli altri comandi pnpm. Se Node o Chromium sono altrove, impostare `DS_NODE_BIN` (cartella `bin`) e `DS_CHROMIUM` (eseguibile).
 
 - Usare un branch `codex/numero-descrizione` anche se la sessione ne propone un altro.
 - Se il comando non può completarsi per un limite dell’ambiente, non modificarlo e non saltare test. Eseguire ciò che è possibile, dichiarare nella PR controlli mancanti e motivo, e integrare solo con la CI verde.
