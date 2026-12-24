@@ -1,0 +1,350 @@
+/* L’avventuriero nella nicchia: prende forma con le scelte della scheda. */
+.figure {
+  display: block;
+  width: 100%;
+  max-height: 72vh;
+  overflow: hidden;
+}
+.figure .niche {
+  fill: url(#niche-light);
+  stroke: #806e96;
+  stroke-width: 2;
+}
+.figure .cut {
+  fill: none;
+  stroke: #0b0812;
+  stroke-width: 1.2;
+}
+.figure > .cut {
+  stroke: #4a3c5e;
+}
+.figure .light-line {
+  stroke: #a996c2;
+}
+.figure :is(.cloak, .hood) {
+  fill: url(#cloak);
+  stroke: #cbbcdc;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.figure .cloak ~ .cut,
+.figure .hood + .cut {
+  stroke: #806e96;
+}
+.figure .ink {
+  fill: #0b0812;
+  stroke: #57496c;
+}
+.figure .steel {
+  fill: #8f82a5;
+  stroke: #0b0812;
+  stroke-width: 1.6;
+}
+.figure .steel ~ .cut {
+  stroke: #2b2238;
+}
+.figure .wood {
+  fill: #57496c;
+  stroke: #0b0812;
+  stroke-width: 1.4;
+}
+.figure .paper {
+  fill: #cbbcdc;
+  stroke: #0b0812;
+}
+.figure :is(.skin, .tusk) {
+  fill: #a996c2;
+  stroke: #0b0812;
+  stroke-width: 1.4;
+}
+.figure :is(.horn, .beard) {
+  fill: #6b5c82;
+  stroke: #e6dccb;
+  stroke-width: 1.4;
+}
+.figure .hat {
+  fill: #7a4030;
+  stroke: #e6dccb;
+  stroke-width: 1.4;
+}
+.figure .leaf-shape {
+  fill: #6b5a1e;
+  stroke: #efb850;
+}
+.figure .brass {
+  fill: #efb850;
+  stroke: #0b0812;
+  stroke-width: 1.2;
+}
+.figure .brass-line,
+.figure .nimbus {
+  fill: none;
+  stroke: #efb850;
+  stroke-width: 1.8;
+}
+.figure .nimbus {
+  stroke-width: 4;
+  filter: drop-shadow(0 0 7px #efb850);
+}
+.figure .fire {
+  fill: #efb850;
+}
+.figure .core {
+  fill: #fff0c4;
+}
+.figure .halo {
+  fill: #efb85030;
+}
+.figure .ground {
+  fill: #050308;
+}
+.figure .rose {
+  transform: translate(150px, 156px);
+}
+.figure .rose circle {
+  fill: none;
+  stroke: #57496c;
+}
+.figure .petal {
+  fill: #806e9666;
+  stroke: #a996c2;
+  vector-effect: non-scaling-stroke;
+}
+.figure .petal.best {
+  fill: #efb85066;
+  stroke: #efb850;
+}
+.figure .rose text {
+  fill: #b3a2c6;
+  font: 12px var(--testo);
+  text-anchor: middle;
+}
+.figure .plinth {
+  fill: #191422;
+  stroke: #806e96;
+}
+.figure .name {
+  fill: #ffd98a;
+  font: 21px var(--titolo);
+  text-anchor: middle;
+}
+.figure .lean {
+  transform: skewX(calc(var(--fx, 0) * -2.4deg));
+}
+.figure .breath {
+  transform-origin: 150px 420px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .figure .stature,
+  .figure .petal {
+    transition: transform 800ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .figure .lean {
+    transition: transform 500ms ease-out;
+  }
+  .figure .breath {
+    animation: breath 4.6s infinite ease-in-out;
+  }
+  .figure .burning {
+    animation: flare 1.6s infinite ease-in-out;
+  }
+  .figure .arrive {
+    animation: forge 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes breath {
+  50% {
+    transform: scaleY(1.008) scaleX(1.004);
+  }
+}
+@keyframes flare {
+  50% {
+    opacity: 0.78;
+  }
+}
+@keyframes forge {
+  from {
+    opacity: 0;
+    filter: brightness(4) sepia(1);
+    translate: 0 -26px;
+  }
+}
+
+/* La scheda si legge attorno alla figura. */
+.sheet-hero {
+  display: grid;
+  background: radial-gradient(ellipse at 50% 30%, #2a2136, #0e0b13 72%);
+}
+.sheet-hero .figure {
+  max-width: 320px;
+  margin: 12px auto;
+}
+.sheet-preview .sheet-hero header {
+  background: none;
+  border: 0;
+}
+.sheet-preview .sheet-hero header img {
+  border: 1px solid #806e96;
+  border-radius: 50% 50% 6px 6px;
+}
+.sheet-preview .sheet-hero .sheet-statline {
+  background: none;
+  border: 0;
+  gap: 10px;
+  padding: 14px;
+  align-content: center;
+}
+.sheet-hero .sheet-statline > div {
+  position: relative;
+  padding: 12px 4px 10px;
+  border: 1px solid #4a3c5e;
+  border-radius: 48% 48% 8px 8px / 34% 34% 6px 6px;
+  background: #14101be0;
+}
+.sheet-hero .sheet-statline dd {
+  font-size: 34px;
+  line-height: 1;
+}
+.sheet-hero .sheet-statline dd.sheet-modifier {
+  font: 600 19px var(--testo);
+  margin-top: 4px;
+}
+@container (min-width: 720px) {
+  .sheet-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 300px) minmax(0, 1fr);
+    align-items: center;
+  }
+  .sheet-hero .sheet-statline:first-of-type,
+  .sheet-hero .sheet-statline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sheet-preview .sheet-hero header h3 {
+    font-size: clamp(38px, 5.4cqi, 58px);
+    line-height: 0.95;
+  }
+  .sheet-preview .sheet-hero .sheet-identity {
+    display: grid;
+    gap: 12px;
+  }
+  .sheet-hero .sheet-identity dd {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-hero .sheet-statline > div {
+    animation: rise-in 420ms backwards;
+    animation-delay: calc(sibling-index() * 60ms);
+    transition:
+      transform 260ms,
+      border-color 260ms;
+  }
+  .sheet-hero .sheet-statline > div:hover {
+    transform: translateY(-5px);
+    border-color: #efb850;
+  }
+}
+
+/* I personaggi della campagna come carte. */
+.portal .character-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 22px;
+  margin: 24px 0 8px;
+  perspective: 1200px;
+}
+.character-card {
+  position: relative;
+  display: grid;
+  background: radial-gradient(ellipse at 50% 30%, #2a2136, #0e0b13 80%);
+  border: 1px solid #806e96;
+  outline: 1px solid #4a3c5e;
+  outline-offset: 4px;
+  transform: rotateX(calc(var(--ty, 0) * -9deg))
+    rotateY(calc(var(--tx, 0) * 11deg));
+}
+.character-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 170px at var(--px, 50%) var(--py, 0),
+    #efb85026,
+    transparent
+  );
+  opacity: var(--lit, 0);
+}
+.portal .character-sheets .character-card > button {
+  margin: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 10px 14px 6px;
+  color: #ffd98a;
+  font: 26px/1.05 var(--titolo);
+}
+/* Tutta la carta apre la scheda, tranne i comandi in fondo. */
+.character-card > button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.character-card > small {
+  padding: 0 14px 12px;
+  text-align: center;
+}
+.character-card .card-tools {
+  position: relative;
+  z-index: 1;
+}
+.character-card .figure {
+  height: 300px;
+}
+.character-card .figure .plinth,
+.character-card .figure .name {
+  display: none;
+}
+.character-card small {
+  display: block;
+  margin-top: 5px;
+  color: #c9bbd8;
+  font: 16px/1.25 var(--testo);
+}
+.character-card .card-tools {
+  display: flex;
+  border-top: 1px solid #4a3c5e;
+}
+.portal .character-sheets .card-tools button {
+  flex: 1;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #c9bbd8;
+}
+.portal .character-sheets .card-tools button:hover {
+  color: #ffd98a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .character-card {
+    transition: transform 220ms ease-out;
+    animation: deal 620ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(sibling-index() * 90ms);
+  }
+  .character-card::after {
+    transition: opacity 300ms;
+  }
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translate(-90px, -60px) rotate(-14deg);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

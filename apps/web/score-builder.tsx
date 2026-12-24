@@ -70,7 +70,7 @@ export function ScoreBuilder({ draft, change }: {
                 </select>
               )}
               <div className="ability-total">
-                <strong aria-label={"Totale " + name}>{total}</strong>
+                <strong key={total} aria-label={"Totale " + name}>{total}</strong>
                 <small>Mod. {signed(explain(total).base)}</small>
               </div>
             </div>

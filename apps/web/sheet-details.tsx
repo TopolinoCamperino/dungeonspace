@@ -1,3 +1,4 @@
+import { throwDice } from "./dice";
 import type { Guidance } from "../../packages/domain/guidance";
 import { useState, type ReactNode } from "react";
 import { stats } from "../../packages/domain/sheet";
@@ -189,7 +190,7 @@ export function Checks({
             <button
               key={name}
               type="button"
-              onClick={() => {
+              onClick={(event) => {
                 const die = 1 + Math.floor(Math.random() * 20);
                 setRoll(
                   name +
@@ -199,6 +200,10 @@ export function Checks({
                     signed(bonus) +
                     " = " +
                     (die + bonus),
+                );
+                throwDice(
+                  { sides: 20, dice: [die], bonus, total: die + bonus },
+                  event.currentTarget.ownerDocument,
                 );
               }}
             >

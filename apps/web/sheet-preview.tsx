@@ -7,6 +7,7 @@ import type { Fields } from "../../packages/domain/creation";
 import type { Guidance } from "../../packages/domain/guidance";
 import { bookRefs, type BookRef } from "../../packages/domain/sheet-library";
 import { SheetLibrary } from "./sheet-library";
+import { Figure } from "./figure";
 import {
   measure,
   adjustments,
@@ -96,55 +97,64 @@ export function SheetPreview({
   );
   return (
     <div className="sheet-preview">
-      <header>
-        <small>
-          {level >= 1 && level <= 20 && Number.isInteger(level)
-            ? `Livello ${level} · Competenza +${training(fields)}`
-            : "Scheda personaggio"}
-        </small>
-        <h3>{fields.Nome}</h3>
-        {fields.Ritratto?.startsWith("data:image/webp;base64,") && (
-          <img width="128" src={fields.Ritratto} alt="Ritratto" />
-        )}
-        <dl className="sheet-identity">
-          {identity.map(([slot, label]) => {
-            const value = origins?.[slot]?.label || fields[label];
+      <div className="sheet-hero">
+        <header>
+          <small>
+            {level >= 1 && level <= 20 && Number.isInteger(level)
+              ? `Livello ${level} · Competenza +${training(fields)}`
+              : "Scheda personaggio"}
+          </small>
+          <h3>{fields.Nome}</h3>
+          {fields.Ritratto?.startsWith("data:image/webp;base64,") && (
+            <img width="128" src={fields.Ritratto} alt="Ritratto" />
+          )}
+          <dl className="sheet-identity">
+            {identity.map(([slot, label]) => {
+              const value = origins?.[slot]?.label || fields[label];
+              return (
+                value && (
+                  <div key={slot}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                )
+              );
+            })}
+          </dl>
+        </header>
+        <Figure
+          fields={display}
+          names={{
+            class: origins?.class?.label,
+            race: origins?.race?.label,
+          }}
+        />
+        <dl className="sheet-statline" aria-label="Caratteristiche">
+          {stats.map((name) => {
+            const score = Number(fields[name]);
+            const valid = Number.isInteger(score) && score >= 1 && score <= 30;
             return (
-              value && (
-                <div key={slot}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              )
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{valid ? score : "—"}</dd>
+                {valid && (
+                  <dd className="sheet-modifier">
+                    {signed(
+                      explain(
+                        score,
+                        adjustments(fields["mod-v1/" + name] ?? "") ?? [],
+                      ).total,
+                    )}
+                  </dd>
+                )}
+              </div>
             );
           })}
         </dl>
-      </header>
+      </div>
       <SheetLibrary links={links} />
-      <dl className="sheet-statline" aria-label="Caratteristiche">
-        {stats.map((name) => {
-          const score = Number(fields[name]);
-          const valid = Number.isInteger(score) && score >= 1 && score <= 30;
-          return (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{valid ? score : "—"}</dd>
-              {valid && (
-                <dd className="sheet-modifier">
-                  {signed(
-                    explain(
-                      score,
-                      adjustments(fields["mod-v1/" + name] ?? "") ?? [],
-                    ).total,
-                  )}
-                </dd>
-              )}
-            </div>
-          );
-        })}
-      </dl>
       {!!combat.length && (
-        <dl className="sheet-statline" aria-label="Combattimento">
+        <dl className="sheet-statline sheet-combat" aria-label="Combattimento">
           {combat.map((name) => (
             <div key={name}>
               <dt>{name}</dt>

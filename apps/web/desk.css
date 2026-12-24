@@ -421,3 +421,84 @@
     width: 64px;
   }
 }
+
+/* Si scrive a sinistra, si legge a destra. */
+.desk > details[open]::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.atlas .desk input[type="checkbox"] {
+  accent-color: var(--lichen);
+}
+.atlas .desk > details .chat-log section,
+.atlas
+  .desk
+  > details:has(> summary :is(.relic-diario, .relic-sessioni))
+  > section {
+  position: relative;
+  margin-block: 0 18px;
+  padding: 16px 20px;
+  border: 1px solid #57496c;
+  border-left: 3px solid var(--lichen);
+  background:
+    repeating-linear-gradient(1deg, transparent 0 5px, #2a213666 5px 6px),
+    #1d1728;
+}
+.desk .chat-log p {
+  margin: 4px 0;
+  color: var(--paper);
+}
+.atlas .desk .chat-log strong {
+  color: #ffd98a;
+  font: 38px/1 var(--titolo);
+  vertical-align: -5px;
+}
+@media (min-width: 1100px) {
+  .atlas
+    .desk
+    > details:has(> summary :is(.relic-diario, .relic-sessioni))
+    > form,
+  .atlas .desk > details > :is(.chat-form, .dice-tray) {
+    float: left;
+    clear: left;
+    width: 40%;
+    margin-top: 6px;
+  }
+  .atlas
+    .desk
+    > details:has(> summary :is(.relic-diario, .relic-sessioni, .relic-chat))
+    > :is(form, .dice-tray)
+    ~ :is(section, p, .chat-log) {
+    margin-left: 45%;
+  }
+  .atlas .desk .chat-log {
+    max-height: 66vh;
+    overflow: auto;
+    scrollbar-color: #4a3c5e transparent;
+  }
+  .atlas .desk .dice-tray svg {
+    width: 46px;
+    height: 46px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas .desk > details .chat-log section,
+  .atlas .desk > details > section {
+    animation: lay 460ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    transition:
+      transform 260ms,
+      border-color 260ms;
+  }
+  .atlas .desk > details > section:hover,
+  .atlas .desk > details .chat-log section:hover {
+    transform: translateX(6px);
+    border-color: var(--lichen);
+  }
+}
+@keyframes lay {
+  from {
+    opacity: 0;
+    transform: translate(60px, -14px) rotate(3deg);
+  }
+}

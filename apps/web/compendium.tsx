@@ -4,6 +4,8 @@ import { CatalogDetail } from "./catalog-detail";
 import { TokenPreview } from "./catalog-art";
 import { groupResults } from "./catalog-groups";
 import { reveal } from "./reveal";
+import { tilt } from "./tilt";
+import { calm } from "./graphics";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import kinds from "../../packages/domain/catalog-kinds.json";
@@ -44,6 +46,36 @@ const manuals: Record<string, string> = {
 };
 const category = (id: string) =>
   Object.hasOwn(kinds, id) ? kinds[id as keyof typeof kinds] : id;
+// The ribbons that hang from the tome, for the categories used most.
+const ribbons: [string, string, string][] = [
+  [
+    "spell",
+    "Magie",
+    "M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6Z",
+  ],
+  [
+    "monster",
+    "Mostri",
+    "M4 3l4 5h8l4-5v9q0 7-8 10q-8-3-8-10ZM8 13l3 1M16 13l-3 1M9 17l1.5 1.5L12 17l1.5 1.5L15 17",
+  ],
+  ["item", "Oggetti", "M9 2h6M10 2v6l-5 9q-1 4 3 4h8q4 0 3-4l-5-9V2M7 15h10"],
+  ["class", "Classi", "M19 2l3 3L9 18l-3-3ZM4 13l7 7M6 17l-4 4"],
+  ["race", "Specie", "M12 3a5 6 0 1 1 0 12a5 6 0 1 1 0-12ZM3 22q1-7 9-7t9 7"],
+  ["background", "Background", "M5 3h11l3 3v15H5ZM8 9h8M8 13h8M8 17h5"],
+  [
+    "feat",
+    "Talenti",
+    "M12 2l3 7h7l-6 4.500l2.500 8L12 17l-6.500 4.500l2.500-8L2 9h7Z",
+  ],
+];
+function Emblem({ kind }: { kind: string }) {
+  const drawing = ribbons.find(([id]) => id === kind)?.[2];
+  return (
+    <svg className="emblem" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={drawing ?? "M5 3h14v18H5ZM8 7h8M8 11h8M8 15h5"} />
+    </svg>
+  );
+}
 const initial = { query: "", book: "", kind: "", page: 1 };
 
 export function Compendium({ db, cid }: Props) {
@@ -79,11 +111,33 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
   const [exporting, busy] = useState(false);
   const [exportError, warn] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const { query, book, kind, page } = filters;
+  // A sheet of paper crosses the spine whenever the page changes.
+  const book = useRef<HTMLDivElement>(null);
+  const shown = useRef(1);
+  useEffect(() => {
+    if (!result) return;
+    const by = Math.sign(page - shown.current);
+    shown.current = page;
+    const sheet = book.current?.querySelector(".turning");
+    if (!by || !sheet || calm()) return;
+    sheet.animate(
+      by > 0
+        ? [
+            { transform: "rotateY(0)", opacity: 1 },
+            { transform: "rotateY(-180deg)", opacity: 1 },
+          ]
+        : [
+            { transform: "rotateY(-180deg)", opacity: 1 },
+            { transform: "rotateY(0)", opacity: 1 },
+          ],
+      { duration: 780, easing: "cubic-bezier(.45,.05,.3,1)" },
+    );
+  }, [result]);
+  const { query, book: manual, kind, page } = filters;
   const args = {
     cid,
     query: query.trim(),
-    book: book || null,
+    book: manual || null,
     kind: kind || null,
     page,
   };
@@ -161,9 +215,9 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
   const pages = result ? Math.ceil(result.total / result.size) : 0;
   const books = new Set(result?.books);
   const types = new Set(result?.kinds);
-  if (book) books.add(book);
+  if (manual) books.add(manual);
   if (kind) types.add(kind);
-  const filtered = !!(query || book || kind);
+  const filtered = !!(query || manual || kind);
   const grouped = !!args.query && !kind;
   const groups =
     grouped && result ? groupResults(result.rows, result.counts) : [];
@@ -185,7 +239,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
         <label>
           Manuale
           <select
-            value={book}
+            value={manual}
             onChange={(e) => update({ book: e.target.value })}
           >
             <option value="">Tutti i manuali</option>
@@ -216,6 +270,22 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
           Azzera filtri
         </button>
       </div>
+      {ribbons.some(([id]) => types.has(id)) && (
+        <div className="ribbons" role="group" aria-label="Segnalibri">
+          {ribbons
+            .filter(([id]) => types.has(id))
+            .map(([id, label]) => (
+              <button
+                key={id}
+                aria-pressed={kind === id}
+                onClick={() => update({ kind: kind === id ? "" : id })}
+              >
+                <Emblem kind={id} />
+                {label}
+              </button>
+            ))}
+        </div>
+      )}
       <div className="catalog-bar">
         <span role="status">
           {pending
@@ -279,44 +349,75 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
           Esportazione non disponibile. Aggiorna la ricerca e riprova.
         </p>
       )}
-      {!pending &&
-        result &&
-        result.rows.length > 0 &&
-        (grouped
-          ? groups
-          : [{ key: "", title: "", entries: result.rows, count: result.total }]
-        ).map(({ key, title, entries, count }) => (
-          <div key={key}>
-            {grouped && (
-              <h3 className="catalog-group">
-                {title} ({count})
-                {!result.counts && pages > 1 ? " in questa pagina" : ""}
-              </h3>
-            )}
-            <ul aria-label={title || "Risultati del compendio"}>
-              {entries.map((r) => (
-                <li key={JSON.stringify([r.source, r.version, r.entry])}>
-                  <div>
-                    {local && r.token && <TokenPreview path={r.token} />}
-                    <strong>{r.label}</strong>
-                    <p>{r.description}</p>
-                  </div>
-                  <div className="catalog-origin">
-                    {!grouped && <span>{category(r.category)}</span>}
-                    <details>
-                      <summary>
-                        {r.source} · {r.edition}
-                      </summary>
-                      {manuals[r.source.split("-")[0]]} · v{r.version} ·{" "}
-                      {r.entry}
-                    </details>
-                  </div>
-                  {local && <CatalogDetail row={r} />}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+      <div
+        className={pending ? "tome waiting" : "tome"}
+        ref={book}
+        aria-busy={pending}
+      >
+        {result &&
+          result.rows.length > 0 &&
+          (grouped
+            ? groups
+            : [
+                {
+                  key: "",
+                  title: "",
+                  entries: result.rows,
+                  count: result.total,
+                },
+              ]
+          ).map(({ key, title, entries, count }) => (
+            <div key={key}>
+              {grouped && (
+                <h3 className="catalog-group">
+                  {title} ({count})
+                  {!result.counts && pages > 1 ? " in questa pagina" : ""}
+                </h3>
+              )}
+              <ul aria-label={title || "Risultati del compendio"}>
+                {entries.map((r) => (
+                  <li
+                    key={JSON.stringify([r.source, r.version, r.entry])}
+                    {...tilt}
+                  >
+                    <Emblem kind={r.category} />
+                    <div>
+                      {local && r.token && <TokenPreview path={r.token} />}
+                      <strong>{r.label}</strong>
+                      <p>{r.description}</p>
+                    </div>
+                    <div className="catalog-origin">
+                      {!grouped && <span>{category(r.category)}</span>}
+                      <details>
+                        <summary>
+                          {r.source} · {r.edition}
+                        </summary>
+                        {manuals[r.source.split("-")[0]]} · v{r.version} ·{" "}
+                        {r.entry}
+                      </details>
+                    </div>
+                    {local && <CatalogDetail row={r} />}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        <span className="turning" aria-hidden="true" />
+        {pages > 1 && page < pages && (
+          <span
+            className="corner"
+            aria-hidden="true"
+            onClick={() => !pending && update({ page: page + 1 })}
+          />
+        )}
+        {page > 1 && (
+          <span
+            className="corner back"
+            aria-hidden="true"
+            onClick={() => !pending && update({ page: page - 1 })}
+          />
+        )}
+      </div>
     </div>
   );
 }

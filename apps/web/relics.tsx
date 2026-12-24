@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** Parallel engraved strokes, a little uneven like those of a burin. */
-function strokes(
+export function strokes(
   x: number,
   y: number,
   count: number,

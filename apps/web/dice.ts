@@ -65,22 +65,22 @@ function settle(sides: number, face: number): Matrix {
   return [x, cross(z, x), z];
 }
 
-let canvas: HTMLCanvasElement | null = null;
-let stop = 0;
+let halt = () => {};
 
 /** Throws the dice over the page. Only a picture: the chat has the result. */
-export function throwDice(cast: Throw) {
-  if (calm() || document.hidden) return;
-  canvas?.remove();
-  cancelAnimationFrame(stop);
-  const sheet = (canvas = document.createElement("canvas"));
+export function throwDice(cast: Throw, page = document) {
+  // A sheet can live in a window of its own.
+  const view = page.defaultView;
+  if (!view || calm() || page.hidden) return;
+  halt();
+  const sheet = page.createElement("canvas");
   sheet.className = "dice-throw";
   sheet.setAttribute("aria-hidden", "true");
-  document.body.append(sheet);
+  page.body.append(sheet);
   const pen = sheet.getContext("2d")!;
-  const ratio = Math.min(devicePixelRatio, 2);
-  const width = innerWidth,
-    height = innerHeight;
+  const ratio = Math.min(view.devicePixelRatio, 2);
+  const width = view.innerWidth,
+    height = view.innerHeight;
   sheet.width = width * ratio;
   sheet.height = height * ratio;
   const target = cast.at ?? { x: width / 2, y: height * 0.46 };
@@ -223,7 +223,6 @@ export function throwDice(cast: Throw) {
     const end = landing + HOLD;
     if (time > end + FADE) {
       sheet.remove();
-      if (canvas === sheet) canvas = null;
       return;
     }
     sheet.style.opacity = String(1 - Math.max(0, (time - end) / FADE));
@@ -302,9 +301,13 @@ export function throwDice(cast: Throw) {
       if (caption) write(caption, target.y + size * 1.45 + 98, 26, "#e6dccb");
       pen.globalAlpha = 1;
     }
-    stop = requestAnimationFrame(frame);
+    request = view!.requestAnimationFrame(frame);
   }
-  stop = requestAnimationFrame(frame);
+  let request = view.requestAnimationFrame(frame);
+  halt = () => {
+    view.cancelAnimationFrame(request);
+    sheet.remove();
+  };
 }
 
 /** Shows a roll read from the chat, if its text says which dice it used. */

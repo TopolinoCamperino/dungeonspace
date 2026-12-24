@@ -1,4 +1,6 @@
 import { Relic } from "./relics";
+import { Figure } from "./figure";
+import { tilt } from "./tilt";
 import { toolChoices } from "../../packages/domain/tools";
 import {
   kits,
@@ -1521,38 +1523,61 @@ export function Sheets({
                 <SheetPreview {...created.data} playable />
               </>,
             )}
-          {list.map((s) => (
-            <div key={s.sheet_id}>
-              <button
-                type="button"
-                onClick={() => {
-                  popup.open(s.data.fields.Nome);
-                  showCreated(s);
-                }}
-              >
-                {String(s.data.fields.Nome)} · v{s.revision}
-              </button>
-              <button
-                type="button"
-                aria-label={
-                  "Modifica " + s.data.fields.Nome + " · v" + s.revision
-                }
-                onClick={() => startEditing(s)}
-              >
-                Modifica
-              </button>
-              {(canAssign || s.player === uid) && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  aria-label={"Elimina " + s.data.fields.Nome}
-                  onClick={() => void deleteSheet(s)}
-                >
-                  Elimina
-                </button>
-              )}
+          {!!list.length && (
+            <div className="character-cards">
+              {list.map((s) => (
+                <div key={s.sheet_id} className="character-card" {...tilt}>
+                  <Figure
+                    fields={s.data.fields}
+                    names={{
+                      class: s.data.origins?.class?.label,
+                      race: s.data.origins?.race?.label,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      popup.open(s.data.fields.Nome);
+                      showCreated(s);
+                    }}
+                  >
+                    {String(s.data.fields.Nome)} · v{s.revision}
+                  </button>
+                  <small>
+                    {[
+                      s.data.origins?.race?.label || s.data.fields.Specie,
+                      s.data.origins?.class?.label || s.data.fields.Classe,
+                      s.data.fields.Livello &&
+                        "livello " + s.data.fields.Livello,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                  <div className="card-tools">
+                    <button
+                      type="button"
+                      aria-label={
+                        "Modifica " + s.data.fields.Nome + " · v" + s.revision
+                      }
+                      onClick={() => startEditing(s)}
+                    >
+                      Modifica
+                    </button>
+                    {(canAssign || s.player === uid) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={"Elimina " + s.data.fields.Nome}
+                        onClick={() => void deleteSheet(s)}
+                      >
+                        Elimina
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </>
       )}
       {busy &&
@@ -1579,6 +1604,7 @@ export function Sheets({
                 <li
                   key={steps[index]}
                   aria-current={index === step ? "step" : undefined}
+                  className={visited.includes(index) ? "lit" : undefined}
                 >
                   <button
                     type="button"
@@ -1609,6 +1635,15 @@ export function Sheets({
               ))}
             </ol>
           </header>
+          <aside className="wizard-figure">
+            <Figure
+              fields={fields}
+              names={{
+                class: originsOf?.class?.label,
+                race: originsOf?.race?.label,
+              }}
+            />
+          </aside>
           <form
             className="character-editor sheet-wizard"
             onSubmit={(event) => {
