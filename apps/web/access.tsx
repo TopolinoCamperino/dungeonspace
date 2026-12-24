@@ -38,6 +38,10 @@ if (client)
     async () => (await client.auth.getSession()).data.session?.access_token,
   );
 
+// The three doors of the entrance, from left to right.
+const ways = ["register", "login", "link"] as const;
+type Way = (typeof ways)[number];
+
 type Campaign = { id: string; name: string; owner_id: string };
 type Member = { user_id: string; campaign_id: string; role: string };
 
@@ -48,6 +52,7 @@ export function Access() {
   const [cid, selectCampaign] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null | undefined>();
   const [mood, feel] = useState(quiet);
+  const [way, face] = useState<Way>("login");
   // True while the camera walks through the door, after a login made here.
   const [entering, enter] = useState(false);
   const waiting = useRef(false);
@@ -70,6 +75,7 @@ export function Access() {
       if (!current) {
         enter(false);
         feel(quiet);
+        face("login");
       }
       waiting.current = !current;
       if (!current) selectCampaign(null);
@@ -121,6 +127,10 @@ export function Access() {
             if (missing) missing.focus();
             else fields?.requestSubmit();
           }}
+          onTurn={(by) => {
+            const next = ways[ways.indexOf(way) + by];
+            if (next && waiting.current && !mood.busy) face(next);
+          }}
           onGone={() => enter(false)}
         />
       )}
@@ -156,7 +166,13 @@ export function Access() {
             ) : session === undefined ? (
               <p>Verifica della sessione…</p>
             ) : (
-              <Login db={client} form={form} feel={feel} />
+              <Login
+                db={client}
+                form={form}
+                feel={feel}
+                mode={way}
+                change={face}
+              />
             )}
           </article>
         </main>
@@ -169,27 +185,35 @@ function Login({
   db,
   form: fields,
   feel,
+  mode,
+  change,
 }: {
+  mode: Way;
+  change: (mode: Way) => void;
   db: SupabaseClient;
   form: RefObject<HTMLFormElement | null>;
   feel: (mood: Mood) => void;
 }) {
-  const [mode, change] = useState<"login" | "register" | "link">("login");
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [revealed, show] = useState(false);
   const [focus, setFocus] = useState("");
-  const [ready, setReady] = useState(0);
+  const [valid, setValid] = useState({ first: false, second: false });
   const [refused, refuse] = useState(0);
   const registering = mode === "register";
   const measure = useCallback(() => {
-    const inputs = [...(fields.current?.querySelectorAll("input") ?? [])];
-    const valid = inputs.filter((i) => i.validity.valid);
-    setReady(inputs.length ? valid.length / inputs.length : 0);
+    const [email, password] = fields.current?.querySelectorAll("input") ?? [];
+    const first = !!email?.validity.valid;
+    setValid({ first, second: password ? password.validity.valid : first });
   }, [fields]);
-  // Changing mode changes the fields that count.
-  useEffect(measure, [measure, mode]);
+  // Turning to another door changes the fields and forgets the last answer.
+  useEffect(() => {
+    measure();
+    show(false);
+    setMessage("");
+    setFailed(false);
+  }, [measure, mode]);
   useEffect(() => {
     const watch =
       focus === "email"
@@ -199,8 +223,9 @@ function Login({
             ? "peek"
             : "secret"
           : "none";
-    feel({ watch, ready, busy, refused });
-  }, [feel, focus, revealed, ready, busy, refused]);
+    const door = ways.indexOf(mode) as 0 | 1 | 2;
+    feel({ door, watch, ...valid, busy, refused });
+  }, [feel, mode, focus, revealed, valid, busy, refused]);
   function refusal(text: string) {
     setFailed(true);
     refuse((count) => count + 1);
@@ -273,7 +298,7 @@ function Login({
       </h1>
       <form
         ref={fields}
-        data-ready={ready === 1}
+        data-ready={valid.first && valid.second}
         onSubmit={send}
         onChange={() => {
           setMessage("");
@@ -332,18 +357,16 @@ function Login({
       </form>
       <p role={failed ? "alert" : "status"}>{message}</p>
       <div className="account-actions">
-        {(["login", "register", "link"] as const)
+        {ways
           .filter((m) => m !== mode)
           .map((m) => (
             <button
               key={m}
               disabled={busy}
-              onClick={() => {
-                change(m);
-                show(false);
-                setMessage("");
-                setFailed(false);
-              }}
+              className={
+                ways.indexOf(m) < ways.indexOf(mode) ? "leftward" : "rightward"
+              }
+              onClick={() => change(m)}
             >
               {m === "login"
                 ? "Torna all’accesso"

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("ingresso illustrato su telefono, tablet e desktop", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const image = page.waitForResponse((r) => r.url().includes("crypt.jpg"));
+  const image = page.waitForResponse((r) => r.url().includes("chamber.jpg"));
   await page.goto("/access");
   expect((await image).ok()).toBe(true);
   const heading = page.getByRole("heading", { name: "Torna al tavolo" });
@@ -25,7 +25,8 @@ test("ingresso illustrato su telefono, tablet e desktop", async ({ page }) => {
     ).toBeLessThanOrEqual(width);
     const box = await email.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
-    if (width >= 1024) expect(box!.x + box!.width).toBeLessThan(width * 0.46);
+    // The form hangs on the door, in the middle.
+    expect(Math.abs(box!.x + box!.width / 2 - width / 2)).toBeLessThan(2);
     if (process.env.DS_ENTRANCE_PREVIEW === "1")
       await page.screenshot({
         path: ".local/entrance-" + width + ".png",
@@ -107,19 +108,50 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
     await page.goto("/access");
     const email = page.getByLabel("Email", { exact: true });
     await expect(email).toBeVisible();
-    // The doorway in the painting: it asks for what is missing, then submits.
-    await page.mouse.click(1340, 415);
+    // Knocking on the door above the form: it asks for what is missing, then submits.
+    await page.mouse.click(793, 230);
     await expect(email).toBeFocused();
     await email.fill("test@example.test");
-    await page.mouse.click(1340, 415);
+    await page.mouse.click(793, 230);
     const password = page.getByLabel("Password", { exact: true });
     await expect(password).toBeFocused();
     expect(logins).toBe(0);
     await password.fill("prova-per-test");
-    await page.mouse.click(1340, 415);
+    await page.mouse.click(793, 230);
     const create = page.getByRole("button", { name: "Nuova campagna" });
     await expect(create).toBeVisible();
     await expect(page.locator(".threshold")).toHaveCount(0);
     await create.click();
     expect(logins).toBe(1);
   });
+
+test("le tre porte cambiano modulo e conservano l’email", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/access");
+  const email = page.getByLabel("Email", { exact: true });
+  await email.fill("test@example.test");
+  // Swiping on the room turns to the next door, never past the last one.
+  const swipe = async (from: number, to: number) => {
+    await page.mouse.move(from, 760);
+    await page.mouse.down();
+    await page.mouse.move(to, 760, { steps: 4 });
+    await page.mouse.up();
+  };
+  await swipe(300, 100);
+  await expect(
+    page.getByRole("heading", { name: "Accesso via email" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+  await swipe(300, 100);
+  await expect(email).toHaveValue("test@example.test");
+  await swipe(100, 300);
+  await expect(
+    page.getByRole("heading", { name: "Torna al tavolo" }),
+  ).toBeVisible();
+  await swipe(100, 300);
+  await expect(
+    page.getByRole("heading", { name: "Crea il tuo account" }),
+  ).toBeVisible();
+  await expect(email).toHaveValue("test@example.test");
+});
