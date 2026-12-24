@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for i in {1..90}; do
+          for i in {1..150}; do
             if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha | tr -d '\r')" != "$GITHUB_SHA" ]]; then
               echo "::notice::main è avanzato. Pubblicherà il rilascio del commit più recente."
               exit 0
