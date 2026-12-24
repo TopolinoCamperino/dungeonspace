@@ -15,6 +15,8 @@ import {
   coins,
   counters,
   gear,
+  profile,
+  narrative,
   identityFields,
   records,
   rows,
@@ -92,6 +94,9 @@ export function SheetPreview({
             : "Scheda personaggio"}
         </small>
         <h3>{fields.Nome}</h3>
+        {fields.Ritratto?.startsWith("data:image/webp;base64,") && (
+          <img width="128" src={fields.Ritratto} alt="Ritratto" />
+        )}
         <dl className="sheet-identity">
           {identity.map(([slot, label]) => {
             const value = origins?.[slot]?.label || fields[label];
@@ -197,6 +202,22 @@ export function SheetPreview({
       {group("Competenze, sintonia e monete", [...gear, ...coins])}
       {group("Identità, tratti e capacità", [
         ...identityFields.slice(1),
+        ...profile,
+        ...narrative,
+        "Ordine",
+        "Stile di combattimento",
+        "Maestrie nelle armi",
+        "Magie concesse",
+        "Sensi",
+        "Resistenze",
+        "Immunità",
+        "Capacità di trasporto (lb)",
+        "Peso trasportato (lb)",
+        "Focus e componenti",
+        "Armi impugnate",
+        "Caratteristica del talento",
+        "Caratteristica della specie",
+        ...Object.keys(fields).filter((k) => k.startsWith("Opzione · ")),
         ...story,
       ])}
       {(notes.length > 0 || spells.length > 0) && (

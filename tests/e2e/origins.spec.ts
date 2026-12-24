@@ -79,16 +79,39 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   const dialog = page.getByRole("dialog");
   await create.click();
   await expect(dialog).toBeVisible();
+  const forward = () => dialog.getByRole("button",{name:"Continua",exact:true}).click();
+  await dialog.getByLabel("Classe (manuale)").fill("Guerriero");
+  await forward();
+  await dialog.getByLabel("Specie (manuale)").fill("Nano");
+  await forward();
+  await dialog.getByLabel("Background (manuale)").fill("Soldato");
+  await forward();
+  await expect(dialog.getByText("Livello 1 · Passaggio 4 di 9")).toBeVisible();
+  for(let i=0;i<3;i++)await forward();
+  await expect(dialog.getByRole("heading",{name:"Equipaggiamento"})).toBeVisible();
+  await forward();
+  await dialog.getByLabel("Nome",{exact:true}).fill("Brina");
+  await forward();
+  await dialog.getByRole("button",{name:"Salva scheda"}).click();
+  await expect(dialog.getByRole("alert")).toContainText("Completa le scelte");
+  await dialog.getByRole("button",{name:/Rivedi background/}).click();
+  await dialog.getByLabel("Background (manuale)").fill("Guida");
+  await forward();
+  await expect(dialog.getByText("Livello 1 · Passaggio 4 di 10")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   expect(saved).toBeUndefined();
   await create.click();
-  await page.getByLabel("Nome", { exact: true }).fill("Olmo");
+  const advance = async () => page.getByRole("button", { name: "Continua", exact:true }).click();
+  await expect(dialog.getByRole("heading",{name:"Classe",exact:true})).toBeVisible();
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveCount(0);
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
   await picker.selectOption({ label: "Custode" });
   const feats = dialog.getByRole("combobox", { name: "Talento", exact: true });
   await expect(feats).toHaveCount(0);
+  await advance();
   await page.getByLabel("Specie (manuale)", { exact: true }).fill("Umano");
+  await advance();
   await page.getByLabel("Background (manuale)", { exact: true }).fill("Guida");
   const next = page.getByRole("button", { name: "Continua", exact: true });
   await next.click();
@@ -131,7 +154,11 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "Indietro", exact: true }).click();
+  await method("Indietro").click();
+  await method("Indietro").click();
   await expect(picker.locator("option:checked")).toHaveText("Custode");
+  await advance();
+  await advance();
   await next.click();
   await expect(page.getByLabel("Velocità", { exact: true })).toHaveValue("25");
   await expect(dialog.getByText("0 punti rimasti su 27")).toBeVisible();
@@ -141,14 +168,7 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     .getByLabel("Competenza Percezione", { exact: true })
     .selectOption("1");
   await next.click();
-  await page.getByLabel("Aspetto", { exact: true }).fill("Mantello verde");
-  await page.getByLabel("Oro", { exact: true }).fill("30");
-  await page.getByLabel("Scudo", { exact: true }).check();
-  await page
-    .getByRole("button", { name: "Aggiungi arma o trucchetto" })
-    .click();
-  await dialog.getByLabel("Nome", { exact: true }).fill("Arco");
-  await next.click();
+  await advance();
   await dialog.getByText("Incantesimi e slot", { exact: true }).click();
   await dialog.getByLabel("Caratteristica magica").selectOption("Saggezza");
   await dialog
@@ -157,6 +177,17 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await dialog.getByLabel("Nome", { exact: true }).fill("Luce");
   await dialog.getByLabel("Livello", { exact: true }).fill("0");
   await next.click();
+  await page.getByLabel("Oro", { exact: true }).fill("30");
+  await page.getByLabel("Scudo", { exact: true }).check();
+  await page
+    .getByRole("button", { name: "Aggiungi arma o trucchetto" })
+    .click();
+  await dialog.getByLabel("Nome", { exact: true }).fill("Arco");
+  await next.click();
+  await page.getByLabel("Nome", { exact: true }).fill("Olmo");
+  await page.getByLabel("Aspetto", { exact: true }).fill("Mantello verde");
+  await page.getByLabel("Età", { exact: true }).fill("25");
+  await advance();
   await expect(dialog.getByText("Luce", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Arco", { exact: true })).toBeVisible();
   await expect(
@@ -215,7 +246,7 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     PF: "10",
     CA: "15",
     Oro: "30",
-    Aspetto: "Mantello verde",
+    Aspetto: "Mantello verde", Età:"25",
     "Competenza · Percezione": "1",
     "Incantesimo preparato 1 · Nome": "Luce",
   });

@@ -173,6 +173,8 @@ function OriginMenu({
 
 export function SheetLibrary({
   section,
+  stage,
+  masteryCount = 0,
   links,
   characterClass = "",
   guidedClass,
@@ -186,6 +188,8 @@ export function SheetLibrary({
   setText,
   children,
 }: {
+  masteryCount?: number;
+  stage?: "class" | "race" | "background" | "features" | "equipment";
   section?: keyof typeof titles;
   links: BookRef[];
   characterClass?: string;
@@ -204,7 +208,9 @@ export function SheetLibrary({
   const [version, retry] = useState(0);
   const [index, set] = useState<Row[] | null>();
   const [query, find] = useState("");
-  const [kind, select] = useState(section === "gear" ? "equipment" : "");
+  const [kind, select] = useState(
+    section === "gear" && stage !== "features" ? "equipment" : "",
+  );
   const [source, filter] = useState("");
   const [extras, includeExtras] = useState(false);
   const [limit, more] = useState(6);
@@ -253,11 +259,23 @@ export function SheetLibrary({
     );
   }
   const belongs = (category: string) =>
-    magic ? category === "spell" : category !== "spell" && !isOrigin(category);
+    magic
+      ? category === "spell"
+      : stage === "equipment"
+        ? gear.includes(category)
+        : category !== "spell" &&
+          !isOrigin(category) &&
+          (stage !== "features" || !gear.includes(category));
   const saved = section
-    ? links.filter((r) => belongs(r.category) || (!magic && r.additionalFeat))
+    ? links.filter(
+        (r) =>
+          belongs(r.category) ||
+          (!magic && stage !== "equipment" && r.additionalFeat),
+      )
     : links;
   function featureEligible(row: Row) {
+    if (stage === "features" && !free && row.category !== "optionalfeature")
+      return false;
     if (!guide?.className) return true;
     const level = Number(fields?.Livello || 1);
     if (row.category === "classFeature" || row.category === "subclassFeature")
@@ -293,6 +311,7 @@ export function SheetLibrary({
           (r) =>
             (belongs(r.category) && featureEligible(r)) ||
             (!magic &&
+              stage !== "equipment" &&
               r.category === "feat" &&
               (free || options.feat(r, true))),
         );
@@ -340,6 +359,12 @@ export function SheetLibrary({
       {section === "identity" && add && setText && (
         <div className="origin-grid">
           {(Object.keys(identity) as Origin[]).map((category) => {
+            if (
+              stage &&
+              category !== stage &&
+              !(category === "feat" && stage === "background")
+            )
+              return null;
             if (category === "subclass" && !free && !options.subclass) {
               const saved = fields?.Sottoclasse;
               return (
@@ -411,6 +436,7 @@ export function SheetLibrary({
       )}
       {!free &&
         section === "identity" &&
+        (!stage || stage === "background") &&
         options.grants.length === 1 &&
         options.grants[0].includes("|") && (
           <small>
@@ -418,43 +444,96 @@ export function SheetLibrary({
             {fields?.Talento || "verifica la voce nel manuale"}
           </small>
         )}
-      {!free && section === "gear" && fields?.Livello === "1" && (
-        <>
-          {options.human && (
-            <p>
-              Umano · talento di origine aggiuntivo · {options.origins} di 1
-            </p>
-          )}
-          {options.style && (
-            <p>Stile di combattimento · {options.styles} di 1</p>
-          )}
-        </>
-      )}
-      {section === "identity" && guide && setOption && (
+      {!free &&
+        section === "gear" &&
+        stage !== "equipment" &&
+        fields?.Livello === "1" && (
+          <>
+            {options.human && (
+              <p>
+                Umano · talento di origine aggiuntivo · {options.origins} di 1
+              </p>
+            )}
+            {options.style && (
+              <p>Stile di combattimento · {options.styles} di 1</p>
+            )}
+          </>
+        )}
+      {(section === "identity" || stage === "features") &&
+        guide &&
+        setOption && (
+          <div className="origin-grid">
+            {[
+              ...((!stage || stage === "features") && guide.order.length
+                ? [{ field: "Ordine", options: guide.order }]
+                : []),
+              ...guide.variants.filter(
+                (v) =>
+                  !stage ||
+                  (v.field === "Opzione · " + fields?.Specie
+                    ? stage === "race"
+                    : stage === "features"),
+              ),
+            ].map(({ field, options }) => (
+              <label key={field}>
+                {field}
+                <select
+                  aria-label={field}
+                  disabled={disabled}
+                  value={
+                    options.includes(fields?.[field] ?? "")
+                      ? fields?.[field]
+                      : ""
+                  }
+                  onChange={(event) => setOption(field, event.target.value)}
+                >
+                  <option value="">Scegli…</option>
+                  {options.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
+      {stage === "features" && masteryCount > 0 && setOption && !free && (
         <div className="origin-grid">
-          {[
-            ...(guide.order.length
-              ? [{ field: "Ordine", options: guide.order }]
-              : []),
-            ...guide.variants,
-          ].map(({ field, options }) => (
-            <label key={field}>
-              {field}
-              <select
-                aria-label={field}
-                disabled={disabled}
-                value={
-                  options.includes(fields?.[field] ?? "") ? fields?.[field] : ""
-                }
-                onChange={(event) => setOption(field, event.target.value)}
-              >
-                <option value="">Scegli…</option>
-                {options.map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
-            </label>
-          ))}
+          {Array.from({ length: masteryCount }, (_, i) => {
+            const key = "Maestrie nelle armi";
+            const selected = (fields?.[key] || "").split(", ");
+            return (
+              <label key={i}>
+                Maestria nelle armi {i + 1}
+                <select
+                  value={selected[i] || ""}
+                  onChange={(event) => {
+                    selected[i] = event.target.value;
+                    setOption(key, selected.join(", "));
+                  }}
+                >
+                  <option value="">Scegli un’arma</option>
+                  {rows
+                    .filter(
+                      (row) =>
+                        row.category === "baseitem" &&
+                        row.weaponCategory &&
+                        !guide?.untrained(row),
+                    )
+                    .map((row) => (
+                      <option
+                        disabled={
+                          selected.includes(row.label) &&
+                          selected[i] !== row.label
+                        }
+                        key={row.entry}
+                      >
+                        {row.label}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            );
+          })}
         </div>
       )}
       {magic && guide && (
@@ -483,7 +562,7 @@ export function SheetLibrary({
           )}
           {guide.variants.some(
             (v) => !v.options.includes(fields?.[v.field] ?? ""),
-          ) && <p>Completa le opzioni di magia in Identità.</p>}
+          ) && <p>Completa le opzioni di specie e talento.</p>}
         </>
       )}
       {incompatible.map((ref) => (
@@ -614,12 +693,18 @@ export function SheetLibrary({
                   )
                 ) : (
                   <>
-                    <option value="equipment">Tutto l’equipaggiamento</option>
-                    {itemFilters.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.label}
-                      </option>
-                    ))}
+                    {stage !== "features" && (
+                      <>
+                        <option value="equipment">
+                          Tutto l’equipaggiamento
+                        </option>
+                        {itemFilters.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </>
+                    )}
                     {categories.map((c) => (
                       <option key={c} value={c}>
                         {c === "feat" ? "Talenti aggiuntivi" : group(c)}
@@ -728,7 +813,13 @@ export function SheetLibrary({
   if (section)
     return (
       <fieldset className="sheet-library" disabled={disabled}>
-        <legend>{titles[section]}</legend>
+        <legend>
+          {stage === "features"
+            ? "Privilegi e talenti aggiuntivi"
+            : stage === "equipment"
+              ? "Inventario"
+              : titles[section]}
+        </legend>
         {index && (
           <p>
             {sources.length} volumi ·{" "}

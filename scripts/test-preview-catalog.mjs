@@ -408,7 +408,7 @@ try {
       .getByRole("button", { name: "Nuova scheda", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Nome", { exact: true }).fill("Olmo");
+
     const picker = dialog.locator(".sheet-library").first();
     const next = () =>
       dialog.getByRole("button", { name: "Continua", exact: true }).click();
@@ -422,25 +422,13 @@ try {
         picker.getByRole("button", { name: "Collegato " + label, exact: true }),
       ).toBeVisible();
     }
-    for (const [name, count] of [
-      ["Classe", 13],
-      ["Specie", 19],
-      ["Background", 65],
-      ["Talento", 0],
-    ]) {
+    async function countChoices(name,count) {
       await expect(menu(name)).toHaveCount(1);
       await expect(
         menu(name).locator('option:not([value=""]):not([value="manual"])'),
       ).toHaveCount(count);
     }
     const globalMode = menu("Modalità scheda");
-    await globalMode.press("ArrowDown");
-    await expect(globalMode).toHaveValue("Libera");
-    await expect(menu("Talento").locator("option")).toHaveCount(181);
-    await globalMode.press("ArrowUp");
-    await expect(dialog.getByLabel("Nome", { exact: true })).toHaveValue(
-      "Olmo",
-    );
     const choose = async (name, label) => {
       await menu(name).selectOption({ label });
       await expect(
@@ -452,9 +440,20 @@ try {
     };
     const beforeRules = files,
       startRules = performance.now();
+    await countChoices("Classe",13);
     await choose("Classe", "Druid");
+    await next();
+    await countChoices("Specie",19);
     await choose("Specie", "Elf");
     await menu("Opzione · Elf").selectOption("High Elf");
+    await next();
+    await countChoices("Background",65);
+    await countChoices("Talento",0);
+    await globalMode.press("ArrowDown");
+    await expect(globalMode).toHaveValue("Libera");
+    await expect(menu("Talento").locator("option")).toHaveCount(181);
+    await globalMode.press("ArrowUp");
+
     await choose("Background", "Soldier");
     await expect(menu("Talento").locator("option:checked")).toHaveText(
       "Savage Attacker",
@@ -463,7 +462,7 @@ try {
     await choose("Background","Guard");
     await expect(menu("Talento").locator("option:checked")).toHaveText("Alert");
     await choose("Background","Soldier");
-    await menu("Ordine").selectOption("Magician");
+
     console.log(
       "Regole druido con cache del lettore",
       files - beforeRules,
@@ -476,12 +475,7 @@ try {
     await expect(menu("Competenza Atletica")).toBeDisabled();
     await expect(menu("Competenza Atletica")).toHaveValue("1");
     await next();
-    await menu("Categoria").selectOption("armor-shields");
-    await picker.getByRole("searchbox").fill("Chain Mail");
-    await expect(
-      picker.getByRole("button", { name: "Aggiungi Chain Mail", exact: true }),
-    ).toBeVisible();
-    await expect(picker.getByText(/Puoi possederlo/).first()).toBeVisible();
+    await menu("Ordine").selectOption("Magician");
     await next();
     await expect(
       dialog.getByText("Trucchetti 0/3", { exact: true }),
@@ -511,30 +505,58 @@ try {
         .getByLabel("Nome", { exact: true })
         .last(),
     ).toHaveValue("Cure Wounds");
+    await next();
+    await menu("Categoria").selectOption("armor-shields");
+    await picker.getByRole("searchbox").fill("Chain Mail");
+    await expect(
+      picker.getByRole("button", { name: "Aggiungi Chain Mail", exact: true }),
+    ).toBeVisible();
+    await expect(picker.getByText(/Puoi possederlo/).first()).toBeVisible();
     await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
     await page
       .getByRole("button", { name: "Nuova scheda", exact: true })
       .click();
-    await dialog.getByLabel("Nome", { exact: true }).fill("Olmo");
+
+    await choose("Classe","Fighter");
+    await next();
+    await choose("Specie","Dwarf");
+    await next();
+    await choose("Background","Soldier");
+    await next();
+    await expect(dialog.getByText("Livello 1 · Passaggio 4 di 9")).toBeVisible();
+    await next();
+    await menu("Competenza Percezione").selectOption("1");
+    await menu("Competenza Acrobazia").selectOption("1");
+    await menu("Lingua 1").selectOption("Elfico");
+    await menu("Lingua 2").selectOption("Nanico");
+    await next();
+    for(const [i,name] of ["Dagger","Longbow","Greatsword"].entries())
+      await menu("Maestria nelle armi "+(i+1)).selectOption({label:name});
+    await menu("Categoria").selectOption("feat");
+    await add("Archery");
+    await next();
+    await expect(dialog.getByRole("heading",{name:"Equipaggiamento"})).toBeVisible();
+    for(const name of ["Dotazione classe","Dotazione background"])
+      await dialog.getByRole("group",{name,exact:true}).getByRole("radio").first().check();
+    await dialog.getByRole("button",{name:/Applica dotazioni/}).click();
+    await expect(dialog.getByText("Dotazioni applicate")).toBeVisible();
+    await expect(dialog.getByLabel("Oro",{exact:true})).toHaveValue("18");
+    await next();
+    await dialog.getByLabel("Nome",{exact:true}).fill("Brina");
+    await next();
+    await expect(dialog.getByText(/Ci sono scelte da verificare/)).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
+    await page.getByRole("button",{name:"Nuova scheda",exact:true}).click();
+    await choose("Classe","Wizard");
+    await expect(menu("Sottoclasse")).toHaveCount(0);
+    await next();
+    await choose("Specie","Changeling");
+    await choose("Specie","Human");
+    await next();
     await menu("Background").selectOption("manual");
     await dialog.getByLabel("Background (manuale)").fill("Bozza");
-    for (const [name, label] of [
-      ["Classe", "Wizard"],
-      ["Specie", "Changeling"],
-      ["Background", "Archaeologist"],
-
-    ]) {
-      await menu(name).selectOption({ label });
-      await expect(
-        picker.getByLabel("Leggi " + label, { exact: true }),
-      ).toBeVisible();
-    }
+    await choose("Background","Archaeologist");
     await expect(menu("Talento").locator("option:checked")).toHaveText("Skilled");
-    await choose("Specie","Human");
-    await expect(menu("Sottoclasse")).toHaveCount(0);
-    await expect(
-      dialog.getByText("Sottoclasse disponibile dal livello 3."),
-    ).toBeVisible();
     await expect(
       menu("Talento")
         .locator("option")
@@ -562,16 +584,6 @@ try {
       .selectOption({ index: 0 });
     await next();
     await next();
-    await expect(menu("Manuale").locator("option")).toHaveCount(13);
-    await expect(picker.getByRole("status")).toHaveText("1130 risultati");
-    await menu("Categoria").selectOption("weapons");
-    await add("Dagger");
-    await menu("Categoria").selectOption("armor-shields");
-    await add("Chain Mail");
-    await picker
-      .getByRole("button", { name: "Indossa e aggiorna CA" })
-      .first()
-      .click();
     await menu("Categoria").selectOption("feat");
     await picker.getByRole("searchbox").fill("Great Weapon Master");
     await expect(picker.getByRole("status")).toHaveText("Nessuna voce trovata");
@@ -597,6 +609,19 @@ try {
     await expect(dialog.getByLabel("Livello", { exact: true })).toHaveValue(
       "4",
     );
+    await next();
+    await expect(menu("Manuale").locator("option")).toHaveCount(13);
+    await expect(picker.getByRole("status")).toHaveText("1130 risultati");
+    await menu("Categoria").selectOption("weapons");
+    await add("Dagger");
+    await menu("Categoria").selectOption("armor-shields");
+    await add("Chain Mail");
+    await picker
+      .getByRole("button", { name: "Indossa e aggiorna CA" })
+      .first()
+      .click();
+    await next();
+    await dialog.getByLabel("Nome", { exact: true }).fill("Olmo");
     await next();
     await dialog.getByRole("button", { name: "Salva scheda" }).click();
     await page.getByRole("button",{name:"Modifica Olmo · v1"}).click();

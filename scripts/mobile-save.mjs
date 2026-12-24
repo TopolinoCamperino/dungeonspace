@@ -12,19 +12,20 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   const read = (user, args = {}) =>
     call("rest/v1/rpc/sheets", { cid, ...args }, user.access_token);
   const save = async (reason, revision) => {
-    await guest.getByLabel(revision === 1 ? "Motivo della creazione" : "Motivo della modifica").fill(reason);
+    if(revision>1) await guest.getByLabel("Motivo della modifica").fill(reason);
     await button("Salva scheda").click();
     await expect(button("Olmo · v" + revision)).toBeVisible();
   };
   await sheets.click();
   await button("Nuova scheda").click();
-  await name.fill("Olmo");
   await picker.selectOption({ label: "Prova class" });
   await button("Consulta il compendio").click();
   await guest.getByLabel("Cerca per nome").fill("Prova class");
   await expect(guest.locator(".catalog li")).toContainText(["Prova class"]);
   await button("Vai alle schede").click();
+  await button("Continua").click();
   await guest.getByLabel("Specie (manuale)").fill("Umano");
+  await button("Continua").click();
   await guest.getByLabel("Background (manuale)").fill("Guida");
   await button("Continua").click();
   await guest.getByLabel("CA", { exact: true }).fill("12");
@@ -33,6 +34,9 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   for (let step = 1; step < 4; step++) await button("Continua").click();
   await guest.getByText("Incantesimi e slot", { exact: true }).click();
   await notes.fill("Nota manuale");
+  await button("Continua").click();
+  await button("Continua").click();
+  await name.fill("Olmo");
   await button("Continua").click();
   await save("Creazione", 1);
   await button("Modifica Olmo · v1").click();

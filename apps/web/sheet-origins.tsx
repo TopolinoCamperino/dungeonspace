@@ -43,13 +43,13 @@ export function OriginHistory({ origins }: { origins?: Origins }) {
 }
 
 export function SheetOrigins({
-  creating,
+  creating, only,
   db,
   cid,
   origins = {},
   change,
 }: {
-  creating?:boolean; db: SupabaseClient;
+  only?: Slot; creating?:boolean; db: SupabaseClient;
   cid: string;
   origins?: Origins;
   change: (next: Origins) => void;
@@ -93,7 +93,7 @@ export function SheetOrigins({
       {choices && (
         <div className="origin-grid">
           {slots.map((slot) => {
-            if(creating&&slot==="feat")return null;
+            if((only && only!==slot)||(creating&&slot==="feat"))return null;
             const available = choices.filter((row) =>
               row.category === slot && (slot !== "feat" || campaignOrigin(row.ref.label)),
             );

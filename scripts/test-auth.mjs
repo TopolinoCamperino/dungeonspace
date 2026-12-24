@@ -204,14 +204,12 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await master.getByRole("button", { name: "Nuova scheda" }).click();
     await master.getByText("Profili di esempio", { exact: true }).click();
     await master.getByRole("button", { name: "Esploratrice" }).click();
+    for (let step = 0; step < 8; step++)
+      await master.getByRole("button", { name: "Continua", exact: true }).click();
     await master
       .getByLabel("Assegnazione", { exact: true })
       .selectOption(player.user.id);
-    for (let step = 0; step < 5; step++)
-      await master.getByRole("button", { name: "Continua", exact: true }).click();
-    await master
-      .getByLabel("Motivo della creazione")
-      .fill("Assegnazione PG pronto");
+    await master.getByRole("button", { name: "Continua", exact: true }).click();
     await master.getByRole("button", { name: "Salva scheda" }).click();
     await expect(master.getByText("Esploratrice · v1")).toBeVisible();
     await guest.getByRole("button", { name: "Campagne" }).click();

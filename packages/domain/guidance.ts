@@ -13,6 +13,8 @@ type Grant = { name?: string } & Partial<
   Record<"prepared" | "known" | "innate" | "expanded", Record<string, unknown>>
 >;
 export type Source = Pick<BookRef, "category" | "label" | "entry"> & {
+  startingEquipment?: Parameters<typeof import("./level-one").kits>[0];
+  size?: string[];
   additionalSpells?: Grant[];
   featureType?: string[];
   minimumLevel?: number;
@@ -360,6 +362,7 @@ export function guidance(
     background,
     expertise,
     masters,
+    missingSkills: training.length - trained.assigned.size,
     skillErrors: trained.rejected,
     canTrain: (name: string) =>
       selected.includes(name) ||
