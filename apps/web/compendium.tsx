@@ -28,7 +28,8 @@ type Page = {
   size: number;
   rows: Entry[];
 };
-type Props = { db: SupabaseClient; cid: string };
+/** Without a campaign it reads the manuals alone. */
+type Props = { db: SupabaseClient; cid: string | null };
 const manuals: Record<string, string> = {
   AU: "Arcana Unleashed",
   RHW: "Ravenloft: The Horrors Within",
@@ -100,6 +101,11 @@ export function Compendium({ db, cid }: Props) {
       {active && <Index key={cid} db={db} cid={cid} local={preview} />}
     </details>
   );
+}
+
+/** The same tome, on its own page. */
+export function Tome({ db }: { db: SupabaseClient }) {
+  return <Index db={db} cid={null} local={preview} />;
 }
 
 function Index({ db, cid, local }: Props & { local: boolean }) {
@@ -300,7 +306,9 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
                   pages
                 : filtered
                   ? "Nessuna corrispondenza. Prova a cambiare i filtri."
-                  : "Nessuna voce disponibile per questa campagna."}
+                  : cid
+                    ? "Nessuna voce disponibile per questa campagna."
+                    : "Nessuna voce disponibile. Apri il compendio da una campagna."}
         </span>
         {failed && <button onClick={() => update({ page })}>Riprova</button>}
         {pages > 1 && (

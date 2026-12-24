@@ -12,6 +12,14 @@ Una luce senza sorgente visibile segue il puntatore o il dito e getta ombre vere
 
 La sala è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche da tastiera e con un lettore di schermo. Con movimento ridotto nulla si muove da solo e si entra subito. Senza WebGL o senza scheda grafica rimane `chamber.jpg`, un’immagine della stessa sala: rifarla quando cambia la scena. Sui dispositivi lenti spariscono prima le ombre, poi scende la risoluzione, infine la scena si ferma.
 
+## Home
+
+In alto al centro tre nomi, Personaggi, Campagne e Compendio, e una lanterna appesa che illumina quello scelto (`home.tsx`). Cambiare sezione fa oscillare la lanterna e scorrere la vista di lato, come fra stanze affiancate. Si usano anche le frecce. Ogni stanza resta come la si è lasciata. Dentro una campagna il selettore non compare.
+
+![Personaggi della home](docs/design/personaggi.png)
+
+Personaggi usa le stesse carte delle campagne, senza porte. Un segno indica se il personaggio è libero, ○, o in quale campagna gioca, ●. Anche la scelta di chi entra con un invito mostra le carte, spente per chi è già impegnato. Le porte restano il segno delle campagne.
+
 ## Campagne
 
 ![Sala dei portoni con la campagna illuminata](docs/design/campagne.png)

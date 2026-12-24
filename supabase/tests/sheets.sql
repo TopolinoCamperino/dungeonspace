@@ -57,22 +57,27 @@ begin
  then raise exception 'library reference lost'; end if;
  begin perform public.save_sheet(cid,sid,0,player::uuid,data,'Doppio');raise exception 'stale';exception when sqlstate 'PT409' then null;end;
  perform set_config('request.jwt.claim.sub',owner_id,true);
- perform public.save_sheet(cid,sid,1,owner_id::uuid,data,'Ritiro');
+ -- The master edits the character of a player, but cannot take or delete it.
+ perform public.save_sheet(cid,sid,1,player::uuid,data,'Correzione');
  if (select count(*) from public.sheets(cid,sid))<>2 then raise exception 'history';end if;
- perform set_config('request.jwt.claim.sub',player,true);
- if exists(select from public.sheets(cid,sid)) then raise exception 'private';end if;
- begin perform public.save_sheet(cid,sid,2,player::uuid,data,'Tentativo');raise exception 'stolen';exception when insufficient_privilege then null;end;
- begin perform public.delete_sheet(cid,sid,2);raise exception 'foreign sheet deleted';exception when insufficient_privilege then null;end;
- perform set_config('request.jwt.claim.sub',owner_id,true);
+ begin perform public.save_sheet(cid,sid,2,owner_id::uuid,data,'Ritiro');raise exception 'taken';exception when insufficient_privilege then null;end;
+ begin perform public.delete_sheet(cid,sid,2);raise exception 'character deleted by the master';exception when insufficient_privilege then null;end;
  perform public.place_piece(cid,'Sala',sid);
+ perform set_config('request.jwt.claim.sub',player,true);
  begin perform public.delete_sheet(cid,sid,1);raise exception 'stale deletion';exception when sqlstate 'PT409' then null;end;
  perform public.delete_sheet(cid,sid,2);
- if exists(select from public.sheets(cid,sid)) or exists(select from public.pieces(cid) p where p.sheet=sid)
- then raise exception 'history or piece still visible'; end if;
- perform set_config('request.jwt.claim.sub',player,true);
- perform public.save_sheet(cid,sid,0,player::uuid,data,'Personaggio');
- perform public.delete_sheet(cid,sid,1);
  if exists(select from public.sheets(cid,sid)) then raise exception 'own sheet still visible';end if;
+ perform set_config('request.jwt.claim.sub',owner_id,true);
+ if exists(select from public.pieces(cid) p where p.sheet=sid) then raise exception 'piece still visible';end if;
+ -- The sheets of the master stay private to the masters.
+ perform public.save_sheet(cid,sid,0,owner_id::uuid,data,'PNG');
+ perform set_config('request.jwt.claim.sub',player,true);
+ if exists(select from public.sheets(cid,sid)) or exists(select from public.my_characters() m where m.sheet_id=sid) then raise exception 'private';end if;
+ begin perform public.save_sheet(cid,sid,1,player::uuid,data,'Tentativo');raise exception 'stolen';exception when insufficient_privilege then null;end;
+ begin perform public.delete_sheet(cid,sid,1);raise exception 'foreign sheet deleted';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',owner_id,true);
+ perform public.delete_sheet(cid,sid,1);
+ if exists(select from public.sheets(cid,sid)) then raise exception 'sheet still visible';end if;
  if has_function_privilege('anon','public.delete_sheet(uuid,uuid,integer)','execute') then raise exception 'anon';end if;
 end $$;
 rollback;

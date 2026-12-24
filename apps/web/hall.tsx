@@ -131,7 +131,8 @@ export function Hall({
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
   onCreate: (name: string) => void;
-  onRedeem: (code: string) => Promise<boolean>;
+  /** Null when the invitation is good and something else must be chosen. */
+  onRedeem: (code: string) => Promise<boolean | null>;
 }) {
   // Trading places keeps every other door where it was.
   const [order, arrange] = useState<string[]>([]);
@@ -427,7 +428,7 @@ export function Hall({
           if (entered) {
             form.reset();
             spell(0);
-          } else refuse(true);
+          } else refuse(entered === false);
         }}
       >
         <span className="arch" aria-hidden="true" />

@@ -7,7 +7,7 @@ import { Sheets } from "./sheets";
 import { SheetWindows, useSheetWindows } from "./sheet-window";
 import { Journal } from "./journal";
 import { Sessions } from "./sessions";
-import { Compendium } from "./compendium";
+import { Compendium, Tome } from "./compendium";
 import { configureBooks } from "./static-catalog";
 import {
   useCallback,
@@ -29,6 +29,8 @@ import { Invitations } from "./invitations";
 import { Schedule } from "./schedule";
 import { Desk } from "./desk";
 import { Hall } from "./hall";
+import { Rooms, Selector, type Section } from "./home";
+import { Join } from "./join";
 import { UserMenu } from "./user-menu";
 import { Relic } from "./relics";
 import { places, View } from "./view";
@@ -423,6 +425,15 @@ function Lobby({
     }
   });
   const [creating, create] = useState(false);
+  const [section, turn] = useState<Section>("Campagne");
+  const [moved, move] = useState(0);
+  // An invitation waiting for its character.
+  const [invitation, invite] = useState<{ code: string; campaign: string }>();
+  function visit(to: Section) {
+    turn(to);
+    setMessage("");
+    window.scrollTo(0, 0);
+  }
   function choose(id: string | null) {
     select(id);
     create(false);
@@ -558,6 +569,7 @@ function Lobby({
         setList((all) => all.filter((other) => other !== c));
       }
       update((n) => n + 1);
+      if (method === "delete_campaign") move((n) => n + 1);
       setMessage(
         method === "delete_campaign"
           ? "Campagna eliminata."
@@ -618,18 +630,9 @@ function Lobby({
             <button onClick={() => reveal("diario")}>Diario</button>
           </nav>
         )}
+        {!current && !loading && <Selector at={section} go={visit} />}
         <UserMenu db={db} user={user} />
       </div>
-      {!current && !loading && (
-        <>
-          {!failed && !list.length && (
-            <p>
-              Non hai ancora campagne. Creane una come master o usa il codice di
-              un invito.
-            </p>
-          )}
-        </>
-      )}
       <p role="status">{message}</p>
       {failed && (
         <p role="alert">
@@ -681,55 +684,123 @@ function Lobby({
         </div>
       )}
       {!current && !loading && (
-        <Hall
-          doors={doors.map((c) => ({
-            id: c.id,
-            name: c.name,
-            role: roleLabel(c),
-            place: placeOf(c),
-            calendar: (
-              <Schedule db={db} cid={c.id} version={refresh + calendar} />
+        <Rooms
+          at={section}
+          rooms={{
+            Personaggi: (
+              <>
+                <h1>Chi sarai stanotte?</h1>
+                <Sheets
+                  db={db}
+                  uid={user.id}
+                  home={{ open: section === "Personaggi", version: moved }}
+                />
+              </>
             ),
-            settings: roleOf(c) === "owner" && group(c),
-          }))}
-          onDelete={(id) => {
-            const c = list.find((c) => c.id === id);
-            if (c) void alter("delete_campaign", c);
+            Campagne: (
+              <>
+                {!failed && !list.length && (
+                  <p>
+                    Non hai ancora campagne. Creane una come master o usa il
+                    codice di un invito.
+                  </p>
+                )}
+                <Hall
+                  doors={doors.map((c) => ({
+                    id: c.id,
+                    name: c.name,
+                    role: roleLabel(c),
+                    place: placeOf(c),
+                    calendar: (
+                      <Schedule
+                        db={db}
+                        cid={c.id}
+                        version={refresh + calendar}
+                      />
+                    ),
+                    settings: roleOf(c) === "owner" && group(c),
+                  }))}
+                  onDelete={(id) => {
+                    const c = list.find((c) => c.id === id);
+                    if (c) void alter("delete_campaign", c);
+                  }}
+                  busy={busy}
+                  creating={creating}
+                  onCreating={create}
+                  onOpen={choose}
+                  onCreate={(title) => {
+                    if (!title) {
+                      setMessage("Inserisci il nome della campagna.");
+                      return;
+                    }
+                    void perform(async () => {
+                      const { data, error } = await db.rpc("create_campaign", {
+                        title,
+                      });
+                      if (error || typeof data !== "string") throw error;
+                      choose(data);
+                      update((n) => n + 1);
+                    });
+                  }}
+                  onRedeem={async (code) => {
+                    let entered: boolean | null = false;
+                    await perform(async () => {
+                      const { data: found, error } = await db.rpc(
+                        "invite_preview",
+                        {
+                          code,
+                        },
+                      );
+                      if (error) throw error;
+                      if (!found) {
+                        setMessage(
+                          "Invito non valido per questo account, scaduto o già usato.",
+                        );
+                        return;
+                      }
+                      // A player also needs a character: the invitation waits for it.
+                      if (found.role === "player") {
+                        entered = null;
+                        invite({ code, campaign: found.campaign });
+                        return;
+                      }
+                      const { data, error: refused } = await db.rpc(
+                        "join_campaign",
+                        {
+                          code,
+                        },
+                      );
+                      if (refused || typeof data !== "string") throw refused;
+                      entered = true;
+                      choose(data);
+                      setMessage("Invito accettato.");
+                      update((n) => n + 1);
+                    });
+                    return entered;
+                  }}
+                />
+              </>
+            ),
+            Compendio: (
+              <>
+                <h1>Cosa cerchi stanotte?</h1>
+                <Tome db={db} />
+              </>
+            ),
           }}
-          busy={busy}
-          creating={creating}
-          onCreating={create}
-          onOpen={choose}
-          onCreate={(title) => {
-            if (!title) {
-              setMessage("Inserisci il nome della campagna.");
-              return;
-            }
-            void perform(async () => {
-              const { data, error } = await db.rpc("create_campaign", {
-                title,
-              });
-              if (error || typeof data !== "string") throw error;
-              choose(data);
-              update((n) => n + 1);
-            });
-          }}
-          onRedeem={async (code) => {
-            let entered = false;
-            await perform(async () => {
-              const { data, error } = await db.rpc("redeem_invite", { code });
-              if (error) {
-                setMessage(
-                  "Invito non valido per questo account, scaduto o già usato.",
-                );
-                return;
-              }
-              entered = true;
-              if (typeof data === "string") choose(data);
-              setMessage("Invito accettato.");
-              update((n) => n + 1);
-            });
-            return entered;
+        />
+      )}
+      {invitation && (
+        <Join
+          db={db}
+          uid={user.id}
+          {...invitation}
+          close={() => invite(undefined)}
+          done={(cid, name) => {
+            invite(undefined);
+            choose(cid);
+            setMessage("Invito accettato. Giochi con " + name + ".");
+            update((n) => n + 1);
           }}
         />
       )}

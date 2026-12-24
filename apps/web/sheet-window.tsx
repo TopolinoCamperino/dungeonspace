@@ -15,8 +15,9 @@ import { inFeet } from "../../packages/domain/sheet";
 import { SheetPreview } from "./sheet-preview";
 import type { Sheet } from "./sheets";
 
-type Opened = { db: SupabaseClient; cid: string; sheet: Sheet };
-type Editor = { cid: string; edit: (sheet: Sheet) => void };
+type Opened = { db: SupabaseClient; cid: string | null; sheet: Sheet };
+/** Without a campaign it edits every sheet of the player. */
+type Editor = { cid?: string; edit: (sheet: Sheet) => void };
 type Windows = {
   show: (opened: Opened) => void;
   close: (id: string) => void;
@@ -34,9 +35,27 @@ export function useSheetWindows() {
   return windows;
 }
 
-/** The sheets of a campaign, or null when they cannot be read. */
-export async function readSheets(db: SupabaseClient, cid: string) {
-  const { data, error } = await db.rpc("sheets", { cid });
+/**
+ * The sheets of a campaign, or null when they cannot be read. A player also
+ * reads the characters of the others, after their own.
+ */
+export async function readSheets(
+  db: SupabaseClient,
+  cid: string | null,
+): Promise<Sheet[] | null> {
+  const [own, party] = await Promise.all([
+    db.rpc("sheets", { cid }).then(listed),
+    cid ? db.rpc("party_sheets", { cid }).then(listed) : [],
+  ]);
+  return (
+    own && party && [...own, ...party.map((s) => ({ ...s, readOnly: true }))]
+  );
+}
+/** The characters of the player, free or in a campaign. */
+export async function readCharacters(db: SupabaseClient) {
+  return listed(await db.rpc("my_characters"));
+}
+function listed({ data, error }: { data: unknown; error: unknown }) {
   if (error || !Array.isArray(data)) return null;
   return data.map((s: Sheet) => ({
     ...s,
@@ -86,7 +105,12 @@ export function SheetWindows({ children }: { children: ReactNode }) {
           key={opened.sheet.sheet_id}
           {...opened}
           popups={popups.current}
-          edit={editor?.cid === opened.cid ? editor.edit : undefined}
+          local={!!editor?.cid}
+          edit={
+            editor && (!editor.cid || editor.cid === opened.cid)
+              ? editor.edit
+              : undefined
+          }
         />
       ))}
     </Context.Provider>
@@ -98,8 +122,13 @@ function SheetWindow({
   cid,
   sheet,
   popups,
+  local,
   edit,
-}: Opened & { popups: Map<string, Window>; edit?: (sheet: Sheet) => void }) {
+}: Opened & {
+  popups: Map<string, Window>;
+  local: boolean;
+  edit?: (sheet: Sheet) => void;
+}) {
   const { close, refresh } = useSheetWindows();
   const id = sheet.sheet_id,
     name = String(sheet.data.fields.Nome);
@@ -206,7 +235,7 @@ function SheetWindow({
       {createPortal(
         <>
           <div className="window-tools">
-            {edit && (
+            {edit && !sheet.readOnly && (
               <button
                 type="button"
                 className="sheet-primary"
@@ -215,7 +244,7 @@ function SheetWindow({
                   edit(sheet);
                 }}
               >
-                Modifica nella campagna
+                {local ? "Modifica nella campagna" : "Modifica"}
               </button>
             )}
             <button type="button" onClick={popup ? attach : detach}>
