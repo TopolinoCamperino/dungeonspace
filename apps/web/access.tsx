@@ -4,6 +4,7 @@ import { Maps } from "./maps";
 import { Chat } from "./chat";
 import { Pieces } from "./pieces";
 import { Sheets } from "./sheets";
+import { SheetWindows, useSheetWindows } from "./sheet-window";
 import { Journal } from "./journal";
 import { Sessions } from "./sessions";
 import { Compendium } from "./compendium";
@@ -52,6 +53,15 @@ import { lazy, Suspense } from "react";
 const Table = lazy(async () => ({ default: (await import("./table")).Table }));
 const Board = lazy(async () => ({ default: (await import("./board")).Board }));
 export function Access() {
+  return (
+    <SheetWindows>
+      <Pages />
+    </SheetWindows>
+  );
+}
+
+function Pages() {
+  const windows = useSheetWindows();
   const [cid, selectCampaign] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null | undefined>();
   const [mood, feel] = useState(quiet);
@@ -76,6 +86,7 @@ export function Access() {
     const { data } = client.auth.onAuthStateChange((_event, current) => {
       if (current && waiting.current) enter(true);
       if (!current) {
+        windows.clear();
         enter(false);
         feel(quiet);
         face("login");
@@ -92,7 +103,7 @@ export function Access() {
       setSession(current);
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [windows]);
   if (cid && client && session)
     return (
       <Suspense fallback={<p>Caricamento…</p>}>

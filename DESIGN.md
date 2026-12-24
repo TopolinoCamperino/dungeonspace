@@ -49,6 +49,8 @@ Rendere distinguibili turno, selezione e controllo della pedina anche senza colo
 
 `figure.tsx` disegna un avventuriero che prende forma con la scheda: la specie cambia la sagoma, la classe ciò che impugna, l’armatura e lo scudo si aggiungono, i sei punteggi aprono i petali alle sue spalle. Il volto resta in ombra. Compare nelle carte dell’elenco, al centro della scheda e accanto alla creazione guidata, dove una candela segna ogni passaggio. È decorativa: tutti i dati restano scritti.
 
+Tutta la carta apre la scheda completa in una finestra interna (`sheet-window.tsx`). Si può sganciare in una finestra del browser, per esempio su un secondo schermo accanto alla mappa, e riagganciare senza perdere i capitoli aperti. Si possono sganciare più schede.
+
 ![Compendio come tomo aperto](docs/design/compendio.png)
 
 Il compendio è un tomo aperto su due pagine. Cambiare pagina volta un foglio, i segnalibri filtrano le categorie più usate e una voce aperta occupa entrambe le pagine.

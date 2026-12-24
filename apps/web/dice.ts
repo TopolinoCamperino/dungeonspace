@@ -77,6 +77,11 @@ export function throwDice(cast: Throw, page = document) {
   sheet.className = "dice-throw";
   sheet.setAttribute("aria-hidden", "true");
   page.body.append(sheet);
+  // Above an open dialog too, such as the character sheet.
+  if ("showPopover" in sheet) {
+    sheet.popover = "manual";
+    sheet.showPopover();
+  }
   const pen = sheet.getContext("2d")!;
   const ratio = Math.min(view.devicePixelRatio, 2);
   const width = view.innerWidth,
