@@ -389,18 +389,6 @@
   border-top: 0;
   border-bottom: 1px solid #4a3c5e;
 }
-.portal .tome li::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: var(--lit, 0);
-  background: radial-gradient(
-    circle 190px at var(--px, 50%) var(--py, 50%),
-    #efb8502e,
-    transparent
-  );
-}
 .tome li > .emblem {
   width: 32px;
   height: 32px;

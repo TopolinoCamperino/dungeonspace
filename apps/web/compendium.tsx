@@ -4,7 +4,6 @@ import { CatalogDetail } from "./catalog-detail";
 import { TokenPreview } from "./catalog-art";
 import { groupResults } from "./catalog-groups";
 import { reveal } from "./reveal";
-import { tilt } from "./tilt";
 import { calm } from "./graphics";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -376,10 +375,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
               )}
               <ul aria-label={title || "Risultati del compendio"}>
                 {entries.map((r) => (
-                  <li
-                    key={JSON.stringify([r.source, r.version, r.entry])}
-                    {...tilt}
-                  >
+                  <li key={JSON.stringify([r.source, r.version, r.entry])}>
                     <Emblem kind={r.category} />
                     <div>
                       {local && r.token && <TokenPreview path={r.token} />}

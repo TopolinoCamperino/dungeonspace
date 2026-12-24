@@ -13,7 +13,7 @@ precision highp float;
 in vec2 at; out vec4 colour;
 uniform sampler2D art, mask;
 uniform vec2 size, art_size, centre, light;
-uniform float time, near, weather, flash, zoom, sway;
+uniform float time, near, weather, flash, zoom, sway, still;
 uniform vec4 rings[4];
 
 float hash(vec2 v) { return fract(sin(dot(v, vec2(41.3, 289.1))) * 43758.5); }
@@ -55,16 +55,16 @@ void main() {
   uv += lean * (depth - .25);
 
   // The sky drags slowly, far from anything solid.
-  float sky = smoothstep(.14, .0, depth) * step(weather, 2.5);
+  float sky = (1. - still) * smoothstep(.14, .0, depth);
   float wind = weather > 1.5 ? 2.2 : 1.;
   uv += sky * .010 * wind * vec2(
     cloud(uv * vec2(9, 5) + vec2(time * .05 * wind, 0)) - .5,
     cloud(uv * vec2(8, 6) - vec2(time * .04 * wind, 4.)) - .5);
   // Branches and grass breathe.
-  float leaf = smoothstep(.55, .75, depth) * (1. - smoothstep(.0, .7, uv.y));
+  float leaf = (1. - still) * smoothstep(.55, .75, depth) * (1. - smoothstep(.0, .7, uv.y));
   uv.x += leaf * .0022 * sin(time * 1.3 + uv.x * 40.);
 
-  float water = texture(mask, uv).g;
+  float water = (1. - still) * texture(mask, uv).g;
   float glint = 0.;
   if (water > .02) {
     float wave = sin(uv.y * 340. + time * 1.8 + noise(uv * 30. + time * .4) * 6.);
@@ -85,7 +85,7 @@ void main() {
   // The lantern in the visitor's hand reaches near things first.
   float d = distance(at * vec2(ratio, 1), light * vec2(ratio, 1));
   float hand = exp(-d * d * 5.5) * near;
-  float lit = .58 + hand * (.45 + depth * .75);
+  float lit = mix(.58, .92, still) + hand * (.45 + depth * .75);
   c *= mix(lit, 1.02, glow * .85);
   c += c * vec3(1.1, .62, .18) * hand * (.35 + depth * .5);
   c += vec3(1., .62, .2) * glow * (flicker - .74) * .75;
@@ -142,6 +142,7 @@ export async function createScene(
   weather: Weather,
   centre: [number, number],
   flat = false,
+  still = false,
 ): Promise<Living> {
   const images = await Promise.all([picture(art), picture(mask)]);
   const program = gl.createProgram();
@@ -193,7 +194,8 @@ export async function createScene(
   gl.uniform2f(at("centre"), ...centre);
   gl.uniform1f(at("weather"), ["marsh", "leaves", "storm"].indexOf(weather));
   gl.uniform1f(place.zoom, 1);
-  gl.uniform1f(at("sway"), flat ? 0 : 1);
+  gl.uniform1f(at("sway"), flat || still ? 0 : 1);
+  gl.uniform1f(at("still"), still ? 1 : 0);
   const rings = Array.from({ length: 4 }, () => ({ x: 0, y: 0, born: -99 }));
   let next = 0,
     bolt = -99;

@@ -262,18 +262,6 @@
   transform: rotateX(calc(var(--ty, 0) * -9deg))
     rotateY(calc(var(--tx, 0) * 11deg));
 }
-.character-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    circle 170px at var(--px, 50%) var(--py, 0),
-    #efb85026,
-    transparent
-  );
-  opacity: var(--lit, 0);
-}
 .portal .character-sheets .character-card > button {
   margin: 0;
   width: 100%;

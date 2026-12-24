@@ -8,16 +8,13 @@
   padding: 26px clamp(8px, 2vw, 30px) 34px;
   margin: -20px 0 40px;
 }
-/* Il legno, e la luce della lanterna che lo attraversa. */
-.desk::before,
-.desk::after {
+/* Il legno. */
+.desk::before {
   content: "";
   position: absolute;
   inset: 0 calc(50% - 50vw);
   z-index: -1;
   pointer-events: none;
-}
-.desk::before {
   background:
     linear-gradient(#0e0b13, transparent 120px),
     repeating-linear-gradient(
@@ -29,14 +26,6 @@
     ),
     repeating-linear-gradient(#0a0710 0 3px, #241c30 3px 5px, #1b1524 5px 128px);
   mask: linear-gradient(#000 80%, transparent);
-}
-.desk::after {
-  background: radial-gradient(
-    circle 330px at calc(var(--x, 60%) + 50vw - 50%) var(--y, 30%),
-    #efb8502b,
-    #efb8500d 55%,
-    transparent
-  );
 }
 .desk > h3,
 .desk > small {

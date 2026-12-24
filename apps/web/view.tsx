@@ -28,6 +28,7 @@ export function View({
 }: {
   place: Place;
   live?: boolean;
+  /** A background: only the weather moves, and the pointer has no effect. */
   wide?: boolean;
   /** The drawing stays a plane: weather and light, no depth. */
   flat?: boolean;
@@ -65,7 +66,7 @@ export function View({
       if (!scene || !seen || document.hidden) return;
       light.x += (target.x - light.x) * 0.09;
       light.y += (target.y - light.y) * 0.09;
-      near += ((inside ? 1 : 0.35) - near) * 0.05;
+      if (!wide) near += ((inside ? 1 : 0.35) - near) * 0.05;
       scene.draw(clock(), light, near);
       const late = previous && now - previous > 45;
       slow = Math.max(0, slow + (late ? 1 : -1));
@@ -115,6 +116,7 @@ export function View({
       weather,
       [wide ? 0.5 : at, wide ? 0.4 : 0],
       flat,
+      wide,
     )
       .then((made) => {
         if (!active) return made.dispose();
@@ -133,8 +135,10 @@ export function View({
       if (seen) ask();
     });
     sight.observe(root);
-    addEventListener("pointermove", move, { passive: true });
-    addEventListener("pointerdown", press, { passive: true });
+    if (!wide) {
+      addEventListener("pointermove", move, { passive: true });
+      addEventListener("pointerdown", press, { passive: true });
+    }
     document.addEventListener("visibilitychange", ask);
     return () => {
       active = false;

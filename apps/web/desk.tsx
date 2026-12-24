@@ -87,22 +87,7 @@ export function Desk({ children }: { children: ReactNode }) {
       chapter.scrollIntoView({ block: "start" });
   }
   return (
-    <div
-      ref={desk}
-      className="campaign desk"
-      onClick={choose}
-      onPointerMove={(event) => {
-        const box = event.currentTarget.getBoundingClientRect();
-        event.currentTarget.style.setProperty(
-          "--x",
-          event.clientX - box.left + "px",
-        );
-        event.currentTarget.style.setProperty(
-          "--y",
-          event.clientY - box.top + "px",
-        );
-      }}
-    >
+    <div ref={desk} className="campaign desk" onClick={choose}>
       {children}
     </div>
   );

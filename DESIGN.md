@@ -20,7 +20,7 @@ Ogni campagna è un arco piatto affacciato sul proprio paesaggio. L’ultima ape
 
 In alto a destra di ogni pagina, anche al tavolo, un sigillo con l’iniziale apre il menu dell’utente (`user-menu.tsx`): indirizzo dell’account, password e uscita. Ogni nuova funzione legata all’utenza va lì, non nelle pagine delle campagne.
 
-I paesaggi sono vivi. `scene.ts` anima le illustrazioni con una maschera, `*-mask.png`, che indica nei tre canali vicinanza, acqua e luce. L’abbazia ha acqua, nebbia e lucciole, il bosco foglie che cadono, la torre pioggia e un fulmine quando la si tocca. La luce segue il puntatore. Una nuova illustrazione richiede la propria maschera. Usare immagini prive di segreti.
+I paesaggi sono vivi. `scene.ts` anima le illustrazioni con una maschera, `*-mask.png`, che indica nei tre canali vicinanza, acqua e luce. L’abbazia ha acqua, nebbia e lucciole, il bosco foglie che cadono, la torre pioggia e un fulmine quando la si tocca. Nella scelta delle campagne la luce segue il puntatore. Dentro una campagna no: lo sfondo non si deforma e si muovono soltanto nebbia, lucciole, foglie e pioggia. Nessuna area della campagna usa il puntatore come luce. Una nuova illustrazione richiede la propria maschera. Usare immagini prive di segreti.
 
 ## Banco della campagna
 
