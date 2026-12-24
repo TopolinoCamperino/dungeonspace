@@ -35,7 +35,8 @@ Il personaggio appartiene al giocatore. Si crea dalla home anche senza campagne 
 - **Entrare.** Il codice di invito da giocatore chiede con quale personaggio libero entrare. Chi non ne ha lo crea subito. Finché non si sceglie, il codice resta valido e non si entra. Chi è invitato come master entra senza personaggio.
 - **Ritirarsi.** «Ritira» rende libero il personaggio, con tutta la sua cronologia, e toglie le sue pedine. Può farlo il giocatore o il master, mai durante uno scontro. Il giocatore resta nella campagna. Un personaggio libero entra solo con un invito: per tornare serve un nuovo codice del master, anche per chi è già membro.
 - **Fine della partecipazione.** Rimuovere un membro o eliminare la campagna lascia i personaggi ai giocatori. Se il personaggio è in uno scontro, l’accesso del membro finisce subito e la scheda resta al tavolo finché lo scontro si chiude e qualcuno la ritira.
-- **Schede del master.** PNG e schede assegnate a un master restano della campagna e si eliminano con lei.
+- **Schede degli altri.** In «Schede personaggio» della campagna ogni giocatore consulta in sola lettura i personaggi di tutti, valori e PF compresi. Modifica, eliminazione e cronologia restano al giocatore e al master.
+- **Schede del master.** I giocatori non le vedono. PNG e schede assegnate a un master restano della campagna e si eliminano con lei.
 - **Eliminare.** Il giocatore elimina i propri personaggi, il master solo le schede della campagna. Servono due conferme. La cancellazione definitiva comprende revisioni e pedine e conserva il registro di combattimento. È bloccata per revisioni superate e durante uno scontro.
 
 Le regole sono nella migrazione `20261224190000_free_characters.sql`. Le schede esistenti assegnate a un giocatore della campagna diventano sue e restano dove sono. Nessuna viene spostata o cancellata. Collaudare con dati sintetici.

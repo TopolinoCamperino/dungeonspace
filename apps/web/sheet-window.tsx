@@ -35,9 +35,21 @@ export function useSheetWindows() {
   return windows;
 }
 
-/** The sheets of a campaign, or null when they cannot be read. */
-export async function readSheets(db: SupabaseClient, cid: string | null) {
-  return listed(await db.rpc("sheets", { cid }));
+/**
+ * The sheets of a campaign, or null when they cannot be read. A player also
+ * reads the characters of the others, after their own.
+ */
+export async function readSheets(
+  db: SupabaseClient,
+  cid: string | null,
+): Promise<Sheet[] | null> {
+  const [own, party] = await Promise.all([
+    db.rpc("sheets", { cid }).then(listed),
+    cid ? db.rpc("party_sheets", { cid }).then(listed) : [],
+  ]);
+  return (
+    own && party && [...own, ...party.map((s) => ({ ...s, readOnly: true }))]
+  );
 }
 /** The characters of the player, free or in a campaign. */
 export async function readCharacters(db: SupabaseClient) {
@@ -223,7 +235,7 @@ function SheetWindow({
       {createPortal(
         <>
           <div className="window-tools">
-            {edit && (
+            {edit && !sheet.readOnly && (
               <button
                 type="button"
                 className="sheet-primary"

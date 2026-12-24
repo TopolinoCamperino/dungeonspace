@@ -108,6 +108,17 @@ language sql stable security definer set search_path='' as $$
  order by s.saved_at desc,s.revision desc
 $$;
 
+-- Players read the characters of the others, never the sheets of the masters.
+create function public.party_sheets(cid uuid)
+returns table(sheet_id uuid,revision int,author uuid,player uuid,reason text,data jsonb,saved_at timestamptz)
+language sql stable security definer set search_path='' as $$
+ select s.sheet_id,s.revision,s.author,s.player,'',s.data,s.saved_at
+ from (select distinct on (a.sheet_id) a.* from ds_private.sheets a
+  where a.campaign_id=cid order by a.sheet_id,a.revision desc) s
+ where s.personal and s.player<>auth.uid() and ds_private.campaign_role(cid)='player'
+ order by s.saved_at desc,s.sheet_id
+$$;
+
 create function public.my_characters()
 returns table(sheet_id uuid,revision int,author uuid,player uuid,reason text,data jsonb,saved_at timestamptz,
  campaign_id uuid,campaign text)
@@ -231,9 +242,9 @@ for each row execute function ds_private.free_characters();
 
 revoke all on function ds_private.lock_sheet,ds_private.fighting,ds_private.clear_pieces,ds_private.detach_character,
  ds_private.free_characters from public,anon,authenticated;
-revoke execute on function public.my_characters,public.release_character,
+revoke execute on function public.party_sheets,public.my_characters,public.release_character,
  public.invite_preview,public.join_campaign from public,anon;
-grant execute on function public.my_characters,public.release_character,
+grant execute on function public.party_sheets,public.my_characters,public.release_character,
  public.invite_preview,public.join_campaign to authenticated;
 
 -- The checks on a new revision look at the sheet, wherever it is now. New

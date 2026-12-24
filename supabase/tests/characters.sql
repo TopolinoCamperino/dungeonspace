@@ -11,7 +11,7 @@ declare
  player text:='40000000-0000-0000-0000-000000000002';
  rival text:='40000000-0000-0000-0000-000000000003';
  helper text:='40000000-0000-0000-0000-000000000004';
- hero uuid:=gen_random_uuid(); npc uuid:=gen_random_uuid(); token text; place jsonb;
+ hero uuid:=gen_random_uuid(); npc uuid:=gen_random_uuid(); guest uuid:=gen_random_uuid(); pass text; token text; place jsonb;
  data jsonb:='{"formula":"manual-v1","abilities":{"method":"standard","base":[15,14,13,12,10,8],"bonus":[0,0,0,0,0,0]},"fields":{"Forza":"15","Destrezza":"14","Costituzione":"13","Intelligenza":"12","Saggezza":"10","Carisma":"8","Nome":"Nira"}}';
 begin
  -- Created without a campaign, with the same rules on the scores.
@@ -57,6 +57,19 @@ begin
  perform public.place_piece(a,'Sala',hero);
  perform public.save_sheet(a,npc,0,master::uuid,data,'PNG');
  begin perform public.release_character(a,npc);raise exception 'npc';exception when insufficient_privilege then null;end;
+
+ -- Players read the characters of the others, and nothing else.
+ if exists(select from public.party_sheets(a)) then raise exception 'party of the master';end if;
+ select code into pass from public.invite_member(a,'hero3@example.test');
+ perform set_config('request.jwt.claim.sub',rival,true);
+ if exists(select from public.party_sheets(a)) then raise exception 'party of a stranger';end if;
+ perform public.save_sheet(null,guest,0,rival::uuid,data,'Creazione');
+ perform public.join_campaign(pass,guest);
+ if (select array_agg(p.sheet_id||' '||p.revision||p.reason) from public.party_sheets(a) p) is distinct from array[hero||' 3'] then raise exception 'party';end if;
+ if exists(select from public.sheets(a,hero)) or (select count(*) from public.sheets(a))<>1 then raise exception 'history of others';end if;
+ begin perform public.save_sheet(a,hero,3,rival::uuid,data,'Furto');raise exception 'edited';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',player,true);
+ if (select array_agg(p.sheet_id) from public.party_sheets(a) p) is distinct from array[guest] then raise exception 'party back';end if;
  perform set_config('request.jwt.claim.sub',player,true);
  perform public.release_character(a,hero);
  if (select campaign_id from public.my_characters()) is not null or (select count(*) from public.sheets(null,hero))<>3 then raise exception 'released';end if;

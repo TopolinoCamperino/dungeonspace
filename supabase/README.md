@@ -13,7 +13,7 @@ Con Docker e Supabase CLI 2.122.1, eseguire `supabase start` dalla radice del pr
 
 ## Personaggi
 
-In `ds_private.sheets` le schede con `personal` appartengono al giocatore e `campaign_id` indica dove gioca, nullo se libero. Tutte le revisioni seguono la campagna attuale. `my_characters()` elenca le proprie, `release_character(cid, sid)` lo ritira. `save_sheet`, `sheets` e `delete_sheet` accettano `cid` nullo per i personaggi liberi. Un personaggio in uno scontro non si ritira: PT409.
+In `ds_private.sheets` le schede con `personal` appartengono al giocatore e `campaign_id` indica dove gioca, nullo se libero. Tutte le revisioni seguono la campagna attuale. `my_characters()` elenca le proprie, `party_sheets(cid)` dà a un giocatore l’ultima revisione dei personaggi degli altri, senza motivo né cronologia e senza le schede dei master, `release_character(cid, sid)` lo ritira. `save_sheet`, `sheets` e `delete_sheet` accettano `cid` nullo per i personaggi liberi. Un personaggio in uno scontro non si ritira: PT409.
 
 ## Dati privati
 

@@ -109,6 +109,9 @@
 .room .character-card {
   grid-template-rows: repeat(4, auto) 1fr;
 }
+.character-card:not(:has(> .card-tools)) {
+  align-content: start;
+}
 .character-card .card-tools {
   flex-wrap: wrap;
   align-self: end;

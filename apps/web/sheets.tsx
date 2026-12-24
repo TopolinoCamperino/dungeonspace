@@ -83,6 +83,8 @@ export type Sheet = {
   author: string;
   reason: string;
   player: string;
+  /** The character of another player. */
+  readOnly?: boolean;
   /** Only in the list of the player: where the character is now. */
   campaign_id?: string | null;
   campaign?: string | null;
@@ -1598,40 +1600,44 @@ export function Sheets({
                         : "Libero"}
                     </p>
                   )}
-                  <div className="card-tools">
-                    {(desk
-                      ? canAssign && players.includes(s.player)
-                      : s.campaign_id) && (
+                  {s.readOnly ? (
+                    <p className="where">Di un altro giocatore</p>
+                  ) : (
+                    <div className="card-tools">
+                      {(desk
+                        ? canAssign && players.includes(s.player)
+                        : s.campaign_id) && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-label={"Ritira " + s.data.fields.Nome}
+                          onClick={() => void release(s)}
+                        >
+                          Ritira{desk ? "" : " dalla campagna"}
+                        </button>
+                      )}
                       <button
                         type="button"
-                        disabled={busy}
-                        aria-label={"Ritira " + s.data.fields.Nome}
-                        onClick={() => void release(s)}
+                        aria-label={
+                          "Modifica " + s.data.fields.Nome + " · v" + s.revision
+                        }
+                        onClick={() => startEditing(s)}
                       >
-                        Ritira{desk ? "" : " dalla campagna"}
+                        Modifica
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      aria-label={
-                        "Modifica " + s.data.fields.Nome + " · v" + s.revision
-                      }
-                      onClick={() => startEditing(s)}
-                    >
-                      Modifica
-                    </button>
-                    {(s.player === uid ||
-                      (canAssign && !players.includes(s.player))) && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        aria-label={"Elimina " + s.data.fields.Nome}
-                        onClick={() => void deleteSheet(s)}
-                      >
-                        Elimina
-                      </button>
-                    )}
-                  </div>
+                      {(s.player === uid ||
+                        (canAssign && !players.includes(s.player))) && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-label={"Elimina " + s.data.fields.Nome}
+                          onClick={() => void deleteSheet(s)}
+                        >
+                          Elimina
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

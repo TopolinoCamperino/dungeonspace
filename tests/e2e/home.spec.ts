@@ -64,6 +64,14 @@ async function enter(page: Page, cast: Row[]) {
         });
       case "my_characters":
         return route.fulfill({ json: cast });
+      case "sheets":
+        return route.fulfill({
+          json: cast.filter((s) => s.campaign_id === args.cid),
+        });
+      case "party_sheets":
+        return route.fulfill({
+          json: [{ ...hero("z", "Oreste", null), player: "friend" }],
+        });
       case "invite_preview":
         return route.fulfill({
           json: { campaign: "La cripta", role: "player" },
@@ -226,4 +234,29 @@ test("senza personaggi si crea sul momento chi entra", async ({ page }) => {
   expect(calls.find((c) => c.name === "join_campaign")?.args.hero).toBe(
     saved.sid,
   );
+});
+
+test("in campagna si consultano le schede degli altri senza modificarle", async ({
+  page,
+}) => {
+  await enter(page, [hero("b", "Brina", "wood")]);
+  await button(page, "Apri la campagna").click();
+  await page.getByText("Schede personaggio", { exact: true }).click();
+  const cards = page.locator(".character-card");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText("Brina");
+  await expect(button(page, "Modifica Brina · v1")).toBeVisible();
+  const other = cards.last();
+  await expect(other).toContainText("Di un altro giocatore");
+  // Only the name, which opens the sheet.
+  await expect(other.getByRole("button")).toHaveCount(1);
+  await other.click({ position: { x: 100, y: 120 } });
+  const sheet = page.getByRole("dialog", { name: "Oreste" });
+  await expect(
+    sheet.getByRole("button", { name: "Chiudi scheda" }),
+  ).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /^Modifica/ })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Chiudi scheda" }).click();
+  await cards.first().click({ position: { x: 100, y: 120 } });
+  await expect(button(page, "Modifica nella campagna")).toBeVisible();
 });
