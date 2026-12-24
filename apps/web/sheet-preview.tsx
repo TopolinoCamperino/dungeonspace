@@ -1,3 +1,10 @@
+import {
+  automaticMagic,
+  spellList,
+  type SpellInfo,
+} from "../../packages/domain/magic";
+import type { Fields } from "../../packages/domain/creation";
+import type { Guidance } from "../../packages/domain/guidance";
 import { bookRefs, type BookRef } from "../../packages/domain/sheet-library";
 import { SheetLibrary } from "./sheet-library";
 import {
@@ -15,6 +22,8 @@ import {
   coins,
   counters,
   gear,
+  profile,
+  narrative,
   identityFields,
   records,
   rows,
@@ -38,6 +47,7 @@ export function SheetPreview({
   origins,
   spellbook,
   library,
+  guide,
   playable = false,
 }: {
   fields: Record<string, string>;
@@ -45,6 +55,7 @@ export function SheetPreview({
   spellbook?: Spellbook;
   library?: BookRef[];
   playable?: boolean;
+  guide?: Guidance;
 }) {
   const level = Number(fields.Livello);
   const display = { ...calculated(fields) };
@@ -92,6 +103,9 @@ export function SheetPreview({
             : "Scheda personaggio"}
         </small>
         <h3>{fields.Nome}</h3>
+        {fields.Ritratto?.startsWith("data:image/webp;base64,") && (
+          <img width="128" src={fields.Ritratto} alt="Ritratto" />
+        )}
         <dl className="sheet-identity">
           {identity.map(([slot, label]) => {
             const value = origins?.[slot]?.label || fields[label];
@@ -184,6 +198,15 @@ export function SheetPreview({
           )
         );
       })}
+      <AutomaticMagic
+        fields={{ ...fields, Classe: origins?.class?.label ?? fields.Classe }}
+        spells={spellList(
+          spellbook,
+          links.filter((r) => r.category === "spell"),
+          new Map(),
+        )}
+        guide={guide}
+      />
       {group("Magia e slot", [
         "Caratteristica magica",
         "Modificatore magico",
@@ -197,6 +220,22 @@ export function SheetPreview({
       {group("Competenze, sintonia e monete", [...gear, ...coins])}
       {group("Identità, tratti e capacità", [
         ...identityFields.slice(1),
+        ...profile,
+        ...narrative,
+        "Ordine",
+        "Stile di combattimento",
+        "Maestrie nelle armi",
+        "Magie concesse",
+        "Sensi",
+        "Resistenze",
+        "Immunità",
+        "Capacità di trasporto (lb)",
+        "Peso trasportato (lb)",
+        "Focus e componenti",
+        "Armi impugnate",
+        "Caratteristica del talento",
+        "Caratteristica della specie",
+        ...Object.keys(fields).filter((k) => k.startsWith("Opzione · ")),
         ...story,
       ])}
       {(notes.length > 0 || spells.length > 0) && (
@@ -218,5 +257,27 @@ export function SheetPreview({
         </dl>
       )}
     </div>
+  );
+}
+
+export function AutomaticMagic({
+  fields,
+  spells,
+  guide,
+}: {
+  fields: Fields;
+  spells: Map<string, SpellInfo>;
+  guide?: Guidance;
+}) {
+  const automatic = automaticMagic(fields, spells, guide);
+  if (!automatic.size) return null;
+  return (
+    <Chapter title="Magie disponibili senza preparazione" expanded>
+      <ul>
+        {[...automatic].map(([key, name]) => (
+          <li key={key}>{name}</li>
+        ))}
+      </ul>
+    </Chapter>
   );
 }

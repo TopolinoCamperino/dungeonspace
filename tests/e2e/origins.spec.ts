@@ -27,7 +27,8 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     | { origins: { class?: typeof ref }; fields: Record<string, string> }
     | undefined;
   let sheetId: string;
-  let revision = 0;
+  let revision = 0,
+    deletions = 0;
   let rejectFirstSave = true;
   await page.route("https://ds-test.supabase.co/**", (route) => {
     const req = route.request(),
@@ -53,6 +54,16 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
               })),
             ],
       });
+    if (path.endsWith("/delete_sheet")) {
+      expect(req.postDataJSON()).toEqual({
+        cid: "room",
+        sid: sheetId,
+        expected: 2,
+      });
+      deletions++;
+      saved = undefined;
+      return route.fulfill({ status: 204 });
+    }
     if (path.endsWith("/save_sheet")) {
       if (rejectFirstSave) {
         rejectFirstSave = false;
@@ -79,17 +90,52 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   const dialog = page.getByRole("dialog");
   await create.click();
   await expect(dialog).toBeVisible();
+  const forward = () =>
+    dialog.getByRole("button", { name: "Continua", exact: true }).click();
+  await dialog.getByLabel("Classe di base").selectOption("Guerriero");
+  await forward();
+  await dialog.getByLabel("Specie di base").selectOption("Nano");
+  await forward();
+  await dialog.getByLabel("Background di base").selectOption("Soldato");
+  await forward();
+  await expect(dialog.getByText("Livello 1 · Passaggio 4 di 9")).toBeVisible();
+  for (let i = 0; i < 3; i++) await forward();
+  await expect(
+    dialog.getByRole("heading", { name: "Equipaggiamento" }),
+  ).toBeVisible();
+  await forward();
+  await dialog.getByLabel("Nome", { exact: true }).fill("Brina");
+  await forward();
+  await dialog.getByRole("button", { name: "Salva scheda" }).click();
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: "Scheda incompleta" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Vai a Background", exact: true }).click();
+  await dialog.getByLabel("Background di base").selectOption("Guida");
+  await forward();
+  await expect(dialog.getByText("Livello 1 · Passaggio 4 di 10")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   expect(saved).toBeUndefined();
   await create.click();
-  await page.getByLabel("Nome", { exact: true }).fill("Olmo");
+  const advance = async () =>
+    page.getByRole("button", { name: "Continua", exact: true }).click();
+  await expect(
+    dialog.getByRole("heading", { name: "Classe", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveCount(0);
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
   await picker.selectOption({ label: "Custode" });
   const feats = dialog.getByRole("combobox", { name: "Talento", exact: true });
   await expect(feats).toHaveCount(0);
-  await page.getByLabel("Specie (manuale)", { exact: true }).fill("Umano");
-  await page.getByLabel("Background (manuale)", { exact: true }).fill("Guida");
+  await advance();
+  await page
+    .getByLabel("Specie di base", { exact: true })
+    .selectOption("Umano");
+  await advance();
+  await page
+    .getByLabel("Background di base", { exact: true })
+    .selectOption("Guida");
   const next = page.getByRole("button", { name: "Continua", exact: true });
   await next.click();
   await page.getByLabel("CA", { exact: true }).fill("12");
@@ -131,7 +177,11 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "Indietro", exact: true }).click();
+  await method("Indietro").click();
+  await method("Indietro").click();
   await expect(picker.locator("option:checked")).toHaveText("Custode");
+  await advance();
+  await advance();
   await next.click();
   await expect(page.getByLabel("Velocità", { exact: true })).toHaveValue("25");
   await expect(dialog.getByText("0 punti rimasti su 27")).toBeVisible();
@@ -141,24 +191,19 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     .getByLabel("Competenza Percezione", { exact: true })
     .selectOption("1");
   await next.click();
+  await advance();
+  await expect(
+    dialog.getByRole("button", { name: "Aggiungi incantesimo preparato" }),
+  ).toHaveCount(0);
+  await next.click();
+  await expect(dialog.getByLabel("Oro", { exact: true })).toHaveCount(0);
+  await expect(dialog.getByLabel("Scudo", { exact: true })).toHaveCount(0);
+  await next.click();
+  await page.getByLabel("Nome", { exact: true }).fill("Olmo");
   await page.getByLabel("Aspetto", { exact: true }).fill("Mantello verde");
-  await page.getByLabel("Oro", { exact: true }).fill("30");
-  await page.getByLabel("Scudo", { exact: true }).check();
-  await page
-    .getByRole("button", { name: "Aggiungi arma o trucchetto" })
-    .click();
-  await dialog.getByLabel("Nome", { exact: true }).fill("Arco");
-  await next.click();
-  await dialog.getByText("Incantesimi e slot", { exact: true }).click();
-  await dialog.getByLabel("Caratteristica magica").selectOption("Saggezza");
-  await dialog
-    .getByRole("button", { name: "Aggiungi incantesimo preparato" })
-    .click();
-  await dialog.getByLabel("Nome", { exact: true }).fill("Luce");
-  await dialog.getByLabel("Livello", { exact: true }).fill("0");
-  await next.click();
-  await expect(dialog.getByText("Luce", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Arco", { exact: true })).toBeVisible();
+  await page.getByLabel("Età", { exact: true }).fill("25");
+  await advance();
+
   await expect(
     dialog.getByRole("heading", { name: "Olmo", exact: true }),
   ).toBeVisible();
@@ -192,8 +237,13 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await reopened
     .getByRole("button", { name: "Modifica nella campagna" })
     .click()
-    .catch((error:Error) => {
-      if (!error.message.includes("Target page, context or browser has been closed")) throw error;
+    .catch((error: Error) => {
+      if (
+        !error.message.includes(
+          "Target page, context or browser has been closed",
+        )
+      )
+        throw error;
     });
   await closed;
   await expect(page.locator(".character-editor")).toBeVisible();
@@ -213,11 +263,10 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     Costituzione: "15",
     Saggezza: "10",
     PF: "10",
-    CA: "15",
-    Oro: "30",
+    CA: "13",
     Aspetto: "Mantello verde",
+    Età: "25",
     "Competenza · Percezione": "1",
-    "Incantesimo preparato 1 · Nome": "Luce",
   });
   const preview = page.locator(".sheet-preview");
   await preview.getByText("Tira una prova o un tiro salvezza").click();
@@ -242,5 +291,18 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   expect(saved?.origins).toEqual({});
   expect(saved?.fields.Livello).toBe("2");
   expect(saved?.fields["Dadi vita spesi"]).toBe("1");
-  expect(saved?.fields["Arma o trucchetto 1 · Nome"]).toBe("Arco");
+  const remove = page.getByRole("button", { name: "Elimina Olmo" });
+  const answers = [false, true, false, true, true];
+  page.on("dialog", async (confirmation) => {
+    expect(confirmation.message()).toContain("Olmo");
+    if (answers.shift()) await confirmation.accept();
+    else await confirmation.dismiss();
+  });
+  await remove.click();
+  await remove.click();
+  expect(deletions).toBe(0);
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  expect(deletions).toBe(1);
+  expect(answers).toHaveLength(0);
 });

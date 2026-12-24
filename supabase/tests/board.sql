@@ -69,6 +69,12 @@ begin
  if b#>>'{combat,current}' is distinct from enemy::text or b#>>'{combat,round}' is distinct from '1' then raise exception 'order';end if;
  v:=(b->>'version')::uuid;
  begin perform public.publish_plan(cid,mid,1,1);raise exception 'republish';exception when sqlstate 'PT409' then null;end;
+ begin
+   perform public.delete_sheet(cid,model,(select revision from public.sheets(cid) where sheet_id=model));
+   raise exception 'eliminazione durante lo scontro';
+ exception when sqlstate 'PT409' then
+   if sqlerrm not like 'Concludi lo scontro%' then raise; end if;
+ end;
  begin perform public.board_action(cid,v,'remove',hero);raise exception 'remove';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claim.sub',p::text,true);
  b:=public.read_board(cid);
@@ -115,6 +121,8 @@ begin
  if public.read_board(cid)#>>'{combat,current}' is distinct from hero::text then raise exception 'fresh order';end if;
  perform public.change_session(cid,sid,'active','closed','Fine');
  if public.read_board(cid) ? 'combat' then raise exception 'closed encounter';end if;
+ perform public.delete_sheet(cid,model,(select revision from public.sheets(cid) where sheet_id=model));
+ if exists(select from public.pieces(cid) t where t.id=hero) then raise exception 'piece not removed';end if;
  perform public.share_view(cid,p,1,null);
  perform set_config('request.jwt.claim.sub',p::text,true);
  if public.read_board(cid,img) is not null then raise exception 'revoked';end if;

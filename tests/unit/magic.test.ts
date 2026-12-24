@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { campaignLevels, checkMagic, modeKey, spellList } from "../../packages/domain/magic";
+import { automaticMagic, campaignLevels, checkMagic, modeKey, spellList } from "../../packages/domain/magic";
 import { classes, type Fields } from "../../packages/domain/creation";
 
 const mage = {
@@ -78,4 +78,40 @@ test("specie, talento e Marchio non consumano preparazioni di classe", () => {
   expect(checkMagic({ ...f, Talento: "" }, new Map()).errors.length).toBe(2);
   const ranger = { ...prepare(1,1,1), Classe: "Ranger", "Incantesimo preparato 3 · Nome": "Hunter’s Mark" };
   expect(checkMagic(ranger, new Map()).errors).toEqual([]);
+});
+
+test("il wizard rimanda le preparazioni ordinarie e conta separatamente quelle automatiche", () => {
+  const wizard = {
+    Classe: "Wizard",
+    Livello: "1",
+    [modeKey]: "Guidata",
+    "Slot 1 totali": "2",
+  };
+  expect(checkMagic(wizard, new Map(), undefined, true).review).not.toContain(
+    "Preparati 0/4",
+  );
+  expect(checkMagic(wizard, new Map()).review).toContain("Preparati 0/4");
+  const druid = {
+    ...wizard,
+    Classe: "Druid",
+    "Incantesimo preparato · righe": "1",
+    "Incantesimo preparato 1 · Nome": "Speak with Animals",
+    "Incantesimo preparato 1 · Livello": "1",
+  };
+  expect(checkMagic(druid, new Map()).counters).toContain("Preparati 0/4");
+  expect(
+    automaticMagic({ Classe: "Ranger", Livello: "1" }, new Map()).get(
+      "hunter's mark",
+    ),
+  ).toBe("Hunter's Mark");
+  expect(
+    automaticMagic({ Classe: "Paladin", Livello: "1" }, new Map()).has(
+      "divine smite",
+    ),
+  ).toBe(false);
+  expect(
+    automaticMagic({ Classe: "Paladin", Livello: "2" }, new Map()).has(
+      "divine smite",
+    ),
+  ).toBe(true);
 });

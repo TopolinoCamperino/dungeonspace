@@ -39,6 +39,43 @@ export function spellList(
   return spells;
 }
 
+export function classGrants(name: string, level: number) {
+  const grants = [
+    ["Artefice", 1, "Mending"],
+    ["Druido", 1, "Speak with Animals"],
+    ["Druido", 2, "Find Familiar"],
+    ["Ranger", 1, "Hunter's Mark"],
+    ["Paladino", 2, "Divine Smite"],
+    ["Paladino", 5, "Find Steed"],
+    ["Warlock", 9, "Contact Other Plane"],
+    ["Bardo", 20, "Power Word Heal"],
+    ["Bardo", 20, "Power Word Kill"],
+  ] as const;
+  const className = lookup(classes, name)?.names[0];
+  return grants
+    .filter(([cls, at]) => cls === className && at <= level)
+    .map(([, , spell]) => spell);
+}
+export function automaticMagic(
+  fields: Fields,
+  spells: Map<string, SpellInfo>,
+  guide?: Guidance,
+) {
+  const automatic = new Map<string, string>();
+  const add = (name: string) => automatic.set(spellKey(name), name);
+  classGrants(fields.Classe, Number(fields.Livello)).forEach(add);
+  if (!guide && fields["Magie automatiche"])
+    fields["Magie automatiche"].split("\n").filter(Boolean).forEach(add);
+  for (const key of guide?.fixed.keys() ?? [])
+    add(spells.get(key)?.label ?? key);
+  for (const [key, spell] of spells)
+    if (
+      spell.level === 0 ||
+      (guide?.assigned.has(key) && guide.assigned.get(key) !== "Classe")
+    )
+      add(spell.label);
+  return automatic;
+}
 const huntersMark = /^(hunter's mark|marchio del cacciatore)$/;
 const speciesLimits = new Map([
   ["aasimar", 1],
@@ -53,10 +90,16 @@ export function checkMagic(
   fields: Fields,
   spells: Map<string, SpellInfo>,
   guide?: Guidance,
+  creating = false,
 ) {
   const rule = lookup(classes, fields.Classe);
   const supported = !!rule && Number(fields.Livello) === 1;
   const guided = supported && fields[modeKey] === "Guidata";
+  const automatic = automaticMagic(
+    { ...fields, "Magie automatiche": "" },
+    new Map(),
+    guide,
+  );
   const issues = new Set<string>();
   const review = new Set<string>();
   const counters: string[] = [];
@@ -89,13 +132,13 @@ export function checkMagic(
   };
   function granted(key: string) {
     const from = guide?.assigned.get(key);
-    return from && from !== "Classe";
+    return automatic.has(key) || (from && from !== "Classe");
   }
   if (guide?.className)
     for (const label of guide.invalid)
       issues.add(
         label +
-          " · origine o limite incompatibile. Cambia fonte, rimuovi la magia o passa a Libera.",
+          " · origine o limite incompatibile. Verifica la fonte o rimuovi la magia.",
       );
   const kind = "Incantesimo preparato";
   const rows = Math.min(50, Number(fields[kind + " · righe"]) || 0);
@@ -168,7 +211,7 @@ export function checkMagic(
     if (required && value < limit) review.add(message);
   }
   count("Trucchetti", cantrips, (rule?.cantrips ?? 0) + (guide?.bonus ?? 0));
-  count("Preparati", prepared, rule?.prepared);
+  if (!creating) count("Preparati", prepared, rule?.prepared);
   if (rule?.bookSize) count("Libro", book.size, rule.bookSize);
   if (guide?.className) {
     for (const [name, limit] of guide.limits) {
@@ -193,7 +236,7 @@ export function checkMagic(
       racial,
       species !== "gnomo" && species !== "gnome",
     );
-  if (ranger && !guide?.className) count("Marchio del cacciatore", mark, 1);
+  if (ranger && mark > 1) issues.add("Marchio del cacciatore · già preparato");
   const slots = rule?.slots ?? 0;
   for (let i = 1; i <= 9; i++) {
     const total = Number(fields["Slot " + i + " totali"] || 0);

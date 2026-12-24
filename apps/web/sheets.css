@@ -207,7 +207,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow-wrap:anywhere;
   gap: 5px;
   list-style: none;
 }
@@ -217,6 +218,22 @@
   color: #bcc4aa;
   font-size: clamp(11px, 2.9cqi, 14px);
 }
+.portal .sheet-dialog-header li button{
+  width:100%;
+  min-height:40px;
+  padding:4px 6px;
+  font:inherit;
+  color:inherit;
+  background:transparent;
+  border:none;
+  white-space:normal;
+}
+.portal .sheet-dialog-header li button:enabled {
+  background:#273626;
+  text-decoration:underline;
+  cursor:pointer;
+}
+.portal .sheet-dialog-header li[aria-current] button {opacity:1}
 .sheet-dialog-header li[aria-current] {
   border-color: #cdcf83;
   color: #cdcf83;
@@ -399,11 +416,11 @@
 }
 @container (max-width:580px) {
   .sheet-dialog-header ol {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display:flex;
+    overflow-x:auto;
+    padding-bottom:4px;
   }
-  .sheet-dialog-header li {
-    font-size: 12px;
-  }
+  .sheet-dialog-header li {flex:none}
   .check-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 54px;
     font-size: 14px;
@@ -656,3 +673,15 @@
 body.portal.sheet-window{margin:0;display:block;padding:clamp(10px,3vw,26px);background:#10140f;overflow:auto;height:auto}
 .sheet-window .character-sheets{max-width:920px;margin:auto}
 .window-tools{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+
+.portal .review-missing {
+  color: #ffb6b6;
+  background: #351c1d;
+  border: 1px solid #d78080;
+  padding: 10px 12px;
+  font-weight: 600;
+}
+.portal .review-missing ul {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+}

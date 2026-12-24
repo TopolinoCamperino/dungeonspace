@@ -12,15 +12,27 @@ import { spellKey, type SpellInfo } from "./magic";
 type Grant = { name?: string } & Partial<
   Record<"prepared" | "known" | "innate" | "expanded", Record<string, unknown>>
 >;
+import type { ToolGrant } from "./tools";
+type SkillGrant = {
+  [key: string]:
+    boolean | number | { from: string[]; count?: number } | undefined;
+  any?: number;
+  choose?: { from: string[]; count?: number };
+};
 export type Source = Pick<BookRef, "category" | "label" | "entry"> & {
+  startingEquipment?: Parameters<typeof import("./level-one").kits>[0];
+  size?: string[];
   additionalSpells?: Grant[];
   featureType?: string[];
   minimumLevel?: number;
-  skillProficiencies?: {
-    any?: number;
-    choose?: { from: string[]; count?: number };
-  }[];
-  startingProficiencies?: { armor?: string[]; weapons?: string[] };
+  skillProficiencies?: SkillGrant[];
+  toolProficiencies?: ToolGrant[];
+  startingProficiencies?: {
+    armor?: string[];
+    weapons?: string[];
+    skills?: SkillGrant[];
+    toolProficiencies?: ToolGrant[];
+  };
   armorProficiencies?: Record<string, boolean>[];
   weaponProficiencies?: Record<string, boolean>[];
   optionalfeatureProgression?: {
@@ -84,6 +96,7 @@ export function guidance(
   fields: Fields,
   known: Map<string, SpellInfo>,
   background: string[] = [],
+  sharedTools = 0,
 ) {
   const level = Number(fields.Livello || 1),
     cls = sources.find((s) => s.category === "class");
@@ -110,7 +123,6 @@ export function guidance(
       );
     return true;
   });
-  const race = active.find((s) => s.category === "race");
   const order =
     cls?.label === "Cleric"
       ? ["Protector", "Thaumaturge"]
@@ -290,16 +302,36 @@ export function guidance(
             : 1
           : 0;
   const training: Seat<string>[] = [];
-  repeat(training, classCount, "Classe", (s) => !!profile?.choices.includes(s));
-  for (const p of race?.skillProficiencies ?? []) {
-    if (p.any) repeat(training, p.any, "Specie", () => true);
-    if (p.choose) {
-      const from = p.choose.from.map((k) => skillNames.get(k));
-      repeat(training, p.choose.count ?? 1, "Specie", (s) => from.includes(s));
+  const automatic = new Set(background);
+  function grantSkills(grants: SkillGrant[], source: string) {
+    for (const grant of grants) {
+      for (const [key, value] of Object.entries(grant)) {
+        const name = skillNames.get(key);
+        if (value === true && name) automatic.add(name);
+      }
+      if (grant.any) repeat(training, grant.any, source, () => true);
+      if (grant.choose) {
+        const from = grant.choose.from.map((k) => skillNames.get(k));
+        repeat(training, grant.choose.count ?? 1, source, (s) =>
+          from.includes(s),
+        );
+      }
     }
   }
+  const classGrants = cls?.startingProficiencies?.skills;
+  if (classGrants?.length) grantSkills(classGrants, "Classe");
+  else
+    repeat(
+      training,
+      classCount,
+      "Classe",
+      (s) => !!profile?.choices.includes(s),
+    );
+  for (const source of active)
+    grantSkills(source.skillProficiencies ?? [], source.label);
+  background = [...automatic];
   if (active.some((s) => s.category === "feat" && s.label === "Skilled"))
-    repeat(training, 3, "Skilled", () => true);
+    repeat(training, Math.max(0, 3 - sharedTools), "Skilled", () => true);
   const selected = Object.keys(skills).filter(
     (s) => Number(fields[rankKey(s)]) > 0,
   );
@@ -353,6 +385,9 @@ export function guidance(
     invalid,
     limits,
     canAdd,
+    canAddGranted: (spell: SpellInfo) =>
+      extraSeats.some((seat) => seat.accepts(spell)) ||
+      fixed.has(spellKey(spell.label)),
     reviews,
     armor,
     martial,
@@ -360,11 +395,17 @@ export function guidance(
     background,
     expertise,
     masters,
+    classChoices: Object.keys(skills).filter((name) =>
+      training.some((t) => t.name === "Classe" && t.accepts(name)),
+    ),
+    classCount: training.filter((t) => t.name === "Classe").length,
+    skillCount: training.length,
+    missingSkills: training.length - trained.assigned.size,
     skillErrors: trained.rejected,
     canTrain: (name: string) =>
       selected.includes(name) ||
       background.includes(name) ||
-      trained.canAdd(name),
+      (!trained.rejected.length && trained.canAdd(name)),
     canMaster: (name: string) =>
       masters.includes(name) || masters.length < expertise,
     features,
