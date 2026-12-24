@@ -8,6 +8,10 @@ Direzione visiva dell’intera applicazione, scelta dal proprietario il 24 dicem
 
 Il viandante introduce il mondo di gioco. Su schermi larghi il modulo occupa la parte sinistra. Su telefono viene prima dell’illustrazione.
 
+L’illustrazione è una scena viva, disegnata in WebGL da `threshold.tsx` sopra `crypt.jpg`. La luce segue il puntatore o il dito e scopre frasi nascoste, l’acqua si increspa al tocco. Il volto apre gli occhi quando si scrive l’email, li chiude davanti alla password e li riapre se la si mostra. La porta si illumina man mano che i campi sono completi, e cliccarla equivale a inviare il modulo. Un errore fa vacillare la luce. Dopo l’accesso si attraversa la porta.
+
+La scena è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche da tastiera e con un lettore di schermo. Con movimento ridotto la luce resta ferma e si entra subito. Senza WebGL rimane l’illustrazione. Sui dispositivi lenti la risoluzione scende e poi la scena si ferma. `crypt-depth.jpg` contiene profondità, acqua e nebbia nei canali rosso, verde e blu: se cambia l’illustrazione, va rifatta insieme alle coordinate di occhi e porta.
+
 ## Campagne
 
 ![Campagne come porte ad arco](docs/design/campagne.png)

@@ -9,12 +9,21 @@ import { Journal } from "./journal";
 import { Sessions } from "./sessions";
 import { Compendium } from "./compendium";
 import { configureBooks } from "./static-catalog";
-import { useState, useEffect, type CSSProperties, type FormEvent } from "react";
+import {
+  useCallback,
+  useState,
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type FormEvent,
+  type RefObject,
+} from "react";
 import {
   createClient,
   type Session,
   type SupabaseClient,
 } from "@supabase/supabase-js";
+import { quiet, Threshold, type Mood } from "./threshold";
 import "./access.css";
 import "./campaigns.css";
 import { Invitations } from "./invitations";
@@ -38,6 +47,11 @@ const Board = lazy(async () => ({ default: (await import("./board")).Board }));
 export function Access() {
   const [cid, selectCampaign] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null | undefined>();
+  const [mood, feel] = useState(quiet);
+  // True while the camera walks through the door, after a login made here.
+  const [entering, enter] = useState(false);
+  const waiting = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
   function open(id: string | null) {
     selectCampaign(id);
     if (session)
@@ -52,6 +66,12 @@ export function Access() {
   useEffect(() => {
     if (!client) return;
     const { data } = client.auth.onAuthStateChange((_event, current) => {
+      if (current && waiting.current) enter(true);
+      if (!current) {
+        enter(false);
+        feel(quiet);
+      }
+      waiting.current = !current;
       if (!current) selectCampaign(null);
       else if (_event === "INITIAL_SESSION" || _event === "SIGNED_IN") {
         try {
@@ -88,53 +108,104 @@ export function Access() {
         )}
       </Suspense>
     );
-  if (client && session)
-    return (
-      <main className="portal atlas">
-        <Lobby
-          open={open}
-          key={session.user.id}
-          db={client}
-          session={session}
-        />
-        <ProjectCredits />
-      </main>
-    );
   return (
-    <main className={session ? "portal" : "portal entrance"}>
-      <article>
-        <div className="brand">
-          <svg
-            width="37"
-            height="39"
-            viewBox="0 0 36 40"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            aria-hidden="true"
-          >
-            <path d="M3 36V19a15 15 0 1 1 30 0v17M8 36V19a10 10 0 1 1 20 0v17M13 12v19l-1-2m6-19v21l-1-2m6-17v19l-1-2M8 18h20M8 24h20M1 22h7m20 0h7M1 29h7m20 0h7M18 2v7M6 7l5 5m19-5-5 5" />
-          </svg>
-          DungeonSpace
-        </div>
-        {!client ? (
-          <p>Accesso non configurato. Contatta il master.</p>
-        ) : session === undefined ? (
-          <p>Verifica della sessione…</p>
-        ) : (
-          <Login db={client} />
-        )}
-      </article>
-    </main>
+    <div className="gate">
+      {(!session || entering) && (
+        <Threshold
+          mood={mood}
+          leaving={entering}
+          onKnock={() => {
+            const fields = form.current;
+            const missing =
+              fields?.querySelector<HTMLInputElement>("input:invalid");
+            if (missing) missing.focus();
+            else fields?.requestSubmit();
+          }}
+          onGone={() => enter(false)}
+        />
+      )}
+      {client && session ? (
+        <main className="portal atlas">
+          <Lobby
+            open={open}
+            key={session.user.id}
+            db={client}
+            session={session}
+          />
+          <ProjectCredits />
+        </main>
+      ) : (
+        <main className="portal entrance">
+          <article>
+            <div className="brand">
+              <svg
+                width="37"
+                height="39"
+                viewBox="0 0 36 40"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                aria-hidden="true"
+              >
+                <path d="M3 36V19a15 15 0 1 1 30 0v17M8 36V19a10 10 0 1 1 20 0v17M13 12v19l-1-2m6-19v21l-1-2m6-17v19l-1-2M8 18h20M8 24h20M1 22h7m20 0h7M1 29h7m20 0h7M18 2v7M6 7l5 5m19-5-5 5" />
+              </svg>
+              DungeonSpace
+            </div>
+            {!client ? (
+              <p>Accesso non configurato. Contatta il master.</p>
+            ) : session === undefined ? (
+              <p>Verifica della sessione…</p>
+            ) : (
+              <Login db={client} form={form} feel={feel} />
+            )}
+          </article>
+        </main>
+      )}
+    </div>
   );
 }
 
-function Login({ db }: { db: SupabaseClient }) {
+function Login({
+  db,
+  form: fields,
+  feel,
+}: {
+  db: SupabaseClient;
+  form: RefObject<HTMLFormElement | null>;
+  feel: (mood: Mood) => void;
+}) {
   const [mode, change] = useState<"login" | "register" | "link">("login");
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [revealed, show] = useState(false);
+  const [focus, setFocus] = useState("");
+  const [ready, setReady] = useState(0);
+  const [refused, refuse] = useState(0);
   const registering = mode === "register";
+  const measure = useCallback(() => {
+    const inputs = [...(fields.current?.querySelectorAll("input") ?? [])];
+    const valid = inputs.filter((i) => i.validity.valid);
+    setReady(inputs.length ? valid.length / inputs.length : 0);
+  }, [fields]);
+  // Changing mode changes the fields that count.
+  useEffect(measure, [measure, mode]);
+  useEffect(() => {
+    const watch =
+      focus === "email"
+        ? "email"
+        : focus === "password"
+          ? revealed
+            ? "peek"
+            : "secret"
+          : "none";
+    feel({ watch, ready, busy, refused });
+  }, [feel, focus, revealed, ready, busy, refused]);
+  function refusal(text: string) {
+    setFailed(true);
+    refuse((count) => count + 1);
+    setMessage(text);
+  }
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -144,6 +215,7 @@ function Login({ db }: { db: SupabaseClient }) {
     setBusy(true);
     setMessage("");
     setFailed(false);
+    show(false);
     try {
       const emailRedirectTo = location.origin + "/access";
       const result =
@@ -161,8 +233,7 @@ function Login({ db }: { db: SupabaseClient }) {
             : await db.auth.signInWithPassword({ email, password });
       const { error } = result;
       if (error?.status === 429) {
-        setFailed(true);
-        setMessage(
+        refusal(
           "Limite di invio raggiunto. Controlla l’ultima email o riprova più tardi.",
         );
       } else if (
@@ -175,8 +246,7 @@ function Login({ db }: { db: SupabaseClient }) {
           "Se hai già un account, controlla la posta e lo spam. Apri il link e imposta la password dalla home.",
         );
       } else if (error) {
-        setFailed(true);
-        setMessage(
+        refusal(
           mode === "link"
             ? "Invio non riuscito. Riprova più tardi o contatta il master."
             : registering
@@ -187,22 +257,33 @@ function Login({ db }: { db: SupabaseClient }) {
         setMessage("Controlla la posta per confermare il tuo indirizzo.");
       }
     } catch {
-      setFailed(true);
-      setMessage("Connessione interrotta. Riprova.");
+      refusal("Connessione interrotta. Riprova.");
     } finally {
       setBusy(false);
     }
   }
   return (
     <>
-      <h1>
+      <h1 key={mode}>
         {registering
           ? "Crea il tuo account"
           : mode === "link"
             ? "Accesso via email"
             : "Torna al tavolo"}
       </h1>
-      <form onSubmit={send} onChange={() => setMessage("")}>
+      <form
+        ref={fields}
+        data-ready={ready === 1}
+        onSubmit={send}
+        onChange={() => {
+          setMessage("");
+          measure();
+        }}
+        onFocus={(e) =>
+          setFocus((e.target as Element as HTMLInputElement).name)
+        }
+        onBlur={() => setFocus("")}
+      >
         <label>
           Email
           <input
@@ -215,19 +296,29 @@ function Login({ db }: { db: SupabaseClient }) {
           />
         </label>
         {mode !== "link" && (
-          <label>
-            Password
-            <input
-              key={mode}
-              type="password"
+          <div className="secret">
+            <label>
+              Password
+              <input
+                key={mode}
+                type={revealed ? "text" : "password"}
+                name="password"
+                minLength={registering ? 8 : undefined}
+                placeholder={registering ? "Almeno 8 caratteri" : undefined}
+                autoComplete={registering ? "new-password" : "current-password"}
+                readOnly={busy}
+                required
+              />
+            </label>
+            <button
+              type="button"
               name="password"
-              minLength={registering ? 8 : undefined}
-              placeholder={registering ? "Almeno 8 caratteri" : undefined}
-              autoComplete={registering ? "new-password" : "current-password"}
-              readOnly={busy}
-              required
-            />
-          </label>
+              aria-pressed={revealed}
+              onClick={() => show(!revealed)}
+            >
+              Mostra password
+            </button>
+          </div>
         )}
         <button disabled={busy} aria-busy={busy}>
           {busy
@@ -249,6 +340,7 @@ function Login({ db }: { db: SupabaseClient }) {
               disabled={busy}
               onClick={() => {
                 change(m);
+                show(false);
                 setMessage("");
                 setFailed(false);
               }}

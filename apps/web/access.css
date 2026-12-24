@@ -200,23 +200,14 @@
   color-scheme: dark;
   color: var(--parchment);
   position: relative;
-  isolation: isolate;
-  background: var(--ink);
+  background: transparent;
+  pointer-events: none;
   padding: clamp(28px, 5vh, 72px) var(--space);
   justify-content: start;
   grid-template-columns: minmax(0, min(37vw, 680px));
 }
-.entrance::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(circle at 67% 38%, #efb85026, transparent 26%),
-    linear-gradient(90deg, #0e0b13 0%, #0e0b13b3 37%, transparent 52%),
-    url("./crypt.jpg") 65% 42% / cover no-repeat;
-}
 .portal.entrance article {
+  pointer-events: auto;
   border: none;
   box-shadow: none;
   padding: 0;
@@ -302,51 +293,10 @@
   outline: 3px solid var(--brass);
   outline-offset: 4px;
 }
-.entrance .first-visit {
-  position: relative;
-  margin-top: clamp(30px, 3.5vw, 68px);
-  padding-top: clamp(24px, 2.3vw, 44px);
-  border-top: 1px solid var(--rule);
-}
-.first-visit::before {
-  content: "";
-  position: absolute;
-  top: -7px;
-  left: calc(50% - 6px);
-  width: 12px;
-  height: 12px;
-  transform: rotate(45deg);
-  background: #a44730;
-  box-shadow: 0 0 0 6px var(--ink);
-}
-.entrance .first-visit h2 {
-  margin: 0 0 8px;
-  color: var(--parchment);
-  font: 400 clamp(26px, 2.8vw, 48px)/1.12 var(--titolo);
-  letter-spacing: normal;
-}
-.entrance .first-visit p {
-  font-size: clamp(18px, 1.8vw, 30px);
-}
 @media (hover: hover) and (pointer: fine) {
   .entrance form button:enabled:hover {
     background: #ffd98a;
     border-color: #ffd98a;
-  }
-}
-@media (min-width: 861px) and (max-aspect-ratio: 13/10) {
-  .entrance::before {
-    height: 72.5vw;
-    margin-block: auto;
-    background-size:
-      cover,
-      cover,
-      116% auto;
-    background-position:
-      center,
-      center,
-      right center;
-    mask-image: linear-gradient(transparent, black 22%, black 78%, transparent);
   }
 }
 @media (max-width: 860px), (max-aspect-ratio: 9/10) {
@@ -361,30 +311,15 @@
     margin: 0 auto;
     padding: clamp(24px, 5vw, 36px) clamp(18px, 6vw, 40px) 0;
   }
-  .entrance::before {
-    position: static;
-    grid-row: 2;
-    height: 100%;
-    max-height: 98vw;
-    margin-top: -12px;
-    align-self: start;
-    background:
-      linear-gradient(#0e0b13, transparent 30%),
-      url("./crypt.jpg") right 42% / 158% auto no-repeat;
-    mask-image: none;
-  }
   .entrance .brand {
     font-size: clamp(26px, 7vw, 41px);
   }
   .entrance h1 {
     font-size: clamp(38px, 11vw, 66px);
   }
-  .entrance .first-visit h2 {
-    font-size: clamp(24px, 6.8vw, 32px);
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .portal form button:not(:focus-visible) {
+  .portal:not(.entrance) form button:not(:focus-visible) {
     transition:
       background-color 140ms ease,
       transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -491,4 +426,153 @@
 }
 .portal .sheet-statline dd.sheet-modifier {
   font-size: 18px;
+}
+
+/* The entrance scene. The painting stays visible when it cannot come alive. */
+.gate {
+  position: relative;
+  background: #0e0b13;
+}
+.threshold {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0e0b13;
+  user-select: none;
+}
+.threshold.at-door {
+  cursor: pointer;
+}
+.threshold img {
+  position: absolute;
+  max-width: none;
+  opacity: 0.8;
+}
+.threshold.floating img {
+  mask-image: linear-gradient(transparent, #000 20%, #000 90%, transparent);
+}
+.threshold canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.threshold canvas.ready {
+  opacity: 1;
+}
+.threshold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #0e0b13 0%,
+    #0e0b13b3 34%,
+    transparent 50%
+  );
+}
+.threshold .whisper {
+  position: absolute;
+  z-index: 1;
+  width: 240px;
+  translate: -50% -50%;
+  color: #ffd98a;
+  font: italic 19px/1.25 var(--testo);
+  padding: 10px 0;
+  background: radial-gradient(closest-side, #0e0b13d9, transparent);
+  text-align: center;
+  text-shadow:
+    0 0 3px #0e0b13,
+    0 0 8px #0e0b13,
+    0 0 16px #0e0b13;
+  opacity: 0;
+  pointer-events: none;
+}
+.threshold.leaving {
+  position: fixed;
+  z-index: 50;
+  background: none;
+  pointer-events: none;
+}
+.threshold.leaving img,
+.threshold.leaving::after {
+  display: none;
+}
+@media (max-width: 860px), (max-aspect-ratio: 9/10) {
+  .threshold::after {
+    background: none;
+  }
+  .portal.entrance article {
+    padding-bottom: 20px;
+  }
+}
+
+/* The form answers too: embers under the fields, a warm seal when ready. */
+.entrance input {
+  background: linear-gradient(var(--brass), #ffd98a) 0 100% / 0 2px no-repeat
+    #0e0b13b3;
+}
+.entrance input:focus {
+  background-size: 100% 2px;
+  outline-offset: 2px;
+}
+.entrance .secret {
+  position: relative;
+}
+.entrance .secret button {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  width: auto;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #b3a2c6;
+  font: 17px/1.2 var(--testo);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.entrance .secret button[aria-pressed="true"] {
+  color: var(--brass);
+}
+.entrance form[data-ready="true"] > button {
+  background: #ffd98a;
+  box-shadow:
+    0 0 0 5px #efb85026,
+    0 0 38px #efb85080;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .threshold canvas {
+    transition: opacity 900ms ease;
+  }
+  .entrance input {
+    transition: background-size 420ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .entrance form > button:not(:focus-visible) {
+    transition:
+      background-color 300ms ease,
+      box-shadow 500ms ease;
+  }
+  .entrance h1 {
+    animation: kindle 600ms ease both;
+  }
+  @keyframes kindle {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+      color: #efb850;
+    }
+  }
+}
+@media (max-width: 580px) {
+  .portal.entrance article {
+    background: linear-gradient(#0e0b13 calc(100% - 24px), transparent);
+  }
+  .entrance .secret button {
+    top: -14px;
+  }
 }

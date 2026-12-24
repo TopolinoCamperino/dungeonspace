@@ -1,8 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("ingresso illustrato su telefono, tablet e desktop", async ({
-  page,
-}) => {
+test("ingresso illustrato su telefono, tablet e desktop", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const image = page.waitForResponse((r) => r.url().includes("crypt.jpg"));
   await page.goto("/access");
@@ -67,3 +65,61 @@ test("l’invio in corso blocca un secondo invio e mantiene leggibile l’email"
   await expect(page.getByRole("status")).toContainText("controlla la posta");
   expect(requests).toBe(1);
 });
+
+test("la password si può mostrare e torna nascosta cambiando modalità", async ({
+  page,
+}) => {
+  await page.goto("/access");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("segreto-di-prova");
+  const toggle = page.getByRole("button", { name: "Mostra password" });
+  await expect(password).toHaveAttribute("type", "password");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("segreto-di-prova");
+  await page.getByRole("button", { name: "Crea account" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const)
+  test(`bussare alla porta accompagna nell’ingresso (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.setViewportSize({ width: 1586, height: 992 });
+    let logins = 0;
+    await page.route("https://ds-test.supabase.co/**", (route) => {
+      if (!route.request().url().includes("/token"))
+        return route.fulfill({ json: [] });
+      logins++;
+      return route.fulfill({
+        json: {
+          access_token: "t",
+          refresh_token: "f",
+          token_type: "bearer",
+          expires_in: 3600,
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          user: { id: "u", email: "test@example.test" },
+        },
+      });
+    });
+    await page.goto("/access");
+    const email = page.getByLabel("Email", { exact: true });
+    await expect(email).toBeVisible();
+    // The doorway in the painting: it asks for what is missing, then submits.
+    await page.mouse.click(1340, 415);
+    await expect(email).toBeFocused();
+    await email.fill("test@example.test");
+    await page.mouse.click(1340, 415);
+    const password = page.getByLabel("Password", { exact: true });
+    await expect(password).toBeFocused();
+    expect(logins).toBe(0);
+    await password.fill("prova-per-test");
+    await page.mouse.click(1340, 415);
+    const create = page.getByRole("button", { name: "Nuova campagna" });
+    await expect(create).toBeVisible();
+    await expect(page.locator(".threshold")).toHaveCount(0);
+    await create.click();
+    expect(logins).toBe(1);
+  });
