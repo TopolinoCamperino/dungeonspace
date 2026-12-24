@@ -170,80 +170,6 @@
   }
 }
 
-/* La scheda si legge attorno alla figura. */
-.sheet-hero {
-  display: grid;
-  background: radial-gradient(ellipse at 50% 30%, #2a2136, #0e0b13 72%);
-}
-.sheet-hero .figure {
-  max-width: 320px;
-  margin: 12px auto;
-}
-.sheet-preview .sheet-hero header {
-  background: none;
-  border: 0;
-}
-.sheet-preview .sheet-hero header img {
-  border: 1px solid #806e96;
-  border-radius: 50% 50% 6px 6px;
-}
-.sheet-preview .sheet-hero .sheet-statline {
-  background: none;
-  border: 0;
-  gap: 10px;
-  padding: 14px;
-  align-content: center;
-}
-.sheet-hero .sheet-statline > div {
-  position: relative;
-  padding: 12px 4px 10px;
-  border: 1px solid #4a3c5e;
-  border-radius: 48% 48% 8px 8px / 34% 34% 6px 6px;
-  background: #14101be0;
-}
-.sheet-hero .sheet-statline dd {
-  font-size: 34px;
-  line-height: 1;
-}
-.sheet-hero .sheet-statline dd.sheet-modifier {
-  font: 600 19px var(--testo);
-  margin-top: 4px;
-}
-@container (min-width: 720px) {
-  .sheet-hero {
-    grid-template-columns: minmax(0, 1fr) minmax(230px, 300px) minmax(0, 1fr);
-    align-items: center;
-  }
-  .sheet-hero .sheet-statline:first-of-type,
-  .sheet-hero .sheet-statline {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .sheet-preview .sheet-hero header h3 {
-    font-size: clamp(38px, 5.4cqi, 58px);
-    line-height: 0.95;
-  }
-  .sheet-preview .sheet-hero .sheet-identity {
-    display: grid;
-    gap: 12px;
-  }
-  .sheet-hero .sheet-identity dd {
-    font-size: 20px;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sheet-hero .sheet-statline > div {
-    animation: rise-in 420ms backwards;
-    animation-delay: calc(sibling-index() * 60ms);
-    transition:
-      transform 260ms,
-      border-color 260ms;
-  }
-  .sheet-hero .sheet-statline > div:hover {
-    transform: translateY(-5px);
-    border-color: #efb850;
-  }
-}
-
 /* I personaggi della campagna come carte. */
 .portal .character-cards {
   display: grid;
@@ -336,11 +262,5 @@
   from {
     opacity: 0;
     transform: translate(-90px, -60px) rotate(-14deg);
-  }
-}
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
   }
 }

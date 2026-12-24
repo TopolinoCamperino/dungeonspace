@@ -1,38 +1,35 @@
 import {
   automaticMagic,
+  spellKey,
   spellList,
   type SpellInfo,
 } from "../../packages/domain/magic";
-import type { Fields } from "../../packages/domain/creation";
+import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { calculated, type Fields } from "../../packages/domain/creation";
 import type { Guidance } from "../../packages/domain/guidance";
 import { bookRefs, type BookRef } from "../../packages/domain/sheet-library";
-import { SheetLibrary } from "./sheet-library";
+import {
+  entries,
+  inventory,
+  spellRows,
+} from "../../packages/domain/character-leaves";
 import { Figure } from "./figure";
-import {
-  measure,
-  adjustments,
-  explain,
-  stats,
-  values,
-  manual,
-} from "../../packages/domain/sheet";
-import { calculated, training } from "../../packages/domain/creation";
-import {
-  Chapter,
-  Checks,
-  coins,
-  counters,
-  gear,
-  profile,
-  narrative,
-  identityFields,
-  records,
-  rows,
-  slotLevels,
-  story,
-} from "./sheet-details";
+import { throwDice } from "./dice";
+import { EntryDialog } from "./catalog-detail";
+import { Chapter, gear, rows, signed } from "./sheet-details";
 import type { Origins } from "./sheet-origins";
 import type { Spellbook } from "./spellbook";
+import { useBook } from "./sheet-book";
+import { ReadVoice, type Roll } from "./sheet-parts";
+import {
+  CharacterLeaf,
+  GearLeaf,
+  MagicLeaf,
+  PowersLeaf,
+  StoryLeaf,
+  type Leaf,
+} from "./sheet-leaves";
+import "./sheet-leaves.css";
 
 export const identity = [
   ["class", "Classe"],
@@ -41,7 +38,14 @@ export const identity = [
   ["feat", "Talento"],
 ] as const;
 
-const signed = (amount: number) => (amount < 0 ? String(amount) : "+" + amount);
+const leaves = [
+  ["Personaggio", CharacterLeaf],
+  ["Capacità", PowersLeaf],
+  ["Equipaggiamento", GearLeaf],
+  ["Magia", MagicLeaf],
+] as const;
+/** The story lies outside the four pages, as an optional one. */
+const story = leaves.length;
 
 export function SheetPreview({
   fields,
@@ -51,222 +55,198 @@ export function SheetPreview({
   guide,
   playable = false,
 }: {
-  fields: Record<string, string>;
+  fields: Fields;
   origins?: Origins;
   spellbook?: Spellbook;
   library?: BookRef[];
   playable?: boolean;
   guide?: Guidance;
 }) {
-  const level = Number(fields.Livello);
-  const display = { ...calculated(fields) };
-  for (const [name, value] of Object.entries(fields))
-    if (String(value ?? "").trim()) display[name] = String(value);
-  const combat = [
-    ...values.slice(1),
-    "Percezione passiva",
-    "Taglia",
-    "Dado vita",
-  ].filter((name) => display[name]);
-  function group(title: string, names: string[]) {
-    const filled = names.filter((name) => display[name]);
-    if (!filled.length) return null;
-    return (
-      <Chapter title={title}>
-        <dl className="sheet-notes">
-          {filled.map((name) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{measure(name, display[name])}</dd>
-            </div>
-          ))}
-        </dl>
-      </Chapter>
-    );
-  }
-  const links = bookRefs(library);
-  const spells = [
-    ...new Set([
-      ...Object.values(spellbook ?? {}).flatMap(Object.values),
-      ...links.filter((r) => r.category === "spell").map((r) => r.label),
+  const id = useId();
+  const [page, go] = useState(0);
+  const [rolled, setRoll] = useState("");
+  const [reading, read] = useState<string>();
+  const names = Object.fromEntries(
+    identity.map(([slot, label]) => [
+      slot,
+      origins?.[slot]?.label || fields[label] || "",
     ]),
-  ];
-  const notes = manual.filter(
-    (name) =>
-      display[name] && (name !== "Incantesimi appresi" || !spells.length),
+  ) as Leaf["names"];
+  // Rules follow the chosen origins, as in the editor.
+  const written: Fields = { ...fields, Classe: names.class };
+  const display: Fields = { ...calculated(written) };
+  for (const [name, value] of Object.entries(written))
+    if (String(value ?? "").trim()) display[name] = String(value);
+
+  const links = useMemo(() => bookRefs(library), [library]);
+  const known = spellList(
+    spellbook,
+    links.filter((link) => link.category === "spell"),
+    new Map(),
   );
+  if (!known.size)
+    for (const label of entries(fields["Incantesimi appresi"]))
+      known.set(spellKey(label), { label });
+  const spells = spellRows(
+    display,
+    known,
+    automaticMagic(written, known, guide),
+  );
+  const book = useBook(
+    display,
+    links,
+    spells.map((spell) => spell.label),
+    [
+      ...inventory(fields.Equipaggiamento).map((item) => item.name),
+      ...rows(fields, "Arma o trucchetto").map(
+        (prefix) => fields[prefix + " · Nome"] ?? "",
+      ),
+      fields["Armatura indossata"] ?? "",
+      ...gear.slice(3).map((slot) => fields[slot] ?? ""),
+    ].filter(Boolean),
+  );
+  const roll: Roll = (name, bonus, event) => {
+    const die = 1 + Math.floor(Math.random() * 20);
+    setRoll(`${name} · ${die} ${signed(bonus)} = ${die + bonus}`);
+    throwDice(
+      { sides: 20, dice: [die], bonus, total: die + bonus },
+      event.currentTarget.ownerDocument,
+    );
+  };
+  const leaf: Leaf = {
+    fields: display,
+    names,
+    book,
+    spells,
+    links,
+    rolled,
+    roll: playable ? roll : undefined,
+    go,
+  };
+  function move(event: KeyboardEvent<HTMLElement>) {
+    const target = {
+      ArrowRight: (page + 1) % leaves.length,
+      ArrowLeft: (Math.min(page, story) + leaves.length - 1) % leaves.length,
+      Home: 0,
+      End: leaves.length - 1,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    go(target);
+    event.currentTarget
+      .querySelectorAll<HTMLElement>("[role=tab]")
+      [target].focus();
+  }
+  const portrait = fields.Ritratto?.startsWith("data:image/webp;base64,");
   return (
-    <div className="sheet-preview">
-      <div className="sheet-hero">
-        <header>
-          <small>
-            {level >= 1 && level <= 20 && Number.isInteger(level)
-              ? `Livello ${level} · Competenza +${training(fields)}`
-              : "Scheda personaggio"}
-          </small>
-          <h3>{fields.Nome}</h3>
-          {fields.Ritratto?.startsWith("data:image/webp;base64,") && (
-            <img width="128" src={fields.Ritratto} alt="Ritratto" />
-          )}
-          <dl className="sheet-identity">
-            {identity.map(([slot, label]) => {
-              const value = origins?.[slot]?.label || fields[label];
-              return (
-                value && (
-                  <div key={slot}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                )
-              );
-            })}
-          </dl>
-        </header>
-        <Figure
-          fields={display}
-          names={{
-            class: origins?.class?.label,
-            race: origins?.race?.label,
-          }}
-        />
-        <dl className="sheet-statline" aria-label="Caratteristiche">
-          {stats.map((name) => {
-            const score = Number(fields[name]);
-            const valid = Number.isInteger(score) && score >= 1 && score <= 30;
-            return (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{valid ? score : "—"}</dd>
-                {valid && (
-                  <dd className="sheet-modifier">
-                    {signed(
-                      explain(
-                        score,
-                        adjustments(fields["mod-v1/" + name] ?? "") ?? [],
-                      ).total,
-                    )}
-                  </dd>
-                )}
-              </div>
-            );
-          })}
-        </dl>
-      </div>
-      <SheetLibrary links={links} />
-      {!!combat.length && (
-        <dl className="sheet-statline sheet-combat" aria-label="Combattimento">
-          {combat.map((name) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{measure(name, display[name])}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <Chapter
-        title={
-          playable ? "Tira una prova o un tiro salvezza" : "Abilità e salvezze"
-        }
-      >
-        <Checks fields={fields} readOnly playable={playable} />
-      </Chapter>
-      {group("Stato e dadi vita", [
-        "Ispirazione eroica",
-        ...counters,
-        "Armatura indossata",
-        "Scudo",
-      ])}
-      {Object.entries(records).map(([kind, keys]) => {
-        const entries = rows(fields, kind as keyof typeof records);
-        return (
-          entries.length > 0 && (
-            <Chapter
-              key={kind}
-              title={
-                kind === "Arma o trucchetto"
-                  ? "Armi e trucchetti"
-                  : "Incantesimi preparati"
-              }
-              expanded
+    <ReadVoice.Provider value={read}>
+      <div className="sheet-preview leaves">
+        <div className="heading">
+          <div className="likeness">
+            {portrait ? (
+              <img src={fields.Ritratto} alt="Ritratto" />
+            ) : (
+              <Figure
+                fields={display}
+                names={{ class: names.class, race: names.race }}
+              />
+            )}
+          </div>
+          <div className="identity">
+            <h3>{fields.Nome}</h3>
+            <p>
+              {[
+                [names.class, display.Sottoclasse && `(${display.Sottoclasse})`]
+                  .filter(Boolean)
+                  .join(" "),
+                names.race,
+                names.background,
+                display.Taglia && "Taglia " + display.Taglia.toLowerCase(),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <small>
+              {[
+                display["Nome del giocatore"] &&
+                  "Giocatore " + display["Nome del giocatore"],
+                display["Punti esperienza"] &&
+                  display["Punti esperienza"] + " PE",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+            <button
+              type="button"
+              className="jump"
+              aria-pressed={page === story}
+              onClick={() => go(page === story ? 0 : story)}
             >
-              {entries.map((prefix) => (
-                <dl className="sheet-notes" key={prefix}>
-                  {keys.map((key) => {
-                    const value = display[prefix + " · " + key];
-                    return (
-                      value && (
-                        <div key={key}>
-                          <dt>{key}</dt>
-                          <dd>{measure(prefix + " · " + key, value)}</dd>
-                        </div>
-                      )
-                    );
-                  })}
-                </dl>
-              ))}
-            </Chapter>
-          )
-        );
-      })}
-      <AutomaticMagic
-        fields={{ ...fields, Classe: origins?.class?.label ?? fields.Classe }}
-        spells={spellList(
-          spellbook,
-          links.filter((r) => r.category === "spell"),
-          new Map(),
-        )}
-        guide={guide}
-      />
-      {group("Magia e slot", [
-        "Caratteristica magica",
-        "Modificatore magico",
-        "CD incantesimi",
-        "Attacco magico",
-        ...slotLevels.flatMap((level) => [
-          "Slot " + level + " totali",
-          "Slot " + level + " spesi",
-        ]),
-      ])}
-      {group("Competenze, sintonia e monete", [...gear, ...coins])}
-      {group("Identità, tratti e capacità", [
-        ...identityFields.slice(1),
-        ...profile,
-        ...narrative,
-        "Ordine",
-        "Stile di combattimento",
-        "Maestrie nelle armi",
-        "Magie concesse",
-        "Sensi",
-        "Resistenze",
-        "Immunità",
-        "Capacità di trasporto (lb)",
-        "Peso trasportato (lb)",
-        "Focus e componenti",
-        "Armi impugnate",
-        "Caratteristica del talento",
-        "Caratteristica della specie",
-        ...Object.keys(fields).filter((k) => k.startsWith("Opzione · ")),
-        ...story,
-      ])}
-      {(notes.length > 0 || spells.length > 0) && (
-        <dl className="sheet-notes" aria-label="Abilità e risorse">
-          {notes.map((name) => (
-            <div key={name}>
-              <dt>
-                {name === "Incantesimi" ? "Note sugli incantesimi" : name}
-              </dt>
-              <dd>{measure(name, display[name])}</dd>
-            </div>
+              Storia e aspetto
+            </button>
+          </div>
+          <p className="level">
+            <span>Livello</span> <strong>{display.Livello || "—"}</strong>
+          </p>
+        </div>
+        <div
+          role="tablist"
+          aria-label="Pagine della scheda"
+          className="tabs"
+          onKeyDown={move}
+        >
+          {leaves.map(([title], i) => (
+            <button
+              type="button"
+              role="tab"
+              key={title}
+              id={`${id}tab${i}`}
+              aria-controls={`${id}page${i}`}
+              aria-selected={page === i}
+              tabIndex={page === i || (page === story && !i) ? 0 : -1}
+              onClick={() => go(i)}
+            >
+              {title}
+            </button>
           ))}
-          {!!spells.length && (
-            <div>
-              <dt>Incantesimi appresi</dt>
-              <dd>{spells.join(", ")}</dd>
-            </div>
-          )}
-        </dl>
-      )}
-    </div>
+        </div>
+        {book.failed && (
+          <p role="alert" className="note">
+            Dettagli dei manuali non disponibili.{" "}
+            <button type="button" className="jump" onClick={book.retry}>
+              Riprova
+            </button>
+          </p>
+        )}
+        {/* Every page stays mounted, so what is open on it is not lost. */}
+        {leaves.map(([title, Page], i) => (
+          <div
+            role="tabpanel"
+            className="leaf"
+            key={title}
+            id={`${id}page${i}`}
+            aria-labelledby={`${id}tab${i}`}
+            hidden={page !== i}
+          >
+            <Page {...leaf} />
+          </div>
+        ))}
+        <div className="leaf" hidden={page !== story}>
+          <StoryLeaf {...leaf} />
+        </div>
+        <p className="folio">
+          <span>D&amp;D 2024</span>
+          <span>{page === story ? "Foglio facoltativo" : `${page + 1}/4`}</span>
+        </p>
+        {reading && (
+          <EntryDialog
+            key={reading}
+            entry={reading}
+            close={() => read(undefined)}
+          />
+        )}
+      </div>
+    </ReadVoice.Provider>
   );
 }
 

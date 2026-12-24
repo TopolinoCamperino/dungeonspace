@@ -256,7 +256,6 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     "Competenza · Percezione": "1",
   });
   const preview = page.locator(".sheet-preview");
-  await preview.getByText("Tira una prova o un tiro salvezza").click();
   await preview.getByRole("button", { name: /Percezione/ }).click();
   await expect(preview.locator("output")).toContainText(
     /Percezione · .* \+2 =/,

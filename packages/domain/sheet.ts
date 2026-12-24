@@ -120,7 +120,7 @@ export function inFeet(fields: Record<string, string>) {
 }
 export function measure(name: string, value: string) {
   return (name === "Velocità" || name.endsWith(" · Gittata")) &&
-    /^\d+(?:[.,]\d+)?$/.test(value)
+    /^\d+(?:[.,]\d+)?(?:\/\d+)?$/.test(value)
     ? value + " ft"
     : value;
 }

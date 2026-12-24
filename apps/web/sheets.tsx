@@ -2300,6 +2300,11 @@ export function Sheets({
                 )
                 .map((name) => field(name))}
             </div>
+            <p>
+              Nell’equipaggiamento scrivi un oggetto per riga, ad esempio “Corda
+              × 2 · Zaino”. Nelle risorse indica gli usi rimasti e massimi, ad
+              esempio “Ira 2/3 · riposo lungo”.
+            </p>
           </fieldset>
           <button
             type="button"

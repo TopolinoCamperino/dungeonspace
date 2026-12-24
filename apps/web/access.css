@@ -245,24 +245,10 @@
 
 .portal
   .character-sheets
-  button:not(.check-list button, .review-links button, .score-builder button),
+  button:not(.leaves button, .review-links button, .score-builder button),
 .portal .catalog button:not(.spell-link) {
   border-radius: 24px;
   padding-inline: 18px;
-}
-.portal .sheet-statline,
-.portal .sheet-statline > div {
-  background: transparent;
-}
-.portal .sheet-statline {
-  gap: 10px 0;
-  padding: 14px 8px;
-}
-.portal .sheet-statline dd:not(.sheet-modifier) {
-  font: 40px/1 var(--titolo);
-}
-.portal .sheet-statline dd.sheet-modifier {
-  font-size: 18px;
 }
 
 /* The entrance: a room of doors, with the form hung on the one in front. */

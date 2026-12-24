@@ -402,7 +402,7 @@ export async function resolveDetail(
     references,
   };
 }
-type Spell = {
+export type Spell = {
   level: number;
   school: string;
   meta?: { ritual?: boolean };
@@ -454,7 +454,7 @@ const shapes: Record<string, string> = {
   cube: "Cubo",
   line: "Linea",
 };
-function spellFacts(s: Spell) {
+export function spellFacts(s: Spell) {
   const { distance: d, type } = s.range;
   const duration = s.duration[0];
   const { v, s: somatic, m } = s.components;
