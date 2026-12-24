@@ -14,11 +14,31 @@ import { hasLibrary } from "./static-catalog";
 import { spellKey, type SpellInfo } from "../../packages/domain/magic";
 
 type Props = {
+  locked?: boolean;
   guide?: Guidance;
   fields: Fields;
   change: (fields: Fields) => void;
 };
 export const coins = ["Rame", "Argento", "Electrum", "Oro", "Platino"];
+export const profile = [
+  "Nome del giocatore",
+  "Genere",
+  "Età",
+  "Altezza (cm)",
+  "Peso (kg)",
+  "Occhi",
+  "Pelle",
+  "Capelli",
+  "Fede",
+];
+export const narrative = [
+  "Personalità",
+  "Ideali",
+  "Legami",
+  "Difetti",
+  "Storia personale",
+  "Alleati e organizzazioni",
+];
 export const story = [
   "Aspetto",
   "Storia e personalità",
@@ -130,6 +150,7 @@ function makeInput({ fields, change }: Props) {
 }
 export function Checks({
   guide,
+  locked,
   fields,
   change,
   readOnly = false,
@@ -137,6 +158,7 @@ export function Checks({
 }:
   | (Props & { readOnly?: false; playable?: never })
   | {
+      locked?: never;
       guide?: never;
       fields: Fields;
       readOnly: true;
@@ -191,6 +213,13 @@ export function Checks({
               <b>{signed(bonus)}</b>
             </button>
           );
+        if (
+          guide &&
+          (!skills[name] ||
+            !guide.canTrain(name) ||
+            (guide.background.includes(name) && !guide.canMaster(name)))
+        )
+          return null;
         return (
           <div className="check-row" key={name}>
             <span>
@@ -202,23 +231,26 @@ export function Checks({
             <select
               aria-label={"Competenza " + name}
               disabled={
-                !!guide &&
-                (!skills[name] ||
-                  !guide.canTrain(name) ||
-                  (guide.background.includes(name) && !guide.canMaster(name)))
+                (locked && !skills[name]) ||
+                (!!guide &&
+                  (!skills[name] ||
+                    !guide.canTrain(name) ||
+                    (guide.background.includes(name) &&
+                      !guide.canMaster(name))))
               }
               value={fields[rank] || "0"}
               onChange={(e) => change({ ...fields, [rank]: e.target.value })}
             >
-              <option disabled={guide?.background.includes(name)} value="0">
-                Base
-              </option>
+              {!guide?.background.includes(name) && (
+                <option value="0">Base</option>
+              )}
               <option value="1">Competenza</option>
               {skills[name] && (!guide || guide.canMaster(name)) && (
                 <option value="2">Maestria</option>
               )}
             </select>
             <input
+              readOnly={locked}
               aria-label={"Bonus finale " + name}
               type="number"
               placeholder={signed(bonus)}
@@ -355,40 +387,97 @@ export function SheetDetails({
   lockFeats?: boolean;
   spells?: Map<string, SpellInfo>;
   guided?: boolean;
-  part: "identity" | "checks" | "gear" | "magic" | "play";
+  part:
+    "profile" | "languages" | "identity" | "checks" | "gear" | "magic" | "play";
 }) {
   const props = { fields, change };
   const input = makeInput(props);
   const derived = calculated(fields);
   switch (part) {
+    case "languages":
+      if (lockFeats) {
+        const selected = (fields.Linguaggi || "Comune").split(", ");
+        const languages = [
+          "Comune gestuale",
+          "Draconico",
+          "Elfico",
+          "Gigante",
+          "Gnomesco",
+          "Goblin",
+          "Halfling",
+          "Nanico",
+          "Orchesco",
+        ];
+        return (
+          <>
+            <p>Lingue · Comune e altre due a scelta</p>
+            {[1, 2].map((i) => (
+              <label key={i}>
+                Lingua {i}
+                <select
+                  value={selected[i] || ""}
+                  onChange={(event) => {
+                    selected[i] = event.target.value;
+                    change({ ...fields, Linguaggi: selected.join(", ") });
+                  }}
+                >
+                  <option value="">Scegli</option>
+                  {languages.map((name) => (
+                    <option disabled={selected[3 - i] === name} key={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            {!hasLibrary && input("Strumenti")}
+          </>
+        );
+      }
+      return (
+        <>
+          {input("Linguaggi", { hint: "Comune, Elfico, Nanico" })}
+          <small>Comune e altre due lingue separate da virgole.</small>
+          {!hasLibrary && input("Strumenti")}
+        </>
+      );
+    case "profile":
     case "identity":
       return (
         <>
           <div className="origin-grid">
-            {input("Taglia", {
-              choices: [
-                "Minuscola",
-                "Piccola",
-                "Media",
-                "Grande",
-                "Enorme",
-                "Mastodontica",
-              ],
-            })}
+            {part === "identity" &&
+              input("Taglia", {
+                choices: [
+                  "Minuscola",
+                  "Piccola",
+                  "Media",
+                  "Grande",
+                  "Enorme",
+                  "Mastodontica",
+                ],
+              })}
             {input("Allineamento", { hint: "Es. Neutrale buono" })}
-            {input("Punti esperienza", { min: 0 })}
+            {part === "identity" && input("Punti esperienza", { min: 0 })}
+            {profile.map((name, i) =>
+              input(name, i >= 2 && i <= 4 ? { min: 0 } : {}),
+            )}
             {!hasLibrary && Number(fields.Livello) >= 3 && input("Sottoclasse")}
           </div>
-          {input("Linguaggi", {
-            large: true,
-            hint: "Comune e due lingue a scelta",
-          })}
-          <p>
-            Parti dal Comune e scegli altre due lingue. Annota eventuali lingue
-            extra della classe.
-          </p>
+          {part === "identity" && (
+            <>
+              {input("Linguaggi", {
+                large: true,
+                hint: "Comune e due lingue a scelta",
+              })}
+              <p>
+                Parti dal Comune e scegli altre due lingue. Annota eventuali
+                lingue extra della classe.
+              </p>
+            </>
+          )}
           <div className="origin-grid">
-            {story
+            {[...narrative, ...(part === "profile" ? ["Aspetto"] : story)]
               .filter((name) => !lockFeats || name !== "Talenti aggiuntivi")
               .map((name) => input(name, { large: true }))}
           </div>
@@ -398,19 +487,27 @@ export function SheetDetails({
       return (
         <>
           <div className="origin-grid">
-            {input("Bonus di competenza", {
-              min: 0,
-              hint: "+" + training(fields),
-            })}
-            {input("Percezione passiva", {
-              min: 0,
-              hint: derived["Percezione passiva"],
-            })}
+            {!lockFeats && (
+              <>
+                {input("Bonus di competenza", {
+                  min: 0,
+                  hint: "+" + training(fields),
+                })}
+                {input("Percezione passiva", {
+                  min: 0,
+                  hint: derived["Percezione passiva"],
+                })}
+              </>
+            )}
           </div>
           <p>
-            Il numero accanto a ogni prova include la competenza. Inserisci un
-            totale nel campo a destra per sostituirlo. Svuotalo per ripristinare
-            il calcolo.
+            Il numero accanto a ogni prova include la competenza.{" "}
+            {!lockFeats && (
+              <>
+                Inserisci un totale nel campo a destra per sostituirlo. Svuotalo
+                per ripristinare il calcolo.
+              </>
+            )}
           </p>
           {guide && (
             <p>
@@ -426,14 +523,14 @@ export function SheetDetails({
                 a Libera. {guide.skillErrors.join(", ")}
               </p>
             )}
-          <Checks {...props} guide={guide} />
+          <Checks {...props} locked={lockFeats} guide={guide} />
         </>
       );
     case "gear":
       return (
         <>
           <div className="origin-grid">
-            {gear.slice(0, 3).map((name) => input(name))}
+            {!lockFeats && gear.slice(0, 3).map((name) => input(name))}
             {input("Scudo", { check: true })}
           </div>
           <p>
@@ -459,31 +556,48 @@ export function SheetDetails({
       return (
         <>
           <div className="origin-grid">
-            {input("Caratteristica magica", { choices: stats })}
-            {["Modificatore magico", "CD incantesimi", "Attacco magico"].map(
-              (name) => input(name, { min: -99, hint: derived[name] }),
+            {lockFeats ? (
+              <p>
+                {fields["Caratteristica magica"]} · CD{" "}
+                {derived["CD incantesimi"] || "—"} · Attacco{" "}
+                {derived["Attacco magico"] || "—"} · Slot di primo livello{" "}
+                {fields["Slot 1 totali"] || 0}
+              </p>
+            ) : (
+              <>
+                {input("Caratteristica magica", { choices: stats })}
+                {[
+                  "Modificatore magico",
+                  "CD incantesimi",
+                  "Attacco magico",
+                ].map((name) => input(name, { min: -99, hint: derived[name] }))}
+              </>
             )}
           </div>
-          <p>
-            Per i trucchetti indica livello 0. Registra gli slot totali e quelli
-            già spesi.
-          </p>
-          <div className="slot-grid">
-            {slotLevels.map((level) => (
-              <div key={level}>
-                <b>{level}°</b>
-                {input("Slot " + level + " totali", {
-                  label: "Totali",
-                  min: 0,
-                })}
-                {input("Slot " + level + " spesi", {
-                  label: "Spesi",
-                  min: 0,
-                  max: Number(fields["Slot " + level + " totali"] || 0),
-                })}
+          {!lockFeats && (
+            <>
+              <p>
+                Per i trucchetti indica livello 0. Registra gli slot totali e
+                quelli già spesi.
+              </p>
+              <div className="slot-grid">
+                {slotLevels.map((level) => (
+                  <div key={level}>
+                    <b>{level}°</b>
+                    {input("Slot " + level + " totali", {
+                      label: "Totali",
+                      min: 0,
+                    })}
+                    {input("Slot " + level + " spesi", {
+                      label: "Spesi",
+                      min: 0,
+                      max: Number(fields["Slot " + level + " totali"] || 0),
+                    })}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
           <Entries
             {...props}
             kind="Incantesimo preparato"

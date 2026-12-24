@@ -62,5 +62,17 @@ begin
  perform set_config('request.jwt.claim.sub',player,true);
  if exists(select from public.sheets(cid,sid)) then raise exception 'private';end if;
  begin perform public.save_sheet(cid,sid,2,player::uuid,data,'Tentativo');raise exception 'stolen';exception when insufficient_privilege then null;end;
+ begin perform public.delete_sheet(cid,sid,2);raise exception 'foreign sheet deleted';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',owner_id,true);
+ perform public.place_piece(cid,'Sala',sid);
+ begin perform public.delete_sheet(cid,sid,1);raise exception 'stale deletion';exception when sqlstate 'PT409' then null;end;
+ perform public.delete_sheet(cid,sid,2);
+ if exists(select from public.sheets(cid,sid)) or exists(select from public.pieces(cid) p where p.sheet=sid)
+ then raise exception 'history or piece still visible'; end if;
+ perform set_config('request.jwt.claim.sub',player,true);
+ perform public.save_sheet(cid,sid,0,player::uuid,data,'Personaggio');
+ perform public.delete_sheet(cid,sid,1);
+ if exists(select from public.sheets(cid,sid)) then raise exception 'own sheet still visible';end if;
+ if has_function_privilege('anon','public.delete_sheet(uuid,uuid,integer)','execute') then raise exception 'anon';end if;
 end $$;
 rollback;

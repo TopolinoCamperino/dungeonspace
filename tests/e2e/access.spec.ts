@@ -265,9 +265,7 @@ test("portale mobile da tastiera senza scorrimento orizzontale", async ({
   ).toBe(true);
 });
 
-test("il giocatore consulta il compendio e torna alla bozza da tastiera", async ({
-  page,
-}) => {
+test("la creazione guidata non apre il compendio", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.addInitScript(() =>
     localStorage.setItem(
@@ -297,18 +295,14 @@ test("il giocatore consulta il compendio e torna alla bozza da tastiera", async 
   await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).click();
   await page.getByText("Nuova scheda", { exact: true }).click();
-  const name = page.getByLabel("Nome", { exact: true });
-  await name.fill("Olmo");
-  await page
-    .getByRole("button", { name: "Consulta il compendio" })
-    .press("Enter");
-  await expect(page.locator("#catalogo")).toBeFocused();
-  await page.getByLabel("Cerca per nome").fill("Lume");
-  await page.getByRole("button", { name: "Vai alle schede" }).press("Enter");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Identità" })).toBeFocused();
-  await expect(name).toBeInViewport();
-  await expect(name).toHaveValue("Olmo");
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Consulta il compendio" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("dialog").getByLabel("Modalità scheda"),
+  ).toHaveCount(0);
 });
 
 test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
