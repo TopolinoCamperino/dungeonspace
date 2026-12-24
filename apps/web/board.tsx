@@ -533,10 +533,11 @@ export function Board({
                 className="turn-call"
                 key={fight.round + active.id}
                 aria-hidden="true"
-              >
-                <small>Round {fight.round}</small>
-                {active.control && !board.dm ? "Tocca a te" : active.label}
-              </div>
+                data-round={"Round " + fight.round}
+                data-who={
+                  active.control && !board.dm ? "Tocca a te" : active.label
+                }
+              />
             )}
             {mode === "Misura" && (
               <div className="distance" aria-live="polite">

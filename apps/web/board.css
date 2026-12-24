@@ -760,7 +760,11 @@
   pointer-events: none;
   opacity: 0;
 }
-.turn-call small {
+.turn-call::after {
+  content: attr(data-who);
+}
+.turn-call::before {
+  content: attr(data-round);
   display: block;
   font: 20px/1.4 var(--testo);
   letter-spacing: 0;
