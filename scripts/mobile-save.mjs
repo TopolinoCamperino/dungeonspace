@@ -19,21 +19,16 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await sheets.click();
   await button("Nuova scheda").click();
   await picker.selectOption({ label: "Prova class" });
-  await button("Consulta il compendio").click();
-  await guest.getByLabel("Cerca per nome").fill("Prova class");
-  await expect(guest.locator(".catalog li")).toContainText(["Prova class"]);
-  await button("Vai alle schede").click();
   await button("Continua").click();
-  await guest.getByLabel("Specie (manuale)").fill("Umano");
+  await guest.getByLabel("Specie di base").selectOption("Umano");
   await button("Continua").click();
-  await guest.getByLabel("Background (manuale)").fill("Guida");
+  await guest.getByLabel("Background di base").selectOption("Guida");
   await button("Continua").click();
   await guest.getByLabel("CA", { exact: true }).fill("12");
   await guest.getByLabel("PF massimi", { exact: true }).fill("10");
   await guest.getByLabel("Velocità", { exact: true }).fill("30");
   for (let step = 1; step < 4; step++) await button("Continua").click();
-  await guest.getByText("Incantesimi e slot", { exact: true }).click();
-  await notes.fill("Nota manuale");
+
   await button("Continua").click();
   await button("Continua").click();
   await name.fill("Olmo");
@@ -44,6 +39,7 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await expect(guest.getByLabel("Modificatori per forza", { exact: true })).toHaveJSProperty("readOnly", true);
   await guest.getByLabel("Cerca incantesimo").fill("Prova spell");
   await spell.check();
+  await notes.fill("Nota manuale");
   await save("Apprendimento", 2);
   await guest.reload();
   await sheets.click();
@@ -68,7 +64,7 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   assert.deepEqual(versions.map((v) => v.revision), [2, 1]);
   for (const { data } of versions) {
     assert.equal(data.fields.Nome, "Olmo");
-    assert.equal(data.fields.Incantesimi, "Nota manuale");
+    if(data.spellbook) assert.equal(data.fields.Incantesimi, "Nota manuale");
     assert.equal(data.origins.class.label, "Prova class");
   }
   assert.deepEqual(versions[1].data.spellbook ?? {}, {});

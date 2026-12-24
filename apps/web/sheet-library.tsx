@@ -72,6 +72,7 @@ function OriginMenu({
   link,
   label,
   free,
+  allowManual,
   characterClass,
   add,
   setText,
@@ -82,6 +83,7 @@ function OriginMenu({
   link?: BookRef;
   label: string;
   free: boolean;
+  allowManual: boolean;
   characterClass: string;
   add: (choice: BookChoice) => void;
   setText: (value: string) => void;
@@ -130,7 +132,7 @@ function OriginMenu({
               {r.label}
             </option>
           ))}
-          {(free || category !== "feat") && (
+          {allowManual && (free || category !== "feat") && (
             <option value="manual">Inserisci a mano…</option>
           )}
         </select>
@@ -174,6 +176,8 @@ function OriginMenu({
 export function SheetLibrary({
   section,
   stage,
+  creating = false,
+  wizardBook = false,
   masteryCount = 0,
   links,
   characterClass = "",
@@ -189,6 +193,8 @@ export function SheetLibrary({
   children,
 }: {
   masteryCount?: number;
+  creating?: boolean;
+  wizardBook?: boolean;
   stage?: "class" | "race" | "background" | "features";
   section?: keyof typeof titles;
   links: BookRef[];
@@ -316,6 +322,13 @@ export function SheetLibrary({
   const term = normalize(query);
   const results = available.filter(
     (r) =>
+      (!creating ||
+        !magic ||
+        (!guide?.fixed.has(spellKey(r.label)) &&
+          ((r.level === 0 && (guide?.canAdd(r) ?? true)) ||
+            (r.level === 1 &&
+              guide?.canAdd(r) &&
+              (wizardBook || guide.canAddGranted(r)))))) &&
       (!magic ||
         !guidedClass ||
         (guide?.className && !extras
@@ -392,6 +405,7 @@ export function SheetLibrary({
             return (
               <OriginMenu
                 free={free}
+                allowManual={!creating}
                 key={category}
                 category={category}
                 rows={
@@ -702,7 +716,7 @@ export function SheetLibrary({
         index &&
         (stage !== "features" || free || available.length > 0) && (
           <>
-            {magic && guidedClass && (
+            {magic && guidedClass && !creating && (
               <label>
                 <input
                   type="checkbox"

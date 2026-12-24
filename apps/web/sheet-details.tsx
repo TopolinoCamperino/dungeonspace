@@ -213,6 +213,13 @@ export function Checks({
               <b>{signed(bonus)}</b>
             </button>
           );
+        if (
+          guide &&
+          (!skills[name] ||
+            !guide.canTrain(name) ||
+            (guide.background.includes(name) && !guide.canMaster(name)))
+        )
+          return null;
         return (
           <div className="check-row" key={name}>
             <span>
@@ -234,9 +241,9 @@ export function Checks({
               value={fields[rank] || "0"}
               onChange={(e) => change({ ...fields, [rank]: e.target.value })}
             >
-              <option disabled={guide?.background.includes(name)} value="0">
-                Base
-              </option>
+              {!guide?.background.includes(name) && (
+                <option value="0">Base</option>
+              )}
               <option value="1">Competenza</option>
               {skills[name] && (!guide || guide.canMaster(name)) && (
                 <option value="2">Maestria</option>

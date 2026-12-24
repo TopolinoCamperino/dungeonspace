@@ -1,3 +1,10 @@
+import {
+  automaticMagic,
+  spellList,
+  type SpellInfo,
+} from "../../packages/domain/magic";
+import type { Fields } from "../../packages/domain/creation";
+import type { Guidance } from "../../packages/domain/guidance";
 import { bookRefs, type BookRef } from "../../packages/domain/sheet-library";
 import { SheetLibrary } from "./sheet-library";
 import {
@@ -40,6 +47,7 @@ export function SheetPreview({
   origins,
   spellbook,
   library,
+  guide,
   playable = false,
 }: {
   fields: Record<string, string>;
@@ -47,6 +55,7 @@ export function SheetPreview({
   spellbook?: Spellbook;
   library?: BookRef[];
   playable?: boolean;
+  guide?: Guidance;
 }) {
   const level = Number(fields.Livello);
   const display = { ...calculated(fields) };
@@ -189,6 +198,15 @@ export function SheetPreview({
           )
         );
       })}
+      <AutomaticMagic
+        fields={{ ...fields, Classe: origins?.class?.label ?? fields.Classe }}
+        spells={spellList(
+          spellbook,
+          links.filter((r) => r.category === "spell"),
+          new Map(),
+        )}
+        guide={guide}
+      />
       {group("Magia e slot", [
         "Caratteristica magica",
         "Modificatore magico",
@@ -239,5 +257,27 @@ export function SheetPreview({
         </dl>
       )}
     </div>
+  );
+}
+
+export function AutomaticMagic({
+  fields,
+  spells,
+  guide,
+}: {
+  fields: Fields;
+  spells: Map<string, SpellInfo>;
+  guide?: Guidance;
+}) {
+  const automatic = automaticMagic(fields, spells, guide);
+  if (!automatic.size) return null;
+  return (
+    <Chapter title="Magie disponibili senza preparazione" expanded>
+      <ul>
+        {[...automatic].map(([key, name]) => (
+          <li key={key}>{name}</li>
+        ))}
+      </ul>
+    </Chapter>
   );
 }

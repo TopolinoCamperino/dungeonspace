@@ -385,6 +385,9 @@ export function guidance(
     invalid,
     limits,
     canAdd,
+    canAddGranted: (spell: SpellInfo) =>
+      extraSeats.some((seat) => seat.accepts(spell)) ||
+      fixed.has(spellKey(spell.label)),
     reviews,
     armor,
     martial,

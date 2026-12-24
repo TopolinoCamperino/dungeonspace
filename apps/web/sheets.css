@@ -673,3 +673,15 @@
 body.portal.sheet-window{margin:0;display:block;padding:clamp(10px,3vw,26px);background:#10140f;overflow:auto;height:auto}
 .sheet-window .character-sheets{max-width:920px;margin:auto}
 .window-tools{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+
+.portal .review-missing {
+  color: #ffb6b6;
+  background: #351c1d;
+  border: 1px solid #d78080;
+  padding: 10px 12px;
+  font-weight: 600;
+}
+.portal .review-missing ul {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+}

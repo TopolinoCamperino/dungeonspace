@@ -35,6 +35,7 @@ export function SpellPicker({
   cid,
   book = {},
   levels,
+  maxLevel,
   disabled = false,
   change,
 }: {
@@ -42,6 +43,7 @@ export function SpellPicker({
   cid: string;
   book?: Spellbook;
   levels?: Map<string, number>;
+  maxLevel?:number;
   disabled?: boolean;
   change: (b: Spellbook) => void;
 }) {
@@ -80,7 +82,7 @@ export function SpellPicker({
   const matching = [
     ...saved,
     ...(selectedOnly ? [] : (rows ?? []).filter((s) => !known.has(s.entry) &&
-      (levels?.get(s.version + "/" + s.entry) ?? 0) <= 1)),
+      (maxLevel===undefined || (levels?.get(s.version + "/" + s.entry) ?? Infinity) <= maxLevel))),
   ]
     .filter((s) => normalize(s.label).includes(term))
     .sort((a, b) => a.label.localeCompare(b.label, "it"));

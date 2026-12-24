@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("il giocatore consulta una voce e ritrova la classe nella bozza", async ({
+test("il giocatore seleziona la classe dal catalogo su telefono", async ({
   page,
 }) => {
   const ref = {
@@ -51,16 +51,14 @@ test("il giocatore consulta una voce e ritrova la classe nella bozza", async ({
   await page.getByText("Nuova scheda", { exact: true }).tap();
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
   await picker.selectOption({ label: "Custode" });
-  await page.getByRole("button", { name: "Consulta il compendio" }).tap();
-  await expect(page.locator(".catalog li")).toContainText("Custode");
-  const back = page.getByRole("button", { name: "Vai alle schede" });
-  await expect(back).toBeInViewport();
-  await back.tap();
-  await expect(picker).toBeInViewport();
-  await expect(picker.locator("option:checked")).toHaveText("Custode");
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(360);
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Consulta il compendio" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("dialog").getByLabel("Modalità scheda"),
+  ).toHaveCount(0);
 });
 
 test("il master conserva la bozza e il destinatario dopo l’anteprima", async ({

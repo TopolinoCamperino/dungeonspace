@@ -202,10 +202,22 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await master.getByRole("button", { name: "Campagne" }).click();
     await master.getByText("Schede personaggio", { exact: true }).click();
     await master.getByRole("button", { name: "Nuova scheda" }).click();
-    await master.getByText("Profili di esempio", { exact: true }).click();
-    await master.getByRole("button", { name: "Esploratrice" }).click();
-    for (let step = 0; step < 8; step++)
-      await master.getByRole("button", { name: "Continua", exact: true }).click();
+    const advance=()=>master.getByRole("button",{name:"Continua",exact:true}).click();
+    for(const [name,value] of [["Classe","Guerriero"],["Specie","Nano"],["Background","Soldato"]]){
+      await master.getByLabel(name+" di base",{exact:true}).selectOption(value);
+      await advance();
+    }
+    await advance();
+    await master.getByLabel("Competenza Percezione",{exact:true}).selectOption("1");
+    await master.getByLabel("Competenza Acrobazia",{exact:true}).selectOption("1");
+    await master.getByLabel("Lingua 1",{exact:true}).selectOption("Elfico");
+    await master.getByLabel("Lingua 2",{exact:true}).selectOption("Nanico");
+    await advance();
+    await master.getByLabel("Stile di combattimento",{exact:true}).selectOption("Tiro");
+    await advance();
+    await master.getByRole("button",{name:/Usa l’oro iniziale/}).click();
+    await advance();
+    await master.getByLabel("Nome",{exact:true}).fill("Esploratrice");
     await master
       .getByLabel("Assegnazione", { exact: true })
       .selectOption(player.user.id);
