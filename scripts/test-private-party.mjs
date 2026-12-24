@@ -270,6 +270,10 @@ async function run(dir) {
   await as(players[0]);
   assert.deepEqual(await query("select * from public.read_journal($1)", cid), []);
   assert.equal((await query("select id from public.campaigns where id=$1",cid)).length, 0);
+  // Access ends at once, the character stays on the board until the fight is over.
+  const [fighter] = await query("select sheet_id,campaign_id from public.my_characters()");
+  assert.equal(fighter.campaign_id, cid);
+  await assert.rejects(rpc("release_character($1,$2)", fighter.sheet_id), { code: "PT409" });
   await db.close();
   db = new PGlite({ loadDataDir: snapshot });
   await as(owner);

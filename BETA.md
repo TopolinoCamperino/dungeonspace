@@ -3,7 +3,7 @@
 ## Decisioni di prodotto del 20 dicembre 2026
 
 1. **Account personale.** Ogni persona può registrarsi liberamente con email e password. Lo stesso account serve per tutte le campagne. L’invito del master serve per entrare in una campagna esistente.
-2. **Home personale.** Dopo l’accesso si vedono solo le proprie campagne, il ruolo in ciascuna e la prossima sessione. Dalla home si può creare una campagna, accettare un invito e gestire la password. Gli strumenti di gioco appartengono alla campagna selezionata.
+2. **Home personale.** In alto al centro si passa fra Personaggi, Campagne e Compendio. All’accesso si apre Campagne, con le sole proprie campagne, il ruolo in ciascuna e la prossima sessione. Da lì si può creare una campagna e accettare un invito. Personaggi raccoglie le schede della persona, Compendio i manuali. Gli strumenti di gioco appartengono alla campagna selezionata.
 3. **Ruolo per campagna.** Una persona può essere giocatore in una campagna e master in un’altra. Chi crea una campagna ne diventa automaticamente master e proprietario. La proprietà abilita anche il trasferimento e l’eliminazione della campagna.
 4. **Creazione aperta a tutti gli utenti autenticati.** Anche chi partecipa solo come giocatore può creare una nuova campagna dalla home, senza interventi amministrativi.
 5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, gruppo e sessioni, tavolo e mappe, gestione e inviti. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Le mie campagne” riporta alla home.
@@ -28,14 +28,24 @@ Il modello di riferimento è la [scheda 2024](https://media.dndbeyond.com/compen
 
 Le abilità già assegnate non consumano le scelte di classe. I menu degli strumenti seguono le fonti selezionate. Skilled concede tre scelte complessive tra abilità e strumenti. Provare un Umano Guerriero per controllare i due menu distinti di talento e stile. I passaggi già raggiunti sono cliccabili. Cambiare un’origine richiede di riesaminare i passaggi successivi.
 
-Dalla lista, proprietario, master o assegnatario attuale possono eliminare una scheda con due conferme. Verificare che annullare ciascuna lasci la scheda intatta. La cancellazione definitiva comprende revisioni e pedine collegate e conserva il registro di combattimento. È bloccata per revisioni superate e pedine in uno scontro in corso. Richiede la migrazione `20261224010000_delete_sheet.sql`, disponibile online solo al rilascio da main. Collaudare con dati sintetici.
+### Personaggi e campagne
+
+Il personaggio appartiene al giocatore. Si crea dalla home anche senza campagne e gioca in una campagna alla volta.
+
+- **Entrare.** Il codice di invito da giocatore chiede con quale personaggio libero entrare. Chi non ne ha lo crea subito. Finché non si sceglie, il codice resta valido e non si entra. Chi è invitato come master entra senza personaggio.
+- **Ritirarsi.** «Ritira» rende libero il personaggio, con tutta la sua cronologia, e toglie le sue pedine. Può farlo il giocatore o il master, mai durante uno scontro. Il giocatore resta nella campagna e può portarci un altro personaggio con «Porta in campagna».
+- **Fine della partecipazione.** Rimuovere un membro o eliminare la campagna lascia i personaggi ai giocatori. Se il personaggio è in uno scontro, l’accesso del membro finisce subito e la scheda resta al tavolo finché lo scontro si chiude e qualcuno la ritira.
+- **Schede del master.** PNG e schede assegnate a un master restano della campagna e si eliminano con lei.
+- **Eliminare.** Il giocatore elimina i propri personaggi, il master solo le schede della campagna. Servono due conferme. La cancellazione definitiva comprende revisioni e pedine e conserva il registro di combattimento. È bloccata per revisioni superate e durante uno scontro.
+
+Le regole sono nella migrazione `20261224190000_free_characters.sql`. Le schede esistenti assegnate a un giocatore della campagna diventano sue e restano dove sono. Nessuna viene spostata o cancellata. Collaudare con dati sintetici.
 
 ### Punteggi iniziali
 
 - **Serie standard** propone l’ordine della classe. Scegliendo un altro valore si scambiano due caratteristiche. I sei valori sono 15, 14, 13, 12, 10 e 8.
 - **Acquisto a punti** parte da sei 8. Spendere 27 punti, al massimo 15 per caratteristica prima dei bonus. Passare a 14 e a 15 costa 2 punti per scatto, gli aumenti precedenti costano 1 punto ciascuno. Ridurre un valore rimborsa il costo. Il cambio di metodo conserva le due distribuzioni durante la creazione.
 - Per i 65 background riconosciuti, scegliere +1 alle tre caratteristiche ammesse oppure +2 e +1 a due diverse. Cambiare background ripristina la ripartizione +1/+1/+1. Per un nome personalizzato non riconosciuto i bonus automatici sono zero.
-- La scheda salva metodo, valori base e bonus in `data.abilities`. Dopo il salvataggio solo il master può correggere punteggi e modificatori. Per cambiare le caratteristiche ammesse dal background rivolgersi al master. Le revisioni preesistenti restano leggibili.
+- La scheda salva metodo, valori base e bonus in `data.abilities`. Dopo il salvataggio solo il master può correggere punteggi e modificatori, anche per i personaggi creati dalla home: serve prima portarli in campagna. Per cambiare le caratteristiche ammesse dal background rivolgersi al master. Le revisioni preesistenti restano leggibili.
 - Per applicare il controllo sul server serve la migrazione `20261222010000_ability_scores.sql`. Coordinare il rilascio dei client che creano schede sullo stesso Supabase prima di applicarla. I client precedenti non inviano la distribuzione e la creazione da giocatore verrebbe rifiutata.
 
 ### Scheda e manuali R2
@@ -99,13 +109,14 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 ## Collaudo da ripetere
 
 1. Registrare due account di prova. Con il primo creare una campagna e invitare il secondo come giocatore.
-2. Verificare che il secondo non veda la campagna prima del riscatto. Accettare l’invito e creare una seconda campagna.
+2. Verificare che il secondo non veda la campagna prima del riscatto. Accettare l’invito senza personaggi, annullare la creazione e controllare di non essere entrati. Riprovare creando il personaggio, poi creare una seconda campagna.
 3. Controllare i due ruoli nella stessa home. Passare da una campagna all’altra e verificare che schede, diario, inviti, mappe e permessi rimangano separati.
 4. Aprire il compendio nelle due campagne. Verificare che i 12 volumi siano disponibili in entrambe per ogni ruolo e che un visitatore senza accesso non possa leggerli.
 5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
 6. Da giocatore, creare una scheda di livello 1 nel popup. Consultare il compendio e tornare alla bozza, modificare un valore con “Indietro” e verificare riepilogo, PF iniziali e salvataggio. Ripetere a 360 px e verificare che una scheda annullata non appaia nell’elenco. Provare maestria, scudo, arma e incantesimo preparato, poi modificare un contatore da master e controllare la revisione del giocatore.
 7. Da telefono, passare dal compendio al diario. Come master, compilare una voce privata, selezionare un destinatario e aprire la sua anteprima. Tornando alla vista master, verificare che titolo, testo e destinatario restino invariati anche se il salvataggio fallisce. Se il destinatario lascia la campagna, scegliere di nuovo la visibilità prima di salvare. Passare alla chat e tornare alle schede.
 8. Al tavolo, scegliere un personaggio in “Scheda”, passare a chat e diario e tornare. La scelta deve restare.
+9. Dalla home ritirare un personaggio, modificarlo da libero e portarlo in un’altra campagna. Verificare che la prima non lo mostri più e che la cronologia sia completa.
 
 Il 20 dicembre 2026 la prova con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
 

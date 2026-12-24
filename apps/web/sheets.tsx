@@ -13,7 +13,7 @@ import {
 } from "../../packages/domain/level-one";
 import { Portrait } from "./portrait";
 import { characterOptions } from "../../packages/domain/character-options";
-import { readSheets, useSheetWindows } from "./sheet-window";
+import { readCharacters, readSheets, useSheetWindows } from "./sheet-window";
 import { guidance, type Source } from "../../packages/domain/guidance";
 import { ScoreBuilder } from "./score-builder";
 import {
@@ -83,6 +83,9 @@ export type Sheet = {
   author: string;
   reason: string;
   player: string;
+  /** Only in the list of the player: where the character is now. */
+  campaign_id?: string | null;
+  campaign?: string | null;
   data: {
     formula: string;
     abilities?: Allocation;
@@ -134,16 +137,27 @@ const stages = [
 
 export function Sheets({
   db,
-  cid,
+  cid: desk,
   uid,
-  players,
-  canAssign,
+  players = [],
+  canAssign = false,
+  home,
+  forge,
 }: {
   db: SupabaseClient;
-  cid: string;
+  /** The campaign whose sheets are listed. Without it, those of the player. */
+  cid?: string;
   uid: string;
-  players: string[];
-  canAssign: boolean;
+  players?: string[];
+  canAssign?: boolean;
+  home?: {
+    open: boolean;
+    /** Changes when a character entered a campaign elsewhere in the page. */
+    version: number;
+    bring: (sheet: Sheet) => void;
+  };
+  /** Only the guided creation, started at once, for who has to join with it. */
+  forge?: { done: (saved: Sheet) => void; cancel: () => void };
 }) {
   const [extraBackground, setBackground] =
     useState<ReturnType<typeof backgroundRule>>();
@@ -154,8 +168,11 @@ export function Sheets({
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
     [step, go] = useState(0),
-    [refresh, update] = useState(0);
+    [refresh, update] = useState(0),
+    [known, know] = useState(false);
   const windows = useSheetWindows();
+  const place = (s?: Sheet) => desk ?? s?.campaign_id ?? null;
+  const cid = place(sheet);
   const jumpTarget = useRef<number | undefined>(undefined);
   const [visited, visit] = useState<number[]>([]);
   const [toolRows, setTools] = useState<Awaited<ReturnType<typeof sheetIndex>>>(
@@ -179,37 +196,43 @@ export function Sheets({
         (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
   }, [creating, step]);
   useEffect(() => {
-    if (!visible) return;
+    if (!(desk ? visible : home?.open)) return;
     let active = true;
-    void readSheets(db, cid).then((rows) => {
+    void (desk ? readSheets(db, desk) : readCharacters(db)).then((rows) => {
       if (!active) return;
       if (!rows) {
-        warn("Schede non disponibili.");
+        warn(desk ? "Schede non disponibili." : "Personaggi non disponibili.");
         return;
       }
+      know(true);
       set(rows);
       windows.refresh(rows);
     });
     return () => {
       active = false;
     };
-  }, [db, cid, visible, refresh, windows]);
+  }, [db, desk, visible, home?.open, home?.version, refresh, windows]);
   const begin = useRef(startEditing);
   useEffect(() => {
     begin.current = startEditing;
   });
   // An open sheet can be edited here, unless another edit is under way.
-  const free = !sheet;
+  const free = !sheet,
+    forging = !!forge;
   useEffect(() => {
-    if (!free) return;
+    if (!free || forging) return;
     return windows.lend({
-      cid,
+      cid: desk,
       edit: (s) => {
         begin.current(s);
-        reveal("schede");
+        if (desk) reveal("schede");
       },
     });
-  }, [free, cid, windows]);
+  }, [free, forging, desk, windows]);
+  useEffect(() => {
+    if (forging) start();
+    // Only when the page asks for it.
+  }, [forging]);
   const fields = sheet?.data.fields ?? {};
   const inventory = useRef(new Map<string, Item>());
   const previous = useRef<Fields>({});
@@ -232,7 +255,7 @@ export function Sheets({
   );
   const classSkills = classSkillCount(rule);
   const [catalog, setCatalog] = useState<{
-    cid: string;
+    cid: string | null;
     levels: Map<string, number>;
   }>();
   const needLevels =
@@ -240,7 +263,7 @@ export function Sheets({
     (!hasLibrary || !!sheet.data.spellbook) &&
     (!creating || step >= 6);
   useEffect(() => {
-    if (!needLevels) return;
+    if (!needLevels || !cid) return;
     const controller = new AbortController();
     void db
       .rpc("compendium_page", {
@@ -1204,6 +1227,7 @@ export function Sheets({
     dialog.current?.close();
     edit(undefined);
     warn("");
+    forge?.cancel();
   }
   function start() {
     visit([]);
@@ -1270,7 +1294,7 @@ export function Sheets({
       if (error) {
         warn(
           error.code === "PT400"
-            ? "Punteggi o bonus non validi. Per modificare le caratteristiche salvate rivolgiti al master."
+            ? "Punteggi o bonus non validi. Le caratteristiche salvate può cambiarle solo il master della campagna."
             : error.code === "PT422"
               ? "Una scelta non è più disponibile. Aggiorna le origini o gli incantesimi e controlla le voci archiviate."
               : error.code === "PT409"
@@ -1281,6 +1305,11 @@ export function Sheets({
       }
       if (draft.revision === 0) {
         const saved = { ...draft, revision: 1 };
+        if (forge) {
+          dialog.current?.close();
+          forge.done(saved);
+          return;
+        }
         set((latest) => [saved, ...latest]);
         discard();
         windows.show({ db, cid, sheet: saved });
@@ -1314,7 +1343,7 @@ export function Sheets({
     warn("");
     try {
       const { error } = await db.rpc("delete_sheet", {
-        cid,
+        cid: place(target),
         sid: target.sheet_id,
         expected: target.revision,
       });
@@ -1336,12 +1365,47 @@ export function Sheets({
       update((n) => n + 1);
     }
   }
+  /** Back to its player, with its history and without its pieces. */
+  async function release(target: Sheet) {
+    const name = target.data.fields.Nome;
+    if (
+      busy ||
+      !window.confirm(
+        target.player === uid
+          ? `Ritirare ${name} dalla campagna? Torna libero con la sua cronologia. Le pedine collegate vengono rimosse.`
+          : `Ritirare ${name} dalla campagna? Torna al suo giocatore e tu non vedrai più la scheda. Le pedine collegate vengono rimosse.`,
+      )
+    )
+      return;
+    wait(true);
+    warn("");
+    try {
+      const { error } = await db.rpc("release_character", {
+        cid: place(target),
+        sid: target.sheet_id,
+      });
+      if (error)
+        warn(
+          error.code === "PT409"
+            ? "Il personaggio è in uno scontro. Concludilo prima di ritirarlo."
+            : "Ritiro non riuscito. Controlla i permessi e riprova.",
+        );
+      else windows.close(target.sheet_id);
+    } catch {
+      warn("Ritiro non confermato. Controlla la connessione.");
+    } finally {
+      wait(false);
+      update((n) => n + 1);
+    }
+  }
   function startEditing(s: Sheet) {
     windows.close(s.sheet_id);
     edit(s);
     warn("");
     history([]);
   }
+  // A character stays with its player, whoever edits it.
+  const settled = !creating && !!sheet && players.includes(sheet.player);
   const assignment = sheet && (
     <label>
       Assegnazione
@@ -1358,39 +1422,47 @@ export function Sheets({
       </select>
     </label>
   );
-  const origins = sheet && (
-    <SheetOrigins
-      only={stage === "features" ? undefined : stage}
-      creating={creating}
-      db={db}
-      cid={cid}
-      origins={sheet.data.origins}
-      change={(origins) => {
-        const updated = { ...fields };
-        for (const [slot, label] of identity)
-          if (origins[slot]) delete updated[label];
-        const changedClass = origins.class?.label !== originsOf?.class?.label;
-        if (changedClass) delete updated.Sottoclasse;
-        const library = links.filter((r) => {
-          if (r.additionalFeat) return true;
-          const slot = slotFor(r.category);
-          return slot
-            ? !origins[slot]
-            : r.category !== "subclass" || !changedClass;
-        });
-        edit({
-          ...sheet,
-          data: {
-            ...sheet.data,
-            fields: updated,
-            origins,
-            ...(links.length ? { library } : {}),
-          },
-        });
-      }}
-    />
-  );
-  const spellPicker = sheet && !hasLibrary && (
+  // The catalog of origins belongs to a campaign. The manuals do not.
+  const origins =
+    sheet && !cid ? (
+      <OriginHistory origins={sheet.data.origins} />
+    ) : (
+      sheet &&
+      cid && (
+        <SheetOrigins
+          only={stage === "features" ? undefined : stage}
+          creating={creating}
+          db={db}
+          cid={cid}
+          origins={sheet.data.origins}
+          change={(origins) => {
+            const updated = { ...fields };
+            for (const [slot, label] of identity)
+              if (origins[slot]) delete updated[label];
+            const changedClass =
+              origins.class?.label !== originsOf?.class?.label;
+            if (changedClass) delete updated.Sottoclasse;
+            const library = links.filter((r) => {
+              if (r.additionalFeat) return true;
+              const slot = slotFor(r.category);
+              return slot
+                ? !origins[slot]
+                : r.category !== "subclass" || !changedClass;
+            });
+            edit({
+              ...sheet,
+              data: {
+                ...sheet.data,
+                fields: updated,
+                origins,
+                ...(links.length ? { library } : {}),
+              },
+            });
+          }}
+        />
+      )
+    );
+  const spellPicker = sheet && cid && !hasLibrary && (
     <SpellPicker
       disabled={busy}
       db={db}
@@ -1436,7 +1508,7 @@ export function Sheets({
       />
     );
   }
-  const manualOrigins = sheet && !creating && (
+  const manualOrigins = sheet && (!creating || (!cid && !hasLibrary)) && (
     <div className="origin-grid">
       <datalist id="species-list">
         {speciesRules.map((c) => (
@@ -1476,33 +1548,20 @@ export function Sheets({
       )}
     </div>
   );
-  return (
-    <details
-      id="schede"
-      tabIndex={-1}
-      className="character-sheets"
-      onToggle={(e) => {
-        toggle(e.currentTarget.open);
-        history([]);
-      }}
-    >
-      <summary>
-        <Relic name="schede" />
-        Schede personaggio
-      </summary>
-      <button
-        type="button"
-        hidden={creating}
-        onClick={() => reveal("catalogo")}
-      >
-        Consulta il compendio
-      </button>
+  const content = (
+    <>
       {!sheet && error && <p role="alert">{error}</p>}
-      {!sheet && (
+      {!sheet && !forge && (
         <>
           <button type="button" className="sheet-primary" onClick={start}>
-            Nuova scheda
+            {desk ? "Nuova scheda" : "Nuovo personaggio"}
           </button>
+          {!desk && known && !list.length && (
+            <p>
+              Non hai ancora personaggi. Creane uno adesso, oppure quando entri
+              in una campagna.
+            </p>
+          )}
           {!!list.length && (
             <div className="character-cards">
               {list.map((s) => (
@@ -1517,7 +1576,9 @@ export function Sheets({
                   <button
                     type="button"
                     aria-haspopup="dialog"
-                    onClick={() => windows.show({ db, cid, sheet: s })}
+                    onClick={() =>
+                      windows.show({ db, cid: place(s), sheet: s })
+                    }
                   >
                     {String(s.data.fields.Nome)} · v{s.revision}
                   </button>
@@ -1531,7 +1592,36 @@ export function Sheets({
                       .filter(Boolean)
                       .join(" · ")}
                   </small>
+                  {!desk && (
+                    <p className={s.campaign_id ? "where" : "where free"}>
+                      {s.campaign_id
+                        ? "In «" + (s.campaign ?? "Campagna") + "»"
+                        : "Libero"}
+                    </p>
+                  )}
                   <div className="card-tools">
+                    {!desk && !s.campaign_id && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={"Porta in campagna " + s.data.fields.Nome}
+                        onClick={() => home?.bring(s)}
+                      >
+                        Porta in campagna
+                      </button>
+                    )}
+                    {(desk
+                      ? canAssign && players.includes(s.player)
+                      : s.campaign_id) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={"Ritira " + s.data.fields.Nome}
+                        onClick={() => void release(s)}
+                      >
+                        Ritira{desk ? "" : " dalla campagna"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       aria-label={
@@ -1541,7 +1631,8 @@ export function Sheets({
                     >
                       Modifica
                     </button>
-                    {(canAssign || s.player === uid) && (
+                    {(s.player === uid ||
+                      (canAssign && !players.includes(s.player))) && (
                       <button
                         type="button"
                         disabled={busy}
@@ -2091,7 +2182,7 @@ export function Sheets({
               {step === 8 && (
                 <>
                   {field("Nome")}
-                  {canAssign && assignment}
+                  {canAssign && !settled && assignment}
                   <p>Solo il nome del personaggio è obbligatorio.</p>
                   {details("profile")}
                   <Portrait
@@ -2227,7 +2318,7 @@ export function Sheets({
               onChange={(e) => change({ ...fields, Scelte: e.target.value })}
             />
           </label>
-          {canAssign && assignment}
+          {canAssign && !settled && assignment}
           <Chapter title="Identità, storia e capacità">
             {details("identity")}
           </Chapter>
@@ -2366,6 +2457,31 @@ export function Sheets({
             ))}
         </form>
       )}
+    </>
+  );
+  if (!desk) return <div className="character-sheets">{content}</div>;
+  return (
+    <details
+      id="schede"
+      tabIndex={-1}
+      className="character-sheets"
+      onToggle={(e) => {
+        toggle(e.currentTarget.open);
+        history([]);
+      }}
+    >
+      <summary>
+        <Relic name="schede" />
+        Schede personaggio
+      </summary>
+      <button
+        type="button"
+        hidden={creating}
+        onClick={() => reveal("catalogo")}
+      >
+        Consulta il compendio
+      </button>
+      {content}
     </details>
   );
 }

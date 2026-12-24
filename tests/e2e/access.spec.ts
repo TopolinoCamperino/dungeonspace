@@ -184,10 +184,28 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   await page.route("https://ds-test.supabase.co/**", async (route) => {
     const req = route.request(),
       path = new URL(req.url()).pathname;
-    if (path.endsWith("redeem_invite")) {
-      accepted = req.postDataJSON().code === "valid";
-      if (!accepted)
-        return route.fulfill({ status: 403, json: { message: "invalid" } });
+    if (path.endsWith("invite_preview"))
+      return route.fulfill({
+        json:
+          req.postDataJSON().code === "valid"
+            ? { campaign: "La cripta", role: "player" }
+            : null,
+      });
+    if (path.endsWith("my_characters"))
+      return route.fulfill({
+        json: [
+          {
+            sheet_id: "nira",
+            revision: 1,
+            player: "player",
+            campaign_id: null,
+            data: { formula: "manual-v1", fields: { Nome: "Nira" } },
+          },
+        ],
+      });
+    if (path.endsWith("join_campaign")) {
+      expect(req.postDataJSON()).toEqual({ code: "valid", hero: "nira" });
+      accepted = true;
       return route.fulfill({ json: "campaign" });
     }
     if (path.endsWith("session_list"))
@@ -240,6 +258,8 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   for (const code of ["invalid", "valid"]) {
     await page.getByLabel("Codice di invito").fill(code);
     await page.getByText("Accetta invito").click();
+    if (code === "valid")
+      await page.getByRole("button", { name: "Entra con Nira" }).click();
     await expect(page.getByRole("status")).toContainText(
       code === "valid" ? "accettato" : "non valido",
     );

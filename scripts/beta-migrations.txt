@@ -30,3 +30,4 @@
 20261221000100_compendium_equipment.sql
 20261222010000_ability_scores.sql
 20261224010000_delete_sheet.sql
+20261224190000_free_characters.sql
