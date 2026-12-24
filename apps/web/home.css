@@ -105,6 +105,10 @@
 .where.free::before {
   content: "○ ";
 }
+/* I nomi restano allineati anche se una carta ha un comando in più. */
+.room .character-card {
+  grid-template-rows: repeat(4, auto) 1fr;
+}
 .character-card .card-tools {
   flex-wrap: wrap;
   align-self: end;
