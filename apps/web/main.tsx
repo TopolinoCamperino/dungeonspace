@@ -1,4 +1,8 @@
 import { createRoot } from "react-dom/client";
+import "@fontsource/grenze/latin-400.css";
+import "@fontsource/grenze/latin-400-italic.css";
+import "@fontsource/grenze/latin-600.css";
+import "@fontsource/grenze-gotisch/latin-400.css";
 import "./style.css";
 const root = createRoot(document.getElementById("root")!);
 if (

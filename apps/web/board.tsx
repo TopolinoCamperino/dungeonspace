@@ -468,6 +468,10 @@ export function Board({
                   href={"data:image/png;base64," + board.png}
                 />
                 <defs>
+                  <radialGradient id="lantern">
+                    <stop offset=".3" stopColor="#efb850" stopOpacity=".55" />
+                    <stop offset="1" stopColor="#efb850" stopOpacity="0" />
+                  </radialGradient>
                   <pattern
                     id="cells"
                     width={board.step}
@@ -522,7 +526,7 @@ export function Board({
                       >
                         <circle
                           r=".32"
-                          fill="#10140f"
+                          fill="#0e0b13"
                           stroke={
                             board.opened.includes(i) ? "#c5ec8e" : "#ef8764"
                           }
@@ -532,7 +536,7 @@ export function Board({
                           textAnchor="middle"
                           y=".11"
                           fontSize=".32"
-                          fill="#f2e8cf"
+                          fill="#e6dccb"
                         >
                           {i + 1}
                         </text>
@@ -556,24 +560,27 @@ export function Board({
                       >
                         <title>{t.label}</title>
                         {t.id === fight?.current && (
-                          <path
-                            d="M0 -.63 .63 0 0 .63 -.63 0Z"
-                            fill="none"
-                            stroke="#cdcf83"
-                            strokeWidth=".055"
-                          />
+                          <>
+                            <circle r="1.7" fill="url(#lantern)" />
+                            <path
+                              d="M0 -.66 .66 0 0 .66 -.66 0Z"
+                              fill="#efb850"
+                              stroke="#0e0b13"
+                              strokeWidth=".05"
+                            />
+                          </>
                         )}
                         <circle
                           r=".43"
-                          fill="#121610"
-                          stroke={t.id === selected ? "#e5f57e" : "#faebcb"}
+                          fill="#0e0b13"
+                          stroke={t.id === selected ? "#ffd98a" : "#e6dccb"}
                           strokeWidth=".055"
                         />
                         {t.id === selected && (
                           <circle
                             r=".34"
                             fill="none"
-                            stroke="#e5f57e"
+                            stroke="#ffd98a"
                             strokeWidth=".025"
                           />
                         )}
@@ -581,8 +588,8 @@ export function Board({
                           textAnchor="middle"
                           y=".15"
                           fontSize=".44"
-                          fontFamily="Georgia"
-                          fill="#fff4dd"
+                          fontFamily="Grenze Gotisch, Georgia, serif"
+                          fill="#e6dccb"
                         >
                           {t.label.slice(0, 1)}
                         </text>
@@ -592,8 +599,8 @@ export function Board({
                 {start && (
                   <g
                     transform={"scale(" + board.step + ")"}
-                    stroke="#f8efad"
-                    fill="#10140f"
+                    stroke="#ffd98a"
+                    fill="#0e0b13"
                     strokeWidth=".065"
                   >
                     {end && (

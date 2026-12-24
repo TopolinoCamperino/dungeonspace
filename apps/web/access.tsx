@@ -9,7 +9,7 @@ import { Journal } from "./journal";
 import { Sessions } from "./sessions";
 import { Compendium } from "./compendium";
 import { configureBooks } from "./static-catalog";
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, type CSSProperties, type FormEvent } from "react";
 import {
   createClient,
   type Session,
@@ -294,12 +294,21 @@ function Lobby({
       return null;
     }
   });
+  const [last, remember] = useState(() => {
+    try {
+      return localStorage.getItem("last-" + selectionKey);
+    } catch {
+      return null;
+    }
+  });
   const [creating, create] = useState(false);
   function choose(id: string | null) {
     select(id);
     create(false);
     setMessage("");
+    if (id) remember(id);
     try {
+      if (id) localStorage.setItem("last-" + selectionKey, id);
       if (id) sessionStorage.setItem(selectionKey, id);
       else sessionStorage.removeItem(selectionKey);
     } catch {
@@ -310,6 +319,10 @@ function Lobby({
   const [failed, fail] = useState(false);
   const [calendar, changed] = useState(0);
   const current = list.find((c) => c.id === chosen);
+  // The last campaign opened on this device is the lit door.
+  const doors = [...list].sort(
+    (a, b) => Number(b.id === last) - Number(a.id === last),
+  );
   useEffect(() => {
     if (loading) return;
     document
@@ -430,26 +443,6 @@ function Lobby({
       </div>
       {!current && !loading && (
         <>
-          <div className="atlas-title">
-            <h1 id="campagne" tabIndex={-1}>
-              Le tue campagne
-            </h1>
-            <div>
-              <button onClick={() => reveal("codice")}>
-                Unisciti con codice
-              </button>
-              <button
-                className="resume"
-                aria-expanded={creating}
-                onClick={() => {
-                  create(!creating);
-                  if (!creating) requestAnimationFrame(() => reveal("nuova"));
-                }}
-              >
-                Nuova campagna
-              </button>
-            </div>
-          </div>
           {creating && (
             <form
               className="redeem"
@@ -539,31 +532,92 @@ function Lobby({
           </div>
         </div>
       )}
-      {!current && list.length > 0 && (
-        <>
-          <div className="adventures">
-            {list.map((c, i) => (
+      {!current && !loading && (
+        <div className="doors">
+          {list.length > 0 && (
+            <div className="adventures">
+              {doors.map((c, i) => (
+                <button
+                  key={c.id}
+                  style={{ "--col": 2 + ((i - 1) % 3) } as CSSProperties}
+                  onClick={() => {
+                    choose(c.id);
+                  }}
+                >
+                  <span
+                    className={"arch " + ["abbey", "forest", "tower"][i % 3]}
+                    aria-hidden="true"
+                  />
+                  <strong>{c.name}</strong>
+                  <span>{roleLabel(c)}</span>
+                  <Schedule db={db} cid={c.id} version={refresh + calendar} />
+                  <span className="enter" aria-hidden="true">
+                    Apri la campagna
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="doors-title">
+            <h1 id="campagne" tabIndex={-1}>
+              Quale porta apri stanotte?
+            </h1>
+            <div>
               <button
-                key={c.id}
+                className="resume"
+                aria-expanded={creating}
                 onClick={() => {
-                  choose(c.id);
+                  create(!creating);
+                  if (!creating) requestAnimationFrame(() => reveal("nuova"));
                 }}
               >
-                <span
-                  className={i % 2 ? "tower" : "forest"}
-                  aria-hidden="true"
-                />
-                <strong>{c.name}</strong>
-                <span>{roleLabel(c)}</span>
-                <Schedule db={db} cid={c.id} version={refresh + calendar} />
-                <span aria-hidden="true">→</span>
+                Nuova campagna
               </button>
-            ))}
+              <button onClick={() => reveal("codice")}>
+                Unisciti con codice
+              </button>
+            </div>
           </div>
-        </>
+          <form
+            className="redeem"
+            style={
+              { "--col": 2 + (((doors.length || 1) - 1) % 3) } as CSSProperties
+            }
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const code = String(new FormData(form).get("code")).trim();
+              if (!code) return;
+              void perform(async () => {
+                const { data, error } = await db.rpc("redeem_invite", { code });
+                if (error) {
+                  setMessage(
+                    "Invito non valido per questo account, scaduto o già usato.",
+                  );
+                  return;
+                }
+                form.reset();
+                if (typeof data === "string") choose(data);
+                setMessage("Invito accettato.");
+                update((n) => n + 1);
+              });
+            }}
+          >
+            <span className="arch" aria-hidden="true" />
+            <div>
+              <h2>Hai un codice?</h2>
+              <p>È monouso e vale per questo account.</p>
+            </div>
+            <label>
+              Codice di invito
+              <input id="codice" autoComplete="off" name="code" required />
+            </label>
+            <button disabled={busy}>Accetta invito</button>
+          </form>
+        </div>
       )}
       <div className="atlas-title">
-        <h2>{current ? "Strumenti della campagna" : "Partecipazione"}</h2>
+        <h2>{current ? "Strumenti della campagna" : "Il tuo account"}</h2>
         <button
           disabled={busy || loading}
           onClick={() => {
@@ -678,41 +732,6 @@ function Lobby({
         })}
       {!current && !loading && (
         <>
-          <form
-            className="redeem"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const code = String(new FormData(form).get("code")).trim();
-              if (!code) return;
-              void perform(async () => {
-                const { data, error } = await db.rpc("redeem_invite", { code });
-                if (error) {
-                  setMessage(
-                    "Invito non valido per questo account, scaduto o già usato.",
-                  );
-                  return;
-                }
-                form.reset();
-                if (typeof data === "string") choose(data);
-                setMessage("Invito accettato.");
-                update((n) => n + 1);
-              });
-            }}
-          >
-            <div>
-              <h2>Unisciti con codice</h2>
-              <p>
-                Inserisci il codice monouso ricevuto dal master per questo
-                account.
-              </p>
-            </div>
-            <label>
-              Codice di invito
-              <input id="codice" autoComplete="off" name="code" required />
-            </label>
-            <button disabled={busy}>Accetta invito</button>
-          </form>
           <details>
             <summary>Imposta password</summary>
             <form

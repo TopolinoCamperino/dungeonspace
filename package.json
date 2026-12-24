@@ -23,6 +23,8 @@
     "feature:finish": "node scripts/finish.mjs"
   },
   "dependencies": {
+    "@fontsource/grenze": "^5.3.1",
+    "@fontsource/grenze-gotisch": "^5.3.1",
     "@supabase/supabase-js": "^2.120.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

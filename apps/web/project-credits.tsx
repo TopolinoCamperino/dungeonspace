@@ -32,6 +32,11 @@ export function ProjectCredits() {
           . I contenuti fuori dallo SRD appartengono ai rispettivi titolari e
           non sono coperti da questa licenza.
         </p>
+        <h3>Caratteri</h3>
+        <p>
+          Grenze e Grenze Gotisch, di Omnibus-Type, con licenza{" "}
+          <a href="https://openfontlicense.org">SIL Open Font License 1.1</a>.
+        </p>
       </details>
     </footer>
   );

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("ingresso del Grimorio su telefono, tablet e desktop", async ({
+test("ingresso illustrato su telefono, tablet e desktop", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

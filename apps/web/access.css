@@ -5,33 +5,33 @@
   height: auto;
 }
 .portal .alignment input[type="range"] {
-  accent-color: #efc687;
+  accent-color: #efb850;
   padding: 0;
 }
 .portal {
-  --brass: #efc687;
-  --parchment: #f7eedc;
-  --muted: #b7c9c7;
-  --rule: #365153;
+  --brass: #efb850;
+  --parchment: #e6dccb;
+  --muted: #b3a2c6;
+  --rule: #4a3c5e;
   caret-color: var(--brass);
   display: grid;
   grid-template-columns: minmax(0, 540px);
   justify-content: center;
   align-content: center;
   padding: 32px 16px;
-  background: radial-gradient(ellipse at top, #234447, #101519 75%);
+  background: radial-gradient(ellipse at top, #2a2136, #0e0b13 75%);
   min-height: 100dvh;
 }
 .portal article {
   border: 1px solid var(--rule);
-  background: #142024;
+  background: #0e0b13;
   padding: clamp(20px, 5vw, 40px);
   border-radius: 18px;
   overflow-wrap: anywhere;
 }
 .portal .brand,
 .portal small {
-  color: #f2c578;
+  color: #efb850;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -42,7 +42,7 @@
 .portal p,
 .portal summary {
   line-height: 1.55;
-  color: #c5d6d3;
+  color: #b3a2c6;
 }
 .portal form,
 .portal label {
@@ -55,8 +55,8 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  background: #0f171b;
-  border: 1px solid #56706d;
+  background: #0e0b13;
+  border: 1px solid #806e96;
   border-radius: 6px;
   color: white;
   font: inherit;
@@ -69,7 +69,7 @@
 }
 .portal form button {
   background: var(--brass);
-  color: #19201f;
+  color: #0e0b13;
   font-weight: 650;
 }
 .portal .identity {
@@ -80,7 +80,7 @@
 }
 .portal .campaign {
   padding: 20px 0;
-  border-top: 1px solid #405456;
+  border-top: 1px solid #4a3c5e;
 }
 .portal h2 {
   margin: 8px 0;
@@ -89,10 +89,10 @@
   cursor: pointer;
 }
 .portal [role="status"] {
-  color: #87e3ca;
+  color: #efb850;
 }
 .portal :focus-visible {
-  outline: 2px solid #f2c578;
+  outline: 2px solid #efb850;
   outline-offset: 3px;
 }
 .portal article,
@@ -108,23 +108,23 @@
 }
 .portal details {
   padding-block: 3px;
-  border-bottom: 1px solid #36494a;
+  border-bottom: 1px solid #4a3c5e;
 }
 .portal summary {
   padding: 10px 4px;
   line-height: 24px;
-  color: #dfece7;
+  color: #e6dccb;
   font-weight: 600;
 }
 .portal summary::marker {
-  color: #efc687;
+  color: #efb850;
 }
 .portal details[open] > summary {
-  color: #efc687;
+  color: #efb850;
 }
 .portal textarea {
-  background: #0f171b;
-  border: 1px solid #76928e;
+  background: #0e0b13;
+  border: 1px solid #806e96;
   color: white;
   font: inherit;
   width: 100%;
@@ -137,7 +137,7 @@
 .portal input[type="checkbox"] {
   width: 22px;
   height: 22px;
-  accent-color: #efc687;
+  accent-color: #efb850;
 }
 .portal label:has(input[type="checkbox"]) {
   grid-template-columns: 24px 1fr;
@@ -153,20 +153,20 @@
   opacity: 0.72;
 }
 .portal [aria-pressed="true"] {
-  background: #e8c486;
-  color: #102024;
+  background: #efb850;
+  color: #0e0b13;
 }
 .portal input,
 .portal textarea,
 .portal select {
   font-size: 16px;
-  border-color: #78908d;
+  border-color: #806e96;
 }
 .portal section {
   display: block;
   border-radius: 10px;
   padding: 14px;
-  background: #0f191c;
+  background: #0e0b13;
   margin: 12px 0;
 }
 .portal section h3 {
@@ -183,21 +183,19 @@
   align-items: center;
   gap: 12px;
   color: var(--brass);
-  font:
-    600 16px Georgia,
-    serif;
+  font: 600 16px var(--testo);
   letter-spacing: 0.13em;
 }
 .portal ::selection {
   background: var(--brass);
-  color: #142024;
+  color: #0e0b13;
 }
 .portal.entrance {
-  --brass: #cdcf83;
-  --parchment: #f2e8cf;
-  --rule: #a39979;
-  --ink: #10140f;
-  --serif: "Times New Roman", "Liberation Serif", serif;
+  --brass: #efb850;
+  --parchment: #e6dccb;
+  --rule: #806e96;
+  --ink: #0e0b13;
+  --serif: var(--testo);
   --space: clamp(24px, 3.2vw, 72px);
   color-scheme: dark;
   color: var(--parchment);
@@ -214,7 +212,8 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, #10140f66 0%, #10140f99 37%, transparent 50%),
+    radial-gradient(circle at 67% 38%, #efb85026, transparent 26%),
+    linear-gradient(90deg, #0e0b13 0%, #0e0b13b3 37%, transparent 52%),
     url("./crypt.jpg") 65% 42% / cover no-repeat;
 }
 .portal.entrance article {
@@ -225,10 +224,8 @@
 }
 .entrance .brand {
   gap: clamp(10px, 1.3vw, 24px);
-  font:
-    600 clamp(32px, 3.75vw, 68px)/1 Georgia,
-    serif;
-  letter-spacing: -0.035em;
+  font: 400 clamp(32px, 3.75vw, 68px)/1 var(--titolo);
+  letter-spacing: normal;
   color: var(--parchment);
   text-transform: none;
   padding-bottom: clamp(16px, 2vw, 38px);
@@ -242,9 +239,9 @@
 }
 .entrance h1 {
   color: var(--parchment);
-  font: 600 clamp(48px, 5.93vw, 104px)/1.07 var(--serif);
+  font: 400 clamp(48px, 5.93vw, 104px)/0.95 var(--titolo);
   margin: 0 0 8px;
-  letter-spacing: -0.038em;
+  letter-spacing: normal;
 }
 .entrance p {
   margin: 0;
@@ -261,16 +258,17 @@
   gap: clamp(8px, 1vw, 16px);
 }
 .entrance input {
-  border: 1px solid #c1bba6;
-  background: #10140fdb;
+  border: 0;
+  border-bottom: 2px solid #806e96;
+  background: #0e0b1399;
   color: var(--parchment);
-  border-radius: 4px;
+  border-radius: 0;
   font: clamp(18px, 1.6vw, 26px)/1.3 var(--serif);
-  padding: 0.55em 0.85em;
+  padding: 0.55em 0.4em;
   min-height: 48px;
 }
 .entrance input::placeholder {
-  color: #acb19e;
+  color: #b3a2c6;
   opacity: 1;
 }
 .entrance form button {
@@ -279,10 +277,10 @@
   align-items: center;
   justify-content: center;
   gap: 0.6em;
-  font: 700 clamp(20px, 2.05vw, 36px)/1.2 var(--serif);
+  font: 600 clamp(20px, 1.8vw, 30px)/1.2 var(--serif);
   color: var(--ink);
   border: 1px solid var(--brass);
-  border-radius: 4px;
+  border-radius: 40px;
   min-height: 50px;
   padding: 0.42em;
 }
@@ -292,7 +290,7 @@
 }
 .entrance [role]:not(:empty) {
   margin-top: 16px;
-  font: 16px/1.5 system-ui;
+  font: 16px/1.5 var(--testo);
 }
 .entrance [role="alert"] {
   color: #ffb29a;
@@ -324,16 +322,16 @@
 .entrance .first-visit h2 {
   margin: 0 0 8px;
   color: var(--parchment);
-  font: 600 clamp(26px, 2.8vw, 48px)/1.12 var(--serif);
-  letter-spacing: -0.022em;
+  font: 400 clamp(26px, 2.8vw, 48px)/1.12 var(--titolo);
+  letter-spacing: normal;
 }
 .entrance .first-visit p {
   font-size: clamp(18px, 1.8vw, 30px);
 }
 @media (hover: hover) and (pointer: fine) {
   .entrance form button:enabled:hover {
-    background: #e2e49e;
-    border-color: #e2e49e;
+    background: #ffd98a;
+    border-color: #ffd98a;
   }
 }
 @media (min-width: 861px) and (max-aspect-ratio: 13/10) {
@@ -342,8 +340,10 @@
     margin-block: auto;
     background-size:
       cover,
+      cover,
       116% auto;
     background-position:
+      center,
       center,
       right center;
     mask-image: linear-gradient(transparent, black 22%, black 78%, transparent);
@@ -369,7 +369,7 @@
     margin-top: -12px;
     align-self: start;
     background:
-      linear-gradient(#10140f, transparent 30%),
+      linear-gradient(#0e0b13, transparent 30%),
       url("./crypt.jpg") right 42% / 158% auto no-repeat;
     mask-image: none;
   }
@@ -450,4 +450,45 @@
     margin-top: 16px;
     gap: 10px;
   }
+}
+
+.portal {
+  background: var(--ink, #0e0b13);
+}
+.portal .brand,
+.portal small {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.portal p {
+  font-size: 17px;
+}
+.portal button {
+  border-radius: 24px;
+}
+.portal ::placeholder {
+  color: #b3a2c6;
+  opacity: 1;
+}
+
+.portal
+  .character-sheets
+  button:not(.check-list button, .review-links button, .score-builder button),
+.portal .catalog button:not(.spell-link) {
+  border-radius: 24px;
+  padding-inline: 18px;
+}
+.portal .sheet-statline,
+.portal .sheet-statline > div {
+  background: transparent;
+}
+.portal .sheet-statline {
+  gap: 10px 0;
+  padding: 14px 8px;
+}
+.portal .sheet-statline dd:not(.sheet-modifier) {
+  font: 40px/1 var(--titolo);
+}
+.portal .sheet-statline dd.sheet-modifier {
+  font-size: 18px;
 }
