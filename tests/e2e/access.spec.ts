@@ -297,8 +297,8 @@ test("il giocatore consulta il compendio e torna alla bozza da tastiera", async 
   await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).click();
   await page.getByText("Nuova scheda", { exact: true }).click();
-  const name = page.getByLabel("Nome", { exact: true });
-  await name.fill("Olmo");
+  const characterClass = page.getByLabel("Classe (manuale)", { exact: true });
+  await characterClass.fill("Guerriero");
   await page
     .getByRole("button", { name: "Consulta il compendio" })
     .press("Enter");
@@ -306,9 +306,9 @@ test("il giocatore consulta il compendio e torna alla bozza da tastiera", async 
   await page.getByLabel("Cerca per nome").fill("Lume");
   await page.getByRole("button", { name: "Vai alle schede" }).press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Identità" })).toBeFocused();
-  await expect(name).toBeInViewport();
-  await expect(name).toHaveValue("Olmo");
+  await expect(page.getByRole("heading", { name: "Classe", exact: true })).toBeFocused();
+  await expect(characterClass).toBeInViewport();
+  await expect(characterClass).toHaveValue("Guerriero");
 });
 
 test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {

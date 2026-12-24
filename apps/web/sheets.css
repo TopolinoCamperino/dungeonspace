@@ -400,10 +400,15 @@
 }
 @container (max-width:580px) {
   .sheet-dialog-header ol {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
   }
   .sheet-dialog-header li {
-    font-size: 12px;
+    flex: 1;
+    font-size: 0;
+    padding: 0;
+  }
+  .sheet-dialog-header li[aria-current] {
+    border-width: 4px;
   }
   .check-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 54px;

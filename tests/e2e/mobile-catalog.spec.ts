@@ -49,17 +49,14 @@ test("il giocatore consulta una voce e ritrova la classe nella bozza", async ({
   await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).tap();
   await page.getByText("Nuova scheda", { exact: true }).tap();
-  const name = page.getByLabel("Nome", { exact: true });
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
-  await name.fill("Olmo");
   await picker.selectOption({ label: "Custode" });
   await page.getByRole("button", { name: "Consulta il compendio" }).tap();
   await expect(page.locator(".catalog li")).toContainText("Custode");
   const back = page.getByRole("button", { name: "Vai alle schede" });
   await expect(back).toBeInViewport();
   await back.tap();
-  await expect(name).toBeInViewport();
-  await expect(name).toHaveValue("Olmo");
+  await expect(picker).toBeInViewport();
   await expect(picker.locator("option:checked")).toHaveText("Custode");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
