@@ -423,7 +423,7 @@ export function SheetDetails({
                 </select>
               </label>
             ))}
-            {input("Strumenti")}
+            {!hasLibrary && input("Strumenti")}
           </>
         );
       }
@@ -431,7 +431,7 @@ export function SheetDetails({
         <>
           {input("Linguaggi", { hint: "Comune, Elfico, Nanico" })}
           <small>Comune e altre due lingue separate da virgole.</small>
-          {input("Strumenti")}
+          {!hasLibrary && input("Strumenti")}
         </>
       );
     case "profile":

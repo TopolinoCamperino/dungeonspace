@@ -55,7 +55,7 @@ export function traits(species: string, fields: Fields) {
 export type Item = {
   choice: BookChoice;
   quantity?: number;
-  price?: number;
+
   weight?: number;
   ac?: number;
   martial: boolean;
@@ -70,7 +70,7 @@ export function itemFacts(
 ): Item {
   return {
     choice,
-    price: typeof record.value === "number" ? record.value : undefined,
+
     weight: typeof record.weight === "number" ? record.weight : undefined,
     ac: typeof record.ac === "number" ? record.ac : undefined,
     martial: record.weaponCategory === "martial",
@@ -148,6 +148,7 @@ type Grant =
       quantity?: number;
       value?: number;
       equipmentType?: string;
+      equipmentTypes?: string[];
       special?: string;
     };
 export type Kit = Record<string, Grant[]>;
@@ -160,7 +161,10 @@ export function kits(data?: Kit[] | { defaultData?: Kit[] }) {
       const grant = typeof entry === "string" ? { item: entry } : entry;
       copper += grant.value ?? 0;
       const name =
-        grant.item?.split("|")[0] || grant.special || grant.equipmentType;
+        grant.item?.split("|")[0] ||
+        grant.special ||
+        grant.equipmentType ||
+        grant.equipmentTypes?.join("_");
       if (name) items.push({ name, quantity: grant.quantity ?? 1 });
     }
     const label = [

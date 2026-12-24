@@ -1,3 +1,4 @@
+import { toolChoices } from "../../packages/domain/tools";
 import {
   kits,
   coins,
@@ -125,8 +126,6 @@ const stages = [
   undefined,
   undefined,
   "features",
-  undefined,
-  "equipment",
 ] as const;
 
 export function Sheets({
@@ -154,6 +153,11 @@ export function Sheets({
     [consulting, consult] = useState(false),
     [created, showCreated] = useState<Sheet>(),
     [refresh, update] = useState(0);
+  const jumpTarget = useRef<number | undefined>(undefined);
+  const [visited, visit] = useState<number[]>([]);
+  const [toolRows, setTools] = useState<Awaited<ReturnType<typeof sheetIndex>>>(
+    [],
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const creating = sheet?.revision === 0;
@@ -162,6 +166,14 @@ export function Sheets({
     if (!dialog.current.open) dialog.current.showModal();
     dialog.current.scrollTop = 0;
     heading.current?.focus();
+    const tab = dialog.current.querySelector<HTMLElement>(
+      "li[aria-current=step]",
+    );
+    if (tab && tab.parentElement)
+      tab.parentElement.scrollLeft =
+        tab.offsetLeft -
+        tab.parentElement.offsetLeft -
+        (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
   }, [consulting, creating, step]);
   useEffect(() => {
     if (!visible) return;
@@ -268,9 +280,26 @@ export function Sheets({
   const guiding = hasLibrary && fields[modeKey] === "Guidata";
   const waiting =
     guiding && rulesKey !== "[]" && (loaded?.key !== rulesKey || !loaded.rows);
+  useEffect(() => {
+    if (!hasLibrary || !creating) return;
+    let active = true;
+    sheetIndex().then(
+      (rows) => {
+        if (active) setTools(rows);
+      },
+      () => {
+        if (active) warn("Strumenti non disponibili. Riprova dal catalogo.");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [creating, attempt]);
+  const sources = loaded?.key === rulesKey ? (loaded.rows ?? []) : [];
+  const tools = toolChoices(toolRows, sources, fields);
   const guide =
     guiding && loaded?.key === rulesKey && loaded.rows
-      ? guidance(loaded.rows, fields, spells, background?.skills)
+      ? guidance(loaded.rows, fields, spells, background?.skills, tools.shared)
       : undefined;
   function featIssue() {
     if (!guiding || !creating) return;
@@ -332,6 +361,50 @@ export function Sheets({
   const strict = creating && fields[modeKey] === "Guidata" && !!rule;
   const raceName = originsOf?.race?.label || fields.Specie || "";
   const species = lookup(speciesRules, raceName)?.names[0] || raceName;
+  const trainingGuide =
+    strict && rule
+      ? guide?.className
+        ? guide
+        : guidance(
+            [
+              { category: "class", label: rule.names[1], entry: "class" },
+              ...sources.filter((row) => row.category !== "class"),
+              ...(!hasLibrary && species === "Umano"
+                ? [
+                    {
+                      category: "race",
+                      label: "Human",
+                      entry: "race",
+                      skillProficiencies: [{ any: 1 }],
+                    },
+                  ]
+                : []),
+              ...(!hasLibrary && species === "Elfo"
+                ? [
+                    {
+                      category: "race",
+                      label: "Elf",
+                      entry: "race",
+                      skillProficiencies: [
+                        {
+                          choose: {
+                            from: ["insight", "perception", "survival"],
+                          },
+                        },
+                      ],
+                    },
+                  ]
+                : []),
+              ...(!hasLibrary && ["Abile", "Skilled"].includes(fields.Talento)
+                ? [{ category: "feat", label: "Skilled", entry: "feat" }]
+                : []),
+            ],
+            fields,
+            spells,
+            background?.skills,
+            tools.shared,
+          )
+      : undefined;
   const lineages = Object.hasOwn(ancestry, species)
     ? ancestry[species]
     : undefined;
@@ -348,18 +421,54 @@ export function Sheets({
   };
   const classKits = kitsFor("class", rule?.gold ?? 0),
     backgroundKits = kitsFor("background", 50);
-  const kitKey = [fields.Classe, fields.Background].join(" · ");
+  const kitKey = [
+    fields.Classe,
+    fields.Background,
+    ...tools.slots
+      .filter((t) => ["class", "background"].includes(t.source.category))
+      .map((t) => t.value),
+  ].join(" · ");
+  function kitName(name: string, category: string) {
+    const type: Record<string, string[]> = {
+      toolArtisan: ["AT"],
+      instrumentMusical: ["INS"],
+      setGaming: ["GS"],
+      instrumentMusical_toolArtisan: ["INS", "AT"],
+    };
+    if (!Object.hasOwn(type, name)) return name;
+    return (
+      tools.slots.find(
+        (t) =>
+          t.source.category === category &&
+          t.options.some(
+            (o) => o.name === t.value && type[name].includes(o.type),
+          ),
+      )?.value || ""
+    );
+  }
   async function takeKits() {
     if (!sheet) return;
     const selected = [
       classKits.find((k) => k.id === fields["Dotazione classe"]),
       backgroundKits.find((k) => k.id === fields["Dotazione background"]),
     ];
-    if (!selected[0] || !selected[1]) return;
+    if (!selected[0] || !selected[1]) {
+      warn("Scegli entrambe le dotazioni.");
+      return;
+    }
     wait(true);
     warn("");
     try {
-      const items = [...selected[0].items, ...selected[1].items];
+      const items = [selected[0], selected[1]].flatMap((kit, i) =>
+        kit.items.map((item) => ({
+          ...item,
+          name: kitName(item.name, i ? "background" : "class"),
+        })),
+      );
+      if (items.some((item) => !item.name)) {
+        warn("Scegli prima lo strumento della dotazione in Competenze.");
+        return;
+      }
       const index = await sheetIndex();
       const resolved = await Promise.all(
         items.map(async ({ name, quantity }) => {
@@ -567,8 +676,16 @@ export function Sheets({
     if (guiding && !rule) missing[0].push("Scegli una classe del catalogo");
     if (!originsOf?.feat && !fields.Talento)
       missing[2].push("Talento di origine");
-    const needed = guide?.className
-      ? guide.missingSkills
+    if (guiding && tools.slots.some((t) => t.missing))
+      missing[4].push("Completa le scelte degli strumenti");
+    if (trainingGuide?.skillErrors.length)
+      missing[4].push(
+        "Rivedi le competenze · " + trainingGuide.skillErrors.join(", "),
+      );
+    if (trainingGuide && trainingGuide.masters.length > trainingGuide.expertise)
+      missing[4].push("Troppe maestrie");
+    const needed = trainingGuide
+      ? trainingGuide.missingSkills
       : classSkills - choices.length;
     if (rule && needed > 0) missing[4].push("Abilità da scegliere: " + needed);
     if (
@@ -636,12 +753,6 @@ export function Sheets({
           missing[variant.field === "Opzione · " + raceName ? 1 : 5].push(
             variant.field,
           );
-      if (guide.masters.length > guide.expertise)
-        missing[4].push("Troppe maestrie");
-      if (guide.skillErrors.length)
-        missing[4].push(
-          "Rivedi le competenze · " + guide.skillErrors.join(", "),
-        );
     }
     if (hasMagic)
       missing[6].push(
@@ -689,6 +800,12 @@ export function Sheets({
     for (const [name, value] of Object.entries(recommended)) {
       if (next[name] === undefined) next[name] = value;
     }
+    if (trainingGuide)
+      for (const name of trainingGuide.background) {
+        const key = rankKey(name);
+        recommended[key] = "1";
+        if (!Number(next[key])) next[key] = "1";
+      }
     previous.current = recommended;
     if (strict) {
       for (const key of [
@@ -701,13 +818,11 @@ export function Sheets({
       next["Magie concesse"] = [...(guide?.fixed ?? [])]
         .map(([spell, source]) => spell + " (" + source + ")")
         .join(", ");
-      if (next.Scudo === "Sì" && !next["Armatura indossata"])
-        next.CA = String(Number(recommended.CA) + 2);
+
       next["PF massimi"] = recommended["PF massimi"];
       next.PF = next["PF massimi"];
       next.Iniziativa = recommended.Iniziativa;
-      if (!next["Armatura indossata"] && next.Scudo !== "Sì")
-        next.CA = recommended.CA;
+      next.CA = recommended.CA;
     }
     change(gearValues(next));
   }
@@ -718,6 +833,27 @@ export function Sheets({
   }
   function change(values: Fields) {
     if (!sheet) return;
+    if (
+      creating &&
+      step < 3 &&
+      [
+        "Classe",
+        "Specie",
+        "Background",
+        "Talento",
+        "Taglia",
+        ...Object.keys(values).filter((key) => key.startsWith("Opzione · ")),
+      ].some((key) => values[key] !== fields[key])
+    )
+      visit((list) => list.filter((i) => i <= step));
+    if (creating && hasLibrary && sources.length) {
+      const updated = toolChoices(toolRows, sources, values);
+      values = { ...values, Strumenti: updated.summary };
+      const currentKeys = new Set(updated.slots.map((slot) => slot.key));
+      for (const key of Object.keys(values))
+        if (key.startsWith("Strumento · ") && !currentKeys.has(key))
+          delete values[key];
+    }
     const library = links.filter((ref) => {
       if (ref.additionalFeat) return true;
       const slot = slotFor(ref.category);
@@ -768,6 +904,7 @@ export function Sheets({
         fields={fields}
         origins={originsOf}
         setText={(category, value) => {
+          if (creating) visit((list) => list.filter((i) => i <= step));
           const slot = slotFor(category);
           const origins = { ...originsOf };
           if (slot) delete origins[slot];
@@ -810,8 +947,9 @@ export function Sheets({
             const slot = choice.additionalFeat
               ? undefined
               : slotFor(choice.category);
-            if (creating && stage === "equipment")
-              inventory.current.set(choice.label, itemFacts(choice, record));
+
+            if (creating && slot)
+              visit((list) => list.filter((i) => i <= step));
             if (slot === "background")
               setBackground(backgroundRule(choice.label, record));
             edit((current) => {
@@ -875,10 +1013,6 @@ export function Sheets({
                 data: {
                   ...current.data,
                   ...imported,
-                  fields:
-                    stage === "equipment"
-                      ? gearValues(imported.fields)
-                      : imported.fields,
                   origins,
                 },
               };
@@ -1016,6 +1150,7 @@ export function Sheets({
     warn("");
   }
   function start() {
+    visit([]);
     inventory.current.clear();
     setBackground(undefined);
     warn("");
@@ -1093,6 +1228,52 @@ export function Sheets({
       wait(false);
     }
   }
+  async function deleteSheet(target: Sheet) {
+    const name = target.data.fields.Nome;
+    if (
+      busy ||
+      !window.confirm(
+        "Eliminare la scheda di " + name + " e tutte le sue revisioni?",
+      )
+    )
+      return;
+    if (
+      !window.confirm(
+        "Confermi la cancellazione definitiva di " +
+          name +
+          "? Verranno rimosse anche le pedine collegate. Non puoi annullare questa operazione.",
+      )
+    )
+      return;
+    wait(true);
+    warn("");
+    try {
+      const { error } = await db.rpc("delete_sheet", {
+        cid,
+        sid: target.sheet_id,
+        expected: target.revision,
+      });
+      if (error) {
+        warn(
+          error.code === "PT409"
+            ? "Scheda aggiornata o pedina in combattimento. Controlla la revisione e lo scontro."
+            : "Cancellazione non riuscita. Controlla i permessi e riprova.",
+        );
+        return;
+      }
+      if (created?.sheet_id === target.sheet_id) {
+        popup.close();
+        showCreated(undefined);
+      }
+      set((rows) => rows.filter((row) => row.sheet_id !== target.sheet_id));
+      history([]);
+    } catch {
+      warn("Cancellazione non confermata. Controlla la connessione.");
+    } finally {
+      wait(false);
+      update((n) => n + 1);
+    }
+  }
   function startEditing(s: Sheet) {
     popup.close();
     edit(s);
@@ -1118,7 +1299,7 @@ export function Sheets({
   );
   const origins = sheet && (
     <SheetOrigins
-      only={stage === "features" || stage === "equipment" ? undefined : stage}
+      only={stage === "features" ? undefined : stage}
       creating={creating}
       db={db}
       cid={cid}
@@ -1176,7 +1357,7 @@ export function Sheets({
         fields={fields}
         change={change}
         spells={spells}
-        guide={creating && guide?.className ? guide : undefined}
+        guide={trainingGuide}
         guided={magic.guided}
         lockFeats={strict}
       />
@@ -1298,6 +1479,16 @@ export function Sheets({
               >
                 Modifica
               </button>
+              {(canAssign || s.player === uid) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label={"Elimina " + s.data.fields.Nome}
+                  onClick={() => void deleteSheet(s)}
+                >
+                  Elimina
+                </button>
+              )}
             </div>
           ))}
         </>
@@ -1327,7 +1518,31 @@ export function Sheets({
                   key={steps[index]}
                   aria-current={index === step ? "step" : undefined}
                 >
-                  {steps[index]}
+                  <button
+                    type="button"
+                    disabled={
+                      busy ||
+                      waiting ||
+                      index === step ||
+                      !visited.includes(index)
+                    }
+                    aria-label={"Vai a " + steps[index]}
+                    onClick={() => {
+                      warn("");
+                      if (index < step) {
+                        go(index);
+                        return;
+                      }
+                      const form = dialog.current?.querySelector("form");
+                      if (form) {
+                        jumpTarget.current = index;
+                        form.requestSubmit();
+                        jumpTarget.current = undefined;
+                      }
+                    }}
+                  >
+                    {steps[index]}
+                  </button>
                 </li>
               ))}
             </ol>
@@ -1394,8 +1609,27 @@ export function Sheets({
                       fields[castingChoices[0]] ||
                       (species === "Aasimar" ? "Carisma" : ""),
                   });
+                if (
+                  step === 7 &&
+                  hasLibrary &&
+                  fields["Dotazione applicata"] !== kitKey
+                ) {
+                  warn("Scegli e applica le dotazioni di classe e background.");
+                  return;
+                }
                 if (step === 7 && strict) change(gearValues(fields));
-                go(route[position + 1]);
+                const target = jumpTarget.current ?? -1;
+                const next =
+                  visited.includes(target) && route.includes(target)
+                    ? target
+                    : route[position + 1];
+                visit((list) => [...new Set([...list, step, next])]);
+                go(next);
+                return;
+              }
+              if (hasLibrary && fields["Dotazione applicata"] !== kitKey) {
+                go(7);
+                warn("Scegli e applica le dotazioni di classe e background.");
                 return;
               }
               if (
@@ -1575,8 +1809,21 @@ export function Sheets({
                     Controlla le competenze di background e i tiri salvezza.{" "}
                     {rule && (
                       <>
-                        Scegli {classSkills} abilità tra{" "}
-                        {rule.choices.join(", ")}.{" "}
+                        Scegli {trainingGuide?.classCount ?? classSkills}{" "}
+                        abilità di classe tra{" "}
+                        {(trainingGuide?.classChoices ?? rule.choices).join(
+                          ", ",
+                        )}
+                        .
+                        {trainingGuide && (
+                          <strong>
+                            {" "}
+                            Abilità a scelta ·{" "}
+                            {trainingGuide.skillCount -
+                              trainingGuide.missingSkills}
+                            /{trainingGuide.skillCount} comprese le altre fonti.
+                          </strong>
+                        )}{" "}
                         {rule.names[0] === "Ladro" &&
                           "Scegli maestria in due abilità in cui sei competente."}
                       </>
@@ -1584,6 +1831,64 @@ export function Sheets({
                   </p>
                   {details("checks")}
                   {details("languages")}
+                  {hasLibrary && (
+                    <fieldset>
+                      <legend>Strumenti</legend>
+                      {!!tools.fixed.length && (
+                        <p>Già assegnati · {tools.fixed.join(", ")}</p>
+                      )}
+                      {!tools.slots.length && !tools.fixed.length && (
+                        <p>Nessuna competenza negli strumenti.</p>
+                      )}
+                      {tools.slots.map(
+                        ({ key, source, options, value, shared }, i) => (
+                          <label key={key}>
+                            Strumento {i + 1} · {source.label}
+                            <select
+                              value={value}
+                              onChange={(event) =>
+                                change({ ...fields, [key]: event.target.value })
+                              }
+                            >
+                              <option value="">
+                                {shared
+                                  ? "Usa una scelta per un’abilità"
+                                  : "Scegli"}
+                              </option>
+                              {[...new Set(options.map((o) => o.group))].map(
+                                (group) => (
+                                  <optgroup key={group} label={group}>
+                                    {options
+                                      .filter((o) => o.group === group)
+                                      .map((o) => (
+                                        <option
+                                          key={o.name}
+                                          disabled={
+                                            o.name !== value &&
+                                            (tools.selected.has(o.name) ||
+                                              (shared &&
+                                                !value &&
+                                                !trainingGuide?.missingSkills))
+                                          }
+                                        >
+                                          {o.name}
+                                        </option>
+                                      ))}
+                                  </optgroup>
+                                ),
+                              )}
+                            </select>
+                          </label>
+                        ),
+                      )}
+                      {tools.slots.some((t) => t.shared) && (
+                        <small>
+                          Skilled · tre scelte complessive tra abilità e
+                          strumenti.
+                        </small>
+                      )}
+                    </fieldset>
+                  )}
                   <Chapter title="Note sulle prove">
                     {field("Abilità")}
                     {field("Salvezze")}
@@ -1673,10 +1978,10 @@ export function Sheets({
               {step === 7 && (
                 <>
                   <p>
-                    Scegli le dotazioni di classe e background oppure il loro
-                    valore in monete.
+                    Scegli per ogni fonte la dotazione o le monete. Potrai
+                    decidere cosa indossare dopo il salvataggio.
                   </p>
-                  {strict && hasLibrary ? (
+                  {hasLibrary ? (
                     <>
                       {[classKits, backgroundKits].map((choices, i) => {
                         const name = i
@@ -1699,7 +2004,13 @@ export function Sheets({
                                     })
                                   }
                                 />
-                                {kit.id} · {kit.label}
+                                {kit.id} ·{" "}
+                                {kit.label.replace(
+                                  /instrumentMusical_toolArtisan|instrumentMusical|toolArtisan|setGaming/g,
+                                  (k) =>
+                                    kitName(k, i ? "background" : "class") ||
+                                    "strumento a scelta",
+                                )}
                               </label>
                             ))}
                           </fieldset>
@@ -1713,8 +2024,7 @@ export function Sheets({
                         }
                         onClick={takeKits}
                       >
-                        Applica dotazioni e sostituisci inventario, armi e
-                        monete
+                        Applica dotazioni
                       </button>
                       {fields["Dotazione applicata"] === kitKey && (
                         <p>Dotazioni applicate</p>
@@ -1733,62 +2043,13 @@ export function Sheets({
                       </button>
                     )
                   )}
-                  {libraryPicker("gear")}
-                  {strict &&
-                    [...inventory.current.values()]
-                      .filter(
-                        (item) =>
-                          item.price !== undefined &&
-                          !item.quantity &&
-                          !fields["Acquisto · " + item.choice.entry],
-                      )
-                      .map(({ choice, price }) => {
-                        const balance =
-                          100 * Number(fields.Oro || 0) +
-                          10 * Number(fields.Argento || 0) +
-                          Number(fields.Rame || 0);
-                        return (
-                          <button
-                            type="button"
-                            key={choice.entry}
-                            disabled={balance < price!}
-                            onClick={() =>
-                              change({
-                                ...fields,
-                                ...coins(balance - price!),
-                                ["Acquisto · " + choice.entry]: "Sì",
-                              })
-                            }
-                          >
-                            Paga {choice.label} · {price! / 100} mo
-                          </button>
-                        );
-                      })}
-                  {details("gear")}
-                  {field("CA", 0)}
-                  {field("Equipaggiamento")}
-                  {field("Attacchi")}
-                  {field("Risorse")}
-                  {["Armi impugnate", "Focus e componenti"].map((name) => (
-                    <label key={name}>
-                      {name}
-                      <input
-                        maxLength={300}
-                        value={fields[name] || ""}
-                        onChange={(e) =>
-                          change({ ...fields, [name]: e.target.value })
-                        }
-                      />
-                    </label>
-                  ))}
-                  {strict && (
+                  {fields["Dotazione applicata"] === kitKey && (
                     <p>
-                      Peso degli oggetti con dati disponibili ·{" "}
-                      {gearValues(fields)["Peso trasportato (lb)"]} lb ·
-                      Capacità di trasporto{" "}
-                      {fields["Capacità di trasporto (lb)"]} lb
+                      {fields.Equipaggiamento} · {fields.Oro} mo ·{" "}
+                      {fields.Argento} ma · {fields.Rame} mr
                     </p>
                   )}
+                  {!hasLibrary && fields.Oro && <p>{fields.Oro} mo</p>}
                 </>
               )}
               {step === 6 && (

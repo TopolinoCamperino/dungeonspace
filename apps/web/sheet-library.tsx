@@ -189,7 +189,7 @@ export function SheetLibrary({
   children,
 }: {
   masteryCount?: number;
-  stage?: "class" | "race" | "background" | "features" | "equipment";
+  stage?: "class" | "race" | "background" | "features";
   section?: keyof typeof titles;
   links: BookRef[];
   characterClass?: string;
@@ -261,17 +261,11 @@ export function SheetLibrary({
   const belongs = (category: string) =>
     magic
       ? category === "spell"
-      : stage === "equipment"
-        ? gear.includes(category)
-        : category !== "spell" &&
-          !isOrigin(category) &&
-          (stage !== "features" || !gear.includes(category));
+      : category !== "spell" &&
+        !isOrigin(category) &&
+        (stage !== "features" || !gear.includes(category));
   const saved = section
-    ? links.filter(
-        (r) =>
-          belongs(r.category) ||
-          (!magic && stage !== "equipment" && r.additionalFeat),
-      )
+    ? links.filter((r) => belongs(r.category) || (!magic && r.additionalFeat))
     : links;
   function featureEligible(row: Row) {
     if (stage === "features" && !free && row.category !== "optionalfeature")
@@ -311,7 +305,7 @@ export function SheetLibrary({
           (r) =>
             (belongs(r.category) && featureEligible(r)) ||
             (!magic &&
-              stage !== "equipment" &&
+              (free || stage !== "features") &&
               r.category === "feat" &&
               (free || options.feat(r, true))),
         );
@@ -444,21 +438,18 @@ export function SheetLibrary({
             {fields?.Talento || "verifica la voce nel manuale"}
           </small>
         )}
-      {!free &&
-        section === "gear" &&
-        stage !== "equipment" &&
-        fields?.Livello === "1" && (
-          <>
-            {options.human && (
-              <p>
-                Umano · talento di origine aggiuntivo · {options.origins} di 1
-              </p>
-            )}
-            {options.style && (
-              <p>Stile di combattimento · {options.styles} di 1</p>
-            )}
-          </>
-        )}
+      {!free && section === "gear" && fields?.Livello === "1" && (
+        <>
+          {options.human && (
+            <p>
+              Umano · talento di origine aggiuntivo · {options.origins} di 1
+            </p>
+          )}
+          {options.style && (
+            <p>Stile di combattimento · {options.styles} di 1</p>
+          )}
+        </>
+      )}
       {(section === "identity" || stage === "features") &&
         guide &&
         setOption && (
@@ -496,6 +487,57 @@ export function SheetLibrary({
             ))}
           </div>
         )}
+      {stage === "features" && !free && add && index && (
+        <>
+          {[
+            {
+              show: options.human,
+              label: "Talento di origine aggiuntivo",
+              type: "O",
+            },
+            {
+              show: options.style,
+              label: "Stile di combattimento",
+              type: "FS",
+            },
+          ].map(({ show, label, type }) => {
+            if (!show) return null;
+            const choices = rows.filter(
+              (row) =>
+                row.category === "feat" &&
+                row.featType?.startsWith(type) &&
+                options.feat(row, true),
+            );
+            const current = choices.find((row) =>
+              links.some((link) => link.additionalFeat && sameEntry(link, row)),
+            );
+            return (
+              <label key={type}>
+                {label}
+                <select
+                  aria-label={label}
+                  value={current?.entry ?? ""}
+                  disabled={!!current || disabled}
+                  onChange={(event) => {
+                    const row = choices.find(
+                      (r) => r.entry === event.target.value,
+                    );
+                    if (row) add({ ...row, additionalFeat: true });
+                  }}
+                >
+                  <option value="">Scegli…</option>
+                  {choices.map((row) => (
+                    <option key={row.entry} value={row.entry}>
+                      {row.label}
+                    </option>
+                  ))}
+                </select>
+                {current && <small>Per cambiare selezione usa Scollega.</small>}
+              </label>
+            );
+          })}
+        </>
+      )}
       {stage === "features" && masteryCount > 0 && setOption && !free && (
         <div className="origin-grid">
           {Array.from({ length: masteryCount }, (_, i) => {
@@ -571,7 +613,7 @@ export function SheetLibrary({
           richiesti. Scollega la voce o passa a Libera.
         </p>
       ))}
-      {!free && section === "gear" && (
+      {!free && section === "gear" && !stage && (
         <small>
           Verifica i requisiti di campagna e l’addestramento prima di usare la
           dotazione. Possedere un’armatura non concede l’addestramento.
@@ -623,6 +665,7 @@ export function SheetLibrary({
                       guide?.untrained(live) &&
                       " · Addestramento da verificare"}
                     {live &&
+                      !link.additionalFeat &&
                       !featureEligible(live) &&
                       " · Verifica classe e livello"}
                   </small>
@@ -654,160 +697,163 @@ export function SheetLibrary({
       {section !== "identity" && remove && saved.length > 0 && (
         <p>Scollegare una voce conserva i campi compilati e le preparazioni.</p>
       )}
-      {section !== "identity" && add && index && (
-        <>
-          {magic && guidedClass && (
-            <label>
-              <input
-                type="checkbox"
-                checked={extras}
-                onChange={(e) => includeExtras(e.target.checked)}
-              />
-              Includi altre liste per specie e talenti
-            </label>
-          )}
-          <div className="origin-grid">
-            <label>
-              {magic ? "Livello magia" : "Categoria"}
-              <select
-                aria-label={magic ? "Livello magia" : "Categoria"}
-                value={
-                  magic && guidedClass && Number(kind) > maxLevel ? "" : kind
-                }
-                onChange={(e) => {
-                  select(e.target.value);
-                  more(6);
-                }}
-              >
-                <option value="">
-                  {magic ? "Tutti i livelli" : "Tutte le categorie"}
-                </option>
-                {magic ? (
-                  Array.from(
-                    { length: guidedClass ? maxLevel + 1 : 10 },
-                    (_, i) => (
-                      <option key={i} value={i}>
-                        {i ? "Livello " + i : "Trucchetti"}
-                      </option>
-                    ),
-                  )
-                ) : (
-                  <>
-                    {stage !== "features" && (
-                      <>
-                        <option value="equipment">
-                          Tutto l’equipaggiamento
+      {section !== "identity" &&
+        add &&
+        index &&
+        (stage !== "features" || free || available.length > 0) && (
+          <>
+            {magic && guidedClass && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={extras}
+                  onChange={(e) => includeExtras(e.target.checked)}
+                />
+                Includi altre liste per specie e talenti
+              </label>
+            )}
+            <div className="origin-grid">
+              <label>
+                {magic ? "Livello magia" : "Categoria"}
+                <select
+                  aria-label={magic ? "Livello magia" : "Categoria"}
+                  value={
+                    magic && guidedClass && Number(kind) > maxLevel ? "" : kind
+                  }
+                  onChange={(e) => {
+                    select(e.target.value);
+                    more(6);
+                  }}
+                >
+                  <option value="">
+                    {magic ? "Tutti i livelli" : "Tutte le categorie"}
+                  </option>
+                  {magic ? (
+                    Array.from(
+                      { length: guidedClass ? maxLevel + 1 : 10 },
+                      (_, i) => (
+                        <option key={i} value={i}>
+                          {i ? "Livello " + i : "Trucchetti"}
                         </option>
-                        {itemFilters.map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.label}
+                      ),
+                    )
+                  ) : (
+                    <>
+                      {stage !== "features" && (
+                        <>
+                          <option value="equipment">
+                            Tutto l’equipaggiamento
                           </option>
-                        ))}
-                      </>
-                    )}
-                    {categories.map((c) => (
-                      <option key={c} value={c}>
-                        {c === "feat" ? "Talenti aggiuntivi" : group(c)}
-                      </option>
-                    ))}
-                  </>
-                )}
-              </select>
-            </label>
+                          {itemFilters.map((f) => (
+                            <option key={f.id} value={f.id}>
+                              {f.label}
+                            </option>
+                          ))}
+                        </>
+                      )}
+                      {categories.map((c) => (
+                        <option key={c} value={c}>
+                          {c === "feat" ? "Talenti aggiuntivi" : group(c)}
+                        </option>
+                      ))}
+                    </>
+                  )}
+                </select>
+              </label>
+              <label>
+                Manuale
+                <select
+                  value={source}
+                  onChange={(e) => {
+                    filter(e.target.value);
+                    more(6);
+                  }}
+                >
+                  <option value="">Tutti i volumi ({sources.length})</option>
+                  {sources.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <label>
-              Manuale
-              <select
-                value={source}
+              {magic ? "Cerca incantesimo" : "Cerca equipaggiamento e capacità"}
+              <input
+                type="search"
+                value={query}
                 onChange={(e) => {
-                  filter(e.target.value);
+                  find(e.target.value);
                   more(6);
                 }}
-              >
-                <option value="">Tutti i volumi ({sources.length})</option>
-                {sources.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.preventDefault();
+                }}
+              />
             </label>
-          </div>
-          <label>
-            {magic ? "Cerca incantesimo" : "Cerca equipaggiamento e capacità"}
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => {
-                find(e.target.value);
-                more(6);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") e.preventDefault();
-              }}
-            />
-          </label>
-          <p role="status">
-            {disabled
-              ? "Caricamento…"
-              : results.length
-                ? results.length + " risultati"
-                : "Nessuna voce trovata"}
-          </p>
-          <ul aria-label="Risultati dei manuali">
-            {results.slice(0, limit).map((r) => {
-              const selected = links.some((l) => sameEntry(r, l));
+            <p role="status">
+              {disabled
+                ? "Caricamento…"
+                : results.length
+                  ? results.length + " risultati"
+                  : "Nessuna voce trovata"}
+            </p>
+            <ul aria-label="Risultati dei manuali">
+              {results.slice(0, limit).map((r) => {
+                const selected = links.some((l) => sameEntry(r, l));
 
-              return (
-                <li key={r.entry}>
-                  <div>
-                    <strong>{r.label}</strong>
-                    <small>
-                      {r.source} · {r.description}
-                      {guide?.untrained(r) &&
-                        " · Puoi possederlo. Verifica l’addestramento prima di usarlo."}
-                    </small>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={disabled || selected}
-                    aria-label={
-                      (selected ? "Collegato " : "Aggiungi ") + r.label
-                    }
-                    onClick={() =>
-                      add(
-                        r.category === "feat"
-                          ? { ...r, additionalFeat: true }
-                          : r,
-                      )
-                    }
-                  >
-                    {selected
-                      ? "Collegato"
-                      : r.category === "spell"
-                        ? "Al grimorio"
-                        : "Aggiungi"}
-                  </button>
-                  {r.category === "baseitem" &&
-                    /^(LA|MA|HA)\|/.test(r.itemType ?? "") && (
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => add(r, true)}
-                      >
-                        Indossa e aggiorna CA
-                      </button>
-                    )}
+                return (
+                  <li key={r.entry}>
+                    <div>
+                      <strong>{r.label}</strong>
+                      <small>
+                        {r.source} · {r.description}
+                        {guide?.untrained(r) &&
+                          " · Puoi possederlo. Verifica l’addestramento prima di usarlo."}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={disabled || selected}
+                      aria-label={
+                        (selected ? "Collegato " : "Aggiungi ") + r.label
+                      }
+                      onClick={() =>
+                        add(
+                          r.category === "feat"
+                            ? { ...r, additionalFeat: true }
+                            : r,
+                        )
+                      }
+                    >
+                      {selected
+                        ? "Collegato"
+                        : r.category === "spell"
+                          ? "Al grimorio"
+                          : "Aggiungi"}
+                    </button>
+                    {r.category === "baseitem" &&
+                      /^(LA|MA|HA)\|/.test(r.itemType ?? "") && (
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => add(r, true)}
+                        >
+                          Indossa e aggiorna CA
+                        </button>
+                      )}
 
-                  <CatalogDetail row={r} />
-                </li>
-              );
-            })}
-          </ul>
-          {results.length > limit && (
-            <button type="button" onClick={() => more(limit + 6)}>
-              Mostra altri risultati
-            </button>
-          )}
-        </>
-      )}
+                    <CatalogDetail row={r} />
+                  </li>
+                );
+              })}
+            </ul>
+            {results.length > limit && (
+              <button type="button" onClick={() => more(limit + 6)}>
+                Mostra altri risultati
+              </button>
+            )}
+          </>
+        )}
     </>
   );
   if (section)
@@ -816,9 +862,7 @@ export function SheetLibrary({
         <legend>
           {stage === "features"
             ? "Privilegi e talenti aggiuntivi"
-            : stage === "equipment"
-              ? "Inventario"
-              : titles[section]}
+            : titles[section]}
         </legend>
         {index && (
           <p>
@@ -827,7 +871,9 @@ export function SheetLibrary({
               ? "Scegli le origini del personaggio"
               : magic
                 ? "Aggiungi gli incantesimi da preparare"
-                : "Aggiungi oggetti o cerca altre capacità"}
+                : stage === "features"
+                  ? "Scelte disponibili per il personaggio"
+                  : "Aggiungi oggetti o cerca altre capacità"}
           </p>
         )}
         {content}

@@ -27,7 +27,8 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     | { origins: { class?: typeof ref }; fields: Record<string, string> }
     | undefined;
   let sheetId: string;
-  let revision = 0;
+  let revision = 0,
+    deletions = 0;
   let rejectFirstSave = true;
   await page.route("https://ds-test.supabase.co/**", (route) => {
     const req = route.request(),
@@ -53,6 +54,16 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
               })),
             ],
       });
+    if (path.endsWith("/delete_sheet")) {
+      expect(req.postDataJSON()).toEqual({
+        cid: "room",
+        sid: sheetId,
+        expected: 2,
+      });
+      deletions++;
+      saved = undefined;
+      return route.fulfill({ status: 204 });
+    }
     if (path.endsWith("/save_sheet")) {
       if (rejectFirstSave) {
         rejectFirstSave = false;
@@ -79,7 +90,8 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   const dialog = page.getByRole("dialog");
   await create.click();
   await expect(dialog).toBeVisible();
-  const forward = () => dialog.getByRole("button",{name:"Continua",exact:true}).click();
+  const forward = () =>
+    dialog.getByRole("button", { name: "Continua", exact: true }).click();
   await dialog.getByLabel("Classe (manuale)").fill("Guerriero");
   await forward();
   await dialog.getByLabel("Specie (manuale)").fill("Nano");
@@ -87,14 +99,16 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await dialog.getByLabel("Background (manuale)").fill("Soldato");
   await forward();
   await expect(dialog.getByText("Livello 1 · Passaggio 4 di 9")).toBeVisible();
-  for(let i=0;i<3;i++)await forward();
-  await expect(dialog.getByRole("heading",{name:"Equipaggiamento"})).toBeVisible();
+  for (let i = 0; i < 3; i++) await forward();
+  await expect(
+    dialog.getByRole("heading", { name: "Equipaggiamento" }),
+  ).toBeVisible();
   await forward();
-  await dialog.getByLabel("Nome",{exact:true}).fill("Brina");
+  await dialog.getByLabel("Nome", { exact: true }).fill("Brina");
   await forward();
-  await dialog.getByRole("button",{name:"Salva scheda"}).click();
+  await dialog.getByRole("button", { name: "Salva scheda" }).click();
   await expect(dialog.getByRole("alert")).toContainText("Completa le scelte");
-  await dialog.getByRole("button",{name:/Rivedi background/}).click();
+  await dialog.getByRole("button", { name: /Rivedi background/ }).click();
   await dialog.getByLabel("Background (manuale)").fill("Guida");
   await forward();
   await expect(dialog.getByText("Livello 1 · Passaggio 4 di 10")).toBeVisible();
@@ -102,8 +116,11 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await expect(dialog).toHaveCount(0);
   expect(saved).toBeUndefined();
   await create.click();
-  const advance = async () => page.getByRole("button", { name: "Continua", exact:true }).click();
-  await expect(dialog.getByRole("heading",{name:"Classe",exact:true})).toBeVisible();
+  const advance = async () =>
+    page.getByRole("button", { name: "Continua", exact: true }).click();
+  await expect(
+    dialog.getByRole("heading", { name: "Classe", exact: true }),
+  ).toBeVisible();
   await expect(page.getByLabel("Nome", { exact: true })).toHaveCount(0);
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
   await picker.selectOption({ label: "Custode" });
@@ -177,19 +194,15 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await dialog.getByLabel("Nome", { exact: true }).fill("Luce");
   await dialog.getByLabel("Livello", { exact: true }).fill("0");
   await next.click();
-  await page.getByLabel("Oro", { exact: true }).fill("30");
-  await page.getByLabel("Scudo", { exact: true }).check();
-  await page
-    .getByRole("button", { name: "Aggiungi arma o trucchetto" })
-    .click();
-  await dialog.getByLabel("Nome", { exact: true }).fill("Arco");
+  await expect(dialog.getByLabel("Oro", { exact: true })).toHaveCount(0);
+  await expect(dialog.getByLabel("Scudo", { exact: true })).toHaveCount(0);
   await next.click();
   await page.getByLabel("Nome", { exact: true }).fill("Olmo");
   await page.getByLabel("Aspetto", { exact: true }).fill("Mantello verde");
   await page.getByLabel("Età", { exact: true }).fill("25");
   await advance();
   await expect(dialog.getByText("Luce", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Arco", { exact: true })).toBeVisible();
+
   await expect(
     dialog.getByRole("heading", { name: "Olmo", exact: true }),
   ).toBeVisible();
@@ -223,8 +236,13 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await reopened
     .getByRole("button", { name: "Modifica nella campagna" })
     .click()
-    .catch((error:Error) => {
-      if (!error.message.includes("Target page, context or browser has been closed")) throw error;
+    .catch((error: Error) => {
+      if (
+        !error.message.includes(
+          "Target page, context or browser has been closed",
+        )
+      )
+        throw error;
     });
   await closed;
   await expect(page.locator(".character-editor")).toBeVisible();
@@ -244,9 +262,9 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     Costituzione: "15",
     Saggezza: "10",
     PF: "10",
-    CA: "15",
-    Oro: "30",
-    Aspetto: "Mantello verde", Età:"25",
+    CA: "13",
+    Aspetto: "Mantello verde",
+    Età: "25",
     "Competenza · Percezione": "1",
     "Incantesimo preparato 1 · Nome": "Luce",
   });
@@ -273,5 +291,18 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   expect(saved?.origins).toEqual({});
   expect(saved?.fields.Livello).toBe("2");
   expect(saved?.fields["Dadi vita spesi"]).toBe("1");
-  expect(saved?.fields["Arma o trucchetto 1 · Nome"]).toBe("Arco");
+  const remove = page.getByRole("button", { name: "Elimina Olmo" });
+  const answers = [false, true, false, true, true];
+  page.on("dialog", async (confirmation) => {
+    expect(confirmation.message()).toContain("Olmo");
+    if (answers.shift()) await confirmation.accept();
+    else await confirmation.dismiss();
+  });
+  await remove.click();
+  await remove.click();
+  expect(deletions).toBe(0);
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  expect(deletions).toBe(1);
+  expect(answers).toHaveLength(0);
 });
