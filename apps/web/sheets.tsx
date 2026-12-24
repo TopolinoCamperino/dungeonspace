@@ -900,6 +900,7 @@ export function Sheets({
             <label>
               {originFields[stage]} di base
               <select
+                aria-label={originFields[stage] + " di base"}
                 value={fields[originFields[stage]] ?? ""}
                 onChange={(event) =>
                   change({
@@ -1220,6 +1221,20 @@ export function Sheets({
       warn("Correggi i modificatori prima di salvare.");
       return;
     }
+    if (creating || guide || catalog?.cid === cid) {
+      const updated = { ...draft.data.fields };
+      const automatic = automaticMagic(
+        {
+          ...updated,
+          Classe: draft.data.origins?.class?.label ?? updated.Classe,
+          "Magie automatiche": "",
+        },
+        spells,
+        guide,
+      );
+      updated["Magie automatiche"] = [...automatic.values()].join("\n");
+      draft = { ...draft, data: { ...draft.data, fields: updated } };
+    }
     draft = {
       ...draft,
       data: { ...draft.data, fields: inFeet(draft.data.fields) },
@@ -1375,6 +1390,7 @@ export function Sheets({
       cid={cid}
       book={sheet.data.spellbook}
       levels={catalog?.cid === cid ? catalog.levels : undefined}
+      requireLevel={creating}
       maxLevel={
         creating ? (rule?.bookSize ? 1 : 0) : magic.guided ? 1 : undefined
       }
@@ -1686,21 +1702,7 @@ export function Sheets({
                   data: {
                     ...sheet.data,
                     abilities: scores && allocation(scores),
-                    fields: {
-                      ...fields,
-                      Nome: fields.Nome.trim(),
-                      "Magie automatiche": [
-                        ...automaticMagic(
-                          {
-                            ...fields,
-                            Classe: rule?.names[0] ?? fields.Classe,
-                            "Magie automatiche": "",
-                          },
-                          spells,
-                          guide,
-                        ).values(),
-                      ].join("\n"),
-                    },
+                    fields: { ...fields, Nome: fields.Nome.trim() },
                   },
                 },
                 motive,

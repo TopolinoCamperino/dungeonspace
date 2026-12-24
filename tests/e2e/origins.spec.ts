@@ -110,7 +110,7 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await expect(
     dialog.getByRole("alert").filter({ hasText: "Scheda incompleta" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Vai a Background", exact:true }).click();
+  await dialog.getByRole("button", { name: "Vai a Background", exact: true }).click();
   await dialog.getByLabel("Background di base").selectOption("Guida");
   await forward();
   await expect(dialog.getByText("Livello 1 · Passaggio 4 di 10")).toBeVisible();
