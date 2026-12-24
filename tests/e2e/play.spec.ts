@@ -186,7 +186,10 @@ test("dalla porta grande il proprietario apre le impostazioni ed elimina", async
   await enter(page, "dm");
   let names = ["Abbazia", "Bosco"];
   const removed: unknown[] = [];
-  await page.route("https://ds-test.supabase.co/**", (route) => {
+  // Set while an answer is held back on its way.
+  let held: Promise<void> | undefined;
+  let read = () => {};
+  await page.route("https://ds-test.supabase.co/**", async (route) => {
     const url = route.request().url();
     if (url.endsWith("/delete_campaign")) {
       const sent = route.request().postDataJSON();
@@ -194,10 +197,14 @@ test("dalla porta grande il proprietario apre le impostazioni ed elimina", async
       names = names.filter((name) => name !== sent.cid);
       return route.fulfill({ status: 204 });
     }
+    if (url.includes("/campaigns")) {
+      const rows = names.map((name) => ({ id: name, name, owner_id: "dm" }));
+      read();
+      await held;
+      return route.fulfill({ json: rows });
+    }
     return route.fulfill({
-      json: url.includes("/campaigns")
-        ? names.map((name) => ({ id: name, name, owner_id: "dm" }))
-        : url.includes("/memberships")
+      json: url.includes("/memberships")
           ? [{ campaign_id: "Bosco", role: "player", user_id: "lira" }]
           : [],
     });
@@ -220,8 +227,16 @@ test("dalla porta grande il proprietario apre le impostazioni ed elimina", async
   await expect(page.locator(".place")).toHaveCount(1);
   expect(removed).toEqual([{ cid: "Bosco", title: "Bosco" }]);
 
-  // What others do appears by itself.
+  // What others do appears by itself, even if it happens during a reading.
+  const focus = () => page.evaluate(() => dispatchEvent(new Event("focus")));
+  await page.waitForLoadState("networkidle");
+  let release = () => {};
+  held = new Promise((resolve) => (release = resolve));
+  const reading = new Promise<void>((resolve) => (read = resolve));
+  await focus();
+  await reading;
   names = ["Abbazia", "Torre"];
-  await page.evaluate(() => dispatchEvent(new Event("focus")));
+  await focus();
+  release();
   await expect(page.getByRole("button", { name: /Torre/ })).toBeVisible();
 });

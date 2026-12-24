@@ -58,7 +58,7 @@ Durante la creazione, i dati strutturati dei background aggiuntivi alimentano bo
 
 Per il collaudo a 360 px eseguire `node scripts/test-preview-catalog.mjs` dopo la [build R2](docs/manuali.md) con configurazione di test. Verificare che il Mago compili il libro e salvi la scheda. Preparare una magia dal libro dopo il salvataggio e verificare la sottoclasse al livello 3.
 
-La scheda finale si apre in una finestra del browser al primo salvataggio e dal nome nell’elenco. Con popup bloccati resta nella campagna. Provare chiusura, riapertura, tiri e modifica a 360 px e su desktop. Velocità e gittate numeriche sono in ft. Per le vecchie schede senza unità si assume la scala di gioco di 5 ft per 1,5 m. La conversione si registra alla modifica successiva. Le note libere e il testo originale dei manuali restano invariati.
+La scheda completa si apre in una finestra interna alla pagina al primo salvataggio e da qualsiasi punto della carta nell’elenco. «Sgancia in una finestra» la sposta in una finestra del browser, che resta aperta anche passando alla mappa e si aggiorna ogni 10 secondi. «Riaggancia alla pagina» la riporta indietro. Con popup bloccati resta nella pagina e lo segnala. Provare chiusura, riapertura, tiri e modifica a 360 px e su desktop. Velocità e gittate numeriche sono in ft. Per le vecchie schede senza unità si assume la scala di gioco di 5 ft per 1,5 m. La conversione si registra alla modifica successiva. Le note libere e il testo originale dei manuali restano invariati.
 
 ## Consultazione dei manuali
 

@@ -597,6 +597,7 @@ try {
     await dialog.getByLabel("Nome", { exact: true }).fill("Olmo");
     await next();
     await dialog.getByRole("button", { name: "Salva scheda" }).click();
+    await page.getByRole("button", { name: "Chiudi scheda" }).click();
     await page.getByRole("button",{name:"Modifica Olmo · v1"}).click();
     expect(legacyPickers).toEqual([]);
     expect(saved.data.library).toHaveLength(14);

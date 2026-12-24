@@ -393,6 +393,10 @@
 }
 /* Dadi: un vassoio da cui lanciare e la tela su cui rotolano. */
 .dice-throw {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   position: fixed;
   inset: 0;
   z-index: 90;

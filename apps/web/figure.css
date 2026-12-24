@@ -278,6 +278,14 @@
   position: absolute;
   inset: 0;
 }
+/* Con un filtro o un transform l’area sensibile si ridurrebbe al solo nome. */
+.portal .character-sheets .character-card > button:is(:hover, :active) {
+  filter: none;
+  transform: none;
+}
+.character-card:has(> button:hover) {
+  border-color: #efb850;
+}
 .character-card > small {
   padding: 0 14px 12px;
   text-align: center;
