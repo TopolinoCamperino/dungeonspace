@@ -1,7 +1,7 @@
 import { characterOptions } from "./character-options.mjs";
-import fs from "node:fs";
 import assert from "node:assert/strict";
-import { collect, root, source } from "./library-files.mjs";
+import { source } from "./library-files.mjs";
+import { openCopy } from "./library-store.mjs";
 import { expand } from "./library-copy.mjs";
 import { associateTokens } from "./catalog-tokens.mjs";
 import kinds from "../packages/domain/catalog-kinds.json" with { type: "json" };
@@ -13,9 +13,10 @@ export async function extend(index, selected, assets) {
     items = [];
   const key = (kind, r) =>
     [kind, r.source ?? r.inherits?.source, r.name].join("|");
-  for (const f of await collect("src")) {
-    const data = JSON.parse(fs.readFileSync(root + f.sha));
-    if (f.path === "data/spells/sources.json") Object.assign(spells, data);
+  const { library, files: texts } = openCopy();
+  for (const path of library) {
+    const data = JSON.parse(texts[path]);
+    if (path === "data/spells/sources.json") Object.assign(spells, data);
     for (const [kind, list] of Object.entries(data)) {
       if (!Array.isArray(list)) continue;
       for (const r of list) {

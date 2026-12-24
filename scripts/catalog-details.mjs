@@ -1,20 +1,12 @@
-import { revision } from "./beta-books.mjs";
+import { readText } from "./library-store.mjs";
 import { digest } from "./srd-projection.mjs";
 import fluff from "./beta-fluff.json" with { type: "json" };
 
 export async function loadLore() {
   const lore = new Map();
   for (const [path, hash] of Object.entries(fluff)) {
-    const response = await fetch(
-      "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/" +
-        revision +
-        "/data/" +
-        path,
-      { redirect: "error", signal: AbortSignal.timeout(60000) },
-    );
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (!response.ok || digest(bytes) !== hash)
-      throw Error("File inatteso " + path);
+    const bytes = await readText(path);
+    if (digest(bytes) !== hash) throw Error("File inatteso " + path);
     for (const [type, records] of Object.entries(JSON.parse(bytes))) {
       if (!type.endsWith("Fluff")) continue;
       for (const [index, r] of records.entries()) {

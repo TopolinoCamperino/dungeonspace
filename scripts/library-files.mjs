@@ -2,14 +2,10 @@ import fs from "node:fs";
 import { download } from "./download.mjs";
 import { libraryTree } from "./library-tree.mjs";
 import { createHash } from "node:crypto";
-import { revision } from "./beta-books.mjs";
-const versions = {
-  src: revision,
-  img: "3eebc33c11495623b6b5022c041fa086897e3822",
-};
+import { mirror, pin, root } from "./library-store.mjs";
+const versions = { src: pin.texts, img: pin.images };
 export const source =
   /^(AU|RHW|EFA|FRAiF|FRHoF|AUD|DrDe(?:-[a-z]+)?|VEoR|IDRotF)$/i;
-export const root = ".local/library/";
 fs.mkdirSync(root, { recursive: true });
 export async function collect(repo, extra = new Set()) {
   const sha = versions[repo],
@@ -66,15 +62,7 @@ export async function collect(repo, extra = new Set()) {
             .update(b)
             .digest("hex") === f.sha;
         if (fs.existsSync(file) && valid(fs.readFileSync(file))) continue;
-        const bytes = await download(
-          "https://raw.githubusercontent.com/5etools-mirror-3/5etools-" +
-            repo +
-            "/" +
-            sha +
-            "/" +
-            f.path.split("/").map(encodeURIComponent).join("/"),
-          valid,
-        );
+        const bytes = await download(mirror(repo, sha, f.path), valid);
         fs.writeFileSync(file, bytes);
       }
     }),

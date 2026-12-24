@@ -22,7 +22,7 @@ Il link usa il database e i manuali del sito ufficiale. Non applica migrazioni e
 4. Applica le migrazioni, pubblica il sito e lo controlla. Tra i due passaggi il vecchio client può non riuscire a creare schede.
 5. Far ricaricare le pagine aperte, poi creare una scheda di prova e aprire un manuale come giocatore.
 
-Il token CLOUDFLARE_API_TOKEN deve poter scrivere su Pages e R2. La build scarica circa 2 GB di manuali. Il primo caricamento completo su R2 richiede più tempo.
+Il token CLOUDFLARE_API_TOKEN deve poter scrivere su Pages e R2. La build legge i manuali [dal bucket](manuali.md#da-dove-arrivano). Scarica circa 2 GB da 5etools solo quando i manuali cambiano.
 
 ## Migrazioni
 

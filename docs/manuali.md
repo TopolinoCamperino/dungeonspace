@@ -4,9 +4,19 @@
 
 I manuali stanno nel bucket privato `dungeonspace-preview` (WEUR). Il nome è storico: conservare il bucket. Pages ospita indice e applicazione. Il Worker serve solo gli hash della build, con GET dopo verifica della sessione Supabase. HEAD verifica la presenza degli oggetti senza restituire testo. I file già verificati restano nella cache IndexedDB condivisa del browser anche dopo il logout. Non usare questo percorso per dati delle campagne.
 
+## Da dove arrivano
+
+Il bucket è l’unica fonte di controlli e rilasci. Oltre a pacchetti e archivi contiene `source/HASH.json`: i testi originali e l’indice delle immagini. `scripts/library-source.json` fissa le revisioni di 5etools e l’hash di questa copia.
+
+- `node scripts/library-fetch.mjs` la legge dal bucket. Nei workflow gira prima di installare le dipendenze, l’unico momento in cui il token è presente. Il repository è pubblico: non passare i manuali attraverso artefatti o cache di Actions.
+- `pnpm catalog:source` è il primo passo di `build:release`. Con la copia corretta non fa nulla. Senza, per esempio in locale, in una PR da fork o prima del primo caricamento, la ricrea da 5etools scaricando circa 2 GB e si ferma se l’hash non coincide.
+- Il rilascio carica nel bucket la copia assente, per ultima.
+
+Per aggiornare i manuali cambiare le revisioni in `scripts/library-source.json` e gli hash in `beta-books.mjs`, `beta-entries.json` e `beta-fluff.json`, eseguire `node scripts/library-source.mjs --update` e aprire una PR. Solo le prove di quella PR e il suo rilascio leggono da 5etools.
+
 ## Compilazione e prova privata
 
-Se GitHub non restituisce l’indice completo, il runner legge i sottoalberi della stessa revisione in ordine e verifica ogni SHA prima di salvare l’indice. Usare Node 24, pnpm 11.25.0, Chromium e circa 7 GB liberi. `pnpm build:release` crea l’indice di base in `.local` e include automaticamente `catalog:r2`. Solo l’indice completo arriva in dist. I pacchetti restano fuori da Pages. In Bash eseguire il collaudo con configurazione sintetica.
+Per ricreare la copia, se GitHub non restituisce l’indice completo il runner legge i sottoalberi della stessa revisione in ordine e verifica ogni SHA. Servono circa 7 GB liberi. Usare Node 24, pnpm 11.25.0 e Chromium. `pnpm build:release` crea l’indice di base in `.local` e include automaticamente `catalog:r2`. Solo l’indice completo arriva in dist. I pacchetti restano fuori da Pages. In Bash eseguire il collaudo con configurazione sintetica.
 
 ```bash
 pnpm install --frozen-lockfile

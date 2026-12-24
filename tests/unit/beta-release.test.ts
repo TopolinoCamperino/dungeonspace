@@ -24,7 +24,7 @@ test("il rilascio parte da main, dopo i controlli dello stesso commit", () => {
     .slice(beta.indexOf("id: gate"))
     .split(/^      - /m)
     .slice(1);
-  expect(after).toHaveLength(6);
+  expect(after).toHaveLength(7);
   for (const step of after)
     expect(step).toContain("if: steps.gate.outputs.ready");
 });
@@ -34,6 +34,13 @@ test("la prova dei manuali fa parte dei controlli di main", () => {
   const library = check.slice(check.indexOf("  library:"));
   expect(library).toContain("github.ref == 'refs/heads/main'");
   expect(library).toContain("run: pnpm test:library");
+  // The bucket token is used only before the dependencies, and only there.
+  expect(check.indexOf("CLOUDFLARE")).toBeGreaterThan(
+    check.indexOf("  library:"),
+  );
+  expect(library.lastIndexOf("CLOUDFLARE")).toBeLessThan(
+    library.indexOf("npm install"),
+  );
 });
 
 test("prima del controllo di main non si pubblica nulla", () => {
@@ -43,7 +50,8 @@ test("prima del controllo di main non si pubblica nulla", () => {
     "release-check.mjs --local",
     "id: gate",
     "release-check.mjs --content",
-    "run: node scripts/preview-upload.mjs",
+    "run: node scripts/preview-upload.mjs\n",
+    "run: node scripts/preview-upload.mjs --source",
     "bash scripts/migrate-db.sh",
     "wrangler pages deploy ../../dist --project-name=dungeonspace --branch=main",
     "release-check.mjs --live",

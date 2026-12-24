@@ -8,7 +8,7 @@ const missing = Object.assign(new Error("missing"), {
   stderr: "The specified key does not exist.",
 });
 test("carica solo hash assenti e ne verifica la rilettura", async () => {
-  for (const path of [key, "media/" + id]) {
+  for (const path of [key, "media/" + id, "source/" + id + ".json"]) {
     const calls = [];
     let stored;
     await ensureObject(path, bytes, async (action, object, body) => {
@@ -54,4 +54,16 @@ test("rifiuta percorsi estranei, dati errati e riletture non conformi", async ()
       return Buffer.from("bad");
     }),
   ).rejects.toThrow(/diverso/);
+});
+test("un archivio che la build non ha deve essere già nel bucket", async () => {
+  const media = "media/" + id;
+  await ensureObject(media, undefined, async () => bytes);
+  const calls = [];
+  await expect(
+    ensureObject(media, undefined, async (action) => {
+      calls.push(action);
+      throw missing;
+    }),
+  ).rejects.toThrow(/assente/);
+  expect(calls).toEqual(["get"]);
 });
