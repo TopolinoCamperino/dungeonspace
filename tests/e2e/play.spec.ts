@@ -167,4 +167,14 @@ test("le porte si scorrono da tastiera e sul banco resta aperto un solo capitolo
   await chapter("Compendio").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".desk > details[open]")).toHaveCount(0);
+
+  // On a phone, and next to the facing door, every other door can be chosen.
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const name of ["Torre", "Bosco"]) {
+      await page.getByText("Le mie campagne").click();
+      await page.getByRole("button", { name: new RegExp(name) }).click();
+      await expect(page.locator("#scelta")).toHaveText(name);
+    }
+  }
 });

@@ -35,6 +35,13 @@ const signs = [
   "M-4 8V-8L5-3L-4 1L5 8",
 ];
 
+/** The hall turns by itself; only on narrow screens must the page scroll. */
+function show(field: HTMLElement | null) {
+  field?.focus({ preventScroll: true });
+  if (matchMedia("(max-width: 680px)").matches)
+    field?.closest("form")?.scrollIntoView({ block: "center" });
+}
+
 function ring(step: number, count: number, radius: number) {
   // The two arcs of a pointed arch, from the left springer to the right one.
   const along = (step / (count - 1)) * 2;
@@ -223,9 +230,7 @@ export function Hall({
     carve("");
     if (creating) return go(1);
     face(works);
-    requestAnimationFrame(() =>
-      document.getElementById("nuova")?.focus({ preventScroll: true }),
-    );
+    requestAnimationFrame(() => show(document.getElementById("nuova")));
   }
 
   return (
@@ -260,7 +265,7 @@ export function Hall({
           <button
             onClick={() => {
               go(slab);
-              document.getElementById("codice")?.focus({ preventScroll: true });
+              show(document.getElementById("codice"));
             }}
           >
             Unisciti con codice

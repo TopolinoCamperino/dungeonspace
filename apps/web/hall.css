@@ -434,3 +434,39 @@
     translate: 9px 0;
   }
 }
+/* Su uno schermo stretto le porte stanno una sotto l’altra, tutte a portata. */
+@media (max-width: 680px) {
+  .atlas .hall {
+    --unit: min(74vw, 340px);
+    padding-bottom: 24px;
+  }
+  .nave {
+    height: auto;
+    perspective: none;
+  }
+  .nave::before,
+  .hall-steps {
+    display: none;
+  }
+  .nave > .walk {
+    position: static;
+    display: grid;
+    justify-items: center;
+    gap: calc(var(--unit) * 0.2);
+    padding-top: calc(var(--unit) * 0.13);
+    transform-style: flat;
+  }
+  .atlas .hall .door {
+    position: relative;
+    inset: auto;
+    margin: 0;
+    opacity: 1;
+    transform: perspective(900px);
+  }
+  .door > :is(.stones, .leaf) {
+    filter: none;
+  }
+  .hall.passing .walk {
+    transform: none;
+  }
+}
