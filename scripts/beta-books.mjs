@@ -4,12 +4,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import extra from "./beta-entries.json" with { type: "json" };
 import { auditReferences } from "./beta-references.mjs";
+import { pin, readText } from "./library-store.mjs";
 
-export const revision = "01b77a4f43acd1de2822250d1046f1a4d83334ec";
-const origin =
-  "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/" +
-  revision +
-  "/data/";
+export const revision = pin.texts;
 export const hashes = {
   "spells/sources.json":
     "c05fb0cf188a5e2cb7c09b1677ba66c926fb1819867e2623754a923ccfdb6aee",
@@ -167,14 +164,8 @@ export function selectBooks(files) {
 
 export async function fetchBooks() {
   const files = {};
-  for (const path of Object.keys(hashes)) {
-    const response = await fetch(origin + path, {
-      redirect: "error",
-      signal: AbortSignal.timeout(60000),
-    });
-    if (!response.ok) throw Error(path + " HTTP " + response.status);
-    files[path] = verified(path, Buffer.from(await response.arrayBuffer()));
-  }
+  for (const path of Object.keys(hashes))
+    files[path] = verified(path, await readText(path));
   return selectBooks(files);
 }
 

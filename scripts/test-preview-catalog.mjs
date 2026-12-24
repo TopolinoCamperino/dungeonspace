@@ -4,6 +4,7 @@ import { chromium, expect } from "@playwright/test";
 import { preview } from "vite";
 import { readFileSync } from "node:fs";
 import { books } from "./books-worker.mjs";
+import { openCopy, root, samples } from "./library-store.mjs";
 
 verifyArtifacts(
   execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
@@ -16,6 +17,10 @@ verifyArtifacts(
 const { packs, mediaVersion } = JSON.parse(
   readFileSync("dist/catalog.json", "utf8"),
 );
+
+// Only the sample archives are answered, with or without all the others.
+const manuals = openCopy().assets;
+const archives = new Set(samples.map((path) => "media/" + manuals[path][0]));
 
 const server = await preview({
   preview: { host: "127.0.0.1", port: 5196, strictPort: true },
@@ -70,7 +75,7 @@ try {
       {
         ids: Object.values(packs),
         assets: mediaVersion
-          ? JSON.parse(readFileSync(".local/library/assets.json"))
+          ? manuals
           : {},
         url: "https://ds-test.supabase.co",
         key: "test",
@@ -89,21 +94,22 @@ try {
         new Request(req.url(), { headers: req.headers() }),
         {
           BOOKS: {
-            get: async (key, options) =>
-              options
-                ? {
-                    body: readFileSync(
-                      ".local/library/" + key.slice(6) + ".bin",
-                    ).subarray(
-                      options.range.offset,
-                      options.range.offset + options.range.length,
-                    ),
-                  }
-                : {
-                    body: readFileSync(
-                      ".local/books/" + key.slice("catalog/".length),
-                    ),
-                  },
+            get: async (key, options) => {
+              if (!options)
+                return {
+                  body: readFileSync(
+                    ".local/books/" + key.slice("catalog/".length),
+                  ),
+                };
+              if (!archives.has(key)) return null;
+              const { offset, length } = options.range;
+              return {
+                body: readFileSync(root + key.slice(6) + ".bin").subarray(
+                  offset,
+                  offset + length,
+                ),
+              };
+            },
           },
         },
       );

@@ -1,3 +1,4 @@
+import { openCopy } from "./library-store.mjs";
 import { verifyIndex } from "../packages/domain/preview-index.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -20,7 +21,7 @@ export async function pack(index, file, resolveDetail) {
     for (const ref of row.lore ?? []) await take(ref.path, ref.type, ref.index);
   }
   mkdirSync(".local/books", { recursive: true });
-  const assets = JSON.parse(readFileSync(".local/library/assets.json"));
+  const assets = openCopy().assets;
   const { extend } = await import("./library-index.mjs");
   const original = index.rows.slice();
   await extend(index, selected, assets);

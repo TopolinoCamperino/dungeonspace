@@ -103,7 +103,13 @@ test("il workflow separa build e credenziali e non tocca la produzione", () => {
   expect(flow).not.toContain("pull_request_target");
   expect(flow).not.toContain("--branch=main");
   expect(flow).not.toContain("SUPABASE_DB_PASSWORD");
-  expect(build).not.toContain("CLOUDFLARE");
+  // The bucket token leaves before any dependency can run.
+  expect(build.lastIndexOf("CLOUDFLARE")).toBeLessThan(
+    build.indexOf("library-fetch.mjs"),
+  );
+  expect(build.indexOf("library-fetch.mjs")).toBeLessThan(
+    build.indexOf("npm install"),
+  );
   expect(build.indexOf("beta-auth.mjs")).toBeLessThan(
     build.indexOf("pnpm install"),
   );

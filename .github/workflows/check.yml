@@ -60,6 +60,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # The private bucket is read here, before any dependency is installed.
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DS_SAMPLES: '1'
+        run: node scripts/library-fetch.mjs
       - run: |
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"

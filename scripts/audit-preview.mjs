@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { readText } from "./library-store.mjs";
 import { digest } from "./srd-projection.mjs";
 import { revision, hashes } from "./beta-books.mjs";
 import fluff from "./beta-fluff.json" with { type: "json" };
@@ -15,15 +16,7 @@ async function file(path) {
   if (!Object.hasOwn(index.hashes, path))
     throw Error("Percorso non indicizzato");
   if (!files.has(path)) {
-    const response = await fetch(
-      "https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/" +
-        revision +
-        "/data/" +
-        path,
-      { redirect: "error", signal: AbortSignal.timeout(60000) },
-    );
-    assert(response.ok, path + " HTTP " + response.status);
-    const bytes = Buffer.from(await response.arrayBuffer());
+    const bytes = await readText(path);
     assert.equal(digest(bytes), index.hashes[path], path);
     files.set(path, JSON.parse(bytes));
   }

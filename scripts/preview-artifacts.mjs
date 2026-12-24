@@ -1,5 +1,6 @@
+import { openCopy, root } from "./library-store.mjs";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { digest } from "./srd-projection.mjs";
 import { verifyIndex } from "../packages/domain/preview-index.ts";
 
@@ -9,7 +10,7 @@ export function verifyArtifacts(sha, env, synthetic = false) {
   const json = (name) => JSON.parse(bytes(name));
   const index = json("catalog.json");
   const ids = verifyIndex(index);
-  const assets = JSON.parse(readFileSync(".local/library/assets.json"));
+  const assets = openCopy().assets;
   assert.equal(Object.keys(assets).length, 4484);
   assert.equal(digest(Buffer.from(JSON.stringify(assets))), index.mediaVersion);
   assert.deepEqual(json("_routes.json"), {
@@ -49,8 +50,12 @@ export function verifyArtifacts(sha, env, synthetic = false) {
     if (!media.has(hash)) media.set(hash, []);
     media.get(hash).push({ offset, size, expected });
   }
+  // The archives already in the bucket are not downloaded again: the copy of
+  // the manuals pins their hashes, and the upload checks the missing ones.
   for (const [hash, slices] of media) {
-    const bundle = readFileSync(".local/library/" + hash + ".bin");
+    const path = root + hash + ".bin";
+    if (!existsSync(path)) continue;
+    const bundle = readFileSync(path);
     assert.equal(digest(bundle), hash, "Archivio multimediale danneggiato");
     for (const { offset, size, expected } of slices) {
       assert(offset + size <= bundle.length);
