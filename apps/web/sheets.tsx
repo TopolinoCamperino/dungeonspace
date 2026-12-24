@@ -152,9 +152,8 @@ export function Sheets({
   canAssign?: boolean;
   home?: {
     open: boolean;
-    /** Changes when a character entered a campaign elsewhere in the page. */
+    /** Changes when a campaign may have given back its characters. */
     version: number;
-    bring: (sheet: Sheet) => void;
   };
   /** Only the guided creation, started at once, for who has to join with it. */
   forge?: { done: (saved: Sheet) => void; cancel: () => void };
@@ -1600,16 +1599,6 @@ export function Sheets({
                     </p>
                   )}
                   <div className="card-tools">
-                    {!desk && !s.campaign_id && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        aria-label={"Porta in campagna " + s.data.fields.Nome}
-                        onClick={() => home?.bring(s)}
-                      >
-                        Porta in campagna
-                      </button>
-                    )}
                     {(desk
                       ? canAssign && players.includes(s.player)
                       : s.campaign_id) && (

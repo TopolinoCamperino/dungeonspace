@@ -72,9 +72,6 @@ async function enter(page: Page, cast: Row[]) {
         joined.add("crypt");
         move(args.hero, "crypt");
         return route.fulfill({ json: "crypt" });
-      case "bring_character":
-        move(args.sid, args.cid);
-        return route.fulfill({ status: 204 });
       case "release_character":
         move(args.sid, null);
         return route.fulfill({ status: 204 });
@@ -149,15 +146,15 @@ test("un personaggio si ritira da una campagna ed entra in un’altra", async ({
   await button(page, "Ritira Brina").click();
   const card = page.locator(".character-card");
   await expect(card).toContainText("Libero");
-  await button(page, "Porta in campagna Brina").click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Il bosco" })
-    .click();
-  await expect(page.getByRole("status").first()).toHaveText(
-    "Brina gioca in «Il bosco».",
-  );
-  await expect(card).toContainText("In «Il bosco»");
+  await expect(card.getByRole("button", { name: /campagna/ })).toHaveCount(0);
+  await tab(page, "Campagne").click();
+  await page.getByLabel("Codice di invito").fill("codice");
+  await button(page, "Accetta invito").click();
+  await button(page, "Entra con Brina").click();
+  await expect(page.locator("#scelta")).toHaveText("La cripta");
+  await button(page, "Le mie campagne").click();
+  await tab(page, "Personaggi").click();
+  await expect(card).toContainText("In «La cripta»");
   expect(calls.find((c) => c.name === "release_character")?.args).toEqual({
     cid: "wood",
     sid: "b",

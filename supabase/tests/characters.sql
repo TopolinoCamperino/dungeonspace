@@ -62,19 +62,25 @@ begin
  if (select campaign_id from public.my_characters()) is not null or (select count(*) from public.sheets(null,hero))<>3 then raise exception 'released';end if;
  perform set_config('request.jwt.claim.sub',master,true);
  if exists(select from public.sheets(a,hero)) or exists(select from public.pieces(a)) then raise exception 'left behind';end if;
- begin perform public.bring_character(a,hero);raise exception 'dragged';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claim.sub',player,true);
  perform public.join_campaign(token,hero);
- begin perform public.bring_character(a,hero);raise exception 'busy';exception when sqlstate 'PT409' then null;end;
  perform public.release_character(b,hero);
- perform public.bring_character(a,hero);
+ -- Still a member: a new invitation brings the character back.
+ perform set_config('request.jwt.claim.sub',master,true);
+ select code into token from public.invite_member(a,'hero2@example.test');
+ perform set_config('request.jwt.claim.sub',player,true);
+ if public.join_campaign(token,hero)<>a or ds_private.campaign_role(a)<>'player' then raise exception 'back';end if;
 
  -- Who is removed, or loses the campaign, keeps the character.
  perform set_config('request.jwt.claim.sub',master,true);
  perform public.remove_member(a,player::uuid);
  if exists(select from public.sheets(a,hero)) then raise exception 'kept by the master';end if;
  perform set_config('request.jwt.claim.sub',player,true);
- perform public.bring_character(b,hero);
+ if (select campaign_id from public.my_characters()) is not null then raise exception 'not free';end if;
+ perform set_config('request.jwt.claim.sub',master,true);
+ select code into token from public.invite_member(b,'hero2@example.test');
+ perform set_config('request.jwt.claim.sub',player,true);
+ perform public.join_campaign(token,hero);
  perform set_config('request.jwt.claim.sub',master,true);
  perform public.delete_campaign(b,'Bosco');
  perform public.delete_campaign(a,'Abbazia');

@@ -140,19 +140,6 @@ begin
 end $$;
 
 -- A free character enters a campaign where its player already sits.
-create function public.bring_character(cid uuid,sid uuid) returns void
-language plpgsql security definer set search_path='' as $$
-begin
- perform 1 from public.campaigns where id=cid for update;
- if ds_private.campaign_role(cid) is distinct from 'player' then raise insufficient_privilege;end if;
- perform ds_private.lock_sheet(sid);
- if (select s.player from ds_private.sheets s where s.sheet_id=sid and s.campaign_id is null
-  order by s.revision desc limit 1) is distinct from auth.uid()
- then raise exception 'Personaggio non libero' using errcode='PT409';end if;
- update ds_private.sheets set campaign_id=cid where sheet_id=sid;
-end $$;
-
--- The player, or a master of the campaign, sends a character back home.
 create function public.release_character(cid uuid,sid uuid) returns void
 language plpgsql security definer set search_path='' as $$
 declare latest ds_private.sheets;
@@ -176,13 +163,40 @@ $$;
 
 -- A player joins with a character, a master alone. Both happen or neither does.
 -- redeem_invite stays for the pages opened before this release.
+-- A member can be invited again, to come back with a character: the role stays.
+create or replace function public.redeem_invite(code text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); target ds_private.invites%rowtype;
+begin
+  -- Same lock order as issue, revoke and removal, even when two clients race.
+  perform 1 from public.campaigns c join ds_private.invites i on i.campaign_id=c.id
+    where i.digest=sha256(convert_to(code,'UTF8')) and c.owner_id<>uid for update of c;
+  if found then
+    update ds_private.invites i set consumed_at=clock_timestamp()
+      where i.digest=sha256(convert_to(code,'UTF8')) and i.revoked_at is null
+        and i.consumed_at is null and i.expires_at>clock_timestamp()
+        and i.recipient=(select lower(u.email) from auth.users u
+          where u.id=uid and u.email_confirmed_at is not null)
+      returning * into target;
+  end if;
+  if target.id is null then raise exception 'Invito non valido' using errcode='42501'; end if;
+  insert into public.profiles(id) values(uid) on conflict do nothing;
+  insert into public.memberships values(target.campaign_id,uid,target.role)
+    on conflict do nothing;
+  return target.campaign_id;
+end $$;
+
 create function public.join_campaign(code text,hero uuid default null) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare cid uuid:=public.redeem_invite(code);
 begin
  if ds_private.campaign_role(cid)='player' then
   if hero is null then raise exception 'Serve un personaggio' using errcode='PT422';end if;
-  perform public.bring_character(cid,hero);
+  perform ds_private.lock_sheet(hero);
+  if (select s.player from ds_private.sheets s where s.sheet_id=hero and s.campaign_id is null
+   order by s.revision desc limit 1) is distinct from auth.uid()
+  then raise exception 'Personaggio non libero' using errcode='PT409';end if;
+  update ds_private.sheets set campaign_id=cid where sheet_id=hero;
  end if;
  return cid;
 end $$;
@@ -217,9 +231,9 @@ for each row execute function ds_private.free_characters();
 
 revoke all on function ds_private.lock_sheet,ds_private.fighting,ds_private.clear_pieces,ds_private.detach_character,
  ds_private.free_characters from public,anon,authenticated;
-revoke execute on function public.my_characters,public.bring_character,public.release_character,
+revoke execute on function public.my_characters,public.release_character,
  public.invite_preview,public.join_campaign from public,anon;
-grant execute on function public.my_characters,public.bring_character,public.release_character,
+grant execute on function public.my_characters,public.release_character,
  public.invite_preview,public.join_campaign to authenticated;
 
 -- The checks on a new revision look at the sheet, wherever it is now. New

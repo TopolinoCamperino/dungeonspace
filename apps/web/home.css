@@ -112,7 +112,7 @@
 .portal .character-sheets .card-tools button {
   padding-inline: 6px;
 }
-.portal .room .card-tools button:first-child {
+.portal .room .card-tools button:nth-last-child(3) {
   flex-basis: 100%;
   border-radius: 0;
   border-bottom: 1px solid #4a3c5e;
@@ -128,9 +128,6 @@
   color: #e6dccb;
   border: 1px solid #806e96;
   border-radius: 4px;
-}
-.join.narrow {
-  width: min(480px, calc(100vw - 32px));
 }
 .join::backdrop {
   background: #07050acc;
@@ -206,9 +203,6 @@
   background: #efb850;
   color: #0e0b13;
   font-weight: 600;
-}
-.join > .acts.column {
-  flex-direction: column;
 }
 @media (max-width: 1000px) {
   .selector {

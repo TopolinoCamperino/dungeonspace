@@ -3,7 +3,7 @@ import { Fog } from "./fog";
 import { Maps } from "./maps";
 import { Chat } from "./chat";
 import { Pieces } from "./pieces";
-import { Sheets, type Sheet } from "./sheets";
+import { Sheets } from "./sheets";
 import { SheetWindows, useSheetWindows } from "./sheet-window";
 import { Journal } from "./journal";
 import { Sessions } from "./sessions";
@@ -30,7 +30,7 @@ import { Schedule } from "./schedule";
 import { Desk } from "./desk";
 import { Hall } from "./hall";
 import { Rooms, Selector, type Section } from "./home";
-import { Bring, Join } from "./join";
+import { Join } from "./join";
 import { UserMenu } from "./user-menu";
 import { Relic } from "./relics";
 import { places, View } from "./view";
@@ -426,10 +426,9 @@ function Lobby({
   });
   const [creating, create] = useState(false);
   const [section, turn] = useState<Section>("Campagne");
-  // An invitation waiting for its character, or a character for its table.
-  const [invitation, invite] = useState<{ code: string; campaign: string }>();
-  const [hero, lead] = useState<Sheet>();
   const [moved, move] = useState(0);
+  // An invitation waiting for its character.
+  const [invitation, invite] = useState<{ code: string; campaign: string }>();
   function visit(to: Section) {
     turn(to);
     setMessage("");
@@ -694,11 +693,7 @@ function Lobby({
                 <Sheets
                   db={db}
                   uid={user.id}
-                  home={{
-                    open: section === "Personaggi",
-                    version: moved,
-                    bring: lead,
-                  }}
+                  home={{ open: section === "Personaggi", version: moved }}
                 />
               </>
             ),
@@ -806,26 +801,6 @@ function Lobby({
             choose(cid);
             setMessage("Invito accettato. Giochi con " + name + ".");
             update((n) => n + 1);
-          }}
-        />
-      )}
-      {hero && (
-        <Bring
-          db={db}
-          hero={hero}
-          campaigns={list.filter((c) => roleOf(c) === "player")}
-          close={() => lead(undefined)}
-          withCode={() => {
-            lead(undefined);
-            visit("Campagne");
-            requestAnimationFrame(() =>
-              document.getElementById("codice")?.focus({ preventScroll: true }),
-            );
-          }}
-          done={(campaign) => {
-            setMessage(hero.data.fields.Nome + " gioca in «" + campaign + "».");
-            lead(undefined);
-            move((n) => n + 1);
           }}
         />
       )}

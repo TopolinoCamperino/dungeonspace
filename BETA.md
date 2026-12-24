@@ -33,7 +33,7 @@ Le abilità già assegnate non consumano le scelte di classe. I menu degli strum
 Il personaggio appartiene al giocatore. Si crea dalla home anche senza campagne e gioca in una campagna alla volta.
 
 - **Entrare.** Il codice di invito da giocatore chiede con quale personaggio libero entrare. Chi non ne ha lo crea subito. Finché non si sceglie, il codice resta valido e non si entra. Chi è invitato come master entra senza personaggio.
-- **Ritirarsi.** «Ritira» rende libero il personaggio, con tutta la sua cronologia, e toglie le sue pedine. Può farlo il giocatore o il master, mai durante uno scontro. Il giocatore resta nella campagna e può portarci un altro personaggio con «Porta in campagna».
+- **Ritirarsi.** «Ritira» rende libero il personaggio, con tutta la sua cronologia, e toglie le sue pedine. Può farlo il giocatore o il master, mai durante uno scontro. Il giocatore resta nella campagna. Un personaggio libero entra solo con un invito: per tornare serve un nuovo codice del master, anche per chi è già membro.
 - **Fine della partecipazione.** Rimuovere un membro o eliminare la campagna lascia i personaggi ai giocatori. Se il personaggio è in uno scontro, l’accesso del membro finisce subito e la scheda resta al tavolo finché lo scontro si chiude e qualcuno la ritira.
 - **Schede del master.** PNG e schede assegnate a un master restano della campagna e si eliminano con lei.
 - **Eliminare.** Il giocatore elimina i propri personaggi, il master solo le schede della campagna. Servono due conferme. La cancellazione definitiva comprende revisioni e pedine e conserva il registro di combattimento. È bloccata per revisioni superate e durante uno scontro.
