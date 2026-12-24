@@ -99,22 +99,6 @@ test("la pedina trascinata cammina attorno al muro e la porta si apre dalla mapp
       },
     });
   });
-  const seen: string[] = [];
-  page.on("console", (m) => m.text().startsWith("EV ") && seen.push(m.text()));
-  page.on("pageerror", (e) => seen.push("ERR " + e.message));
-  page.on("request", (r) => {
-    if (r.url().includes("board")) seen.push("RQ " + r.url().split("/").pop() + " " + JSON.stringify(r.postDataJSON()));
-  });
-  page.on("response", (r) => {
-    if (r.url().includes("board")) seen.push("RS " + r.url().split("/").pop() + " " + r.status());
-  });
-  await page.addInitScript(() => {
-    for (const type of ["pointerdown", "pointerup", "pointercancel", "gotpointercapture", "lostpointercapture", "mousedown", "mouseup", "click", "dragstart", "dragend", "selectstart", "contextmenu"])
-      addEventListener(type, (e) => {
-        const t = e.target as Element, m = e as PointerEvent;
-        console.log("EV " + Math.round(performance.now()) + " " + type + " " + t.tagName + "." + (t.getAttribute?.("class") ?? "") + " in " + (t.parentElement?.getAttribute("class") ?? "") + " " + m.clientX + "," + m.clientY + " b" + m.buttons + " d" + m.detail);
-      }, { capture: true });
-  });
   await page.goto("/access");
   const hero = page.getByRole("button", { name: /Lira/ });
   await expect(hero).toContainText("3 · 3");
@@ -124,6 +108,19 @@ test("la pedina trascinata cammina attorno al muro e la porta si apre dalla mapp
       box.x + (box.width * (x + 0.5)) / 20,
       box.y + (box.height * (y + 0.5)) / 15,
     ] as const;
+  // The map answers from the first moment, even while it is being unveiled.
+  expect(
+    await page.locator(".board-scroll > svg").evaluate(
+      (map, [x, y]) => {
+        const [unveil] = map.getAnimations();
+        unveil.currentTime = 0;
+        const hit = document.elementFromPoint(x, y)?.closest(".door-ring");
+        unveil.finish();
+        return !!hit;
+      },
+      cell(14.5, 5.5),
+    ),
+  ).toBe(true);
   await page.mouse.move(...cell(2, 2));
   await page.mouse.down();
   await page.mouse.move(...cell(3, 2), { steps: 6 });
@@ -148,18 +145,9 @@ test("la pedina trascinata cammina attorno al muro e la porta si apre dalla mapp
     page.getByRole("button", { name: "Apri porta 2" }),
   ).toBeEnabled();
   await page.mouse.click(...cell(14.5, 5.5));
-  try {
-    await expect(
-      page.getByRole("button", { name: "Chiudi porta 2" }),
-    ).toBeVisible();
-  } catch (e) {
-    const [x, y] = cell(14.5, 5.5);
-    console.log("DIAG\n" + seen.join("\n") + "\n" + (await page.evaluate(([x, y]) => {
-      const el = document.elementFromPoint(x, y)!;
-      return "AT " + el.outerHTML.slice(0, 200) + " | parent " + el.parentElement?.getAttribute("class") + " | alert " + document.querySelector("[role=alert]")?.textContent + " | " + JSON.stringify(document.querySelector(".board-scroll")?.getBoundingClientRect());
-    }, [x, y])) + "\nBOX " + JSON.stringify(box) + " HERO " + (await hero.textContent()) + "\nEND");
-    throw e;
-  }
+  await expect(
+    page.getByRole("button", { name: "Chiudi porta 2" }),
+  ).toBeVisible();
   expect(steps).toHaveLength(3);
 
   await page.getByRole("button", { name: "d20", exact: true }).click();

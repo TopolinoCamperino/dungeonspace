@@ -892,12 +892,15 @@
     opacity: 0;
   }
 }
+/* A mask only hides: a clip would also take the clicks away from the map. */
 @keyframes unveil {
   from {
-    clip-path: circle(0 at 50% 50%);
+    mask: radial-gradient(closest-side, #000 97%, #0000) center / 0% 0%
+      no-repeat;
   }
   to {
-    clip-path: circle(75% at 50% 50%);
+    mask: radial-gradient(closest-side, #000 97%, #0000) center / 150% 150%
+      no-repeat;
   }
 }
 @keyframes burn {
