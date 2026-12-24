@@ -87,7 +87,13 @@ function LinkedName({ uid, kind = "spell" }: { uid: string; kind?: string }) {
   );
 }
 
-function EntryDialog({ entry, close }: { entry: string; close: () => void }) {
+export function EntryDialog({
+  entry,
+  close,
+}: {
+  entry: string;
+  close: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const [data, set] = useState<Detail | null>();
   useEffect(() => {

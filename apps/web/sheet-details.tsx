@@ -1,6 +1,5 @@
-import { throwDice } from "./dice";
 import type { Guidance } from "../../packages/domain/guidance";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { stats } from "../../packages/domain/sheet";
 import {
   calculated,
@@ -40,12 +39,23 @@ export const narrative = [
   "Storia personale",
   "Alleati e organizzazioni",
 ];
-export const story = [
+const story = [
   "Aspetto",
   "Storia e personalità",
   "Tratti della specie",
   "Capacità di classe",
   "Talenti aggiuntivi",
+];
+/** What the first page of the sheet shows and nothing else calculates. */
+const defences = [
+  "Sensi",
+  "Altre velocità",
+  "Resistenze",
+  "Immunità",
+  "Vulnerabilità",
+  "CD delle capacità",
+  "Concentrazione attiva",
+  "Durata della concentrazione",
 ];
 export const gear = [
   "Addestramento armature",
@@ -55,30 +65,33 @@ export const gear = [
   "Sintonia 2",
   "Sintonia 3",
 ];
-export const counters = [
+const counters = [
   "Dadi vita massimi",
   "Dadi vita spesi",
   "Successi contro morte",
   "Fallimenti contro morte",
 ];
-export const identityFields = [
-  "Taglia",
-  "Allineamento",
-  "Punti esperienza",
-  "Sottoclasse",
-];
-export const checks = [
+const checks = [
   ...stats.map((s) => [saveKey(s), s]),
   ...Object.entries(skills),
 ];
 export const signed = (n: number) => (n >= 0 ? "+" + n : String(n));
-const attacks = ["Nome", "Bonus o CD", "Danno e tipo", "Note"];
+const attacks = [
+  "Nome",
+  "Bonus o CD",
+  "Danno e tipo",
+  "Gittata",
+  "Maestria",
+  "Note",
+];
 const spellFields = [
   "Nome",
   "Livello",
   "Origine magia",
   "Tempo di lancio",
   "Gittata",
+  "Durata",
+  "Componenti",
   "Concentrazione",
   "Rituale",
   "Materiale",
@@ -149,75 +162,13 @@ function makeInput({ fields, change }: Props) {
   }
   return input;
 }
-export function Checks({
-  guide,
-  locked,
-  fields,
-  change,
-  readOnly = false,
-  playable = false,
-}:
-  | (Props & { readOnly?: false; playable?: never })
-  | {
-      locked?: never;
-      guide?: never;
-      fields: Fields;
-      readOnly: true;
-      playable: boolean;
-      change?: never;
-    }) {
-  const [roll, setRoll] = useState("");
+export function Checks({ guide, locked, fields, change }: Props) {
   return (
     <div className="check-list">
-      {readOnly && playable && (
-        <output aria-live="polite">
-          {roll || "Seleziona una prova per tirare 1d20."}
-        </output>
-      )}
       {checks.map(([name, stat]) => {
         const rank = rankKey(name);
         const key = "Bonus · " + name;
         const bonus = checkBonus(fields, name, stat);
-        if (!change && !playable)
-          return (
-            <div className="check-result" key={name}>
-              <span>{name}</span>
-              <b>{signed(bonus)}</b>
-            </div>
-          );
-        if (!change)
-          return (
-            <button
-              key={name}
-              type="button"
-              onClick={(event) => {
-                const die = 1 + Math.floor(Math.random() * 20);
-                setRoll(
-                  name +
-                    " · " +
-                    die +
-                    " " +
-                    signed(bonus) +
-                    " = " +
-                    (die + bonus),
-                );
-                throwDice(
-                  { sides: 20, dice: [die], bonus, total: die + bonus },
-                  event.currentTarget.ownerDocument,
-                );
-              }}
-            >
-              <span>
-                {name}
-                {fields[rank] === "1"
-                  ? " ◆"
-                  : fields[rank] === "2"
-                    ? " ◆◆"
-                    : ""}
-              </span>
-              <b>{signed(bonus)}</b>
-            </button>
-          );
         if (
           guide &&
           (!skills[name] ||
@@ -543,6 +494,13 @@ export function SheetDetails({
             l’armatura.
           </p>
           {input("Armatura indossata")}
+          <div className="origin-grid">
+            {input("Armi impugnate", {
+              hint: "Una o più, separate da virgole",
+            })}
+            {input("Focus e componenti")}
+            {input("Attacchi per azione", { min: 1 })}
+          </div>
           <p>
             Per un’arma somma al modificatore di Forza o Destrezza il bonus di
             competenza, se applicabile. Per i trucchetti indica l’attacco magico
@@ -625,6 +583,10 @@ export function SheetDetails({
                   ? Number(fields["Dadi vita massimi"] || fields.Livello || 1)
                   : undefined,
             }),
+          )}
+          {defences.map((name) => input(name))}
+          {["Azioni bonus", "Reazioni"].map((name) =>
+            input(name, { large: true, hint: "Una per riga" }),
           )}
         </div>
       );

@@ -239,7 +239,7 @@
   min-height: 44px;
   text-align: left;
 }
-.portal .spell-dialog {
+:is(.portal, .leaves) .spell-dialog {
   box-sizing: border-box;
   width: min(94vw, 640px);
   max-height: 88dvh;
@@ -254,20 +254,20 @@
 .spell-dialog::backdrop {
   background: rgb(0 0 0 / 70%);
 }
-.portal .spell-dialog > button {
+:is(.portal, .leaves) .spell-dialog > button {
   float: right;
   margin-left: 12px;
 }
-.portal .spell-dialog h3 {
+:is(.portal, .leaves) .spell-dialog h3 {
   margin: 6px 0 20px;
   color: #ffd98a;
 }
-.portal .catalog-reading .spell-facts {
+:is(.portal, .leaves) .catalog-reading .spell-facts {
   clear: both;
   display: block;
   margin: 14px 0;
 }
-.portal .spell-facts > div {
+:is(.portal, .leaves) .spell-facts > div {
   display: grid;
   grid-template-columns: minmax(105px, 29%) minmax(0, 1fr);
   gap: 8px;
@@ -280,7 +280,7 @@
 .spell-facts dd {
   margin: 0;
 }
-.portal .spell-facts > .ability-scores {
+:is(.portal, .leaves) .spell-facts > .ability-scores {
   grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
   font-variant-numeric: tabular-nums;
 }
@@ -288,7 +288,7 @@
   grid-column: 1 / -1;
 }
 @container (max-width: 280px) {
-  .portal .spell-facts > div {
+  :is(.portal, .leaves) .spell-facts > div {
     grid-template-columns: minmax(0, 1fr);
   }
 }

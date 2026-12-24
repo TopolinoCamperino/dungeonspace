@@ -144,13 +144,13 @@
   background: var(--lichen);
   color: var(--ink);
 }
-.board-book > div > details,
+.board-book #chat,
 .board-book .roll-options {
   margin: 0;
   border: none;
   padding: 0;
 }
-.board-book > div > details > summary {
+.board-book #chat > summary {
   display: none;
 }
 .board-book form,

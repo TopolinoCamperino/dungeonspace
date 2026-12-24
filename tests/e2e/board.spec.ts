@@ -322,6 +322,10 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
     .getByRole("combobox", { name: "Personaggio", exact: true })
     .selectOption("enemy", { timeout: 5000 });
   await expect(page.locator(".field-sheet dd")).toHaveText("8");
+  await page.getByText("Scheda completa e tiri").click();
+  await expect(
+    page.locator(".field-sheet").getByRole("tab", { name: "Personaggio" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Diario", exact: true }).click();
   await page
     .getByRole("combobox", { name: "Visibilità", exact: true })
