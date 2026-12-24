@@ -210,10 +210,10 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await advance();
     await master.getByLabel("Competenza Percezione",{exact:true}).selectOption("1");
     await master.getByLabel("Competenza Acrobazia",{exact:true}).selectOption("1");
-    await master.getByLabel("Lingua 1",{exact:true}).selectOption("Elfico");
-    await master.getByLabel("Lingua 2",{exact:true}).selectOption("Nanico");
+    await master.getByRole("combobox",{name:"Lingua 1",exact:true}).selectOption("Elfico");
+    await master.getByRole("combobox",{name:"Lingua 2",exact:true}).selectOption("Nanico");
     await advance();
-    await master.getByLabel("Stile di combattimento",{exact:true}).selectOption("Tiro");
+    await master.getByRole("combobox",{name:"Stile di combattimento",exact:true}).selectOption("Tiro");
     await advance();
     await master.getByRole("button",{name:/Usa l’oro iniziale/}).click();
     await advance();

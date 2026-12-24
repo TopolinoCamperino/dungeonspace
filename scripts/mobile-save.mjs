@@ -62,9 +62,9 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   const history = { history: sheet.sheet_id };
   const versions = await read(player, history);
   assert.deepEqual(versions.map((v) => v.revision), [2, 1]);
-  for (const { data } of versions) {
+  for (const { data, revision } of versions) {
     assert.equal(data.fields.Nome, "Olmo");
-    if(data.spellbook) assert.equal(data.fields.Incantesimi, "Nota manuale");
+    if (revision === 2) assert.equal(data.fields.Incantesimi, "Nota manuale");
     assert.equal(data.origins.class.label, "Prova class");
   }
   assert.deepEqual(versions[1].data.spellbook ?? {}, {});
