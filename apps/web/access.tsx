@@ -14,7 +14,6 @@ import {
   useState,
   useEffect,
   useRef,
-  type CSSProperties,
   type FormEvent,
   type RefObject,
 } from "react";
@@ -28,6 +27,10 @@ import "./access.css";
 import "./campaigns.css";
 import { Invitations } from "./invitations";
 import { Schedule } from "./schedule";
+import { Desk } from "./desk";
+import { Hall } from "./hall";
+import { Relic } from "./relics";
+import { places, View } from "./view";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -444,6 +447,10 @@ function Lobby({
       : (members.find((m) => m.campaign_id === c.id && m.user_id === user.id)
           ?.role ?? "player");
   }
+  // A campaign keeps its landscape whichever door is lit.
+  function placeOf(c: Campaign) {
+    return places[list.indexOf(c) % places.length];
+  }
   function roleLabel(c: Campaign) {
     return roleOf(c) === "player" ? "Giocatore" : "Master";
   }
@@ -551,39 +558,6 @@ function Lobby({
       </div>
       {!current && !loading && (
         <>
-          {creating && (
-            <form
-              className="redeem"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const title = String(
-                  new FormData(e.currentTarget).get("title"),
-                ).trim();
-                if (!title) {
-                  setMessage("Inserisci il nome della campagna.");
-                  return;
-                }
-                void perform(async () => {
-                  const { data, error } = await db.rpc("create_campaign", {
-                    title,
-                  });
-                  if (error || typeof data !== "string") throw error;
-                  choose(data);
-                  update((n) => n + 1);
-                });
-              }}
-            >
-              <div>
-                <h2>Crea una campagna</h2>
-                <p>Sarai il master e potrai invitare i giocatori.</p>
-              </div>
-              <label>
-                Nome della campagna
-                <input name="title" id="nuova" required maxLength={120} />
-              </label>
-              <button disabled={busy}>Crea campagna</button>
-            </form>
-          )}
           {!failed && !list.length && (
             <p>
               Non hai ancora campagne. Creane una come master o usa il codice di
@@ -602,7 +576,9 @@ function Lobby({
       {loading && <p>Caricamento campagne…</p>}
       {current && (
         <div className="folio">
-          <div className="cover" aria-hidden="true" />
+          <div className="cover" aria-hidden="true">
+            <View place={placeOf(current)} wide />
+          </div>
           <div className="caption">
             <span>{roleLabel(current)}</span>
             <h1 tabIndex={-1} id="scelta">
@@ -641,88 +617,52 @@ function Lobby({
         </div>
       )}
       {!current && !loading && (
-        <div className="doors">
-          {list.length > 0 && (
-            <div className="adventures">
-              {doors.map((c, i) => (
-                <button
-                  key={c.id}
-                  style={{ "--col": 2 + ((i - 1) % 3) } as CSSProperties}
-                  onClick={() => {
-                    choose(c.id);
-                  }}
-                >
-                  <span
-                    className={"arch " + ["abbey", "forest", "tower"][i % 3]}
-                    aria-hidden="true"
-                  />
-                  <strong>{c.name}</strong>
-                  <span>{roleLabel(c)}</span>
-                  <Schedule db={db} cid={c.id} version={refresh + calendar} />
-                  <span className="enter" aria-hidden="true">
-                    Apri la campagna
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="doors-title">
-            <h1 id="campagne" tabIndex={-1}>
-              Quale porta apri stanotte?
-            </h1>
-            <div>
-              <button
-                className="resume"
-                aria-expanded={creating}
-                onClick={() => {
-                  create(!creating);
-                  if (!creating) requestAnimationFrame(() => reveal("nuova"));
-                }}
-              >
-                Nuova campagna
-              </button>
-              <button onClick={() => reveal("codice")}>
-                Unisciti con codice
-              </button>
-            </div>
-          </div>
-          <form
-            className="redeem"
-            style={
-              { "--col": 2 + (((doors.length || 1) - 1) % 3) } as CSSProperties
+        <Hall
+          doors={doors.map((c) => ({
+            id: c.id,
+            name: c.name,
+            role: roleLabel(c),
+            place: placeOf(c),
+            calendar: (
+              <Schedule db={db} cid={c.id} version={refresh + calendar} />
+            ),
+          }))}
+          busy={busy}
+          creating={creating}
+          onCreating={create}
+          onOpen={choose}
+          onCreate={(title) => {
+            if (!title) {
+              setMessage("Inserisci il nome della campagna.");
+              return;
             }
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const code = String(new FormData(form).get("code")).trim();
-              if (!code) return;
-              void perform(async () => {
-                const { data, error } = await db.rpc("redeem_invite", { code });
-                if (error) {
-                  setMessage(
-                    "Invito non valido per questo account, scaduto o già usato.",
-                  );
-                  return;
-                }
-                form.reset();
-                if (typeof data === "string") choose(data);
-                setMessage("Invito accettato.");
-                update((n) => n + 1);
+            void perform(async () => {
+              const { data, error } = await db.rpc("create_campaign", {
+                title,
               });
-            }}
-          >
-            <span className="arch" aria-hidden="true" />
-            <div>
-              <h2>Hai un codice?</h2>
-              <p>È monouso e vale per questo account.</p>
-            </div>
-            <label>
-              Codice di invito
-              <input id="codice" autoComplete="off" name="code" required />
-            </label>
-            <button disabled={busy}>Accetta invito</button>
-          </form>
-        </div>
+              if (error || typeof data !== "string") throw error;
+              choose(data);
+              update((n) => n + 1);
+            });
+          }}
+          onRedeem={async (code) => {
+            let entered = false;
+            await perform(async () => {
+              const { data, error } = await db.rpc("redeem_invite", { code });
+              if (error) {
+                setMessage(
+                  "Invito non valido per questo account, scaduto o già usato.",
+                );
+                return;
+              }
+              entered = true;
+              if (typeof data === "string") choose(data);
+              setMessage("Invito accettato.");
+              update((n) => n + 1);
+            });
+            return entered;
+          }}
+        />
       )}
       <div className="atlas-title">
         <h2>{current ? "Strumenti della campagna" : "Il tuo account"}</h2>
@@ -740,7 +680,7 @@ function Lobby({
         .map((c) => {
           const role = roleOf(c);
           return (
-            <div key={c.id} className="campaign">
+            <Desk key={c.id}>
               <small>{roleLabel(c)}</small>
               <h3>Personaggi e regole</h3>
               <Sheets
@@ -788,13 +728,19 @@ function Lobby({
                 <Maps db={db} cid={c.id} />
               )}
               <div className="demo-link">
-                Demo 2D/3D con turni separati{" "}
-                <button onClick={() => open(c.id)}>Apri tavolo</button>
+                <button onClick={() => open(c.id)}>
+                  <Relic name="prova" />
+                  <span>Apri tavolo</span>
+                  <small>Demo 2D/3D con turni separati</small>
+                </button>
               </div>
               {role !== "player" && <h3>Gestione e inviti</h3>}
               {role === "owner" && (
                 <details>
-                  <summary>Gestisci campagna</summary>
+                  <summary>
+                    <Relic name="chiavi" />
+                    Gestisci campagna
+                  </summary>
                   {members
                     .filter((m) => m.campaign_id === c.id)
                     .map((m) => (
@@ -835,7 +781,7 @@ function Lobby({
                   owner={role === "owner"}
                 />
               )}
-            </div>
+            </Desk>
           );
         })}
       {!current && !loading && (

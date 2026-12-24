@@ -1,3 +1,4 @@
+import { Relic } from "./relics";
 import { reveal } from "./reveal";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
@@ -62,7 +63,10 @@ export function Chat({
         set(undefined);
       }}
     >
-      <summary>Chat e dadi</summary>
+      <summary>
+        <Relic name="chat" />
+        Chat e dadi
+      </summary>
       {embedded === undefined && (
         <button type="button" onClick={() => reveal("schede")}>
           Torna alle schede

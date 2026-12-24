@@ -1,3 +1,4 @@
+import { Relic } from "./relics";
 import { reveal } from "./reveal";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
@@ -100,7 +101,10 @@ function CampaignJournal({ embedded, cid, db, players, dm }: Props) {
         set(undefined);
       }}
     >
-      <summary>Diario e documenti</summary>
+      <summary>
+        <Relic name="diario" />
+        Diario e documenti
+      </summary>
       {embedded === undefined && (
         <button type="button" onClick={() => reveal("chat")}>
           Vai alla chat

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { createChamber, Mood } from "./chamber";
+import { accelerated } from "./graphics";
 import poster from "./chamber.jpg";
 
 export type { Mood };
@@ -13,27 +14,6 @@ export const quiet: Mood = {
 };
 
 const WALK = 1.9; // seconds from the doors opening to the hall
-
-/**
- * Drawn by the processor alone, the room would freeze the form for seconds.
- * Browsers often allow it anyway, so the name of the renderer is checked too.
- */
-function accelerated(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("webgl2", {
-    alpha: false,
-    antialias: false,
-    powerPreference: "low-power",
-    failIfMajorPerformanceCaveat: true,
-  });
-  if (!context) return null;
-  const info = context.getExtension("WEBGL_debug_renderer_info");
-  const name = String(
-    context.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER),
-  );
-  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name)
-    ? null
-    : context;
-}
 
 /** The entrance room. It is all decorative: the form works without it. */
 export function Threshold({

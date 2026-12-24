@@ -1,3 +1,4 @@
+import { Relic } from "./relics";
 import { hasLibrary as preview, searchCatalog } from "./static-catalog";
 import { CatalogDetail } from "./catalog-detail";
 import { TokenPreview } from "./catalog-art";
@@ -55,16 +56,17 @@ export function Compendium({ db, cid }: Props) {
         toggle(e.currentTarget.open);
       }}
     >
-      <summary>Compendio</summary>
+      <summary>
+        <Relic name="catalogo" />
+        Compendio
+      </summary>
       <button type="button" onClick={() => reveal("schede")}>
         Vai alle schede
       </button>
       <button type="button" onClick={() => reveal("diario")}>
         Vai al diario
       </button>
-      {active && (
-        <Index key={cid} db={db} cid={cid} local={preview} />
-      )}
+      {active && <Index key={cid} db={db} cid={cid} local={preview} />}
     </details>
   );
 }
@@ -168,9 +170,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
   return (
     <div className="catalog">
       {preview && (
-        <p>
-          Manuali e avventure · Le schede usano questi stessi 12 volumi.
-        </p>
+        <p>Manuali e avventure · Le schede usano questi stessi 12 volumi.</p>
       )}
       <div className="catalog-filters">
         <label>

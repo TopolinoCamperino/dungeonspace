@@ -1,3 +1,4 @@
+import { Relic } from "./relics";
 import { toolChoices } from "../../packages/domain/tools";
 import {
   kits,
@@ -1479,7 +1480,10 @@ export function Sheets({
         history([]);
       }}
     >
-      <summary>Schede personaggio</summary>
+      <summary>
+        <Relic name="schede" />
+        Schede personaggio
+      </summary>
       <button
         type="button"
         hidden={creating}

@@ -1,3 +1,4 @@
+import { Relic } from "./relics";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Piece = {
@@ -51,7 +52,10 @@ export function Pieces({
         choose([]);
       }}
     >
-      <summary>Pedine delle scene</summary>
+      <summary>
+        <Relic name="pedine" />
+        Pedine delle scene
+      </summary>
       {dm && list.length > 0 && (
         <form
           onSubmit={async (e) => {

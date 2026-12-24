@@ -1,3 +1,4 @@
+import { Relic } from "./relics";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 type Source = { image: HTMLImageElement; generation: number };
@@ -111,7 +112,10 @@ export function Fog({
   }
   return (
     <details onToggle={(e) => toggle(e.currentTarget.open)}>
-      <summary>Vista giocatore</summary>
+      <summary>
+        <Relic name="vista" />
+        Vista giocatore
+      </summary>
       {dm && source && (
         <>
           <label>
