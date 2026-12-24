@@ -423,3 +423,59 @@
     transform: translateY(22px);
   }
 }
+/* Dadi: un vassoio da cui lanciare e la tela su cui rotolano. */
+.dice-throw {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.dice-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 14px 0;
+}
+:is(.atlas, .board) .dice-tray button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 44px;
+  max-width: 92px;
+  width: auto;
+  margin: 0;
+  padding: 6px 2px;
+  border-color: transparent;
+  border-radius: 10px;
+  background: none;
+  color: #c9bbd8;
+  font: 16px/1 var(--testo);
+}
+.dice-tray svg {
+  width: 38px;
+  height: 38px;
+  fill: #2b2238;
+  stroke: #cbbcdc;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.dice-tray button:enabled:is(:hover, :focus-visible) {
+  color: var(--lichen);
+}
+.dice-tray button:enabled:is(:hover, :focus-visible) svg {
+  stroke: var(--lichen);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dice-tray svg {
+    transition: transform 420ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .dice-tray button:enabled:is(:hover, :focus-visible) svg {
+    transform: translateY(-5px) rotate(-24deg) scale(1.12);
+  }
+  .dice-tray button:enabled:active svg {
+    transform: translateY(2px) rotate(160deg) scale(0.9);
+  }
+}
