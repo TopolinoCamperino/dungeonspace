@@ -50,6 +50,8 @@ const BACK = 2.5;
 const HALF = 1.7;
 const SPRING = 2.7;
 const TOP = 4.9;
+const DEEP = 15; // length of the passage behind each door
+const SILL = 0.32; // top of the steps, where the passage begins
 const EYE = 2.62;
 
 /** Everything the page tells the scene. Doors are numbered from the left. */
@@ -291,6 +293,9 @@ export function createChamber(
   const stone = stuff(rock, 2, "#cfc4da", 8);
   const cloth = stuff(rock, 2, "#a89bbb", 6);
   const ground = stuff(blocks, 6, "#a79bb8", 9);
+  // Worn flagstones, damp enough to carry the light towards the visitor.
+  const flags = stuff(blocks, 0.36, "#c4b6d2", 7);
+  flags.roughness = 0.5;
   const wax = new MeshStandardMaterial({ color: "#d9cdb8", roughness: 0.7 });
   const abyss = new MeshBasicMaterial({ color: "#050307", fog: false });
 
@@ -469,13 +474,23 @@ export function createChamber(
 
     // The way beyond: a passage of arches that ends in light.
     const beyond = new MeshBasicMaterial({ color: "#000", fog: false });
-    const back = put(group, new PlaneGeometry(8, 9), beyond, 0, 3, -7);
+    const back = put(group, new PlaneGeometry(8, 9), beyond, 0, 3, -DEEP);
     back.castShadow = false;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 9; i++) {
       const rib = arch(new Shape(), 1.2);
-      rib.holes.push(arch(new Path(), -0.12 - i * 0.05));
-      put(group, solid(rib, 0.35, 0), frame, 0, 0, -1.9 - i * 1.3);
+      rib.holes.push(arch(new Path(), -0.12 - i * 0.02));
+      put(group, solid(rib, 0.35, 0), frame, 0, 0, -1.9 - i * 1.45);
     }
+    // Its floor continues the top step, between a vault and two walls.
+    const vault = arch(new Shape(), 0.3);
+    vault.holes.push(arch(new Path(), 0.06));
+    put(group, solid(vault, DEEP - 0.7, 0), wall, 0, 0, -DEEP);
+    const slabs = new PlaneGeometry(2 * HALF + 0.2, DEEP + 0.4);
+    const uv = slabs.attributes.uv;
+    for (let v = 0; v < uv.count; v++)
+      uv.setXY(v, uv.getX(v) * 3.6, uv.getY(v) * (DEEP + 0.4));
+    const path = put(group, slabs, flags, 0, SILL, 0.4 - (DEEP + 0.4) / 2);
+    path.rotation.x = -Math.PI / 2;
     const seams = new MeshBasicMaterial({ color: "#000", fog: false });
 
     const knock = new Group();
@@ -497,13 +512,13 @@ export function createChamber(
         hinge.position.set(s * HALF, 0, -0.2);
         knock.add(hinge);
         const half = new Shape();
-        half.moveTo(0, 0.03);
+        half.moveTo(0, SILL + 0.02);
         half.lineTo(0, SPRING);
         half.quadraticCurveTo(0, TOP - 1, -s * (HALF - 0.025), TOP);
-        half.lineTo(-s * (HALF - 0.025), 0.03);
+        half.lineTo(-s * (HALF - 0.025), SILL + 0.02);
         half.closePath();
         put(hinge, solid(half, 0.16, 0.012), wood);
-        for (const y of [0.35, 1.75, 3.1]) {
+        for (const y of [0.5, 1.75, 3.1]) {
           put(hinge, new BoxGeometry(1.5, 0.15, 0.06), iron, -s * 0.78, y, 0.2);
           for (let k = 0; k < 5; k++)
             put(
@@ -576,7 +591,7 @@ export function createChamber(
           y,
           -0.24,
         );
-      open = (t) => (gate.position.y = t * 4.6);
+      open = (t) => (gate.position.y = SILL + t * 4.6);
     } else {
       // A slab with a slot for letters. It sinks into the floor.
       const slab = put(
@@ -864,7 +879,6 @@ export function createChamber(
   wisp.shadow.bias = -0.004;
   wisp.shadow.radius = 3;
   scene.add(wisp);
-  const spark = glow(scene, 0, 0, 0, 0.34);
   const bowls = [0, 1].map(() => {
     const light = new PointLight("#ff9f45", 0, 9, 1.7);
     scene.add(light);
@@ -970,7 +984,9 @@ export function createChamber(
         rise,
         -c * forward + s * sway,
       );
-      spot.set(s * (RADIUS + 3), EYE + 0.18 - step * 0.35, -c * (RADIUS + 3));
+      // Going in, the gaze drops towards the floor that leads to the light.
+      const gaze = RADIUS + 3 + step * 9;
+      spot.set(s * gaze, EYE + 0.18 - step * 2, -c * gaze);
       camera.lookAt(spot);
 
       // The wisp floats a few steps before the door.
@@ -992,8 +1008,6 @@ export function createChamber(
       const low = gutter > 0 ? 0.2 + 0.6 * Math.abs(Math.sin(gutter * 8)) : 1;
       wisp.position.copy(light);
       wisp.intensity = 78 * flicker * low * (1 - step);
-      spark.position.copy(light);
-      spark.scale.setScalar(0.34 * flicker).multiply(spot.set(0.5, low, 1));
       moon.position.set(s * 2, 7.4, -c * 2);
 
       // Guardians: gaze and flames.
@@ -1071,8 +1085,8 @@ export function createChamber(
         d.knock.position.x = here ? Math.sin(time * 55) * shake * 0.018 : 0;
       });
       // Light escapes from under the door, then takes the whole room.
-      const out = RADIUS - 0.75 + 3 * -Math.min(0, swing - 0.5) - 2 * swing;
-      flood.position.set(s * out, 0.5 + swing * 2, -c * out);
+      const out = RADIUS - 0.75 + 6.5 * swing;
+      flood.position.set(s * out, 0.5 + swing * 1.9, -c * out);
       flood.intensity = (5 * levels.seam + 26 * swing) * (1 - turning);
 
       for (const m of mist)
@@ -1081,7 +1095,7 @@ export function createChamber(
       dust.rotation.y = Math.sin(time * 0.05) * 0.3;
       dust.position.y = Math.sin(time * 0.21) * 0.3;
 
-      finish.uniforms.burst.value = Math.max(0, leaving - 0.62) * 2.7;
+      finish.uniforms.burst.value = Math.max(0, leaving - 0.74) * 3.9;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);

@@ -8,7 +8,7 @@ Direzione visiva dell’intera applicazione, scelta dal proprietario il 24 dicem
 
 L’ingresso è una sala ottagonale in 3D, costruita da `chamber.ts` senza illustrazioni e resa come un’incisione. Il modulo sta al centro, appeso alla porta. Ogni modalità è una porta diversa: la grata per creare un account, il portone per accedere, la lastra di pietra per il link via email. Cambiare modalità gira la vista. Su telefono si può anche scorrere di lato.
 
-La fiamma segue il puntatore o il dito e getta ombre vere. Ogni campo valido accende la ciotola di un guardiano e sfila una sbarra dal portone. I guardiani seguono la luce, si voltano mentre si scrive la password e tornano a guardare se la si mostra. Bussare sopra il modulo equivale a inviarlo. Un errore fa vacillare la fiamma. Dopo l’accesso la porta si apre e la si attraversa.
+Una luce senza sorgente visibile segue il puntatore o il dito e getta ombre vere. Ogni campo valido accende la ciotola di un guardiano e sfila una sbarra dal portone. I guardiani seguono la luce, si voltano mentre si scrive la password e tornano a guardare se la si mostra. Bussare sopra il modulo equivale a inviarlo. Un errore fa vacillare la luce. Dopo l’accesso la porta si apre e la si attraversa.
 
 La sala è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche da tastiera e con un lettore di schermo. Con movimento ridotto nulla si muove da solo e si entra subito. Senza WebGL o senza scheda grafica rimane `chamber.jpg`, un’immagine della stessa sala: rifarla quando cambia la scena. Sui dispositivi lenti spariscono prima le ombre, poi scende la risoluzione, infine la scena si ferma.
 
