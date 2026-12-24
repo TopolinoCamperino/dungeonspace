@@ -108,6 +108,19 @@ test("la pedina trascinata cammina attorno al muro e la porta si apre dalla mapp
       box.x + (box.width * (x + 0.5)) / 20,
       box.y + (box.height * (y + 0.5)) / 15,
     ] as const;
+  // The map answers from the first moment, even while it is being unveiled.
+  expect(
+    await page.locator(".board-scroll > svg").evaluate(
+      (map, [x, y]) => {
+        const [unveil] = map.getAnimations();
+        unveil.currentTime = 0;
+        const hit = document.elementFromPoint(x, y)?.closest(".door-ring");
+        unveil.finish();
+        return !!hit;
+      },
+      cell(14.5, 5.5),
+    ),
+  ).toBe(true);
   await page.mouse.move(...cell(2, 2));
   await page.mouse.down();
   await page.mouse.move(...cell(3, 2), { steps: 6 });

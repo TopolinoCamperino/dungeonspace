@@ -4,7 +4,8 @@ Usare `runs-on: ubuntu-latest` e Bash in tutti i workflow. Ogni job riceve una m
 
 ## Controlli
 
-- **Verifica** esegue `pnpm verify`, Firefox, WebKit e la partita sintetica. Installare i browser Playwright con `--with-deps`. Con un prefisso npm locale aggiungere la sottocartella `bin` al PATH.
+- **Verifica** esegue `pnpm verify` e la partita sintetica in un job, Firefox e WebKit in due job paralleli. Installare i browser Playwright con `--with-deps`. Con un prefisso npm locale aggiungere la sottocartella `bin` al PATH.
+- Verifica e Supabase locale partono sulle PR e su main. Un branch senza PR non viene controllato: aprire una bozza.
 - **Supabase locale** richiede Docker Linux, psql e xxd. Usare un progetto distinto per esecuzione e tentativo, Mailpit locale e soli dati sintetici. Mantenere le prove di ripristino e la pulizia con `supabase stop --no-backup` anche in caso di errore.
 - **Link di prova** pubblica la versione della PR e ne scrive l’indirizzo in un commento. Il job `library` di Verifica prova i manuali con dati sintetici.
 - Controllare tutti i job sull’ultimo commit della PR. **Mappe sintetiche** parte manualmente o quando la PR cambia il benchmark o il relativo workflow.
