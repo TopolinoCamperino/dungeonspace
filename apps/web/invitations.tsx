@@ -1,3 +1,4 @@
+import { Relic } from "./relics";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -25,7 +26,10 @@ export function Invitations(props: Props) {
       tabIndex={-1}
       onToggle={(e) => toggle(e.currentTarget.open)}
     >
-      <summary>Invita un partecipante</summary>
+      <summary>
+        <Relic name="inviti" />
+        Invita un partecipante
+      </summary>
       {open && <InviteForm {...props} />}
     </details>
   );

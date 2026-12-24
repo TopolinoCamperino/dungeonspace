@@ -22,7 +22,7 @@ Il modello di riferimento è la [scheda 2024](https://media.dndbeyond.com/compen
 
 - Le tredici classi, incluso l’Artefice, propongono serie standard, dado vita, PF, salvezze, addestramento e magia iniziale. Il quarto passaggio offre Serie standard e Acquisto a punti. I bonus del background si sommano ai punteggi base. Le dieci specie propongono taglia, velocità e tratti di livello 1. Le origini del catalogo hanno precedenza sulla voce manuale.
 - Verificare insieme al master le scelte di classe e specie, le lingue, l’equipaggiamento e le magie. Le indicazioni nel riepilogo permettono di tornare ai passaggi incompleti. Il tavolo può usare varianti e correzioni manuali. La scelta della sottoclasse si apre alla prima capacità di sottoclasse indicata nella progressione. Le 13 classi attuali la ottengono al livello 3. Avanzamento guidato e multiclasse restano fuori ambito.
-- Il giocatore assegnatario e il master modificano i valori nella campagna. Svuotare un totale personalizzato di prova, percezione o magia ripristina il calcolo. Registrare il motivo per salvare una nuova revisione. Sul tavolo, “Scheda completa e tiri” mostra i dettagli e permette tiri locali di abilità e salvezza.
+- Il giocatore assegnatario e il master modificano i valori nella campagna. Svuotare un totale personalizzato di prova, percezione o magia ripristina il calcolo. Registrare il motivo per salvare una nuova revisione. Sul tavolo, “Scheda completa e tiri” mostra le stesse quattro pagine e permette tiri locali di abilità e salvezza.
 
 ### Scelte e cancellazione
 
@@ -58,7 +58,11 @@ Durante la creazione, i dati strutturati dei background aggiuntivi alimentano bo
 
 Per il collaudo a 360 px eseguire `node scripts/test-preview-catalog.mjs` dopo la [build R2](docs/manuali.md) con configurazione di test. Verificare che il Mago compili il libro e salvi la scheda. Preparare una magia dal libro dopo il salvataggio e verificare la sottoclasse al livello 3.
 
-La scheda finale si apre in una finestra del browser al primo salvataggio e dal nome nell’elenco. Con popup bloccati resta nella campagna. Provare chiusura, riapertura, tiri e modifica a 360 px e su desktop. Velocità e gittate numeriche sono in ft. Per le vecchie schede senza unità si assume la scala di gioco di 5 ft per 1,5 m. La conversione si registra alla modifica successiva. Le note libere e il testo originale dei manuali restano invariati.
+La scheda ha quattro pagine: **Personaggio** per giocare, **Capacità**, **Equipaggiamento** e **Magia**. Storia, aspetto e profilo stanno in un foglio facoltativo, «Storia e aspetto». Le pagine mostrano i dati e tirano le prove. Per cambiarli si usa «Modifica nella campagna», che registra il motivo e una nuova revisione. Con i manuali collegati la scheda ricava da sola privilegi per livello, gittata e maestria delle armi, peso degli oggetti, tempo, durata e componenti delle magie. Ciò che è scritto sulla scheda prevale. Un nome sottolineato apre la voce del manuale. Azioni bonus e reazioni sono riconosciute dal testo dei manuali: verificarle e aggiungere a mano quelle mancanti. Il multiclasse resta fuori ambito.
+
+Nell’equipaggiamento scrivere un oggetto per riga, per esempio «Corda × 2 · Zaino». Nelle risorse «Ira 2/3 · riposo lungo» mostra gli usi rimasti e massimi. Il carico somma i pesi noti e segnala quanti oggetti ne sono privi.
+
+La scheda completa si apre in una finestra interna alla pagina al primo salvataggio e da qualsiasi punto della carta nell’elenco. «Sgancia in una finestra» la sposta in una finestra del browser, che resta aperta anche passando alla mappa e si aggiorna ogni 10 secondi. «Riaggancia alla pagina» la riporta indietro. Con popup bloccati resta nella pagina e lo segnala. Provare chiusura, riapertura, tiri e modifica a 360 px e su desktop. Velocità e gittate numeriche sono in ft. Per le vecchie schede senza unità si assume la scala di gioco di 5 ft per 1,5 m. La conversione si registra alla modifica successiva. Le note libere e il testo originale dei manuali restano invariati.
 
 ## Consultazione dei manuali
 
@@ -90,7 +94,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 - Il [rilascio](docs/beta.md) parte da solo a ogni integrazione in main. Se i controlli falliscono il sito resta alla versione precedente.
 - **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare SMTP, attivare la verifica email e verificare gli account di prova.
-- Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nella home. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.
+- Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nel menu del proprio account, in alto a destra. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.
 
 ## Collaudo da ripetere
 

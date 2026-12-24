@@ -1,6 +1,6 @@
 # Beta privata per i primi test
 
-La priorità è la solidità della partita con un master e due giocatori. Questo perimetro precede le estensioni della [roadmap](roadmap.md). Applicare [Il Grimorio Sommerso](../DESIGN.md) a tutti i flussi. La build è pronta per i tester quando il percorso seguente è ripetibile su un ambiente privato con tre account separati.
+La priorità è la solidità della partita con un master e due giocatori. Questo perimetro precede le estensioni della [roadmap](roadmap.md). Applicare [La lanterna](../DESIGN.md) a tutti i flussi. La build è pronta per i tester quando il percorso seguente è ripetibile su un ambiente privato con tre account separati.
 
 ## Catalogo
 

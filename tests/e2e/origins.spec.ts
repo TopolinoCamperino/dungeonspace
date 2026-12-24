@@ -110,7 +110,9 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await expect(
     dialog.getByRole("alert").filter({ hasText: "Scheda incompleta" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Vai a Background", exact: true }).click();
+  await dialog
+    .getByRole("button", { name: "Vai a Background", exact: true })
+    .click();
   await dialog.getByLabel("Background di base").selectOption("Guida");
   await forward();
   await expect(dialog.getByText("Livello 1 · Passaggio 4 di 10")).toBeVisible();
@@ -220,32 +222,17 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await expect(
     dialog.getByRole("heading", { name: "Olmo", exact: true }),
   ).toBeVisible();
-  const opening = page.waitForEvent("popup");
   await save.click();
-  const popup = await opening;
-  await expect(dialog).toHaveCount(0);
+  const viewer = page.getByRole("dialog", { name: "Olmo", exact: true });
   await expect(
-    popup.getByRole("heading", { name: "Olmo", exact: true }),
+    viewer.getByRole("heading", { name: "Olmo", exact: true }),
   ).toBeVisible();
-  await expect(popup.getByText("25 ft")).toBeVisible();
-  await popup.close();
-  const reopening = page.waitForEvent("popup");
+  await expect(viewer.getByText("25 ft")).toBeVisible();
+  await viewer.getByRole("button", { name: "Chiudi scheda" }).click();
+  await expect(dialog).toHaveCount(0);
   await page.getByText("Olmo · v1").click();
-  const reopened = await reopening;
-  // Firefox can close the popup before Playwright acknowledges the click.
-  const closed = reopened.waitForEvent("close");
-  await reopened
-    .getByRole("button", { name: "Modifica nella campagna" })
-    .click()
-    .catch((error: Error) => {
-      if (
-        !error.message.includes(
-          "Target page, context or browser has been closed",
-        )
-      )
-        throw error;
-    });
-  await closed;
+  await viewer.getByRole("button", { name: "Modifica nella campagna" }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(page.locator(".character-editor")).toBeVisible();
   await expect(page.getByLabel("Velocità", { exact: true })).toHaveValue("25");
   expect(saved?.origins.class).toEqual(ref);
@@ -269,7 +256,6 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     "Competenza · Percezione": "1",
   });
   const preview = page.locator(".sheet-preview");
-  await preview.getByText("Tira una prova o un tiro salvezza").click();
   await preview.getByRole("button", { name: /Percezione/ }).click();
   await expect(preview.locator("output")).toContainText(
     /Percezione · .* \+2 =/,
@@ -299,6 +285,11 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     else await confirmation.dismiss();
   });
   await remove.click();
+  // The card lies flat while the pointer is on its commands.
+  await expect(page.locator(".character-card")).toHaveCSS(
+    "transform",
+    /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/,
+  );
   await remove.click();
   expect(deletions).toBe(0);
   await remove.click();

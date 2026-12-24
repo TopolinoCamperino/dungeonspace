@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Chat } from "./chat";
 import { FieldJournal, FieldSheets } from "./board-notes";
 import type { Plan } from "./editor";
+import { reach } from "../../packages/domain/path";
+import { Darkness, Pawn, Trail, useWounds, Walls, Wounds } from "./board-map";
+import { UserMenu } from "./user-menu";
 import "./board.css";
 
 type Token = {
@@ -41,16 +44,17 @@ const modes = {
 };
 
 export function Board({
-  uid,
+  user,
   db,
   cid,
   back,
 }: {
-  uid: string;
+  user: User;
   db: SupabaseClient;
   cid: string;
   back: () => void;
 }) {
+  const uid = user.id;
   const [board, set] = useState<Snapshot | null>();
   const [selected, pick] = useState("");
   const [busy, wait] = useState(false);
@@ -63,7 +67,21 @@ export function Board({
   const [mode, tool] = useState<keyof typeof modes>("Seleziona");
   const [points, measure] = useState<Cell[]>([]);
   const [pane, show] = useState("Auto");
-  const drag = useRef<Cell | null>(null);
+  // A pull moves the map, or the piece it started from.
+  const drag = useRef<{
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    piece?: string;
+    moved: boolean;
+  } | null>(null);
+  const [hand, hold] = useState<Cell | null>(null);
+  const [hover, aim] = useState<Cell | null>(null);
+  const [pointed, point] = useState("");
+  const scroll = useRef<HTMLDivElement>(null);
+  const anchor = useRef<{ x: number; y: number; u: number; v: number }>(null);
+  const walking = useRef(false);
   const [media] = useState(() => matchMedia("(max-width: 780px)"));
   const [mobile, resize] = useState(media.matches);
   const tab = pane === "Auto" ? (mobile ? "Turni" : "Chat") : pane;
@@ -138,6 +156,10 @@ export function Board({
     let timer: number;
     const controller = new AbortController();
     async function read() {
+      if (walking.current) {
+        timer = window.setTimeout(read, 600);
+        return;
+      }
       try {
         const { data, error } = await db
           .rpc("read_board", {
@@ -148,6 +170,11 @@ export function Board({
             AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
           );
         if (!active) return;
+        // An answer asked before a walk began is already old.
+        if (walking.current) {
+          timer = window.setTimeout(read, 600);
+          return;
+        }
         if (
           error ||
           (data && !data.png && data.image !== cached.current?.image)
@@ -265,9 +292,127 @@ export function Board({
     }
   }
   const pos = token?.position;
+  // The database accepts one step at a time: a walk is a row of them.
+  async function walk(steps: Cell[]) {
+    if (!board || busy) return;
+    if (!steps.length) {
+      warn("Nessun percorso libero fino a quella casella.");
+      return;
+    }
+    if (steps.length === 1) {
+      await act("move", { cx: steps[0].x, cy: steps[0].y });
+      return;
+    }
+    wait(true);
+    warn("");
+    walking.current = true;
+    let version = board.version;
+    try {
+      for (const { x, y } of steps) {
+        const { error } = await db
+          .rpc("board_action", {
+            cid,
+            expected: version,
+            action: "move",
+            piece: selected,
+            cx: x,
+            cy: y,
+          })
+          .abortSignal(AbortSignal.timeout(10000));
+        if (error) {
+          warn(
+            error.code === "PT409"
+              ? "La scena è cambiata durante il cammino. Controlla lo stato prima di riprovare."
+              : "La pedina si è fermata. Controlla la vista e i permessi.",
+          );
+          break;
+        }
+        const { data } = await db
+          .rpc("read_board", {
+            cid,
+            known_image: cached.current?.image ?? null,
+          })
+          .abortSignal(AbortSignal.timeout(10000));
+        const png = data?.png || cached.current?.png;
+        if (!data || !png || data.image !== board.image) break;
+        version = data.version;
+        set({ ...data, png });
+      }
+    } catch {
+      warn("Conferma assente. Controlla lo stato dopo la riconnessione.");
+    } finally {
+      walking.current = false;
+      pendingRead.current = true;
+      refresh((n) => n + 1);
+    }
+  }
   const allowed =
     !fight?.paused && (!running || board?.dm || selected === fight?.current);
   const canMove = token?.control && allowed && !busy;
+  const taken = JSON.stringify(
+    board?.tokens.flatMap((t) =>
+      t.position && t.id !== selected ? [[t.position.x, t.position.y]] : [],
+    ),
+  );
+  const from = pos && pos.x + "," + pos.y;
+  const way = useMemo(() => {
+    if (!board || !from) return;
+    const [x, y] = from.split(",").map(Number);
+    return reach(
+      board,
+      { x, y },
+      (JSON.parse(taken) as number[][]).map(([x, y]) => ({ x, y })),
+    );
+  }, [board?.version, board?.image, from, taken]);
+  const { floats, drop } = useWounds(board?.tokens);
+  const guided =
+    mode === "Seleziona" && canMove && pos && hover && way
+      ? { goal: hover, steps: way(hover) }
+      : null;
+  function cellAt(event: { clientX: number; clientY: number }) {
+    const map = scroll.current?.querySelector("svg");
+    if (!map || !board) return null;
+    const box = map.getBoundingClientRect();
+    const x = ((event.clientX - box.left) * board.width) / box.width,
+      y = ((event.clientY - box.top) * board.height) / box.height;
+    if (x < 0 || y < 0 || x >= board.width || y >= board.height) return null;
+    return {
+      exact: { x, y },
+      cell: { x: Math.floor(x / board.step), y: Math.floor(y / board.step) },
+    };
+  }
+  // The wheel brings the point under the pointer closer.
+  const present = !!board;
+  useEffect(() => {
+    const area = scroll.current;
+    if (!area) return;
+    function wheel(event: WheelEvent) {
+      const map = area!.querySelector("svg");
+      if (!map || !event.deltaY) return;
+      event.preventDefault();
+      const box = map.getBoundingClientRect();
+      anchor.current = {
+        x: event.clientX,
+        y: event.clientY,
+        u: (event.clientX - box.left) / box.width,
+        v: (event.clientY - box.top) / box.height,
+      };
+      scale((now) =>
+        Math.min(4, Math.max(1, now * Math.exp(-event.deltaY * 0.0016))),
+      );
+    }
+    area.addEventListener("wheel", wheel, { passive: false });
+    return () => area.removeEventListener("wheel", wheel);
+  }, [present]);
+  useLayoutEffect(() => {
+    const area = scroll.current,
+      kept = anchor.current,
+      box = area?.querySelector("svg")?.getBoundingClientRect();
+    anchor.current = null;
+    if (!area || !kept || !box) return;
+    area.scrollLeft += box.left + kept.u * box.width - kept.x;
+    area.scrollTop += box.top + kept.v * box.height - kept.y;
+  }, [zoom]);
   return (
     <div className="board">
       <header>
@@ -294,6 +439,7 @@ export function Board({
             {board.dm ? "Master" : "Giocatore"} · Scena {board.generation}
           </span>
         )}
+        <UserMenu db={db} user={user} />
       </header>
       {!board ? (
         <div className="board-empty">
@@ -366,25 +512,36 @@ export function Board({
               <button
                 aria-label="Riduci mappa"
                 disabled={zoom === 1}
-                onClick={() => scale(zoom - 0.5)}
+                onClick={() => scale(Math.max(1, zoom - 0.5))}
               >
                 −
               </button>
               <button
                 title="Ripristina zoom"
-                aria-label={`Ripristina zoom, ora al ${zoom * 100}%`}
+                aria-label={`Ripristina zoom, ora al ${Math.round(zoom * 100)}%`}
                 onClick={() => scale(1)}
               >
-                {zoom * 100}%
+                {Math.round(zoom * 100)}%
               </button>
               <button
                 aria-label="Ingrandisci mappa"
                 disabled={zoom === 4}
-                onClick={() => scale(zoom + 0.5)}
+                onClick={() => scale(Math.min(4, zoom + 0.5))}
               >
                 +
               </button>
             </div>
+            {running && active && (
+              <div
+                className="turn-call"
+                key={fight.round + active.id}
+                aria-hidden="true"
+                data-round={"Round " + fight.round}
+                data-who={
+                  active.control && !board.dm ? "Tocca a te" : active.label
+                }
+              />
+            )}
             {mode === "Misura" && (
               <div className="distance" aria-live="polite">
                 {end
@@ -401,22 +558,76 @@ export function Board({
             )}
             <div
               className="board-scroll"
+              ref={scroll}
+              onPointerDownCapture={() => {
+                // A pull may end without a click: a new press forgets it.
+                drag.current = null;
+              }}
               onPointerDown={(e) => {
-                if (mode !== "Sposta") return;
-                e.currentTarget.setPointerCapture(e.pointerId);
+                if (e.button > 1) return;
+                const spot = cellAt(e);
+                const hit =
+                  mode === "Seleziona" && !e.button
+                    ? board.tokens.find(
+                        (t) =>
+                          t.position?.x === spot?.cell.x &&
+                          t.position?.y === spot?.cell.y,
+                      )
+                    : undefined;
+                if (mode !== "Sposta" && e.pointerType === "touch" && !hit)
+                  return;
+                const free =
+                  hit?.control &&
+                  !busy &&
+                  !fight?.paused &&
+                  (!running || board.dm || hit.id === fight?.current);
                 drag.current = {
-                  x: e.clientX + e.currentTarget.scrollLeft,
-                  y: e.clientY + e.currentTarget.scrollTop,
+                  x: e.clientX,
+                  y: e.clientY,
+                  left: e.currentTarget.scrollLeft,
+                  top: e.currentTarget.scrollTop,
+                  piece: free ? hit.id : undefined,
+                  moved: false,
                 };
               }}
               onPointerMove={(e) => {
-                if (mode === "Sposta" && drag.current)
-                  e.currentTarget.scrollTo(
-                    drag.current.x - e.clientX,
-                    drag.current.y - e.clientY,
-                  );
+                const spot = cellAt(e);
+                const cell = spot?.cell ?? null;
+                if (cell?.x !== hover?.x || cell?.y !== hover?.y) aim(cell);
+                const pull = drag.current;
+                if (!pull || !e.buttons) return;
+                const dx = e.clientX - pull.x,
+                  dy = e.clientY - pull.y;
+                if (!pull.moved) {
+                  if (Math.hypot(dx, dy) < 6) return;
+                  pull.moved = true;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  if (pull.piece) {
+                    pick(pull.piece);
+                    warn("");
+                  }
+                }
+                if (pull.piece) hold(spot?.exact ?? null);
+                else e.currentTarget.scrollTo(pull.left - dx, pull.top - dy);
               }}
-              onLostPointerCapture={() => {
+              onPointerUp={(e) => {
+                const pull = drag.current;
+                if (!pull?.moved) drag.current = null;
+                else if (pull.piece) {
+                  const goal = cellAt(e)?.cell;
+                  if (goal && way && (goal.x !== pos?.x || goal.y !== pos?.y))
+                    void walk(way(goal));
+                }
+                hold(null);
+              }}
+              onPointerCancel={() => {
+                drag.current = null;
+                hold(null);
+              }}
+              onPointerLeave={() => aim(null)}
+              onClickCapture={(e) => {
+                // The end of a pull is not a click on the map.
+                if (drag.current?.moved) e.stopPropagation();
                 drag.current = null;
               }}
               style={{ touchAction: mode === "Sposta" ? "none" : "auto" }}
@@ -433,6 +644,7 @@ export function Board({
                         ? "crosshair"
                         : "default",
                 }}
+                className={hand ? "grabbing" : undefined}
                 onClick={(e) => {
                   if (mode === "Sposta") return;
                   const rect = e.currentTarget.getBoundingClientRect();
@@ -459,7 +671,9 @@ export function Board({
                   if (hit) {
                     pick(hit.id);
                     if (mobile) show("Turni");
-                  } else if (canMove) void act("move", { cx, cy });
+                  } else if (canMove && pos && way)
+                    void walk(way({ x: cx, y: cy }));
+                  else if (canMove) void act("move", { cx, cy });
                 }}
               >
                 <image
@@ -468,6 +682,10 @@ export function Board({
                   href={"data:image/png;base64," + board.png}
                 />
                 <defs>
+                  <radialGradient id="lantern">
+                    <stop offset=".3" stopColor="#efb850" stopOpacity=".55" />
+                    <stop offset="1" stopColor="#efb850" stopOpacity="0" />
+                  </radialGradient>
                   <pattern
                     id="cells"
                     width={board.step}
@@ -483,117 +701,64 @@ export function Board({
                   </pattern>
                 </defs>
                 {grid && <rect width="100%" height="100%" fill="url(#cells)" />}
-                {board.edges.map((e, i) => (
-                  <line
-                    key={i}
-                    x1={e.a.x}
-                    y1={e.a.y}
-                    x2={e.b.x}
-                    y2={e.b.y}
-                    stroke={
-                      board.opened.includes(i)
-                        ? "#c5ec8e"
-                        : e.kind === "wall"
-                          ? "#eee3c9"
-                          : e.kind === "light"
-                            ? "#ffe262"
-                            : "#ef8764"
-                    }
-                    strokeDasharray={
-                      board.opened.includes(i) ? board.step / 6 : undefined
-                    }
-                    strokeWidth={e.width * board.step}
+                {running && (
+                  <Darkness
+                    width={board.width}
+                    height={board.height}
+                    step={board.step}
+                    pieces={board.tokens}
+                    current={fight?.current}
                   />
-                ))}
-                {board.edges.map(
-                  (e, i) =>
-                    (e.kind === "door" || e.kind === "secret") && (
-                      <g
-                        key={i}
-                        transform={
-                          "translate(" +
-                          (e.a.x + e.b.x) / 2 +
-                          " " +
-                          (e.a.y + e.b.y) / 2 +
-                          ") scale(" +
-                          board.step +
-                          ")"
-                        }
-                      >
-                        <circle
-                          r=".32"
-                          fill="#10140f"
-                          stroke={
-                            board.opened.includes(i) ? "#c5ec8e" : "#ef8764"
-                          }
-                          strokeWidth=".04"
-                        />
-                        <text
-                          textAnchor="middle"
-                          y=".11"
-                          fontSize=".32"
-                          fill="#f2e8cf"
-                        >
-                          {i + 1}
-                        </text>
-                      </g>
-                    ),
                 )}
+                <Walls
+                  plan={board}
+                  opened={board.opened}
+                  onDoor={
+                    board.dm && mode === "Seleziona" && !busy && !fight?.paused
+                      ? (door) => void act("door", { door })
+                      : undefined
+                  }
+                />
+                {active?.position && (
+                  <circle
+                    className="turn-light"
+                    r="1"
+                    fill="url(#lantern)"
+                    pointerEvents="none"
+                    style={{
+                      transform: `translate(${(active.position.x + 0.5) * board.step}px, ${(active.position.y + 0.5) * board.step}px) scale(${board.step * 2.6})`,
+                    }}
+                  />
+                )}
+                {guided &&
+                  pos &&
+                  !(guided.goal.x === pos.x && guided.goal.y === pos.y) &&
+                  !board.tokens.some(
+                    (t) =>
+                      t.position?.x === guided.goal.x &&
+                      t.position.y === guided.goal.y,
+                  ) && <Trail start={pos} step={board.step} {...guided} />}
                 {board.tokens.map(
                   (t) =>
                     t.position && (
-                      <g
+                      <Pawn
                         key={t.id}
-                        transform={
-                          "translate(" +
-                          (t.position.x + 0.5) * board.step +
-                          " " +
-                          (t.position.y + 0.5) * board.step +
-                          ") scale(" +
-                          board.step +
-                          ")"
-                        }
-                      >
-                        <title>{t.label}</title>
-                        {t.id === fight?.current && (
-                          <path
-                            d="M0 -.63 .63 0 0 .63 -.63 0Z"
-                            fill="none"
-                            stroke="#cdcf83"
-                            strokeWidth=".055"
-                          />
-                        )}
-                        <circle
-                          r=".43"
-                          fill="#121610"
-                          stroke={t.id === selected ? "#e5f57e" : "#faebcb"}
-                          strokeWidth=".055"
-                        />
-                        {t.id === selected && (
-                          <circle
-                            r=".34"
-                            fill="none"
-                            stroke="#e5f57e"
-                            strokeWidth=".025"
-                          />
-                        )}
-                        <text
-                          textAnchor="middle"
-                          y=".15"
-                          fontSize=".44"
-                          fontFamily="Georgia"
-                          fill="#fff4dd"
-                        >
-                          {t.label.slice(0, 1)}
-                        </text>
-                      </g>
+                        piece={t}
+                        step={board.step}
+                        selected={t.id === selected}
+                        current={t.id === fight?.current}
+                        pointed={t.id === pointed}
+                        held={t.id === selected ? hand : null}
+                        hurt={floats.find((f) => f.piece === t.id)?.amount}
+                      />
                     ),
                 )}
+                <Wounds floats={floats} step={board.step} drop={drop} />
                 {start && (
                   <g
                     transform={"scale(" + board.step + ")"}
-                    stroke="#f8efad"
-                    fill="#10140f"
+                    stroke="#ffd98a"
+                    fill="#0e0b13"
                     strokeWidth=".065"
                   >
                     {end && (
@@ -722,6 +887,8 @@ export function Board({
                   key={t.id}
                   aria-pressed={t.id === selected}
                   aria-current={t.id === fight?.current ? "step" : undefined}
+                  onPointerEnter={() => point(t.id)}
+                  onPointerLeave={() => point("")}
                   onClick={() => {
                     pick(t.id);
                     tool("Seleziona");

@@ -3,18 +3,16 @@
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
-  --ink: #10140f;
-  --paper: #f2e8cf;
-  --lichen: #cdcf83;
-  --line: #555b45;
+  --ink: #0e0b13;
+  --paper: #e6dccb;
+  --lichen: #efb850;
+  --line: #4a3c5e;
   background: var(--ink);
   color: var(--paper);
   min-height: 100dvh;
 }
 .board-brand {
-  font:
-    24px Georgia,
-    serif;
+  font: 24px var(--titolo);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -35,13 +33,13 @@
   height: auto;
   flex-wrap: wrap;
 }
-.board header span {
+.board header > span {
   margin-left: auto;
   color: var(--lichen);
 }
 .board h1,
 .board h2 {
-  font-family: Georgia, serif;
+  font-family: var(--titolo);
   letter-spacing: -0.02em;
 }
 .board main {
@@ -60,7 +58,7 @@
   grid-template-columns: 58px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
-  background: #090c08;
+  background: #0e0b13;
 }
 .board-scroll {
   grid-column: 2;
@@ -113,7 +111,7 @@
 .board .board-panel {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1.15fr) auto minmax(0, 1fr);
-  background: linear-gradient(160deg, #1c241b, var(--ink) 70%);
+  background: linear-gradient(160deg, #191422, var(--ink) 70%);
   padding: 0;
   overflow-wrap: anywhere;
   min-width: 0;
@@ -139,22 +137,20 @@
   min-width: 0;
   margin: 0;
   border-radius: 0;
-  font:
-    18px Georgia,
-    serif;
+  font: 18px var(--testo);
   padding: 8px 3px;
 }
 .board button[aria-pressed="true"] {
   background: var(--lichen);
   color: var(--ink);
 }
-.board-book > div > details,
+.board-book #chat,
 .board-book .roll-options {
   margin: 0;
   border: none;
   padding: 0;
 }
-.board-book > div > details > summary {
+.board-book #chat > summary {
   display: none;
 }
 .board-book form,
@@ -182,7 +178,7 @@
   font-size: 14px;
 }
 .board .board-panel :is(input, textarea, select, .chat-log section, section) {
-  border-color: #747961;
+  border-color: #806e96;
   background: var(--ink);
   color: var(--paper);
   border-radius: 3px;
@@ -216,7 +212,7 @@
   border-bottom: 1px solid var(--line);
 }
 .field-sheet dt {
-  color: #bcc4aa;
+  color: #b3a2c6;
 }
 .field-sheet dd {
   margin: 0;
@@ -256,9 +252,7 @@
   height: 32px;
   border: 1px solid;
   border-radius: 50%;
-  font:
-    20px Georgia,
-    serif;
+  font: 20px var(--titolo);
 }
 .board-token[aria-current] .counter {
   outline: 1px solid;
@@ -280,7 +274,7 @@
 }
 .board .board-panel p,
 .board-empty p {
-  color: #bcc4aa;
+  color: #b3a2c6;
   font-size: 15px;
 }
 .board .board-panel [role="alert"] {
@@ -320,9 +314,7 @@
   flex-wrap: wrap;
 }
 .board .board-turn button {
-  font:
-    16px Georgia,
-    serif;
+  font: 16px var(--testo);
   padding: 8px;
 }
 .board .board-turn button:first-of-type {
@@ -332,9 +324,7 @@
 }
 .board .board-turn [role="status"] {
   color: var(--paper);
-  font:
-    20px Georgia,
-    serif;
+  font: 20px var(--titolo);
   overflow-wrap: anywhere;
   width: 100%;
   margin: 0 0 8px;
@@ -346,9 +336,7 @@
 .board-rank {
   display: inline-block;
   margin-right: 10px;
-  font:
-    bold 19px Georgia,
-    serif;
+  font: bold 19px var(--testo);
 }
 .board .board-health {
   grid-template-columns: minmax(0, 1fr) 90px;
@@ -387,7 +375,7 @@
     font-size: 18px;
     max-width: calc(100vw - 165px);
   }
-  .board header span {
+  .board header > span {
     font-size: 13px;
   }
   .board header {
@@ -444,4 +432,489 @@
   .board button:enabled:active {
     transform: scale(0.98);
   }
+}
+
+@media (hover: hover) {
+  .board .board-switch button:enabled:hover {
+    border-color: transparent transparent var(--lichen);
+  }
+}
+/* Lanterna: la mappa occupa la scena, i comandi restano ai bordi nel buio. */
+.board {
+  --line: #4a3c5e;
+  background:
+    radial-gradient(circle at 36% 45%, #2a2136, transparent 62%), var(--ink);
+  font-size: 17px;
+}
+.board header {
+  background: none;
+  border: 0;
+  padding: 14px 24px 8px;
+}
+.board h1 {
+  font-size: 34px;
+  line-height: 1.15;
+}
+.board header > span {
+  color: #b3a2c6;
+}
+.board button {
+  border-radius: 24px;
+  background: transparent;
+  border-color: #806e96;
+}
+.board main {
+  background: none;
+}
+.board-area {
+  background: none;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.board-scroll {
+  grid-area: 1 / 1 / 2 / -1;
+}
+.board-area::after {
+  content: "";
+  grid-area: 1 / 1 / 2 / -1;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: inset 0 0 18px 3px var(--ink);
+}
+.map-rail,
+.board-tools {
+  flex-direction: row;
+  background: none;
+  border: 0;
+  margin: 8px 16px;
+  align-self: center;
+}
+.board-tools {
+  grid-column: 3;
+}
+.map-rail {
+  grid-area: 2 / 1;
+}
+.board .map-rail button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 10px;
+}
+.board .map-rail button::after {
+  content: attr(title);
+  font: 16px/1 var(--testo);
+}
+.board .map-rail button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--lichen);
+}
+.board .distance {
+  bottom: 84px;
+  left: 24px;
+  z-index: 2;
+  border: 0;
+  color: var(--lichen);
+  border-radius: 20px;
+  padding: 8px 18px;
+}
+.board .board-panel {
+  background: linear-gradient(90deg, transparent, var(--ink) 12%);
+  border: 0;
+}
+.board h2 {
+  border: 0;
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 38px;
+}
+.board .board-turn [role="status"] {
+  color: var(--lichen);
+}
+.board .board-token,
+.board .board-token[aria-pressed="true"] {
+  border: 0;
+  border-radius: 10px;
+  margin: 0;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--paper);
+  font-size: 20px;
+  gap: 12px;
+}
+.board .board-token[aria-pressed="true"] {
+  background: #2a2136;
+}
+.board .board-token[aria-current] {
+  border: 0;
+  box-shadow: none;
+  color: var(--lichen);
+}
+.board-token:has(.board-rank)::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 32px;
+  background: url("./candle.svg") center / contain no-repeat;
+}
+.board-token[aria-current]::before {
+  background-image: url("./candle-lit.svg");
+}
+.board .board-switch {
+  border: 0;
+  gap: 4px;
+}
+.board .board-switch button {
+  border-color: transparent;
+  font: 20px var(--testo);
+}
+.board .board-switch button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--lichen);
+  border-radius: 0;
+  border-bottom: 2px solid;
+}
+.board .turn-primary,
+.board .board-panel form button {
+  font-size: 19px;
+  border-color: var(--lichen);
+}
+.board .board-panel :is(input, textarea, select) {
+  background: #14101b;
+}
+@media (max-width: 780px) {
+  .board-area {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .board header {
+    padding: 6px 12px;
+  }
+  .board h1 {
+    font-size: 24px;
+  }
+  .map-rail,
+  .board-tools {
+    margin: 2px 0;
+  }
+  .board .map-rail button {
+    padding: 6px 0;
+  }
+  .board .map-rail button::after {
+    content: none;
+  }
+  .board .board-panel {
+    background: none;
+  }
+  .board .distance {
+    bottom: 56px;
+    left: 8px;
+  }
+  .board-area::after {
+    box-shadow: inset 0 0 10px 1px var(--ink);
+  }
+}
+@media (max-width: 319px) {
+  .map-rail,
+  .board-tools {
+    grid-column: 1 / -1;
+  }
+  .map-rail {
+    grid-row: 2;
+  }
+  .board-tools {
+    grid-row: 3;
+  }
+  .board .distance {
+    bottom: 104px;
+  }
+}
+
+/* La mappa si muove: pedine, porte, luce del turno, ferite. */
+.board-scroll svg {
+  overflow: hidden;
+}
+.pawn-piece .coin {
+  fill: #0e0b13;
+  stroke: #e6dccb;
+  stroke-width: 0.05;
+}
+.pawn-piece .rim {
+  fill: none;
+  stroke: #806e96;
+  stroke-width: 0.02;
+}
+.pawn-piece text {
+  fill: #e6dccb;
+  font-family: var(--titolo);
+}
+.pawn-piece .foot {
+  fill: #0008;
+}
+.pawn-piece.selected .coin {
+  stroke: #ffd98a;
+  stroke-width: 0.075;
+}
+.pawn-piece.selected .rim {
+  stroke: #ffd98a;
+}
+.pawn-piece.current .coin {
+  stroke: #efb850;
+}
+.pawn-piece.pointed .coin {
+  stroke: #ffd98a;
+  stroke-width: 0.1;
+}
+.pawn-piece .turn-mark path {
+  fill: #efb850;
+  stroke: #0e0b13;
+  stroke-width: 0.05;
+}
+.pawn-piece .struck .coin {
+  fill: #a44730;
+}
+.pawn-piece .healed .coin {
+  fill: #6b5a1e;
+}
+.board-scroll .grabbing,
+.pawn-piece.held {
+  cursor: grabbing;
+}
+.darkness {
+  fill: #0b0811;
+  opacity: 0.45;
+}
+.door-ring circle {
+  fill: #0e0b13;
+  stroke: #ef8764;
+  stroke-width: 0.04;
+}
+.door-ring text {
+  fill: #e6dccb;
+  pointer-events: none;
+}
+.door-ring.open circle {
+  stroke: #efb850;
+}
+.door-ring.active {
+  cursor: pointer;
+}
+.door-ring.active:hover circle {
+  fill: #efb850;
+}
+.door-ring.active:hover text {
+  fill: #0e0b13;
+}
+.trail-steps ellipse {
+  fill: #0e0b13;
+  stroke: #ffd98a;
+  stroke-width: 0.02;
+}
+.trail-steps .goal {
+  fill: #efb85040;
+  stroke: #0e0b13;
+  stroke-width: 0.05;
+}
+.trail-steps .count {
+  fill: #0e0b13;
+}
+.trail-steps text {
+  fill: #ffd98a;
+  font-family: var(--testo);
+}
+.trail-steps .barred {
+  fill: none;
+  stroke: #a44730;
+  stroke-width: 0.09;
+}
+.wound {
+  fill: #ff9b80;
+  stroke: #0e0b13;
+  stroke-width: 0.12;
+  paint-order: stroke;
+  font-family: var(--titolo);
+}
+.wound.heal {
+  fill: #ffd98a;
+}
+.board-area {
+  overflow: hidden;
+}
+.turn-call {
+  position: absolute;
+  z-index: 3;
+  top: 34%;
+  left: 0;
+  right: 0;
+  padding: 14px 0 20px;
+  text-align: center;
+  font: clamp(48px, 7vw, 112px)/0.9 var(--titolo);
+  color: #ffd98a;
+  text-shadow: 0 3px 18px #0e0b13;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #0e0b13e6 28% 72%,
+    transparent
+  );
+  pointer-events: none;
+  opacity: 0;
+}
+.turn-call::after {
+  content: attr(data-who);
+}
+.turn-call::before {
+  content: attr(data-round);
+  display: block;
+  font: 20px/1.4 var(--testo);
+  letter-spacing: 0;
+  color: #c9bbd8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pawn-piece {
+    transition: transform 340ms cubic-bezier(0.35, 0.1, 0.25, 1);
+  }
+  .pawn-piece.held {
+    transition: none;
+  }
+  .torch,
+  .turn-light {
+    transition: transform 900ms cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .turn-light {
+    animation: lantern 2.4s infinite ease-in-out;
+  }
+  .turn-mark {
+    animation: revolve 9s linear infinite;
+  }
+  .hop {
+    animation: hop 340ms ease-out;
+  }
+  .struck {
+    animation: struck 460ms;
+  }
+  .healed {
+    animation: hop 460ms;
+  }
+  .wound {
+    animation: wound 1500ms cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+  }
+  .pointed .coin {
+    animation: lantern 700ms infinite ease-in-out;
+  }
+  .door-leaf {
+    transition: transform 720ms cubic-bezier(0.4, 0, 0.2, 1.25);
+  }
+  .turn-call {
+    animation: call 1900ms ease-out;
+  }
+  .trail-steps ellipse {
+    animation: tread 200ms backwards;
+  }
+  .board-token {
+    transition:
+      translate 260ms,
+      background 260ms;
+  }
+  .board .board-token[aria-current] {
+    translate: 6px 0;
+  }
+  .board-token[aria-current]::before {
+    animation: burn 1.7s infinite ease-in-out;
+    transform-origin: 50% 90%;
+  }
+  .board-scroll > svg {
+    animation: unveil 1100ms ease-out;
+  }
+  .chat-log section {
+    animation: rise-in 380ms ease-out backwards;
+  }
+}
+@keyframes lantern {
+  50% {
+    opacity: 0.72;
+  }
+}
+@keyframes revolve {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hop {
+  45% {
+    transform: translateY(-0.24px) scale(1.12);
+  }
+}
+@keyframes struck {
+  20%,
+  60% {
+    transform: translateX(-0.13px);
+  }
+  40%,
+  80% {
+    transform: translateX(0.13px);
+  }
+}
+@keyframes wound {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  18% {
+    transform: translateY(-0.2px) scale(1.35);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-1.5px);
+    opacity: 0;
+  }
+}
+@keyframes call {
+  from {
+    opacity: 0;
+    transform: translateX(-12%);
+  }
+  18%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(10%);
+  }
+}
+@keyframes tread {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes unveil {
+  from {
+    clip-path: circle(0 at 50% 50%);
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+@keyframes burn {
+  50% {
+    transform: scale(0.92, 1.18) rotate(3deg);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.board header {
+  position: relative;
+  z-index: 5;
+}
+.board header > span ~ .user-menu {
+  margin-left: 0;
 }

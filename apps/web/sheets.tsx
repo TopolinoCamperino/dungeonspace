@@ -1,3 +1,6 @@
+import { Relic } from "./relics";
+import { Figure } from "./figure";
+import { tilt } from "./tilt";
 import { toolChoices } from "../../packages/domain/tools";
 import {
   kits,
@@ -10,7 +13,7 @@ import {
 } from "../../packages/domain/level-one";
 import { Portrait } from "./portrait";
 import { characterOptions } from "../../packages/domain/character-options";
-import { useSheetWindow } from "./sheet-window";
+import { readSheets, useSheetWindows } from "./sheet-window";
 import { guidance, type Source } from "../../packages/domain/guidance";
 import { ScoreBuilder } from "./score-builder";
 import {
@@ -74,7 +77,7 @@ import {
   proficiency,
 } from "../../packages/domain/sheet";
 type Fields = Record<string, string>;
-type Sheet = {
+export type Sheet = {
   sheet_id: string;
   revision: number;
   author: string;
@@ -151,8 +154,8 @@ export function Sheets({
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
     [step, go] = useState(0),
-    [created, showCreated] = useState<Sheet>(),
     [refresh, update] = useState(0);
+  const windows = useSheetWindows();
   const jumpTarget = useRef<number | undefined>(undefined);
   const [visited, visit] = useState<number[]>([]);
   const [toolRows, setTools] = useState<Awaited<ReturnType<typeof sheetIndex>>>(
@@ -178,22 +181,35 @@ export function Sheets({
   useEffect(() => {
     if (!visible) return;
     let active = true;
-    void db.rpc("sheets", { cid }).then(({ data, error }) => {
-      if (active) {
-        set(
-          (data ?? []).map((s: Sheet) => ({
-            ...s,
-            data: { ...s.data, fields: inFeet(s.data.fields) },
-          })),
-        );
-        if (error) warn("Schede non disponibili.");
+    void readSheets(db, cid).then((rows) => {
+      if (!active) return;
+      if (!rows) {
+        warn("Schede non disponibili.");
+        return;
       }
+      set(rows);
+      windows.refresh(rows);
     });
     return () => {
       active = false;
     };
-  }, [db, cid, visible, refresh]);
-  const popup = useSheetWindow(() => showCreated(undefined));
+  }, [db, cid, visible, refresh, windows]);
+  const begin = useRef(startEditing);
+  useEffect(() => {
+    begin.current = startEditing;
+  });
+  // An open sheet can be edited here, unless another edit is under way.
+  const free = !sheet;
+  useEffect(() => {
+    if (!free) return;
+    return windows.lend({
+      cid,
+      edit: (s) => {
+        begin.current(s);
+        reveal("schede");
+      },
+    });
+  }, [free, cid, windows]);
   const fields = sheet?.data.fields ?? {};
   const inventory = useRef(new Map<string, Item>());
   const previous = useRef<Fields>({});
@@ -1194,8 +1210,6 @@ export function Sheets({
     inventory.current.clear();
     setBackground(undefined);
     warn("");
-    popup.close();
-    showCreated(undefined);
     previous.current = {};
     setScores(undefined);
     go(0);
@@ -1243,7 +1257,6 @@ export function Sheets({
       warn("Scheda troppo grande. Riduci il ritratto o le note.");
       return;
     }
-    if (!draft.revision) popup.open(draft.data.fields.Nome);
     wait(true);
     try {
       const { error } = await db.rpc("save_sheet", {
@@ -1255,7 +1268,6 @@ export function Sheets({
         motive,
       });
       if (error) {
-        popup.close();
         warn(
           error.code === "PT400"
             ? "Punteggi o bonus non validi. Per modificare le caratteristiche salvate rivolgiti al master."
@@ -1269,14 +1281,13 @@ export function Sheets({
       }
       if (draft.revision === 0) {
         const saved = { ...draft, revision: 1 };
-        showCreated(saved);
         set((latest) => [saved, ...latest]);
-      }
-      discard();
+        discard();
+        windows.show({ db, cid, sheet: saved });
+      } else discard();
       history([]);
       update((n) => n + 1);
     } catch {
-      popup.close();
       warn("Salvataggio non confermato. Controlla la connessione.");
     } finally {
       wait(false);
@@ -1315,10 +1326,7 @@ export function Sheets({
         );
         return;
       }
-      if (created?.sheet_id === target.sheet_id) {
-        popup.close();
-        showCreated(undefined);
-      }
+      windows.close(target.sheet_id);
       set((rows) => rows.filter((row) => row.sheet_id !== target.sheet_id));
       history([]);
     } catch {
@@ -1329,9 +1337,8 @@ export function Sheets({
     }
   }
   function startEditing(s: Sheet) {
-    popup.close();
+    windows.close(s.sheet_id);
     edit(s);
-    showCreated(undefined);
     warn("");
     history([]);
   }
@@ -1479,7 +1486,10 @@ export function Sheets({
         history([]);
       }}
     >
-      <summary>Schede personaggio</summary>
+      <summary>
+        <Relic name="schede" />
+        Schede personaggio
+      </summary>
       <button
         type="button"
         hidden={creating}
@@ -1493,68 +1503,61 @@ export function Sheets({
           <button type="button" className="sheet-primary" onClick={start}>
             Nuova scheda
           </button>
-          {created &&
-            popup.render(
-              <>
-                <div className="window-tools">
-                  <button
-                    type="button"
-                    className="sheet-primary"
-                    onClick={() => startEditing(created)}
-                  >
-                    Modifica nella campagna
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      popup.close();
-                      showCreated(undefined);
+          {!!list.length && (
+            <div className="character-cards">
+              {list.map((s) => (
+                <div key={s.sheet_id} className="character-card" {...tilt}>
+                  <Figure
+                    fields={s.data.fields}
+                    names={{
+                      class: s.data.origins?.class?.label,
+                      race: s.data.origins?.race?.label,
                     }}
+                  />
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => windows.show({ db, cid, sheet: s })}
                   >
-                    Chiudi scheda
+                    {String(s.data.fields.Nome)} · v{s.revision}
                   </button>
+                  <small>
+                    {[
+                      s.data.origins?.race?.label || s.data.fields.Specie,
+                      s.data.origins?.class?.label || s.data.fields.Classe,
+                      s.data.fields.Livello &&
+                        "livello " + s.data.fields.Livello,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                  <div className="card-tools">
+                    <button
+                      type="button"
+                      aria-label={
+                        "Modifica " + s.data.fields.Nome + " · v" + s.revision
+                      }
+                      onClick={() => startEditing(s)}
+                    >
+                      Modifica
+                    </button>
+                    {(canAssign || s.player === uid) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={"Elimina " + s.data.fields.Nome}
+                        onClick={() => void deleteSheet(s)}
+                      >
+                        Elimina
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <SheetPreview {...created.data} playable />
-              </>,
-            )}
-          {list.map((s) => (
-            <div key={s.sheet_id}>
-              <button
-                type="button"
-                onClick={() => {
-                  popup.open(s.data.fields.Nome);
-                  showCreated(s);
-                }}
-              >
-                {String(s.data.fields.Nome)} · v{s.revision}
-              </button>
-              <button
-                type="button"
-                aria-label={
-                  "Modifica " + s.data.fields.Nome + " · v" + s.revision
-                }
-                onClick={() => startEditing(s)}
-              >
-                Modifica
-              </button>
-              {(canAssign || s.player === uid) && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  aria-label={"Elimina " + s.data.fields.Nome}
-                  onClick={() => void deleteSheet(s)}
-                >
-                  Elimina
-                </button>
-              )}
+              ))}
             </div>
-          ))}
+          )}
         </>
       )}
-      {busy &&
-        creating &&
-        popup.active &&
-        popup.render(<p role="status">Salvataggio in corso…</p>)}
       {sheet && creating && (
         <dialog
           className="sheet-dialog"
@@ -1575,6 +1578,7 @@ export function Sheets({
                 <li
                   key={steps[index]}
                   aria-current={index === step ? "step" : undefined}
+                  className={visited.includes(index) ? "lit" : undefined}
                 >
                   <button
                     type="button"
@@ -1605,6 +1609,15 @@ export function Sheets({
               ))}
             </ol>
           </header>
+          <aside className="wizard-figure">
+            <Figure
+              fields={fields}
+              names={{
+                class: originsOf?.class?.label,
+                race: originsOf?.race?.label,
+              }}
+            />
+          </aside>
           <form
             className="character-editor sheet-wizard"
             onSubmit={(event) => {
@@ -2287,6 +2300,11 @@ export function Sheets({
                 )
                 .map((name) => field(name))}
             </div>
+            <p>
+              Nell’equipaggiamento scrivi un oggetto per riga, ad esempio “Corda
+              × 2 · Zaino”. Nelle risorse indica gli usi rimasti e massimi, ad
+              esempio “Ira 2/3 · riposo lungo”.
+            </p>
           </fieldset>
           <button
             type="button"

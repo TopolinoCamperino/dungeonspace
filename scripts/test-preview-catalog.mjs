@@ -597,6 +597,7 @@ try {
     await dialog.getByLabel("Nome", { exact: true }).fill("Olmo");
     await next();
     await dialog.getByRole("button", { name: "Salva scheda" }).click();
+    await page.getByRole("button", { name: "Chiudi scheda" }).click();
     await page.getByRole("button",{name:"Modifica Olmo · v1"}).click();
     expect(legacyPickers).toEqual([]);
     expect(saved.data.library).toHaveLength(14);
@@ -620,7 +621,23 @@ try {
     expect(saved.data.fields["Incantesimo preparato · righe"]).toBeUndefined();
     await page.locator("details > summary").getByText("Magia e slot",{exact:true}).filter({visible:true}).last().click();
     await page.getByLabel("Prepara dal grimorio").selectOption({label:"Magic Missile"});
-    const rules = page.locator(".sheet-preview .sheet-library");
+    const leaves = page.locator(".sheet-preview");
+    await leaves.getByRole("tab", { name: "Magia" }).click();
+    await expect(
+      leaves
+        .getByRole("row")
+        .filter({ hasText: "Magic Missile" })
+        .getByRole("cell")
+        .nth(3),
+    ).toHaveText("120 ft");
+    await leaves.getByRole("tab", { name: "Capacità" }).click();
+    await leaves
+      .getByRole("button", { name: "Arcane Recovery", exact: true })
+      .click();
+    const voice = page.getByRole("dialog", { name: "Dettagli voce" });
+    await expect(voice.locator(".catalog-reading")).toBeVisible();
+    await voice.getByRole("button", { name: "Chiudi", exact: true }).click();
+    const rules = leaves.locator(".sheet-library");
     await rules.locator(":scope > summary").click();
     await rules.getByLabel("Leggi Magic Missile").click();
     await expect(rules.locator(".catalog-reading")).toBeVisible();

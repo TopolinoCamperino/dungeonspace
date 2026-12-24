@@ -64,6 +64,9 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   const abbey = page.getByRole("button", { name: /abbazia/ });
   await expect(abbey).toContainText("Master");
   await abbey.click();
+  const opening = page.getByRole("button", { name: "Apri la campagna" });
+  await expect(opening).toBeFocused();
+  await opening.click();
   await expect(page.locator(".caption")).toContainText("Sessione in corso");
   await expect(page.locator(".caption")).toContainText("Giocatori · 4");
   for (const width of [1440, 768, 360]) {
@@ -82,6 +85,10 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   await expect(wood).toContainText("Giocatore");
   await wood.focus();
   await page.keyboard.press("Enter");
+  // A player can only open: settings and deletion belong to the owner.
+  await expect(opening).toBeFocused();
+  await expect(page.getByRole("button", { name: "Elimina" })).toHaveCount(0);
+  await page.keyboard.press("Enter");
   await expect(page.locator("#scelta")).toBeFocused();
   await expect(page.locator("#scelta")).toHaveText("Il bosco delle ceneri");
   await expect(page.getByText("Gestisci campagna")).toHaveCount(0);
@@ -91,12 +98,14 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   await page.getByRole("button", { name: /Unisciti con codice/ }).click();
   await expect(page.getByLabel("Codice di invito")).toBeFocused();
   failed = true;
-  await page.getByText("Aggiorna elenco").click();
+  await page.reload();
   await expect(page.getByRole("alert")).toContainText("Impossibile caricare");
   await expect(page.locator(".campaign")).toHaveCount(0);
   failed = false;
-  await page.getByText("Aggiorna elenco").click();
-  await wood.click();
+  // The list comes back by itself, without a command.
+  await page.evaluate(() => dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await opening.click();
   await expect(page.locator("#scelta")).toHaveText("Il bosco delle ceneri");
 });
 test("guida il primo accesso e permette di riprovare dopo un errore", async ({
@@ -244,6 +253,7 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Round 3")).toBeVisible();
   await page.getByRole("button", { name: "Campagne" }).click();
+  await page.getByRole("button", { name: "Il tuo account" }).click();
   await page.getByText("Esci").click();
   await expect(page.getByText("Accedi", { exact: true })).toBeVisible();
 });
@@ -326,6 +336,14 @@ test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
         },
       });
     }
+    if (url.pathname.endsWith("/user")) {
+      expect(request.postDataJSON()).toMatchObject({
+        password: "un-altra-prova",
+      });
+      return route.fulfill({
+        json: { id: owner, email: "creator@example.test" },
+      });
+    }
     if (url.pathname.endsWith("/create_campaign")) {
       expect(request.postDataJSON()).toEqual({ title: "Le rovine" });
       campaigns.push({ id: "ruins", name: "Le rovine", owner_id: owner });
@@ -354,6 +372,16 @@ test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
   await page.getByText("Le mie campagne").click();
   await expect(page.locator(".campaign")).toHaveCount(0);
   await expect(page.locator(".adventures")).toContainText("Le rovine");
+  const account = page.getByRole("button", { name: "Il tuo account" });
+  await account.click();
+  await page.getByText("Imposta password").click();
+  await page.getByLabel("Nuova password").fill("un-altra-prova");
+  await page.getByRole("button", { name: "Salva password" }).click();
+  await expect(page.locator("#utente")).toContainText("Password aggiornata.");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#utente")).toHaveCount(0);
+  await expect(account).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Esci", exact: true }).click();
   await credentials();
   const token = page.waitForRequest((r) =>

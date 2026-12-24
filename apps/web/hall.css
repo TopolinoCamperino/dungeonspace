@@ -1,0 +1,493 @@
+/* Le porte delle campagne: archi piatti, l’ultima aperta è la più grande. */
+.atlas .hall {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  align-items: end;
+  margin-bottom: 40px;
+}
+.hall-title {
+  grid-area: 1 / 2 / 2 / -1;
+  align-self: start;
+  padding-top: 24px;
+}
+.atlas .hall-title h1 {
+  font: 400 clamp(44px, 6.2vw, 92px)/0.92 var(--titolo);
+  outline: none;
+}
+.hall-title > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 8px;
+}
+.atlas .hall-title :is(button, .resume) {
+  width: auto;
+  margin: 0;
+  padding: 10px 22px;
+  font-size: 19px;
+}
+.atlas .adventures {
+  display: contents;
+}
+/* Il posto di una porta nella pagina: la porta può viaggiare fra due posti. */
+.hall .place {
+  grid-column: var(--col, 2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  position: relative;
+  width: 100%;
+  height: 440px;
+}
+.hall .place.main {
+  grid-area: 1 / 1 / 3 / 2;
+  height: clamp(560px, 50vw, 712px);
+  z-index: 1;
+}
+.atlas .hall .place > .door {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  width: auto;
+  padding: 0;
+}
+.atlas .hall .door {
+  grid-column: var(--col, 2);
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  height: 440px;
+  margin: 0;
+  padding: 0 0 22px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  filter: none;
+  text-align: left;
+}
+.hall .slab > :not(.arch, svg) {
+  margin-inline: 20px;
+}
+/* Le parole riempiono la porta: da scegliere sono un solo pulsante. */
+.atlas .hall .door > .words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 0;
+  width: auto;
+  margin: 0;
+  padding: 0 20px 22px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  filter: none;
+  text-align: left;
+}
+.atlas .hall .main > .words {
+  padding: 0 40px 32px;
+}
+/* Il bordo: la luce lo risale dal basso. */
+.door > .arch {
+  --lit: 0%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(var(--lichen) 0 0) bottom / 100% var(--lit) no-repeat,
+    #806e96;
+}
+.door.main > .arch,
+.door:has(> .choose:focus-visible) > .arch,
+.door.leaving > .arch,
+.slab:focus-within > .arch {
+  --lit: 100%;
+}
+.door > .arch,
+.door > .arch > .view,
+.door > .arch::after {
+  mask:
+    url("./arch.svg") top / 100% 86.6cqw no-repeat,
+    linear-gradient(#000 0 0) 0 calc(86.6cqw - 1px) / 100% 100% no-repeat;
+}
+.view {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-size: cover;
+}
+.door > .arch > .view {
+  inset: 2px;
+}
+.view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.view canvas.ready {
+  opacity: 1;
+}
+.door > .arch::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: linear-gradient(transparent 38%, #0e0b13e0 74%, #0e0b13 100%);
+}
+.door:not(.main, .leaving) > .arch > .view {
+  filter: brightness(0.7);
+}
+.atlas .hall .door strong {
+  font: 400 clamp(26px, 2.4vw, 34px) / 0.98 var(--titolo);
+  text-wrap: balance;
+  margin-bottom: 8px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.atlas .hall .main strong {
+  font-size: clamp(42px, 4.6vw, 66px);
+}
+.hall .words > span:not(.hint) {
+  color: var(--sage);
+  font-size: 19px;
+  line-height: 1.4;
+}
+.hall .hint {
+  color: var(--lichen);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+}
+.hall .choose:focus-visible > .hint {
+  max-height: 40px;
+  margin-top: 8px;
+  opacity: 1;
+}
+.atlas .hall .choose:focus-visible {
+  outline-offset: 4px;
+}
+/* I comandi della campagna in primo piano. */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.atlas .hall .words .acts button {
+  width: auto;
+  margin: 0;
+  padding: 9px 18px;
+  border: 1px solid #806e96;
+  background: #0e0b13b3;
+  color: var(--paper);
+  font-size: 18px;
+}
+.atlas .hall .words .acts .enter {
+  padding: 11px 26px;
+  border-color: var(--lichen);
+  background: var(--lichen);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 21px;
+}
+.atlas .hall .words .acts .danger {
+  border-color: #ffb29a;
+  color: #ffb29a;
+}
+.atlas .hall .words .acts .danger:enabled {
+  background: #ffb29a;
+  color: var(--ink);
+  font-weight: 600;
+}
+/* Dietro le impostazioni il paesaggio si oscura. */
+.hall .turned > .arch::after {
+  background: linear-gradient(#0e0b1380, #0e0b13f0 45%, #0e0b13);
+}
+.hall .turned h2 {
+  margin: 0 0 8px;
+}
+.hall .turned :is(p, label) {
+  font-size: 18px;
+  line-height: 1.35;
+}
+.hall .turned p {
+  margin: 0;
+  color: var(--sage);
+}
+.hall .turned form {
+  margin: 0;
+  padding: 0;
+}
+.hall .turned label {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.members {
+  overflow: auto;
+  max-height: 34%;
+}
+.members > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+.members > div:first-child {
+  margin-top: 12px;
+}
+.members p {
+  flex-basis: 100%;
+}
+.atlas .hall .members button {
+  width: auto;
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 16px;
+}
+@media (hover: hover) {
+  .atlas .hall .door:hover {
+    filter: none;
+  }
+  .door:hover > .arch {
+    --lit: 100%;
+  }
+  .hall .door:hover > .arch > .view {
+    filter: none;
+  }
+  .hall .choose:hover > .hint {
+    max-height: 40px;
+    margin-top: 8px;
+    opacity: 1;
+  }
+  .atlas .hall .acts .enter:hover {
+    background: #ffd98a;
+  }
+}
+/* Codice e nuova campagna: due archi da completare. */
+.slab > .arch::after {
+  background: #14101b;
+}
+.atlas .hall .slab h2 {
+  font-size: 30px;
+  margin-block: 0 6px;
+}
+.atlas .hall .slab p {
+  margin-block: 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.atlas .hall .slab label {
+  margin-block: 12px 0;
+  gap: 2px;
+}
+.atlas .hall .slab input {
+  border-width: 0 0 2px;
+  border-radius: 0;
+  background: transparent;
+  padding-inline: 2px;
+  min-width: 0;
+}
+.atlas .hall .slab > button {
+  width: auto;
+  margin-block: 16px 2px;
+  padding-inline: 8px;
+  background: transparent;
+  color: var(--paper);
+  border: 1px solid #806e96;
+}
+.atlas .hall .slab:focus-within > button {
+  background: var(--lichen);
+  border-color: var(--lichen);
+  color: var(--ink);
+}
+.hall .runes {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  pointer-events: none;
+}
+.runes path {
+  fill: none;
+  stroke: #6f5f88;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.runes .on {
+  stroke: #ffd98a;
+  filter: drop-shadow(0 0 6px #efb850);
+}
+.atlas .hall .built {
+  overflow: hidden;
+}
+.hall .door.built > :not(.arch, svg) {
+  margin-inline: 13%;
+}
+.built > svg {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  width: 100%;
+}
+.built .plan {
+  fill: #14101b;
+  stroke: #806e96;
+  stroke-width: 2.5;
+  stroke-dasharray: 7 7;
+}
+.built .block {
+  fill: #33293f;
+  stroke: #a996c2;
+  stroke-width: 2.5;
+  opacity: 0;
+}
+.built .block.on {
+  opacity: 1;
+}
+/* La porta scelta si riempie di luce, le altre si spengono. */
+.hall.passing :is(.hall-title, .door:not(.leaving)),
+.hall .door.leaving > :not(.arch) {
+  opacity: 0;
+}
+.hall .leaving > .arch::after {
+  background: linear-gradient(#efb85000 36%, #efb85099 64%, #ffd98a) 0 100% /
+    100% 280%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hall .door {
+    animation: rise 520ms calc(var(--i, 0) * 80ms) backwards ease-out;
+    transition: opacity 300ms;
+  }
+  .hall-title,
+  .hall .door > :not(.arch) {
+    transition: opacity 300ms;
+  }
+  .hall .door > .arch {
+    transition: background-size 520ms ease-out;
+  }
+  .hall .view {
+    transition: filter 400ms;
+  }
+  .view canvas {
+    transition: opacity 500ms;
+  }
+  .hall .hint {
+    transition:
+      max-height 260ms ease-out,
+      margin 260ms ease-out,
+      opacity 200ms;
+  }
+  .hall .main > .words > * {
+    animation: words 360ms 160ms backwards ease-out;
+  }
+  .hall .turned > .words > * {
+    animation-delay: 0ms;
+  }
+  .hall .leaving > .arch::after {
+    animation: dawn 700ms ease-in both;
+  }
+  .hall .refused {
+    animation: refuse 420ms;
+  }
+  .runes path {
+    transition:
+      stroke 300ms,
+      filter 300ms;
+  }
+  .built .block {
+    transform: translateY(-46px) rotate(-5deg);
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    transition:
+      transform 420ms cubic-bezier(0.4, 0, 0.7, 1.4),
+      opacity 160ms;
+  }
+  .built .block.on {
+    transform: none;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes words {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes dawn {
+  from {
+    background-position: 0 0;
+  }
+}
+@keyframes refuse {
+  20%,
+  60% {
+    translate: -9px 0;
+  }
+  40%,
+  80% {
+    translate: 9px 0;
+  }
+}
+@media (max-width: 1080px) {
+  .atlas .hall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hall-title,
+  .hall .place.main {
+    grid-area: auto / 1 / auto / -1;
+  }
+  .hall-title {
+    padding: 0;
+  }
+  .hall .place.main {
+    height: min(108vw, 660px);
+    width: min(100%, 560px);
+    justify-self: center;
+  }
+  .hall .place:not(.main),
+  .atlas .hall .slab {
+    grid-column: auto;
+  }
+}
+@media (max-width: 680px) {
+  .atlas .hall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+  .hall .place.main {
+    height: 128vw;
+  }
+  .atlas .hall .door > .words {
+    padding-inline: 14px;
+  }
+  .atlas .hall .main > .words {
+    padding-inline: 24px;
+  }
+  .atlas .hall .door.slab {
+    grid-column: 1 / -1;
+    height: 128vw;
+  }
+}

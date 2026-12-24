@@ -1,0 +1,501 @@
+/* Il banco della campagna: ogni strumento è un oggetto da prendere in mano. */
+.atlas .desk {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding: 26px clamp(8px, 2vw, 30px) 34px;
+  margin: -20px 0 40px;
+}
+/* Il legno. */
+.desk::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(#0e0b13, transparent 120px),
+    repeating-linear-gradient(
+      1.2deg,
+      transparent 0 9px,
+      #0a0710 9px 10px,
+      transparent 10px 23px,
+      #3b304a55 23px 24px
+    ),
+    repeating-linear-gradient(#0a0710 0 3px, #241c30 3px 5px, #1b1524 5px 128px);
+  mask: linear-gradient(#000 80%, transparent);
+}
+.desk > h3,
+.desk > small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.atlas .desk > details,
+.atlas .desk > .demo-link {
+  grid-column: span 3;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.atlas .desk > details:nth-of-type(3n + 2) {
+  translate: 0 22px;
+}
+.atlas .desk > details:nth-of-type(3n) {
+  translate: 0 -6px;
+}
+.atlas .desk > details > summary,
+.atlas .demo-link > button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 6px 14px;
+  border: 0;
+  background: none;
+  text-align: center;
+  cursor: pointer;
+  color: var(--paper);
+  font: 400 clamp(22px, 1.9vw, 28px)/1.05 var(--titolo);
+  list-style: none;
+  outline-offset: -4px;
+}
+.desk > details > summary::-webkit-details-marker {
+  display: none;
+}
+.relic {
+  display: block;
+  width: min(100%, 226px);
+  overflow: visible;
+  filter: brightness(0.92);
+}
+.relic .shade {
+  fill: #07050a;
+  opacity: 0.75;
+}
+.relic .body {
+  fill: #2b2238;
+  stroke: #cbbcdc;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.relic .paper {
+  fill: #b9aecb;
+  stroke: #0b0812;
+  stroke-width: 1.4;
+}
+.relic .paper ~ .line,
+.relic .paper + .line {
+  stroke: #57496c;
+}
+.relic .ink {
+  fill: #0b0812;
+  stroke: #8d7ba8;
+  stroke-width: 1.2;
+}
+.relic .line {
+  fill: none;
+  stroke: #7b6a95;
+  stroke-width: 1.1;
+}
+.relic .light {
+  fill: none;
+  stroke: #e6dccb;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.relic .gold,
+.relic .flame {
+  fill: #efb850;
+}
+.relic .red {
+  stroke: #ffb29a;
+  stroke-width: 3;
+}
+.relic .sand {
+  fill: #efb850;
+}
+.relic .grain {
+  stroke: #ffd98a;
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+}
+.relic .glow {
+  fill: #efb850;
+  opacity: 0;
+}
+.relic .hoop {
+  fill: none;
+  stroke: #efb850;
+  stroke-width: 5;
+}
+.relic .wax {
+  fill: #a44730;
+  stroke: #ffb29a;
+}
+.relic .trail {
+  fill: none;
+  stroke: #0b0812;
+  stroke-width: 2.4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0.55;
+}
+.relic .cut {
+  fill: #efb850;
+  font: 17px var(--titolo);
+  text-anchor: middle;
+}
+.relic .card,
+.relic .lid,
+.relic .die,
+.relic .quill,
+.relic .glass,
+.relic .pawn,
+.relic .roll,
+.relic .sheet-map,
+.relic .key,
+.relic .flap,
+.relic .letter,
+.relic .gatehouse,
+.relic .flame,
+.relic .glow {
+  transform-box: view-box;
+}
+.relic .card {
+  transform-origin: 110px 190px;
+}
+.relic .card-0 {
+  transform: rotate(-13deg);
+}
+.relic .card-2 {
+  transform: rotate(13deg);
+}
+.relic .lid {
+  transform-origin: 112px 104px;
+}
+.relic .die-a {
+  transform-origin: 82px 77px;
+}
+.relic .die-b {
+  transform-origin: 158px 105px;
+}
+.relic .glass {
+  transform-origin: 110px 84px;
+}
+.relic .key {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+}
+.relic .flap {
+  transform-origin: 110px 46px;
+}
+.relic .sheet-map {
+  transform-origin: 110px 84px;
+  transform: scaleX(0.42);
+}
+.relic .roll-a {
+  transform: translateX(46px);
+}
+.relic .roll-b {
+  transform: translateX(-46px);
+}
+.relic .flame,
+.relic .glow {
+  transform-origin: 110px 90px;
+}
+.desk :is(summary, .demo-link > button):is(:hover, :focus-visible) .relic {
+  filter: brightness(1.18) drop-shadow(0 10px 18px #efb85033);
+}
+/* In mano gli oggetti si muovono. */
+:is(summary, button):is(:hover, :focus-visible) > .relic {
+  .card-0 {
+    transform: translate(-16px, 4px) rotate(-30deg);
+  }
+  .card-1 {
+    transform: translateY(-12px);
+  }
+  .card-2 {
+    transform: translate(16px, 4px) rotate(30deg);
+  }
+  .lid {
+    transform: translateY(-14px) rotate(-7deg);
+  }
+  .glow {
+    opacity: 0.26;
+  }
+  .die-a {
+    transform: translate(10px, -10px) rotate(200deg);
+  }
+  .die-b {
+    transform: translate(-8px, 6px) rotate(-160deg);
+  }
+  .glass {
+    transform: rotate(180deg);
+  }
+  .trail {
+    stroke-dashoffset: 0;
+  }
+  .sheet-map,
+  .roll-a,
+  .roll-b {
+    transform: none;
+  }
+  .key-0 {
+    transform: rotate(-16deg);
+  }
+  .key-1 {
+    transform: rotate(9deg);
+  }
+  .key-2 {
+    transform: rotate(18deg);
+  }
+  .flap {
+    transform: scaleY(-0.5);
+  }
+  .letter {
+    transform: translateY(-30px);
+  }
+  .pawn-0 {
+    transform: translateY(-9px) rotate(-6deg);
+  }
+  .pawn-1 {
+    transform: translateY(-15px) rotate(6deg);
+  }
+  .pawn-2 {
+    transform: translateY(-22px);
+  }
+  .gatehouse {
+    transform: translateY(-14px);
+  }
+}
+.atlas .desk > .demo-link {
+  font-size: 0;
+}
+.demo-link > button small {
+  color: var(--sage);
+  font: 15px/1.2 var(--testo);
+}
+
+/* Un capitolo aperto occupa il banco, gli altri oggetti si fanno da parte. */
+.atlas .desk:has(> details[open]) {
+  grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-rows: repeat(11, auto) 1fr;
+  gap: 2px 28px;
+}
+.atlas .desk:has(> details[open]) > :is(details:not([open]), .demo-link) {
+  grid-column: 1;
+  translate: none;
+}
+.atlas .desk:has(> details[open]) > details:not([open]) > summary,
+.atlas .desk:has(> details[open]) > .demo-link > button {
+  flex-direction: row;
+  gap: 10px;
+  padding: 5px 8px;
+  text-align: left;
+  font: 18px/1.1 var(--testo);
+  color: #c9bbd8;
+}
+.desk:has(> details[open])
+  > :is(details:not([open]), .demo-link)
+  :is(summary, button)
+  > .relic {
+  width: 58px;
+  flex: none;
+}
+.desk:has(> details[open]) > .demo-link small {
+  display: none;
+}
+.atlas .desk:has(> details) > details[open] {
+  translate: none;
+  grid-column: 2;
+  grid-row: 1 / 13;
+  align-self: start;
+  position: relative;
+  padding: 10px clamp(18px, 2.6vw, 38px) 34px;
+  background: #14101bf2;
+  border: 1px solid #806e96;
+  box-shadow:
+    0 0 0 6px #14101b,
+    0 0 0 7px #4a3c5e,
+    0 26px 60px #0009;
+  scroll-margin-top: 14px;
+}
+.atlas .desk > details[open] > summary {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 18px;
+  text-align: left;
+  color: var(--lichen);
+  font-size: clamp(34px, 3.2vw, 48px);
+  padding: 4px 0;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.desk > details[open] > summary > .relic {
+  width: 104px;
+  flex: none;
+}
+.desk > details[open] > summary::after {
+  content: "Riponi";
+  content: "Riponi" / "";
+  margin-left: auto;
+  color: #c9bbd8;
+  font: 17px var(--testo);
+  border: 1px solid #806e96;
+  border-radius: 24px;
+  padding: 8px 18px;
+}
+.desk > details[open] > summary:hover::after {
+  border-color: var(--lichen);
+  color: var(--paper);
+}
+.board-book .relic,
+.board .relic {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .relic,
+  .relic * {
+    transition:
+      transform 620ms cubic-bezier(0.3, 1.35, 0.5, 1),
+      opacity 400ms,
+      filter 260ms,
+      stroke-dashoffset 900ms;
+  }
+  .relic .flame {
+    animation: burn 1.5s infinite ease-in-out;
+  }
+  .relic .grain {
+    animation: trickle 500ms linear infinite;
+  }
+}
+@keyframes trickle {
+  to {
+    stroke-dashoffset: -7;
+  }
+}
+@media (max-width: 960px) {
+  .atlas .desk > details,
+  .atlas .desk > .demo-link {
+    grid-column: span 4;
+  }
+  .atlas .desk:has(> details[open]) {
+    grid-template: none / repeat(4, minmax(0, 1fr));
+  }
+  .atlas .desk:has(> details[open]) > :is(details:not([open]), .demo-link) {
+    grid-column: auto;
+  }
+  .atlas .desk:has(> details) > details[open] {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 680px) {
+  .atlas .desk > details,
+  .atlas .desk > .demo-link {
+    grid-column: span 6;
+  }
+  .atlas .desk:has(> details[open]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk > details[open] > summary > .relic {
+    width: 64px;
+  }
+}
+
+/* Si scrive a sinistra, si legge a destra. */
+.atlas
+  .desk
+  > details:has(> summary :is(.relic-chat, .relic-diario, .relic-sessioni))
+  > button {
+  display: block;
+  width: fit-content;
+  margin-bottom: 12px;
+}
+.desk > details[open]::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.atlas .desk input[type="checkbox"] {
+  accent-color: var(--lichen);
+}
+.atlas .desk > details .chat-log section,
+.atlas
+  .desk
+  > details:has(> summary :is(.relic-diario, .relic-sessioni))
+  > section {
+  position: relative;
+  margin-block: 0 18px;
+  padding: 16px 20px;
+  border: 1px solid #57496c;
+  border-left: 3px solid var(--lichen);
+  background:
+    repeating-linear-gradient(1deg, transparent 0 5px, #2a213666 5px 6px),
+    #1d1728;
+}
+.desk .chat-log p {
+  margin: 4px 0;
+  color: var(--paper);
+}
+.atlas .desk .chat-log strong {
+  color: #ffd98a;
+  font: 38px/1 var(--titolo);
+  vertical-align: -5px;
+}
+@media (min-width: 1100px) {
+  .atlas
+    .desk
+    > details:has(> summary :is(.relic-diario, .relic-sessioni))
+    > form,
+  .atlas .desk > details > :is(.chat-form, .dice-tray) {
+    float: left;
+    clear: left;
+    width: 40%;
+    margin-top: 6px;
+  }
+  .atlas
+    .desk
+    > details:has(> summary :is(.relic-diario, .relic-sessioni, .relic-chat))
+    > :is(form, .dice-tray)
+    ~ :is(section, p, .chat-log) {
+    margin-left: 45%;
+  }
+  .atlas .desk .chat-log {
+    max-height: 66vh;
+    overflow: auto;
+    scrollbar-color: #4a3c5e transparent;
+  }
+  .atlas .desk .dice-tray svg {
+    width: 46px;
+    height: 46px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas .desk > details .chat-log section,
+  .atlas .desk > details > section {
+    animation: lay 460ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    transition:
+      transform 260ms,
+      border-color 260ms;
+  }
+  .atlas .desk > details > section:hover,
+  .atlas .desk > details .chat-log section:hover {
+    transform: translateX(6px);
+    border-color: var(--lichen);
+  }
+}
+@keyframes lay {
+  from {
+    opacity: 0;
+    transform: translate(60px, -14px) rotate(3deg);
+  }
+}

@@ -5,33 +5,33 @@
   height: auto;
 }
 .portal .alignment input[type="range"] {
-  accent-color: #efc687;
+  accent-color: #efb850;
   padding: 0;
 }
 .portal {
-  --brass: #efc687;
-  --parchment: #f7eedc;
-  --muted: #b7c9c7;
-  --rule: #365153;
+  --brass: #efb850;
+  --parchment: #e6dccb;
+  --muted: #b3a2c6;
+  --rule: #4a3c5e;
   caret-color: var(--brass);
   display: grid;
   grid-template-columns: minmax(0, 540px);
   justify-content: center;
   align-content: center;
   padding: 32px 16px;
-  background: radial-gradient(ellipse at top, #234447, #101519 75%);
+  background: radial-gradient(ellipse at top, #2a2136, #0e0b13 75%);
   min-height: 100dvh;
 }
 .portal article {
   border: 1px solid var(--rule);
-  background: #142024;
+  background: #0e0b13;
   padding: clamp(20px, 5vw, 40px);
   border-radius: 18px;
   overflow-wrap: anywhere;
 }
 .portal .brand,
 .portal small {
-  color: #f2c578;
+  color: #efb850;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -42,7 +42,7 @@
 .portal p,
 .portal summary {
   line-height: 1.55;
-  color: #c5d6d3;
+  color: #b3a2c6;
 }
 .portal form,
 .portal label {
@@ -55,8 +55,8 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  background: #0f171b;
-  border: 1px solid #56706d;
+  background: #0e0b13;
+  border: 1px solid #806e96;
   border-radius: 6px;
   color: white;
   font: inherit;
@@ -69,7 +69,7 @@
 }
 .portal form button {
   background: var(--brass);
-  color: #19201f;
+  color: #0e0b13;
   font-weight: 650;
 }
 .portal .identity {
@@ -80,7 +80,7 @@
 }
 .portal .campaign {
   padding: 20px 0;
-  border-top: 1px solid #405456;
+  border-top: 1px solid #4a3c5e;
 }
 .portal h2 {
   margin: 8px 0;
@@ -89,10 +89,10 @@
   cursor: pointer;
 }
 .portal [role="status"] {
-  color: #87e3ca;
+  color: #efb850;
 }
 .portal :focus-visible {
-  outline: 2px solid #f2c578;
+  outline: 2px solid #efb850;
   outline-offset: 3px;
 }
 .portal article,
@@ -108,23 +108,23 @@
 }
 .portal details {
   padding-block: 3px;
-  border-bottom: 1px solid #36494a;
+  border-bottom: 1px solid #4a3c5e;
 }
 .portal summary {
   padding: 10px 4px;
   line-height: 24px;
-  color: #dfece7;
+  color: #e6dccb;
   font-weight: 600;
 }
 .portal summary::marker {
-  color: #efc687;
+  color: #efb850;
 }
 .portal details[open] > summary {
-  color: #efc687;
+  color: #efb850;
 }
 .portal textarea {
-  background: #0f171b;
-  border: 1px solid #76928e;
+  background: #0e0b13;
+  border: 1px solid #806e96;
   color: white;
   font: inherit;
   width: 100%;
@@ -137,7 +137,7 @@
 .portal input[type="checkbox"] {
   width: 22px;
   height: 22px;
-  accent-color: #efc687;
+  accent-color: #efb850;
 }
 .portal label:has(input[type="checkbox"]) {
   grid-template-columns: 24px 1fr;
@@ -153,20 +153,20 @@
   opacity: 0.72;
 }
 .portal [aria-pressed="true"] {
-  background: #e8c486;
-  color: #102024;
+  background: #efb850;
+  color: #0e0b13;
 }
 .portal input,
 .portal textarea,
 .portal select {
   font-size: 16px;
-  border-color: #78908d;
+  border-color: #806e96;
 }
 .portal section {
   display: block;
   border-radius: 10px;
   padding: 14px;
-  background: #0f191c;
+  background: #0e0b13;
   margin: 12px 0;
 }
 .portal section h3 {
@@ -183,208 +183,15 @@
   align-items: center;
   gap: 12px;
   color: var(--brass);
-  font:
-    600 16px Georgia,
-    serif;
+  font: 600 16px var(--testo);
   letter-spacing: 0.13em;
 }
 .portal ::selection {
   background: var(--brass);
-  color: #142024;
-}
-.portal.entrance {
-  --brass: #cdcf83;
-  --parchment: #f2e8cf;
-  --rule: #a39979;
-  --ink: #10140f;
-  --serif: "Times New Roman", "Liberation Serif", serif;
-  --space: clamp(24px, 3.2vw, 72px);
-  color-scheme: dark;
-  color: var(--parchment);
-  position: relative;
-  isolation: isolate;
-  background: var(--ink);
-  padding: clamp(28px, 5vh, 72px) var(--space);
-  justify-content: start;
-  grid-template-columns: minmax(0, min(37vw, 680px));
-}
-.entrance::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, #10140f66 0%, #10140f99 37%, transparent 50%),
-    url("./crypt.jpg") 65% 42% / cover no-repeat;
-}
-.portal.entrance article {
-  border: none;
-  box-shadow: none;
-  padding: 0;
-  background: transparent;
-}
-.entrance .brand {
-  gap: clamp(10px, 1.3vw, 24px);
-  font:
-    600 clamp(32px, 3.75vw, 68px)/1 Georgia,
-    serif;
-  letter-spacing: -0.035em;
-  color: var(--parchment);
-  text-transform: none;
-  padding-bottom: clamp(16px, 2vw, 38px);
-  margin-bottom: clamp(20px, 2.4vw, 48px);
-  border-bottom: 1px solid var(--rule);
-}
-.entrance .brand svg {
-  width: 1.55em;
-  height: 1.7em;
-  flex: none;
-}
-.entrance h1 {
-  color: var(--parchment);
-  font: 600 clamp(48px, 5.93vw, 104px)/1.07 var(--serif);
-  margin: 0 0 8px;
-  letter-spacing: -0.038em;
-}
-.entrance p {
-  margin: 0;
-  font: clamp(18px, 1.59vw, 29px)/1.3 var(--serif);
-  color: var(--parchment);
-}
-.entrance form {
-  margin: clamp(23px, 2.4vw, 48px) 0 0;
-  gap: clamp(18px, 2.25vw, 40px);
-}
-.entrance label {
-  margin: 0;
-  font: 600 clamp(19px, 1.85vw, 32px)/1.2 var(--serif);
-  gap: clamp(8px, 1vw, 16px);
-}
-.entrance input {
-  border: 1px solid #c1bba6;
-  background: #10140fdb;
-  color: var(--parchment);
-  border-radius: 4px;
-  font: clamp(18px, 1.6vw, 26px)/1.3 var(--serif);
-  padding: 0.55em 0.85em;
-  min-height: 48px;
-}
-.entrance input::placeholder {
-  color: #acb19e;
-  opacity: 1;
-}
-.entrance form button {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6em;
-  font: 700 clamp(20px, 2.05vw, 36px)/1.2 var(--serif);
-  color: var(--ink);
-  border: 1px solid var(--brass);
-  border-radius: 4px;
-  min-height: 50px;
-  padding: 0.42em;
-}
-.entrance form button svg {
-  width: 1.15em;
-  height: 1.15em;
-}
-.entrance [role]:not(:empty) {
-  margin-top: 16px;
-  font: 16px/1.5 system-ui;
-}
-.entrance [role="alert"] {
-  color: #ffb29a;
-}
-.entrance [role="status"] {
-  color: var(--brass);
-}
-.entrance :focus-visible {
-  outline: 3px solid var(--brass);
-  outline-offset: 4px;
-}
-.entrance .first-visit {
-  position: relative;
-  margin-top: clamp(30px, 3.5vw, 68px);
-  padding-top: clamp(24px, 2.3vw, 44px);
-  border-top: 1px solid var(--rule);
-}
-.first-visit::before {
-  content: "";
-  position: absolute;
-  top: -7px;
-  left: calc(50% - 6px);
-  width: 12px;
-  height: 12px;
-  transform: rotate(45deg);
-  background: #a44730;
-  box-shadow: 0 0 0 6px var(--ink);
-}
-.entrance .first-visit h2 {
-  margin: 0 0 8px;
-  color: var(--parchment);
-  font: 600 clamp(26px, 2.8vw, 48px)/1.12 var(--serif);
-  letter-spacing: -0.022em;
-}
-.entrance .first-visit p {
-  font-size: clamp(18px, 1.8vw, 30px);
-}
-@media (hover: hover) and (pointer: fine) {
-  .entrance form button:enabled:hover {
-    background: #e2e49e;
-    border-color: #e2e49e;
-  }
-}
-@media (min-width: 861px) and (max-aspect-ratio: 13/10) {
-  .entrance::before {
-    height: 72.5vw;
-    margin-block: auto;
-    background-size:
-      cover,
-      116% auto;
-    background-position:
-      center,
-      right center;
-    mask-image: linear-gradient(transparent, black 22%, black 78%, transparent);
-  }
-}
-@media (max-width: 860px), (max-aspect-ratio: 9/10) {
-  .portal.entrance {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 0;
-    align-content: start;
-    grid-template-rows: auto minmax(min(72vw, 520px), 1fr);
-  }
-  .portal.entrance article {
-    width: min(100%, 580px);
-    margin: 0 auto;
-    padding: clamp(24px, 5vw, 36px) clamp(18px, 6vw, 40px) 0;
-  }
-  .entrance::before {
-    position: static;
-    grid-row: 2;
-    height: 100%;
-    max-height: 98vw;
-    margin-top: -12px;
-    align-self: start;
-    background:
-      linear-gradient(#10140f, transparent 30%),
-      url("./crypt.jpg") right 42% / 158% auto no-repeat;
-    mask-image: none;
-  }
-  .entrance .brand {
-    font-size: clamp(26px, 7vw, 41px);
-  }
-  .entrance h1 {
-    font-size: clamp(38px, 11vw, 66px);
-  }
-  .entrance .first-visit h2 {
-    font-size: clamp(24px, 6.8vw, 32px);
-  }
+  color: #0e0b13;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .portal form button:not(:focus-visible) {
+  .portal:not(.entrance) form button:not(:focus-visible) {
     transition:
       background-color 140ms ease,
       transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -417,37 +224,295 @@
   }
 }
 
-.entrance .account-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
+.portal {
+  background: var(--ink, #0e0b13);
 }
-.entrance .account-actions button {
-  background: transparent;
-  color: var(--brass);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  padding: 6px 0;
+.portal .brand,
+.portal small {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.portal p {
+  font-size: 17px;
+}
+.portal button {
+  border-radius: 24px;
+}
+.portal ::placeholder {
+  color: #b3a2c6;
+  opacity: 1;
+}
+
+.portal
+  .character-sheets
+  button:not(.leaves button, .review-links button, .score-builder button),
+.portal .catalog button:not(.spell-link) {
+  border-radius: 24px;
+  padding-inline: 18px;
+}
+
+/* The entrance: a room of doors, with the form hung on the one in front. */
+.gate {
+  position: relative;
+  background: #0e0b13;
+}
+.threshold {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0e0b13 center / cover no-repeat;
+  touch-action: pan-y;
+  user-select: none;
+}
+.threshold canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.threshold canvas.ready {
+  opacity: 1;
+}
+.threshold.leaving {
+  position: fixed;
+  z-index: 50;
+  background: none;
+  pointer-events: none;
+}
+.portal.entrance {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 0 20px;
+  background: none;
+  color: #e6dccb;
+  pointer-events: none;
+}
+.portal.entrance article {
+  display: grid;
+  grid-template-columns: 100%;
+  justify-items: center;
+  width: min(100%, 372px);
+  margin-top: 9vh;
+  padding: 0;
   border: 0;
-  font: 18px var(--serif);
+  background: none;
+  text-align: center;
 }
-.entrance form {
-  gap: 16px;
+/* Shade behind the words, so that they read on any surface. */
+.portal.entrance article::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(100%, 560px);
+  height: 640px;
+  margin-top: -70px;
+  background: radial-gradient(closest-side, #0e0b13e6 45%, #0e0b1300);
+}
+.entrance .brand {
+  position: absolute;
+  top: 26px;
+  left: 32px;
+  gap: 12px;
+  font: 400 30px/1 var(--titolo);
+  color: #e6dccb;
 }
 .entrance h1 {
-  font-size: clamp(36px, 4.5vw, 72px);
+  margin: 0;
+  font: 400 clamp(38px, 6.6vh, 62px)/1 var(--titolo);
+  color: #e6dccb;
+  text-shadow: 0 2px 14px #0e0b13;
 }
-@media (max-height: 740px) {
-  .portal.entrance {
-    padding-block: 20px;
+.entrance article > p {
+  margin: 0;
+  font: 17px/1.4 var(--testo);
+  color: #e6dccb;
+}
+.entrance article > :is(.account-actions + p, [role]:not(:empty)) {
+  margin-top: 14px;
+}
+.entrance article > [role="alert"] {
+  color: #ffb29a;
+}
+.entrance article > [role="status"] {
+  color: #ffd98a;
+}
+.entrance form {
+  width: 100%;
+  margin: 18px 0 0;
+  gap: 14px;
+  pointer-events: auto;
+}
+.entrance label {
+  margin: 0;
+  gap: 5px;
+  font: 600 19px/1.2 var(--testo);
+  text-align: left;
+}
+.entrance input {
+  min-height: 50px;
+  padding: 10px 14px;
+  border: 1px solid #806e96;
+  border-radius: 3px;
+  background: #0e0b13d9;
+  box-shadow: inset 0 0 18px #000;
+  color: #e6dccb;
+  font: 20px/1.3 var(--testo);
+}
+.entrance input:focus {
+  border-color: #efb850;
+}
+.entrance form > button {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin: 4px 0 0;
+  border: 1px solid #efb850;
+  border-radius: 40px;
+  background: #efb850;
+  color: #0e0b13;
+  font: 600 22px/1.2 var(--testo);
+}
+.entrance form[data-ready="true"] > button {
+  background: #ffd98a;
+  box-shadow:
+    0 0 0 5px #efb85026,
+    0 0 38px #efb85080;
+}
+.entrance .secret {
+  position: relative;
+}
+.entrance .secret button {
+  position: absolute;
+  top: -12px;
+  right: 0;
+  width: auto;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #d9cde6;
+  font: 17px/1.2 var(--testo);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.entrance .secret button[aria-pressed="true"] {
+  color: #efb850;
+}
+.entrance .account-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0 16px;
+  width: 100%;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+.entrance .account-actions button {
+  margin: 0;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #ffd98a;
+  font: 19px/1.2 var(--testo);
+  text-shadow: 0 0 8px #0e0b13;
+}
+.entrance .leftward::before {
+  content: "‹ ";
+}
+.entrance .rightward {
+  margin-left: auto;
+}
+.entrance .rightward::after {
+  content: " ›";
+}
+.entrance .account-actions .leftward + .leftward {
+  margin-left: auto;
+}
+.entrance :focus-visible {
+  outline: 3px solid #efb850;
+  outline-offset: 3px;
+}
+/* With room to spare, the other doors are called from the sides. */
+@media (min-width: 1000px) {
+  .entrance h1 {
+    white-space: nowrap;
   }
+  .entrance .account-actions {
+    display: contents;
+  }
+  .entrance .account-actions button {
+    position: absolute;
+    top: 68%;
+    padding: 14px 20px;
+    border: 1px solid #806e96;
+    border-radius: 4px;
+    background: #0e0b13d9;
+    font: 400 27px/1.1 var(--titolo);
+    pointer-events: auto;
+  }
+  .entrance .leftward {
+    left: 28px;
+  }
+  .entrance .rightward {
+    right: 28px;
+  }
+  .entrance .account-actions .leftward + .leftward,
+  .entrance .account-actions .rightward + .rightward {
+    top: calc(68% + 66px);
+    margin: 0;
+  }
+}
+@media (max-width: 640px), (max-height: 740px) {
   .entrance .brand {
-    margin-bottom: 14px;
-    padding-bottom: 10px;
+    top: 16px;
+    left: 20px;
+    font-size: 25px;
   }
+  .entrance .brand svg {
+    width: 28px;
+    height: 30px;
+  }
+  .portal.entrance article {
+    margin-top: 44px;
+  }
+}
+@media (max-width: 640px) {
+  .portal.entrance article::before {
+    left: 0;
+    width: 100%;
+    height: 560px;
+    background: linear-gradient(#0e0b1300, #0e0b13c7 18% 82%, #0e0b1300);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .entrance form > button:enabled:hover {
+    background: #ffd98a;
+  }
+  .entrance .account-actions button:enabled:hover {
+    color: #fff3d0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .threshold canvas {
+    transition: opacity 700ms ease;
+  }
+  .entrance form > button:not(:focus-visible) {
+    transition:
+      background-color 300ms ease,
+      box-shadow 500ms ease;
+  }
+  .entrance h1,
   .entrance form {
-    margin-top: 16px;
-    gap: 10px;
+    animation: emerge 700ms ease both;
+  }
+  @keyframes emerge {
+    from {
+      opacity: 0;
+      filter: blur(5px);
+    }
   }
 }

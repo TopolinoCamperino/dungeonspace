@@ -1,35 +1,80 @@
-# DungeonSpace · Il Grimorio Sommerso
+# DungeonSpace · La lanterna
 
-Direzione visiva definitiva per l’intera applicazione, inclusi accesso, campagne, editor, compendio, schede, diario, chat, tavolo, finestre di dialogo e stati di sistema. Prevale sulle proposte visive precedenti. Le immagini seguenti sono riferimenti approvati. I dati mostrati sono esempi.
+Direzione visiva dell’intera applicazione, scelta dal proprietario il 24 dicembre 2026 fra tre proposte ispirate a Vermis. Sostituisce Il Grimorio Sommerso. Lo schermo è buio e viola, e la luce gialla indica dove agire. Le immagini mostrano l’applicazione con dati di esempio.
 
 ## Accesso
 
-![Accesso con viandante e cripta](docs/design/accesso.png)
+![Sala d’ingresso con la porta e i guardiani](docs/design/accesso.png)
 
-Il viandante introduce il mondo di gioco. Su schermi larghi il modulo occupa la parte sinistra e l’illustrazione sfuma verso il testo. Su telefono il modulo viene prima. Tenere separate le indicazioni per il primo invito e per chi torna.
+L’ingresso è una sala ottagonale in 3D, costruita da `chamber.ts` senza illustrazioni e resa come un’incisione. Il modulo sta al centro, appeso alla porta. Ogni modalità è una porta diversa: la grata per creare un account, il portone per accedere, la lastra di pietra per il link via email. Cambiare modalità gira la vista. Su telefono si può anche scorrere di lato.
+
+Una luce senza sorgente visibile segue il puntatore o il dito e getta ombre vere. Ogni campo valido accende la ciotola di un guardiano e sfila una sbarra dal portone. I guardiani seguono la luce, si voltano mentre si scrive la password e tornano a guardare se la si mostra. Bussare sopra il modulo equivale a inviarlo. Un errore fa vacillare la luce. Dopo l’accesso la porta si apre e la si attraversa.
+
+La sala è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche da tastiera e con un lettore di schermo. Con movimento ridotto nulla si muove da solo e si entra subito. Senza WebGL o senza scheda grafica rimane `chamber.jpg`, un’immagine della stessa sala: rifarla quando cambia la scena. Sui dispositivi lenti spariscono prima le ombre, poi scende la risoluzione, infine la scena si ferma.
 
 ## Campagne
 
-![Campagna recente e altre avventure](docs/design/campagne.png)
+![Sala dei portoni con la campagna illuminata](docs/design/campagne.png)
 
-La campagna più recente offre un’azione diretta per riprendere la sessione. Le altre mostrano ruolo e prossimo appuntamento. Per chi parte da zero, presentare il campo del codice con istruzioni. Usare copertine prive di segreti. Adattare l’elenco a una colonna su telefono.
+Ogni campagna è un arco piatto affacciato sul proprio paesaggio. L’ultima aperta sul dispositivo è la più grande, le altre le stanno accanto. Qui non c’è profondità né prospettiva: tutto il movimento resta sul piano del disegno. Il paesaggio dell’arco principale è sempre vivo, gli altri si animano quando li si indica, mentre la luce risale il bordo e compare l’invito a sceglierli. Scegliere un arco lo porta in grande a sinistra, scambiandolo con quello che c’era. Da lì si apre la campagna, che riempie l’arco di luce. Chi la possiede trova anche le impostazioni e l’eliminazione, confermata scrivendo il nome. L’elenco si aggiorna da solo al ritorno sulla pagina e ogni minuto. L’arco del codice di invito accende un segno per ogni carattere. Quello di una nuova campagna si costruisce pietra dopo pietra mentre se ne scrive il nome.
+
+In alto a destra di ogni pagina, anche al tavolo, un sigillo con l’iniziale apre il menu dell’utente (`user-menu.tsx`): indirizzo dell’account, password e uscita. Ogni nuova funzione legata all’utenza va lì, non nelle pagine delle campagne.
+
+I paesaggi sono vivi. `scene.ts` anima le illustrazioni con una maschera, `*-mask.png`, che indica nei tre canali vicinanza, acqua e luce. L’abbazia ha acqua, nebbia e lucciole, il bosco foglie che cadono, la torre pioggia e un fulmine quando la si tocca. Nella scelta delle campagne la luce segue il puntatore. Dentro una campagna no: lo sfondo non si deforma e si muovono soltanto nebbia, lucciole, foglie e pioggia. Nessuna area della campagna usa il puntatore come luce. Una nuova illustrazione richiede la propria maschera. Usare immagini prive di segreti.
+
+## Banco della campagna
+
+![Banco con gli strumenti come oggetti](docs/design/banco.png)
+
+Gli strumenti sono oggetti incisi su un banco di legno, disegnati in `relics.tsx`. Ognuno si muove quando lo si indica. Sceglierlo apre il suo capitolo e sposta gli altri di lato, sempre a portata. Resta aperto un solo capitolo per volta. Ogni oggetto mantiene il nome scritto e resta un elemento `details`, quindi funziona da tastiera.
 
 ## Tavolo
 
-![Mappa e strumenti di sessione](docs/design/tavolo.png)
+![Mappa con il risultato di un dado](docs/design/tavolo.png)
 
-Dare precedenza alla mappa. Strumenti a sinistra, ordine di turno e pannello per chat, scheda e diario a destra. Rendere distinguibili turno attivo, selezione e controllo della pedina anche senza colore. Su schermi stretti aprire un pannello alla volta conservando il contesto. Mostrare le azioni consentite dal ruolo. I comandi illustrati per funzioni future entrano nell’interfaccia solo quando funzionanti.
+Dare precedenza alla mappa e ridurre cornici e pannelli. Strumenti sotto la mappa, turni e pannello per chat, scheda e diario a destra.
+
+- **Pedine.** Si trascinano o si mandano con un clic. Le orme mostrano il percorso attorno a muri e altre pedine. Il cammino è una sequenza di passi, ognuno verificato dal database. I comandi per una casella restano nel pannello.
+- **Porte.** Il master le apre anche dalla mappa.
+- **Mappa.** La rotella ingrandisce verso il puntatore. Trascinare lo sfondo la sposta.
+- **Turno.** Durante uno scontro la sala si oscura, le pedine portano luce e il chiarore passa a chi agisce, insieme al testo «Turno di…». Fuori dallo scontro le mappe conservano i colori originali.
+- **Dadi.** Ogni tiro in chat rotola sullo schermo di chi lo vede. Il risultato arriva sempre dal database e resta scritto nella chat.
+- **Ferite.** Danni e cure salgono dalla pedina colpita.
+
+Rendere distinguibili turno, selezione e controllo della pedina anche senza colore. Mostrare le azioni consentite dal ruolo e solo comandi funzionanti.
+
+## Schede e compendio
+
+![Creazione guidata con la figura del personaggio](docs/design/scheda.png)
+
+`figure.tsx` disegna un avventuriero che prende forma con la scheda: la specie cambia la sagoma, la classe ciò che impugna, l’armatura e lo scudo si aggiungono, i sei punteggi aprono i petali alle sue spalle. Il volto resta in ombra. Compare nelle carte dell’elenco, nell’intestazione della scheda, nel foglio «Storia e aspetto» e accanto alla creazione guidata, dove una candela segna ogni passaggio. È decorativa: tutti i dati restano scritti.
+
+Tutta la carta apre la scheda completa in una finestra interna (`sheet-window.tsx`). Si può sganciare in una finestra del browser, per esempio su un secondo schermo accanto alla mappa, e riagganciare senza perdere i capitoli aperti. Si possono sganciare più schede.
+
+![Prima pagina della scheda](docs/design/foglio.png)
+
+La scheda si consulta in quattro pagine, ordinate per frequenza d’uso: Personaggio, Capacità, Equipaggiamento, Magia. Intestazione e linguette restano uguali su tutte. La prima riassume ciò che serve al tavolo e rimanda ai dettagli senza ripeterne le descrizioni. I moduli sono in `sheet-parts.tsx`, le pagine in `sheet-leaves.tsx`, i colori in `sheet-leaves.css`. Ogni stato si legge anche senza colore: ○ ● ◆ per le competenze, cerchi pieni e vuoti con il numero accanto per gli usi, testo per gli slot esauriti o non disponibili. Sotto i 540 px di larghezza le colonne si impilano. Niente pergamena né illustrazioni dietro ai dati.
+
+![Compendio come tomo aperto](docs/design/compendio.png)
+
+Il compendio è un tomo aperto su due pagine. Cambiare pagina volta un foglio, i segnalibri filtrano le categorie più usate e una voce aperta occupa entrambe le pagine.
+
+## Movimento
+
+L’applicazione è pensata per il browser del computer. Ogni animazione deve rispondere a un gesto o raccontare un cambiamento, e non deve ritardare un comando salvo il passaggio attraverso una porta. Con movimento ridotto si passa subito allo stato finale, i dadi non rotolano e i paesaggi restano fermi. `graphics.ts` esclude le scene WebGL senza scheda grafica.
 
 ## Regole comuni
 
 | Uso | Scelta |
 |---|---|
-| Superfici | Carbone verdastro `#10140F`, pannelli verde palude `#1C241B` |
-| Testi | Avorio `#F2E8CF`, secondari salvia `#BCC4AA` |
-| Azione primaria e focus | Lichene `#CDCF83` con testo carbone |
-| Pericolo | Ruggine `#A44730` per ornamenti, testo chiaro `#FFB29A` e indicazione esplicita per errori |
-| Segni | Porta con saracinesca, filetti sottili, rombo e tratteggi cartografici |
+| Superfici | Notte `#0E0B13`, pannelli `#191422`, evidenza `#2A2136` |
+| Testi | Osso `#E6DCCB`, secondari lavanda `#B3A2C6` |
+| Azione primaria, turno e focus | Zolfo `#EFB850` con testo notte |
+| Bordi | `#806E96` per i controlli, `#4A3C5E` per i filetti |
+| Pericolo | Testo `#FFB29A` e indicazione esplicita per errori |
+| Titoli | Grenze Gotisch, da 20 px in su, peso 400 |
+| Testo, comandi e valori | Grenze, 400 e 600 |
 
-Usare titoli serif con usura discreta e caratteri nitidi per comandi, valori, descrizioni e chat. Riservare grana e tratteggio alle immagini. Niente grana sopra il testo operativo. Avatar e icone devono avere un’alternativa leggibile. I contenuti e i controlli restano elementi dell’applicazione, senza testo incorporato nelle immagini.
+I due caratteri sono distribuiti con il sito, con licenza SIL Open Font License 1.1. Riservare la grana alle immagini. Avatar e icone devono avere un’alternativa leggibile. I contenuti e i controlli restano elementi dell’applicazione, senza testo incorporato nelle immagini.
 
 Verificare su desktop, tablet e telefono. Controllare contrasto, tastiera, focus, modalità a movimento ridotto, bersagli tattili, assenza di sovrapposizioni e stati di caricamento, errore, disconnessione e recupero. Usare Emil Design Engineering e Impeccable come supporto al lavoro frontend.

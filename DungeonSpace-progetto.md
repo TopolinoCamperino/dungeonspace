@@ -1,6 +1,6 @@
 # DungeonSpace | Piano di sviluppo del tavolo virtuale
 
-**Decisione per i primi test.** Il [perimetro della beta](docs/beta-base.md) e lo [stile definitivo Il Grimorio Sommerso](DESIGN.md) prevalgono sulle alternative descritte nel piano iniziale. Il catalogo è limitato a XPHB, XDMG e XMM da 5etools-src.
+**Decisione per i primi test.** Il [perimetro della beta](docs/beta-base.md) e lo [stile definitivo La lanterna](DESIGN.md) prevalgono sulle alternative descritte nel piano iniziale. Il catalogo è limitato a XPHB, XDMG e XMM da 5etools-src.
 
 **Revisione 2 · 18 dicembre 2026 · Team di due sviluppatori · Prototipo locale in revisione**
 

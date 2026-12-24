@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { download } from "./download.mjs";
 import { libraryTree } from "./library-tree.mjs";
 import { createHash } from "node:crypto";
 import { revision } from "./beta-books.mjs";
@@ -65,26 +66,16 @@ export async function collect(repo, extra = new Set()) {
             .update(b)
             .digest("hex") === f.sha;
         if (fs.existsSync(file) && valid(fs.readFileSync(file))) continue;
-        for (let i = 0; ; i++)
-          try {
-            const res = await fetch(
-              "https://raw.githubusercontent.com/5etools-mirror-3/5etools-" +
-                repo +
-                "/" +
-                sha +
-                "/" +
-                f.path.split("/").map(encodeURIComponent).join("/"),
-              { signal: AbortSignal.timeout(60000) },
-            );
-            const bytes = Buffer.from(await res.arrayBuffer());
-            if (!res.ok || !valid(bytes))
-              throw Error(f.path + " " + res.status);
-            fs.writeFileSync(file, bytes);
-            break;
-          } catch (e) {
-            if (i >= 4) throw e;
-            await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
-          }
+        const bytes = await download(
+          "https://raw.githubusercontent.com/5etools-mirror-3/5etools-" +
+            repo +
+            "/" +
+            sha +
+            "/" +
+            f.path.split("/").map(encodeURIComponent).join("/"),
+          valid,
+        );
+        fs.writeFileSync(file, bytes);
       }
     }),
   );

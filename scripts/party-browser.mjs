@@ -122,17 +122,22 @@ export async function inspectParty({
       if (uid === heroes[0].uid) {
         const home = button("Le mie campagne");
         await home.click();
-        const cards = page.locator(".adventures button");
+        const cards = page.locator(".adventures .place");
+        const enter = async (card) => {
+          const choose = card.locator(".choose");
+          if (await choose.count()) await choose.click();
+          await card.getByRole("button", { name: "Apri la campagna" }).click();
+        };
         await expect(cards.filter({ hasText: "Prova privata" })).toContainText("Giocatore");
         const second = cards.filter({ hasText: "Seconda prova" });
         await expect(second).toContainText("Master");
-        await second.click();
+        await enter(second);
         await button("Compendio").click();
         await expect(books.locator("option")).toHaveCount(4);
         await books.selectOption("XMM");
         await expect(catalog.locator("li strong").first()).toBeVisible();
         await home.click();
-        await cards.filter({ hasText: "Prova privata" }).click();
+        await enter(cards.filter({ hasText: "Prova privata" }));
         await button("Compendio").click();
         await expect(books.locator("option")).toHaveCount(2);
         await expect(catalog.getByRole("status")).toContainText(allowed.length + " voci");

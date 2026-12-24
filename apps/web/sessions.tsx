@@ -1,3 +1,4 @@
+import { Relic } from "./relics";
 import { Combat } from "./combat";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -77,6 +78,7 @@ export function Sessions({
   return (
     <details>
       <summary>
+        <Relic name="sessioni" />
         Sessioni
         {next ? " · " + new Date(next.starts).toLocaleString("it-IT") : ""}
       </summary>

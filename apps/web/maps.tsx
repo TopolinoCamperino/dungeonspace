@@ -1,3 +1,4 @@
+import { Relic } from "./relics";
 import { prepareMap, MapProblem, saveError } from "./map-upload";
 import { Editor } from "./editor";
 import { Alignment } from "./landmarks";
@@ -52,7 +53,10 @@ export function Maps({ cid, db }: { cid: string; db: SupabaseClient }) {
         set([]);
       }}
     >
-      <summary>Mappe private · master</summary>
+      <summary>
+        <Relic name="mappe" />
+        Mappe private · master
+      </summary>
       <p>
         Massimo 10 mappe. PNG fino a 2 MiB, 4096 px per lato e 8.388.608 pixel
         totali. L’originale resta privato.

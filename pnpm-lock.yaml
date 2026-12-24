@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/grenze':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/grenze-gotisch':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@supabase/supabase-js':
         specifier: ^2.120.1
         version: 2.120.1
@@ -62,6 +68,12 @@ packages:
 
   '@electric-sql/pglite@0.6.3':
     resolution: {integrity: sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==}
+
+  '@fontsource/grenze-gotisch@5.3.1':
+    resolution: {integrity: sha512-Safdi6uymCVD1GUrPfFAnIh92+m71gqu+Et5GjlVqlTKL41E93b5/p3/UDAsY4zuzU+Ts2o+8vO7uHcNk1T+Pg==}
+
+  '@fontsource/grenze@5.3.1':
+    resolution: {integrity: sha512-aNJCs+fzZiSLve0jN+mqbVTNSYVIPbYHLeVJ96y+lQutDOC658vwRxyUG/a/tj7OPWASu23UpTCc7parA9GE+g==}
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
@@ -735,6 +747,10 @@ snapshots:
   '@dimforge/rapier3d-compat@0.12.0': {}
 
   '@electric-sql/pglite@0.6.3': {}
+
+  '@fontsource/grenze-gotisch@5.3.1': {}
+
+  '@fontsource/grenze@5.3.1': {}
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 

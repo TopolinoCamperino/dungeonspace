@@ -2,7 +2,7 @@
 
 **Per contribuire:** [Come si lavora](docs/flusso.md). Ogni PR ha un link di prova e il merge in main pubblica il sito.
 
-[Obiettivo della beta per i primi test](docs/beta-base.md) · [Stile definitivo · Il Grimorio Sommerso](DESIGN.md)
+[Obiettivo della beta per i primi test](docs/beta-base.md) · [Stile definitivo · La lanterna](DESIGN.md)
 
 [Piano di sviluppo](DungeonSpace-progetto.md) · [Roadmap e issue](docs/roadmap.md) · [Demo locale](docs/adr/0001-tavolo-locale.md) · [Architettura della beta](docs/adr/0003-beta-privata.md) · [Riferimento funzionale Roll20](roll20_documentazione_tecnica.md)
 

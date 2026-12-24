@@ -63,7 +63,7 @@ export async function login(browser, email) {
     await page.goto(url.href);
     await page.waitForURL((u) => u.origin + u.pathname === callback && !u.hash && !u.search,
       { timeout: 10000 });
-    await page.getByRole("button", { name: "Esci", exact: true }).waitFor({ timeout: 10000 });
+    await page.getByRole("button", { name: "Il tuo account" }).waitFor({ timeout: 10000 });
   } catch {
     throw Error("Accesso dalla nuova email locale non riuscito");
   }
