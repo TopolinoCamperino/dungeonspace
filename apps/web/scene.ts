@@ -13,7 +13,7 @@ precision highp float;
 in vec2 at; out vec4 colour;
 uniform sampler2D art, mask;
 uniform vec2 size, art_size, centre, light;
-uniform float time, near, weather, flash, zoom;
+uniform float time, near, weather, flash, zoom, sway;
 uniform vec4 rings[4];
 
 float hash(vec2 v) { return fract(sin(dot(v, vec2(41.3, 289.1))) * 43758.5); }
@@ -47,7 +47,7 @@ float fall(vec2 v, float cells, float speed, float seed, float width) {
 }
 void main() {
   float ratio = size.x / size.y;
-  vec2 lean = (light - .5) * vec2(-.022, -.016) * near;
+  vec2 lean = (light - .5) * vec2(-.022, -.016) * near * sway;
   vec2 uv = cover(at);
   // Two steps towards the depth found are enough for such a small lean.
   float depth = texture(mask, uv).r;
@@ -141,6 +141,7 @@ export async function createScene(
   mask: string,
   weather: Weather,
   centre: [number, number],
+  flat = false,
 ): Promise<Living> {
   const images = await Promise.all([picture(art), picture(mask)]);
   const program = gl.createProgram();
@@ -192,6 +193,7 @@ export async function createScene(
   gl.uniform2f(at("centre"), ...centre);
   gl.uniform1f(at("weather"), ["marsh", "leaves", "storm"].indexOf(weather));
   gl.uniform1f(place.zoom, 1);
+  gl.uniform1f(at("sway"), flat ? 0 : 1);
   const rings = Array.from({ length: 4 }, () => ({ x: 0, y: 0, born: -99 }));
   let next = 0,
     bolt = -99;

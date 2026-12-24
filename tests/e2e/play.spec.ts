@@ -130,7 +130,7 @@ test("la pedina trascinata cammina attorno al muro e la porta si apre dalla mapp
   await expect(page.locator(".dice-throw")).toHaveCount(0, { timeout: 9000 });
 });
 
-test("le porte si scorrono da tastiera e sul banco resta aperto un solo capitolo", async ({
+test("le porte si aprono da tastiera e sul banco resta aperto un solo capitolo", async ({
   page,
 }) => {
   await enter(page, "dm");
@@ -146,16 +146,11 @@ test("le porte si scorrono da tastiera e sul banco resta aperto un solo capitolo
     }),
   );
   await page.goto("/access");
-  const facing = page.locator(".door.facing");
-  await expect(facing).toContainText("Abbazia");
-  await facing.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("button", { name: /Bosco/ })).toBeFocused();
-  await expect(facing).toContainText("Bosco");
-  await page.getByRole("button", { name: "Porta successiva" }).click();
-  await expect(facing).toContainText("Torre");
-  await page.getByRole("button", { name: "Porta precedente" }).click();
-  await facing.click();
+  await expect(page.locator(".adventures button").first()).toContainText(
+    "Abbazia",
+  );
+  await page.getByRole("button", { name: /Bosco/ }).focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator("#scelta")).toHaveText("Bosco");
   const chapter = (name: string) =>
     page.locator(".desk > details > summary").filter({ hasText: name });
@@ -168,7 +163,7 @@ test("le porte si scorrono da tastiera e sul banco resta aperto un solo capitolo
   await page.keyboard.press("Enter");
   await expect(page.locator(".desk > details[open]")).toHaveCount(0);
 
-  // On a phone, and next to the facing door, every other door can be chosen.
+  // Every door can be chosen, on a phone too.
   for (const width of [1440, 360]) {
     await page.setViewportSize({ width, height: 800 });
     for (const name of ["Torre", "Bosco"]) {

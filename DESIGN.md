@@ -16,7 +16,7 @@ La sala è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche
 
 ![Sala dei portoni con la campagna illuminata](docs/design/campagne.png)
 
-Ogni campagna è un portone di una sala, disposto ad arco. Quello di fronte è aperto sul proprio paesaggio, gli altri restano chiusi e si socchiudono al passaggio del puntatore. Si cammina fra le porte trascinando, con le frecce della tastiera o con i due comandi in basso. L’ultima campagna aperta sul dispositivo è quella di fronte all’arrivo. Scegliere una porta la spalanca e la si attraversa. A sinistra l’arco del codice di invito accende un segno per ogni carattere. L’arco di una nuova campagna si costruisce pietra dopo pietra mentre se ne scrive il nome.
+Ogni campagna è un arco piatto affacciato sul proprio paesaggio. L’ultima aperta sul dispositivo è la più grande, le altre le stanno accanto. Qui non c’è profondità né prospettiva: tutto il movimento resta sul piano del disegno. Il paesaggio dell’arco principale è sempre vivo, gli altri si animano quando li si indica, mentre la luce risale il bordo e compare il comando per entrare. Scegliere un arco lo riempie di luce e spegne gli altri. L’arco del codice di invito accende un segno per ogni carattere. Quello di una nuova campagna si costruisce pietra dopo pietra mentre se ne scrive il nome.
 
 I paesaggi sono vivi. `scene.ts` anima le illustrazioni con una maschera, `*-mask.png`, che indica nei tre canali vicinanza, acqua e luce. L’abbazia ha acqua, nebbia e lucciole, il bosco foglie che cadono, la torre pioggia e un fulmine quando la si tocca. La luce segue il puntatore. Una nuova illustrazione richiede la propria maschera. Usare immagini prive di segreti.
 

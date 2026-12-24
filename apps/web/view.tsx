@@ -24,10 +24,13 @@ export function View({
   place,
   live = true,
   wide = false,
+  flat = false,
 }: {
   place: Place;
   live?: boolean;
   wide?: boolean;
+  /** The drawing stays a plane: weather and light, no depth. */
+  flat?: boolean;
 }) {
   const frame = useRef<HTMLSpanElement>(null);
   const { art, mask, weather, at } = pictures[place];
@@ -103,7 +106,14 @@ export function View({
           clock(),
         );
     }
-    createScene(context, art, mask, weather, [wide ? 0.5 : at, wide ? 0.4 : 0])
+    createScene(
+      context,
+      art,
+      mask,
+      weather,
+      [wide ? 0.5 : at, wide ? 0.4 : 0],
+      flat,
+    )
       .then((made) => {
         if (!active) return made.dispose();
         scene = made;
@@ -135,7 +145,7 @@ export function View({
       scene?.dispose();
       canvas.remove();
     };
-  }, [art, mask, weather, at, live, wide]);
+  }, [art, mask, weather, at, live, wide, flat]);
   return (
     <span
       ref={frame}
