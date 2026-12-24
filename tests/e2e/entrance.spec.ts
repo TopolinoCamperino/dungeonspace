@@ -5,7 +5,7 @@ test("ingresso illustrato su telefono, tablet e desktop", async ({ page }) => {
   const image = page.waitForResponse((r) => r.url().includes("chamber.jpg"));
   await page.goto("/access");
   expect((await image).ok()).toBe(true);
-  const heading = page.getByRole("heading", { name: "Torna al tavolo" });
+  const heading = page.getByRole("heading", { name: "Siedi al tavolo" });
   const email = page.getByLabel("Email", { exact: true });
   const submit = page.getByRole("button", { name: "Accedi", exact: true });
   await expect(heading).toBeVisible();
@@ -147,7 +147,7 @@ test("le tre porte cambiano modulo e conservano l’email", async ({ page }) => 
   await expect(email).toHaveValue("test@example.test");
   await swipe(100, 300);
   await expect(
-    page.getByRole("heading", { name: "Torna al tavolo" }),
+    page.getByRole("heading", { name: "Siedi al tavolo" }),
   ).toBeVisible();
   await swipe(100, 300);
   await expect(

@@ -5,7 +5,7 @@ import poster from "./chamber.jpg";
 export type { Mood };
 export const quiet: Mood = {
   door: 1,
-  watch: "none",
+  secret: false,
   first: false,
   second: false,
   busy: false,

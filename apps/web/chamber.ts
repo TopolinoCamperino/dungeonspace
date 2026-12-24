@@ -55,7 +55,8 @@ const EYE = 2.62;
 /** Everything the page tells the scene. Doors are numbered from the left. */
 export type Mood = {
   door: 0 | 1 | 2;
-  watch: "none" | "email" | "secret" | "peek";
+  // A password is being written out of sight: the guardians turn away.
+  secret: boolean;
   // The two flames held by the guardians.
   first: boolean;
   second: boolean;
@@ -780,18 +781,7 @@ export function createChamber(canvas: HTMLCanvasElement) {
       0.29,
     );
     rim.scale.set(0.95, 1.28, 1);
-    const eyes = new MeshBasicMaterial({ color: "#000", fog: false });
     for (const s of [-1, 1]) {
-      const eye = put(
-        head,
-        new SphereGeometry(0.042, 8, 8),
-        eyes,
-        s * 0.105,
-        0.36,
-        0.46,
-      );
-      eye.scale.set(1.3, 0.62, 0.5);
-      eye.castShadow = false;
       const sleeve = put(
         group,
         new CylinderGeometry(0.11, 0.24, 0.95, 10),
@@ -819,7 +809,7 @@ export function createChamber(canvas: HTMLCanvasElement) {
       1.0,
     );
     const flame = glow(group, 0, 1.96, 1.0, 1.25);
-    return { group, head, eyes, flame, level: 0 };
+    return { group, head, flame, level: 0 };
   });
 
   // Mist along the floor and dust in the light.
@@ -913,7 +903,7 @@ export function createChamber(canvas: HTMLCanvasElement) {
   const lean = new Vector2();
   const aim = new Vector2(0, 0.12);
   const spot = new Vector3();
-  const levels = { bars: [0, 0], seam: 0, watch: 0 };
+  const levels = { bars: [0, 0], seam: 0 };
 
   return {
     renderer,
@@ -1007,10 +997,7 @@ export function createChamber(canvas: HTMLCanvasElement) {
       spark.scale.setScalar(0.34 * flicker).multiply(spot.set(0.5, low, 1));
       moon.position.set(s * 2, 7.4, -c * 2);
 
-      // Guardians: gaze, eyes and flames.
-      const wake = { none: 0.28, email: 1, secret: 0, peek: 1.4 }[mood.watch];
-      const blink = !calm && time % 6.1 < 0.12 ? 0.1 : 1;
-      levels.watch += (wake * blink - levels.watch) * ease(6);
+      // Guardians: gaze and flames.
       guardians.forEach((g, i) => {
         const mine = i === mood.door || i === mood.door + 1;
         const lit =
@@ -1020,11 +1007,10 @@ export function createChamber(canvas: HTMLCanvasElement) {
         const size = 1.25 * g.level * (0.92 + 0.1 * Math.sin(time * 9 + i * 2));
         g.flame.visible = g.level > 0.02;
         g.flame.scale.set(size * 0.55, size, 1);
-        g.eyes.color.set("#ffc75e").multiplyScalar(levels.watch * 1.6);
         // They look at the light, or at the wall while a secret is written.
         spot.copy(light).sub(g.group.position);
         const at = Math.atan2(spot.x, spot.z) - g.group.rotation.y;
-        const away = mood.watch === "secret" && mine;
+        const away = mood.secret && mine;
         const look = away
           ? i === mood.door
             ? -1.1

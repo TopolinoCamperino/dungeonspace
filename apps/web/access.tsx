@@ -215,16 +215,9 @@ function Login({
     setFailed(false);
   }, [measure, mode]);
   useEffect(() => {
-    const watch =
-      focus === "email"
-        ? "email"
-        : focus === "password"
-          ? revealed
-            ? "peek"
-            : "secret"
-          : "none";
+    const secret = focus === "password" && !revealed;
     const door = ways.indexOf(mode) as 0 | 1 | 2;
-    feel({ door, watch, ...valid, busy, refused });
+    feel({ door, secret, ...valid, busy, refused });
   }, [feel, mode, focus, revealed, valid, busy, refused]);
   function refusal(text: string) {
     setFailed(true);
@@ -294,7 +287,7 @@ function Login({
           ? "Crea il tuo account"
           : mode === "link"
             ? "Accesso via email"
-            : "Torna al tavolo"}
+            : "Siedi al tavolo"}
       </h1>
       <form
         ref={fields}
