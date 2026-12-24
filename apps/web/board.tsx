@@ -559,6 +559,10 @@ export function Board({
             <div
               className="board-scroll"
               ref={scroll}
+              onPointerDownCapture={() => {
+                // A pull may end without a click: a new press forgets it.
+                drag.current = null;
+              }}
               onPointerDown={(e) => {
                 if (e.button > 1) return;
                 const spot = cellAt(e);

@@ -112,6 +112,16 @@ test("la pedina trascinata cammina attorno al muro e la porta si apre dalla mapp
   await page.mouse.down();
   await page.mouse.move(...cell(3, 2), { steps: 6 });
   await expect(page.locator(".trail-steps")).toContainText("3 caselle");
+  // Browsers may send no click after a pull: the next one must still count.
+  await page.evaluate(() => {
+    const swallow = (event: Event) => event.stopImmediatePropagation();
+    addEventListener("click", swallow, { capture: true });
+    addEventListener(
+      "pointerdown",
+      () => removeEventListener("click", swallow, { capture: true }),
+      { capture: true, once: true },
+    );
+  });
   await page.mouse.up();
   await expect(hero).toContainText("4 · 3");
   expect(steps).toEqual(["2,3", "3,3", "3,2"]);
@@ -205,8 +215,8 @@ test("dalla porta grande il proprietario apre le impostazioni ed elimina", async
     }
     return route.fulfill({
       json: url.includes("/memberships")
-          ? [{ campaign_id: "Bosco", role: "player", user_id: "lira" }]
-          : [],
+        ? [{ campaign_id: "Bosco", role: "player", user_id: "lira" }]
+        : [],
     });
   });
   await page.goto("/access");
