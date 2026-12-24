@@ -1,5 +1,5 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { copy, pin, root, samples, sha256 } from "./library-store.mjs";
+import { copy, pin, root, sampleArchives, sha256 } from "./library-store.mjs";
 
 // It runs before any dependency is installed: only here is the token present.
 const bucket = "dungeonspace-preview";
@@ -37,7 +37,7 @@ export async function fetchCopy(env, write, request) {
   write(copy, bytes);
   if (env.DS_SAMPLES) {
     const { assets } = JSON.parse(bytes);
-    for (const id of new Set(samples.map((path) => assets[path][0]))) {
+    for (const id of sampleArchives(assets)) {
       const archive = await readObject("media/" + id, env, request);
       if (!archive) throw Error("Archivio assente dal bucket");
       write(root + id + ".bin", archive);

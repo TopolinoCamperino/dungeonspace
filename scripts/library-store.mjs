@@ -7,8 +7,20 @@ export const pin = JSON.parse(
   readFileSync(new URL("./library-source.json", import.meta.url)),
 );
 export const root = ".local/library/";
-/** The images that the browser test opens. */
-export const samples = ["bestiary/tokens/XMM/Wolf.webp"];
+/** The archives of the images that the browser test opens. */
+export function sampleArchives(assets) {
+  const paths = [
+    "bestiary/tokens/XMM/Wolf.webp",
+    // The first page of the first gallery.
+    "backgrounds/AU/Agent of the Ninth Quill.webp",
+  ];
+  return new Set(
+    paths.map((path) => {
+      if (!assets[path]) throw Error("Campione assente dall’indice: " + path);
+      return assets[path][0];
+    }),
+  );
+}
 export const copy = root + "source.json";
 export const sha256 = (bytes) =>
   createHash("sha256").update(bytes).digest("hex");

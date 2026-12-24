@@ -4,7 +4,7 @@ import { chromium, expect } from "@playwright/test";
 import { preview } from "vite";
 import { readFileSync } from "node:fs";
 import { books } from "./books-worker.mjs";
-import { openCopy, root, samples } from "./library-store.mjs";
+import { openCopy, root, sampleArchives } from "./library-store.mjs";
 
 verifyArtifacts(
   execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
@@ -20,7 +20,7 @@ const { packs, mediaVersion } = JSON.parse(
 
 // Only the sample archives are answered, with or without all the others.
 const manuals = openCopy().assets;
-const archives = new Set(samples.map((path) => "media/" + manuals[path][0]));
+const archives = sampleArchives(manuals);
 
 const server = await preview({
   preview: { host: "127.0.0.1", port: 5196, strictPort: true },
@@ -101,7 +101,7 @@ try {
                     ".local/books/" + key.slice("catalog/".length),
                   ),
                 };
-              if (!archives.has(key)) return null;
+              if (!archives.has(key.slice(6))) return null;
               const { offset, length } = options.range;
               return {
                 body: readFileSync(root + key.slice(6) + ".bin").subarray(

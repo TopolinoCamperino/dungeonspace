@@ -3,12 +3,15 @@ import { createHash } from "node:crypto";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const archive = Buffer.from("immagini");
-const wolf = "bestiary/tokens/XMM/Wolf.webp";
+const slice = [sha(archive), 0, 8, sha(archive)];
 const bytes = Buffer.from(
   JSON.stringify({
     library: [],
     files: {},
-    assets: { [wolf]: [sha(archive), 0, 8, sha(archive)] },
+    assets: {
+      "bestiary/tokens/XMM/Wolf.webp": slice,
+      "backgrounds/AU/Agent of the Ninth Quill.webp": slice,
+    },
   }),
 );
 vi.mock("../../scripts/library-store.mjs", async (original) => {
