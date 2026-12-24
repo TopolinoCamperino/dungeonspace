@@ -423,6 +423,14 @@
 }
 
 /* Si scrive a sinistra, si legge a destra. */
+.atlas
+  .desk
+  > details:has(> summary :is(.relic-chat, .relic-diario, .relic-sessioni))
+  > button {
+  display: block;
+  width: fit-content;
+  margin-bottom: 12px;
+}
 .desk > details[open]::after {
   content: "";
   display: block;

@@ -14,15 +14,46 @@ La sala è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche
 
 ## Campagne
 
-![Campagne come porte ad arco](docs/design/campagne.png)
+![Sala dei portoni con la campagna illuminata](docs/design/campagne.png)
 
-Ogni campagna è una porta. L’ultima aperta sul dispositivo è grande e illuminata, le altre restano in penombra fino al passaggio del puntatore o al focus. L’arco vuoto accoglie il codice di invito. Usare copertine prive di segreti. Su telefono la porta illuminata occupa tutta la larghezza e le altre si dispongono a coppie.
+Ogni campagna è un portone di una sala, disposto ad arco. Quello di fronte è aperto sul proprio paesaggio, gli altri restano chiusi e si socchiudono al passaggio del puntatore. Si cammina fra le porte trascinando, con le frecce della tastiera o con i due comandi in basso. L’ultima campagna aperta sul dispositivo è quella di fronte all’arrivo. Scegliere una porta la spalanca e la si attraversa. A sinistra l’arco del codice di invito accende un segno per ogni carattere. L’arco di una nuova campagna si costruisce pietra dopo pietra mentre se ne scrive il nome.
+
+I paesaggi sono vivi. `scene.ts` anima le illustrazioni con una maschera, `*-mask.png`, che indica nei tre canali vicinanza, acqua e luce. L’abbazia ha acqua, nebbia e lucciole, il bosco foglie che cadono, la torre pioggia e un fulmine quando la si tocca. La luce segue il puntatore. Una nuova illustrazione richiede la propria maschera. Usare immagini prive di segreti.
+
+## Banco della campagna
+
+![Banco con gli strumenti come oggetti](docs/design/banco.png)
+
+Gli strumenti sono oggetti incisi su un banco di legno, disegnati in `relics.tsx`. Ognuno si muove quando lo si indica. Sceglierlo apre il suo capitolo e sposta gli altri di lato, sempre a portata. Resta aperto un solo capitolo per volta. Ogni oggetto mantiene il nome scritto e resta un elemento `details`, quindi funziona da tastiera.
 
 ## Tavolo
 
-![Mappa e strumenti di sessione](docs/design/tavolo.png)
+![Mappa con il risultato di un dado](docs/design/tavolo.png)
 
-Dare precedenza alla mappa e ridurre cornici e pannelli. Strumenti sotto la mappa, turni e pannello per chat, scheda e diario a destra. Una candela accesa e un alone sulla mappa indicano il turno, insieme al testo «Turno di…». Mantenere i colori originali delle mappe caricate. Rendere distinguibili turno, selezione e controllo della pedina anche senza colore. Su schermi stretti aprire un pannello alla volta conservando il contesto. Mostrare le azioni consentite dal ruolo e solo comandi funzionanti.
+Dare precedenza alla mappa e ridurre cornici e pannelli. Strumenti sotto la mappa, turni e pannello per chat, scheda e diario a destra.
+
+- **Pedine.** Si trascinano o si mandano con un clic. Le orme mostrano il percorso attorno a muri e altre pedine. Il cammino è una sequenza di passi, ognuno verificato dal database. I comandi per una casella restano nel pannello.
+- **Porte.** Il master le apre anche dalla mappa.
+- **Mappa.** La rotella ingrandisce verso il puntatore. Trascinare lo sfondo la sposta.
+- **Turno.** Durante uno scontro la sala si oscura, le pedine portano luce e il chiarore passa a chi agisce, insieme al testo «Turno di…». Fuori dallo scontro le mappe conservano i colori originali.
+- **Dadi.** Ogni tiro in chat rotola sullo schermo di chi lo vede. Il risultato arriva sempre dal database e resta scritto nella chat.
+- **Ferite.** Danni e cure salgono dalla pedina colpita.
+
+Rendere distinguibili turno, selezione e controllo della pedina anche senza colore. Mostrare le azioni consentite dal ruolo e solo comandi funzionanti.
+
+## Schede e compendio
+
+![Creazione guidata con la figura del personaggio](docs/design/scheda.png)
+
+`figure.tsx` disegna un avventuriero che prende forma con la scheda: la specie cambia la sagoma, la classe ciò che impugna, l’armatura e lo scudo si aggiungono, i sei punteggi aprono i petali alle sue spalle. Il volto resta in ombra. Compare nelle carte dell’elenco, al centro della scheda e accanto alla creazione guidata, dove una candela segna ogni passaggio. È decorativa: tutti i dati restano scritti.
+
+![Compendio come tomo aperto](docs/design/compendio.png)
+
+Il compendio è un tomo aperto su due pagine. Cambiare pagina volta un foglio, i segnalibri filtrano le categorie più usate e una voce aperta occupa entrambe le pagine.
+
+## Movimento
+
+L’applicazione è pensata per il browser del computer. Ogni animazione deve rispondere a un gesto o raccontare un cambiamento, e non deve ritardare un comando salvo il passaggio attraverso una porta. Con movimento ridotto si passa subito allo stato finale, i dadi non rotolano e i paesaggi restano fermi. `graphics.ts` esclude le scene WebGL senza scheda grafica.
 
 ## Regole comuni
 
