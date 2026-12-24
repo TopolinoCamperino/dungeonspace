@@ -117,6 +117,10 @@ test("la pedina trascinata cammina attorno al muro e la porta si apre dalla mapp
   expect(steps).toEqual(["2,3", "3,3", "3,2"]);
   await expect(page.getByRole("alert")).toHaveCount(0);
 
+  // The last step is still being confirmed: until then the doors are locked.
+  await expect(
+    page.getByRole("button", { name: "Apri porta 2" }),
+  ).toBeEnabled();
   await page.mouse.click(...cell(14.5, 5.5));
   await expect(
     page.getByRole("button", { name: "Chiudi porta 2" }),
