@@ -14,6 +14,8 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   const save = async (reason, revision) => {
     if(revision>1) await guest.getByLabel("Motivo della modifica").fill(reason);
     await button("Salva scheda").click();
+    // A new character opens its sheet over the page.
+    if (revision === 1) await button("Chiudi scheda").click();
     await expect(button("Olmo · v" + revision)).toBeVisible();
   };
   await sheets.click();

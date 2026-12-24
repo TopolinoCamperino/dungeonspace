@@ -223,6 +223,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
       .selectOption(player.user.id);
     await master.getByRole("button", { name: "Continua", exact: true }).click();
     await master.getByRole("button", { name: "Salva scheda" }).click();
+    await master.getByRole("button", { name: "Chiudi scheda" }).click();
     await expect(master.getByText("Esploratrice · v1")).toBeVisible();
     await guest.getByRole("button", { name: "Campagne" }).click();
     await guest.getByText("Schede personaggio", { exact: true }).click();
