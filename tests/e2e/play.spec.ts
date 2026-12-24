@@ -150,10 +150,11 @@ test("le porte si aprono da tastiera e sul banco resta aperto un solo capitolo",
     }),
   );
   await page.goto("/access");
-  await expect(page.locator(".adventures button").first()).toContainText(
-    "Abbazia",
-  );
+  const main = page.locator(".place.main");
+  await expect(main).toContainText("Abbazia");
   await page.getByRole("button", { name: /Bosco/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(main).toContainText("Bosco");
   await page.keyboard.press("Enter");
   await expect(page.locator("#scelta")).toHaveText("Bosco");
   const chapter = (name: string) =>
@@ -173,7 +174,54 @@ test("le porte si aprono da tastiera e sul banco resta aperto un solo capitolo",
     for (const name of ["Torre", "Bosco"]) {
       await page.getByText("Le mie campagne").click();
       await page.getByRole("button", { name: new RegExp(name) }).click();
+      await page.getByRole("button", { name: "Apri la campagna" }).click();
       await expect(page.locator("#scelta")).toHaveText(name);
     }
   }
+});
+
+test("dalla porta grande il proprietario apre le impostazioni ed elimina", async ({
+  page,
+}) => {
+  await enter(page, "dm");
+  let names = ["Abbazia", "Bosco"];
+  const removed: unknown[] = [];
+  await page.route("https://ds-test.supabase.co/**", (route) => {
+    const url = route.request().url();
+    if (url.endsWith("/delete_campaign")) {
+      const sent = route.request().postDataJSON();
+      removed.push(sent);
+      names = names.filter((name) => name !== sent.cid);
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({
+      json: url.includes("/campaigns")
+        ? names.map((name) => ({ id: name, name, owner_id: "dm" }))
+        : url.includes("/memberships")
+          ? [{ campaign_id: "Bosco", role: "player", user_id: "lira" }]
+          : [],
+    });
+  });
+  await page.goto("/access");
+  const main = page.locator(".place.main");
+  const button = (name: string) => main.getByRole("button", { name });
+  await page.getByRole("button", { name: /Bosco/ }).click();
+  await button("Impostazioni").click();
+  await expect(main).toContainText("Giocatore · lira");
+  await page.keyboard.press("Escape");
+  await expect(button("Impostazioni")).toBeFocused();
+  await button("Elimina").click();
+  await expect(button("Elimina per sempre")).toBeDisabled();
+  await main.getByLabel(/per confermare/).fill("Abbazia");
+  await expect(button("Elimina per sempre")).toBeDisabled();
+  await main.getByLabel(/per confermare/).fill("Bosco");
+  await button("Elimina per sempre").click();
+  await expect(main).toContainText("Abbazia");
+  await expect(page.locator(".place")).toHaveCount(1);
+  expect(removed).toEqual([{ cid: "Bosco", title: "Bosco" }]);
+
+  // What others do appears by itself.
+  names = ["Abbazia", "Torre"];
+  await page.evaluate(() => dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("button", { name: /Torre/ })).toBeVisible();
 });

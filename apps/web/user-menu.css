@@ -75,7 +75,7 @@ header > .status ~ .user-menu {
   background: #191422;
   box-shadow: 0 18px 50px #000b;
 }
-.user-menu .user-panel p {
+.user-menu .user-panel > p {
   margin: 0;
 }
 .user-panel small,

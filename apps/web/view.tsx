@@ -57,6 +57,8 @@ export function View({
     function layout() {
       const ratio = Math.min(devicePixelRatio, 1.5) * scale;
       scene?.resize(root.clientWidth * ratio, root.clientHeight * ratio);
+      // Resizing clears the canvas: paint it again before it is shown.
+      scene?.draw(clock(), light, near);
     }
     function tick(now: number) {
       request = 0;

@@ -1,4 +1,3 @@
-import { ProjectCredits } from "./project-credits";
 import { reveal } from "./reveal";
 import { Fog } from "./fog";
 import { Maps } from "./maps";
@@ -146,7 +145,6 @@ export function Access() {
             db={client}
             session={session}
           />
-          <ProjectCredits />
         </main>
       ) : (
         <main className="portal entrance">
@@ -419,6 +417,8 @@ function Lobby({
     create(false);
     setMessage("");
     if (id) remember(id);
+    // Just created or joined: it opens as soon as the list knows it.
+    if (id && !list.some((c) => c.id === id)) pending(true);
     try {
       if (id) localStorage.setItem("last-" + selectionKey, id);
       if (id) sessionStorage.setItem(selectionKey, id);
@@ -455,24 +455,47 @@ function Lobby({
   function roleLabel(c: Campaign) {
     return roleOf(c) === "player" ? "Giocatore" : "Master";
   }
+  // The list follows what others do: on return to the page and every minute.
   useEffect(() => {
-    let active = true;
+    let active = true,
+      known = "",
+      reading = false;
     async function load() {
-      pending(true);
+      if (reading) return;
+      reading = true;
       const [campaigns, roles] = await Promise.all([
         db.from("campaigns").select("id,name,owner_id").order("name"),
         db.from("memberships").select("campaign_id,role,user_id"),
       ]);
+      reading = false;
       if (!active) return;
-      const error = Boolean(campaigns.error || roles.error);
-      fail(error);
-      setList(error ? [] : (campaigns.data ?? []));
-      setMembers(error ? [] : (roles.data ?? []));
       pending(false);
+      if (campaigns.error || roles.error) {
+        // A passing failure does not empty a list already on screen.
+        if (!known) fail(true);
+        return;
+      }
+      fail(false);
+      const now = JSON.stringify([campaigns.data, roles.data]);
+      if (now === known) return;
+      known = now;
+      setList(campaigns.data ?? []);
+      setMembers(roles.data ?? []);
+    }
+    function again() {
+      if (!document.hidden) void load();
     }
     void load();
+    const timer = setInterval(again, 60000);
+    addEventListener("focus", again);
+    addEventListener("online", again);
+    document.addEventListener("visibilitychange", again);
     return () => {
       active = false;
+      clearInterval(timer);
+      removeEventListener("focus", again);
+      removeEventListener("online", again);
+      document.removeEventListener("visibilitychange", again);
     };
   }, [db, user.id, refresh]);
   async function perform(action: () => Promise<void>) {
@@ -503,16 +526,49 @@ function Lobby({
           )
     )
       return;
-    void perform(async () => {
+    void alter(method, c, member);
+  }
+  function alter(method: string, c: Campaign, member?: string) {
+    return perform(async () => {
       const { error } = await db.rpc(method, {
         cid: c.id,
         ...(member ? { member } : { title: c.name }),
       });
       if (error) throw error;
-      if (method === "delete_campaign") choose(null);
+      if (method === "delete_campaign") {
+        choose(null);
+        setList((all) => all.filter((other) => other !== c));
+      }
       update((n) => n + 1);
-      setMessage("Campagna aggiornata.");
+      setMessage(
+        method === "delete_campaign"
+          ? "Campagna eliminata."
+          : "Campagna aggiornata.",
+      );
     });
+  }
+  function group(c: Campaign) {
+    return members
+      .filter((m) => m.campaign_id === c.id)
+      .map((m) => (
+        <div key={m.user_id}>
+          <p>
+            {m.role === "dm" ? "Master" : "Giocatore"} · {m.user_id}
+          </p>
+          <button
+            disabled={busy}
+            onClick={() => manage("remove_member", c, m.user_id)}
+          >
+            Rimuovi
+          </button>
+          <button
+            disabled={busy}
+            onClick={() => manage("transfer_campaign", c, m.user_id)}
+          >
+            Trasferisci proprietà
+          </button>
+        </div>
+      ));
   }
   return (
     <>
@@ -559,8 +615,8 @@ function Lobby({
       <p role="status">{message}</p>
       {failed && (
         <p role="alert">
-          Impossibile caricare le campagne. Controlla la connessione e aggiorna
-          l’elenco.
+          Impossibile caricare le campagne. Controlla la connessione: l’elenco
+          riprova da solo.
         </p>
       )}
       {loading && <p>Caricamento campagne…</p>}
@@ -616,7 +672,12 @@ function Lobby({
             calendar: (
               <Schedule db={db} cid={c.id} version={refresh + calendar} />
             ),
+            settings: roleOf(c) === "owner" && group(c),
           }))}
+          onDelete={(id) => {
+            const c = list.find((c) => c.id === id);
+            if (c) void alter("delete_campaign", c);
+          }}
           busy={busy}
           creating={creating}
           onCreating={create}
@@ -654,17 +715,11 @@ function Lobby({
           }}
         />
       )}
-      <div className="atlas-title">
-        {current && <h2>Strumenti della campagna</h2>}
-        <button
-          disabled={busy || loading}
-          onClick={() => {
-            update((n) => n + 1);
-          }}
-        >
-          Aggiorna elenco
-        </button>
-      </div>
+      {current && (
+        <div className="atlas-title">
+          <h2>Strumenti della campagna</h2>
+        </div>
+      )}
       {list
         .filter((c) => c === current)
         .map((c) => {
@@ -731,30 +786,7 @@ function Lobby({
                     <Relic name="chiavi" />
                     Gestisci campagna
                   </summary>
-                  {members
-                    .filter((m) => m.campaign_id === c.id)
-                    .map((m) => (
-                      <div key={m.user_id}>
-                        <p>
-                          {m.role === "dm" ? "Master" : "Giocatore"} ·{" "}
-                          {m.user_id}
-                        </p>
-                        <button
-                          disabled={busy}
-                          onClick={() => manage("remove_member", c, m.user_id)}
-                        >
-                          Rimuovi
-                        </button>
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            manage("transfer_campaign", c, m.user_id)
-                          }
-                        >
-                          Trasferisci proprietà
-                        </button>
-                      </div>
-                    ))}
+                  {group(c)}
                   <button
                     disabled={busy}
                     onClick={() => manage("delete_campaign", c)}

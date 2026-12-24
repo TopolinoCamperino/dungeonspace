@@ -270,10 +270,10 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
       .getByText("Rimuovi", { exact: true })
       .click();
     await expect(memberRow(guest, second.user.id)).toHaveCount(0);
-    await other.getByText("Aggiorna elenco").click();
+    await other.evaluate(() => dispatchEvent(new Event("focus")));
     await expect(other.locator(".campaign")).toHaveCount(0);
     await other.reload();
-    await expect(other.getByText("Aggiorna elenco")).toBeVisible();
+    await expect(other.locator("#campagne")).toBeVisible();
     await expect(other.locator(".campaign")).toHaveCount(0);
     await call("rest/v1/rpc/read_board", { cid }, second.access_token, true);
     assert.deepEqual(await call(list, null, second.access_token), []);
@@ -305,9 +305,11 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
       const click = (name) => page.getByRole("button", { name, exact: true }).click();
       await click("Accedi");
       for (const [name, role] of [["Access test", "Master"], ["Seconda prova", "Giocatore"]]) {
-        const card = page.locator(".adventures button").filter({ hasText: name });
+        const card = page.locator(".adventures .place").filter({ hasText: name });
         await expect(card).toContainText(role);
-        await card.click();
+        const choose = card.locator(".choose");
+        if (await choose.count()) await choose.click();
+        await card.getByRole("button", { name: "Apri la campagna" }).click();
         await expect(page.locator("#scelta")).toHaveText(name);
         await expect(page.locator(".campaign > small")).toHaveText(role);
         await click("Le mie campagne");

@@ -64,6 +64,9 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   const abbey = page.getByRole("button", { name: /abbazia/ });
   await expect(abbey).toContainText("Master");
   await abbey.click();
+  const opening = page.getByRole("button", { name: "Apri la campagna" });
+  await expect(opening).toBeFocused();
+  await opening.click();
   await expect(page.locator(".caption")).toContainText("Sessione in corso");
   await expect(page.locator(".caption")).toContainText("Giocatori · 4");
   for (const width of [1440, 768, 360]) {
@@ -82,6 +85,10 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   await expect(wood).toContainText("Giocatore");
   await wood.focus();
   await page.keyboard.press("Enter");
+  // A player can only open: settings and deletion belong to the owner.
+  await expect(opening).toBeFocused();
+  await expect(page.getByRole("button", { name: "Elimina" })).toHaveCount(0);
+  await page.keyboard.press("Enter");
   await expect(page.locator("#scelta")).toBeFocused();
   await expect(page.locator("#scelta")).toHaveText("Il bosco delle ceneri");
   await expect(page.getByText("Gestisci campagna")).toHaveCount(0);
@@ -91,12 +98,14 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   await page.getByRole("button", { name: /Unisciti con codice/ }).click();
   await expect(page.getByLabel("Codice di invito")).toBeFocused();
   failed = true;
-  await page.getByText("Aggiorna elenco").click();
+  await page.reload();
   await expect(page.getByRole("alert")).toContainText("Impossibile caricare");
   await expect(page.locator(".campaign")).toHaveCount(0);
   failed = false;
-  await page.getByText("Aggiorna elenco").click();
-  await wood.click();
+  // The list comes back by itself, without a command.
+  await page.evaluate(() => dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await opening.click();
   await expect(page.locator("#scelta")).toHaveText("Il bosco delle ceneri");
 });
 test("guida il primo accesso e permette di riprovare dopo un errore", async ({

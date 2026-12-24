@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -16,6 +17,8 @@ export type Door = {
   role: string;
   place: Place;
   calendar: ReactNode;
+  /** What its owner can change. False for everyone else. */
+  settings: ReactNode[] | false;
 };
 
 const PASSAGE = 700; // ms, as long as the light rising in hall.css
@@ -112,11 +115,12 @@ function Works({ laid }: { laid: number }) {
 }
 
 export function Hall({
-  doors,
+  doors: given,
   busy,
   creating,
   onCreating,
   onOpen,
+  onDelete,
   onCreate,
   onRedeem,
 }: {
@@ -125,9 +129,79 @@ export function Hall({
   creating: boolean;
   onCreating: (open: boolean) => void;
   onOpen: (id: string) => void;
+  onDelete: (id: string) => void;
   onCreate: (name: string) => void;
   onRedeem: (code: string) => Promise<boolean>;
 }) {
+  // Trading places keeps every other door where it was.
+  const [order, arrange] = useState<string[]>([]);
+  const rank = (id: string) => order.indexOf(id) + 1 || order.length + 1;
+  const doors = order.length
+    ? [...given].sort((a, b) => rank(a.id) - rank(b.id))
+    : given;
+  const [panel, turn] = useState<"settings" | "delete" | null>(null);
+  const [typed, type] = useState("");
+  const places = useRef(new Map<string, HTMLElement>());
+  const before = useRef<{ id: string; rects: Map<string, DOMRect> } | null>(
+    null,
+  );
+  function bring(id: string) {
+    if (passing) return;
+    before.current = {
+      id,
+      rects: new Map(
+        [...places.current].map(([id, place]) => [
+          id,
+          place.getBoundingClientRect(),
+        ]),
+      ),
+    };
+    const ids = doors.map((door) => door.id);
+    ids[ids.indexOf(id)] = ids[0];
+    ids[0] = id;
+    arrange(ids);
+    turn(null);
+    type("");
+  }
+  // The chosen door grows on the left while the other takes its place.
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = null;
+    if (!was) return;
+    const chosen = places.current.get(was.id);
+    chosen?.querySelector<HTMLElement>(".enter")?.focus({
+      preventScroll: true,
+    });
+    if (!calm())
+      for (const [id, place] of places.current) {
+        const from = was.rects.get(id),
+          to = place.getBoundingClientRect();
+        if (!from || (from.left === to.left && from.top === to.top)) continue;
+        place.querySelector(".door")?.animate(
+          [
+            {
+              left: from.left - to.left + "px",
+              top: from.top - to.top + "px",
+              width: from.width + "px",
+              height: from.height + "px",
+            },
+            {
+              left: 0,
+              top: 0,
+              width: to.width + "px",
+              height: to.height + "px",
+            },
+          ],
+          { duration: 620, easing: "cubic-bezier(.3,.75,.2,1)" },
+        );
+      }
+    chosen?.scrollIntoView({ block: "nearest" });
+  }, [order]);
+  const main = doors[0]?.id;
+  useEffect(() => {
+    turn(null);
+    type("");
+  }, [main]);
   const [near, approach] = useState<string | null>(null);
   const [passing, pass] = useState<string | null>(null);
   const [letters, spell] = useState(0);
@@ -141,6 +215,16 @@ export function Hall({
     if (calm()) return onOpen(id);
     pass(id);
     timer.current = window.setTimeout(() => onOpen(id), PASSAGE);
+  }
+  function close() {
+    const from = panel;
+    turn(null);
+    type("");
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(`.hall [data-panel="${from}"]`)
+        ?.focus(),
+    );
   }
   // The first campaign fills the left side, the others go three to a row.
   function place(order: number): CSSProperties {
@@ -197,34 +281,135 @@ export function Hall({
       {doors.length > 0 && (
         <div className="adventures">
           {doors.map((door, i) => (
-            <button
+            <article
               key={door.id}
-              className={
-                "door" +
-                (i ? "" : " main") +
-                (passing === door.id ? " leaving" : "")
-              }
+              ref={(place) => {
+                if (!place) return;
+                places.current.set(door.id, place);
+                return () => void places.current.delete(door.id);
+              }}
+              className={i ? "place" : "place main"}
               style={i ? place(i - 1 + shift) : undefined}
               onPointerEnter={() => approach(door.id)}
               onPointerLeave={() => approach(null)}
-              onFocus={() => approach(door.id)}
-              onBlur={() => approach(null)}
-              onClick={() => open(door.id)}
             >
-              <span className="arch" aria-hidden="true">
-                <View
-                  place={door.place}
-                  live={!i || near === door.id || passing === door.id}
-                  flat
-                />
-              </span>
-              <strong>{door.name}</strong>
-              <span>{door.role}</span>
-              {door.calendar}
-              <span className="enter" aria-hidden="true">
-                Apri la campagna
-              </span>
-            </button>
+              <div
+                className={
+                  "door" +
+                  (i ? "" : " main") +
+                  (!i && panel ? " turned" : "") +
+                  (passing === door.id ? " leaving" : "")
+                }
+              >
+                <span className="arch" aria-hidden="true">
+                  <View
+                    place={door.place}
+                    live={!i || near === door.id || passing === door.id}
+                    flat
+                  />
+                </span>
+                {i ? (
+                  <button
+                    className="words choose"
+                    onFocus={() => approach(door.id)}
+                    onBlur={() => approach(null)}
+                    onClick={() => bring(door.id)}
+                  >
+                    <strong>{door.name}</strong>
+                    <span>{door.role}</span>
+                    {door.calendar}
+                    <span className="hint" aria-hidden="true">
+                      Scegli
+                    </span>
+                  </button>
+                ) : panel ? (
+                  <div
+                    key={panel}
+                    className="words"
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") close();
+                    }}
+                  >
+                    {panel === "delete" ? (
+                      <form
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          if (typed.trim() === door.name) onDelete(door.id);
+                        }}
+                      >
+                        <h2>Elimina la campagna</h2>
+                        <p>
+                          Scena, cronologia e inviti spariscono per tutti e non
+                          si possono recuperare.
+                        </p>
+                        <label>
+                          Scrivi «{door.name}» per confermare
+                          <input
+                            autoFocus
+                            autoComplete="off"
+                            value={typed}
+                            onChange={(e) => type(e.target.value)}
+                          />
+                        </label>
+                        <div className="acts">
+                          <button
+                            className="danger"
+                            disabled={busy || typed.trim() !== door.name}
+                          >
+                            Elimina per sempre
+                          </button>
+                          <button type="button" onClick={close}>
+                            Annulla
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <h2>Impostazioni</h2>
+                        <p>
+                          {door.settings && door.settings.length
+                            ? "Chi siede al tavolo di questa campagna."
+                            : "Nessun altro siede ancora a questo tavolo. Apri la campagna per invitare qualcuno."}
+                        </p>
+                        <div className="members">{door.settings}</div>
+                        <div className="acts">
+                          <button autoFocus onClick={close}>
+                            Torna alla porta
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div key="face" className="words">
+                    <strong>{door.name}</strong>
+                    <span>{door.role}</span>
+                    {door.calendar}
+                    <div className="acts">
+                      <button className="enter" onClick={() => open(door.id)}>
+                        Apri la campagna
+                      </button>
+                      {door.settings && (
+                        <>
+                          <button
+                            data-panel="settings"
+                            onClick={() => turn("settings")}
+                          >
+                            Impostazioni
+                          </button>
+                          <button
+                            data-panel="delete"
+                            onClick={() => turn("delete")}
+                          >
+                            Elimina
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </article>
           ))}
         </div>
       )}
