@@ -1,5 +1,5 @@
 import { useEffectEvent } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import {
   names,
@@ -12,6 +12,7 @@ import {
   type Role,
 } from "../../packages/domain/game";
 import { draw } from "../../packages/renderer/scene";
+import { UserMenu } from "./user-menu";
 import "./style.css";
 
 type Action = GameAction | { type: "assign"; member: string };
@@ -22,7 +23,7 @@ const localHeaders = () => ({
 export type Remote = {
   db: SupabaseClient;
   cid: string;
-  uid: string;
+  user: User;
   back: () => void;
 };
 export function Table({ remote }: { remote?: Remote }) {
@@ -47,7 +48,8 @@ export function Table({ remote }: { remote?: Remote }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (remote) {
-      const { db, cid, uid } = remote;
+      const { db, cid } = remote,
+        uid = remote.user.id;
       let active = true,
         seq = 0,
         topic = "";
@@ -217,10 +219,11 @@ export function Table({ remote }: { remote?: Remote }) {
   }, [game, flat, angle, zoom, gpu]);
   if (!game)
     return (
-      <p>
-        {error || "Connessione al tavolo…"}
+      <header>
+        <p>{error || "Connessione al tavolo…"}</p>
         {remote && <button onClick={remote.back}>Campagne</button>}
-      </p>
+        {remote && <UserMenu db={remote.db} user={remote.user} />}
+      </header>
     );
   const t = game.tokens[game.turn];
   return (
@@ -237,6 +240,7 @@ export function Table({ remote }: { remote?: Remote }) {
             : "Riconnessione…"}
         </span>
         <b>{dm ? "Master" : "Giocatore"}</b>
+        {remote && <UserMenu db={remote.db} user={remote.user} />}
       </header>
       <main>
         <section>
@@ -368,7 +372,7 @@ export function Table({ remote }: { remote?: Remote }) {
                     pending ||
                     (!dm &&
                       (game.turn !== 0 ||
-                        (!!remote && game.controller !== remote.uid)))
+                        (!!remote && game.controller !== remote.user.id)))
                   }
                   key={label}
                   onClick={() =>

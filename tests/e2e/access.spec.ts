@@ -244,6 +244,7 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Round 3")).toBeVisible();
   await page.getByRole("button", { name: "Campagne" }).click();
+  await page.getByRole("button", { name: "Il tuo account" }).click();
   await page.getByText("Esci").click();
   await expect(page.getByText("Accedi", { exact: true })).toBeVisible();
 });
@@ -326,6 +327,14 @@ test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
         },
       });
     }
+    if (url.pathname.endsWith("/user")) {
+      expect(request.postDataJSON()).toMatchObject({
+        password: "un-altra-prova",
+      });
+      return route.fulfill({
+        json: { id: owner, email: "creator@example.test" },
+      });
+    }
     if (url.pathname.endsWith("/create_campaign")) {
       expect(request.postDataJSON()).toEqual({ title: "Le rovine" });
       campaigns.push({ id: "ruins", name: "Le rovine", owner_id: owner });
@@ -354,6 +363,16 @@ test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
   await page.getByText("Le mie campagne").click();
   await expect(page.locator(".campaign")).toHaveCount(0);
   await expect(page.locator(".adventures")).toContainText("Le rovine");
+  const account = page.getByRole("button", { name: "Il tuo account" });
+  await account.click();
+  await page.getByText("Imposta password").click();
+  await page.getByLabel("Nuova password").fill("un-altra-prova");
+  await page.getByRole("button", { name: "Salva password" }).click();
+  await expect(page.locator("#utente")).toContainText("Password aggiornata.");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#utente")).toHaveCount(0);
+  await expect(account).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Esci", exact: true }).click();
   await credentials();
   const token = page.waitForRequest((r) =>

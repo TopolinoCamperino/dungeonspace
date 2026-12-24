@@ -90,7 +90,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 
 - Il [rilascio](docs/beta.md) parte da solo a ogni integrazione in main. Se i controlli falliscono il sito resta alla versione precedente.
 - **Registrazione immediata senza conferma email**, scelta per le prove in assenza di SMTP esterno. Chiunque può dichiarare un indirizzo altrui. Il codice di campagna va consegnato in privato alla persona giusta. Prima di aprire il servizio a utenti reali, configurare SMTP, attivare la verifica email e verificare gli account di prova.
-- Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nella home. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.
+- Per gli account esistenti senza password usare “Accedi con un link”, poi “Imposta password” nel menu del proprio account, in alto a destra. Il servizio email predefinito è limitato al team Supabase. Registrazione e login con password funzionano senza invio di email.
 
 ## Collaudo da ripetere
 

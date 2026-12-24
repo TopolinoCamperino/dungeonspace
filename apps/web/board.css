@@ -33,7 +33,7 @@
   height: auto;
   flex-wrap: wrap;
 }
-.board header span {
+.board header > span {
   margin-left: auto;
   color: var(--lichen);
 }
@@ -375,7 +375,7 @@
     font-size: 18px;
     max-width: calc(100vw - 165px);
   }
-  .board header span {
+  .board header > span {
     font-size: 13px;
   }
   .board header {
@@ -455,7 +455,7 @@
   font-size: 34px;
   line-height: 1.15;
 }
-.board header span {
+.board header > span {
   color: #b3a2c6;
 }
 .board button {
@@ -910,4 +910,11 @@
     opacity: 0;
     transform: translateY(12px);
   }
+}
+.board header {
+  position: relative;
+  z-index: 5;
+}
+.board header > span ~ .user-menu {
+  margin-left: 0;
 }

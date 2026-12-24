@@ -29,6 +29,7 @@ import { Invitations } from "./invitations";
 import { Schedule } from "./schedule";
 import { Desk } from "./desk";
 import { Hall } from "./hall";
+import { UserMenu } from "./user-menu";
 import { Relic } from "./relics";
 import { places, View } from "./view";
 
@@ -98,7 +99,7 @@ export function Access() {
       <Suspense fallback={<p>Caricamento…</p>}>
         {cid.startsWith("board:") ? (
           <Board
-            uid={session.user.id}
+            user={session.user}
             key={session.user.id + cid}
             db={client}
             cid={cid.slice(6)}
@@ -110,7 +111,7 @@ export function Access() {
             remote={{
               db: client,
               cid,
-              uid: session.user.id,
+              user: session.user,
               back: () => open(null),
             }}
           />
@@ -264,7 +265,7 @@ function Login({
           error.code === "signup_disabled")
       ) {
         setMessage(
-          "Se hai già un account, controlla la posta e lo spam. Apri il link e imposta la password dalla home.",
+          "Se hai già un account, controlla la posta e lo spam. Apri il link e imposta la password dal menu del tuo account, in alto a destra.",
         );
       } else if (error) {
         refusal(
@@ -375,7 +376,7 @@ function Login({
       {mode === "link" && (
         <p>
           Hai già un account senza password? Usa il link e scegli “Imposta
-          password” nella home.
+          password” nel menu del tuo account, in alto a destra.
         </p>
       )}
     </>
@@ -543,18 +544,7 @@ function Lobby({
             <button onClick={() => reveal("diario")}>Diario</button>
           </nav>
         )}
-        <span className="account">{user.email}</span>
-        <button
-          onClick={() =>
-            perform(async () => {
-              const { error } = await db.auth.signOut({ scope: "local" });
-              if (error) throw error;
-              choose(null);
-            })
-          }
-        >
-          Esci
-        </button>
+        <UserMenu db={db} user={user} />
       </div>
       {!current && !loading && (
         <>
@@ -665,7 +655,7 @@ function Lobby({
         />
       )}
       <div className="atlas-title">
-        <h2>{current ? "Strumenti della campagna" : "Il tuo account"}</h2>
+        {current && <h2>Strumenti della campagna</h2>}
         <button
           disabled={busy || loading}
           onClick={() => {
@@ -784,44 +774,6 @@ function Lobby({
             </Desk>
           );
         })}
-      {!current && !loading && (
-        <>
-          <details>
-            <summary>Imposta password</summary>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const form = e.currentTarget;
-                const password = String(new FormData(form).get("password"));
-                void perform(async () => {
-                  const { error } = await db.auth.updateUser({ password });
-                  if (error) {
-                    setMessage(
-                      "Password non aggiornata. Prova con una password diversa.",
-                    );
-                    return;
-                  }
-                  form.reset();
-                  setMessage("Password aggiornata.");
-                });
-              }}
-            >
-              <label>
-                Nuova password
-                <input
-                  name="password"
-                  type="password"
-                  minLength={8}
-                  required
-                  autoComplete="new-password"
-                  placeholder="Almeno 8 caratteri"
-                />
-              </label>
-              <button disabled={busy}>Salva password</button>
-            </form>
-          </details>
-        </>
-      )}
     </>
   );
 }

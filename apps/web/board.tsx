@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Chat } from "./chat";
 import { FieldJournal, FieldSheets } from "./board-notes";
 import type { Plan } from "./editor";
 import { reach } from "../../packages/domain/path";
 import { Darkness, Pawn, Trail, useWounds, Walls, Wounds } from "./board-map";
+import { UserMenu } from "./user-menu";
 import "./board.css";
 
 type Token = {
@@ -43,16 +44,17 @@ const modes = {
 };
 
 export function Board({
-  uid,
+  user,
   db,
   cid,
   back,
 }: {
-  uid: string;
+  user: User;
   db: SupabaseClient;
   cid: string;
   back: () => void;
 }) {
+  const uid = user.id;
   const [board, set] = useState<Snapshot | null>();
   const [selected, pick] = useState("");
   const [busy, wait] = useState(false);
@@ -437,6 +439,7 @@ export function Board({
             {board.dm ? "Master" : "Giocatore"} · Scena {board.generation}
           </span>
         )}
+        <UserMenu db={db} user={user} />
       </header>
       {!board ? (
         <div className="board-empty">

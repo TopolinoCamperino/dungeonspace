@@ -1,0 +1,182 @@
+/* Il menu dell’utente: un sigillo con l’iniziale, che apre un cartiglio. */
+.user-menu {
+  position: relative;
+  z-index: 40;
+  margin-left: auto;
+  flex: none;
+  font: 18px/1.35 var(--testo);
+  color: #e6dccb;
+  letter-spacing: normal;
+}
+/* Accanto a uno stato già spinto a destra non serve altro spazio. */
+header > .status ~ .user-menu {
+  margin-left: 0;
+}
+.user-menu .user-seal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 14px 4px 5px;
+  border: 1px solid #806e96;
+  border-radius: 24px;
+  background: #0e0b13;
+  color: inherit;
+  font: inherit;
+}
+.user-seal b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #efb850;
+  border-radius: 50%;
+  color: #efb850;
+  font: 22px/1 var(--titolo);
+}
+.user-seal em {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: normal;
+}
+.user-seal svg {
+  width: 12px;
+  fill: none;
+  stroke: #b3a2c6;
+  stroke-width: 1.8;
+}
+.user-menu.open .user-seal,
+.user-menu .user-seal:hover {
+  border-color: #efb850;
+}
+.user-menu.open .user-seal b {
+  background: #efb850;
+  color: #0e0b13;
+  box-shadow: 0 0 22px 4px #efb85055;
+}
+.user-menu.open .user-seal svg {
+  transform: scaleY(-1);
+}
+.user-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(330px, calc(100vw - 32px));
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  padding: 18px 20px 20px;
+  border: 1px solid #806e96;
+  border-radius: 4px;
+  background: #191422;
+  box-shadow: 0 18px 50px #000b;
+}
+.user-menu .user-panel p {
+  margin: 0;
+}
+.user-panel small,
+.user-panel strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.user-menu .user-panel small {
+  color: #b3a2c6;
+  font: 16px var(--testo);
+  letter-spacing: normal;
+}
+.user-panel strong {
+  font-weight: 600;
+}
+.user-menu .user-panel details {
+  margin: 14px 0;
+  padding: 0;
+  border: solid #4a3c5e;
+  border-width: 1px 0;
+  background: none;
+}
+.user-menu .user-panel summary {
+  padding: 13px 0;
+  font: inherit;
+  cursor: pointer;
+}
+.user-menu .user-panel form {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.user-menu .user-panel label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.user-menu .user-panel input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #806e96;
+  border-radius: 3px;
+  background: #0e0b13;
+  color: inherit;
+  font: inherit;
+}
+.user-menu .user-panel button {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 20px;
+  border: 1px solid #efb850;
+  border-radius: 24px;
+  background: #efb850;
+  color: #0e0b13;
+  font: 600 18px var(--testo);
+}
+.user-menu .user-panel .user-leave {
+  border-color: #806e96;
+  background: transparent;
+  color: #e6dccb;
+}
+.user-menu .user-panel .user-leave:hover {
+  border-color: #efb850;
+}
+.user-menu .user-panel [role="status"] {
+  margin-top: 14px;
+  color: #efb850;
+}
+@media (max-width: 680px) {
+  .user-seal em {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .user-seal,
+  .user-seal b,
+  .user-seal svg {
+    transition: 220ms;
+  }
+  .user-panel {
+    animation: unroll 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .user-panel > * {
+    animation: settle 300ms 90ms backwards ease-out;
+  }
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 -60px);
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}

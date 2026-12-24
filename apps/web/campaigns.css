@@ -19,7 +19,7 @@
 }
 .atlas .identity {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   min-height: 76px;
   margin: 0;
   gap: 12px 24px;
@@ -31,11 +31,6 @@
   align-items: center;
   gap: 10px;
   font: 32px var(--titolo);
-}
-.atlas .account {
-  margin-left: auto;
-  color: var(--sage);
-  font-size: 14px;
 }
 .atlas button,
 .atlas :is(input, textarea, select) {
@@ -246,10 +241,6 @@
   }
 }
 @media (max-width: 680px) {
-  .atlas .account {
-    flex-basis: 100%;
-    order: 3;
-  }
   .atlas nav {
     flex-wrap: wrap;
     gap: 4px;
@@ -478,4 +469,7 @@
   .dice-tray button:enabled:active svg {
     transform: translateY(2px) rotate(160deg) scale(0.9);
   }
+}
+.atlas .atlas-title > button:only-child {
+  margin-left: auto;
 }

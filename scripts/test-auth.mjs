@@ -312,6 +312,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
         await expect(page.locator(".campaign > small")).toHaveText(role);
         await click("Le mie campagne");
       }
+      await click("Il tuo account");
       await click("Esci");
       await expect(page.locator('input[name="email"]')).toBeVisible();
       await page.close();

@@ -18,6 +18,8 @@ La sala è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche
 
 Ogni campagna è un arco piatto affacciato sul proprio paesaggio. L’ultima aperta sul dispositivo è la più grande, le altre le stanno accanto. Qui non c’è profondità né prospettiva: tutto il movimento resta sul piano del disegno. Il paesaggio dell’arco principale è sempre vivo, gli altri si animano quando li si indica, mentre la luce risale il bordo e compare il comando per entrare. Scegliere un arco lo riempie di luce e spegne gli altri. L’arco del codice di invito accende un segno per ogni carattere. Quello di una nuova campagna si costruisce pietra dopo pietra mentre se ne scrive il nome.
 
+In alto a destra di ogni pagina, anche al tavolo, un sigillo con l’iniziale apre il menu dell’utente (`user-menu.tsx`): indirizzo dell’account, password e uscita. Ogni nuova funzione legata all’utenza va lì, non nelle pagine delle campagne.
+
 I paesaggi sono vivi. `scene.ts` anima le illustrazioni con una maschera, `*-mask.png`, che indica nei tre canali vicinanza, acqua e luce. L’abbazia ha acqua, nebbia e lucciole, il bosco foglie che cadono, la torre pioggia e un fulmine quando la si tocca. La luce segue il puntatore. Una nuova illustrazione richiede la propria maschera. Usare immagini prive di segreti.
 
 ## Banco della campagna
