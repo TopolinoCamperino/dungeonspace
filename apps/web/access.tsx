@@ -470,16 +470,23 @@ function Lobby({
   useEffect(() => {
     let active = true,
       known = "",
-      reading = false;
+      reading = false,
+      stale = false;
     async function load() {
-      if (reading) return;
+      if (reading) {
+        // The answer on its way may already be old: read once more after it.
+        stale = true;
+        return;
+      }
       reading = true;
+      stale = false;
       const [campaigns, roles] = await Promise.all([
         db.from("campaigns").select("id,name,owner_id").order("name"),
         db.from("memberships").select("campaign_id,role,user_id"),
       ]);
       reading = false;
       if (!active) return;
+      if (stale) void load();
       pending(false);
       if (campaigns.error || roles.error) {
         // A passing failure does not empty a list already on screen.
