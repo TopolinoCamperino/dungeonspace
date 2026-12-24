@@ -10,7 +10,7 @@ L’ingresso è una sala ottagonale in 3D, costruita da `chamber.ts` senza illus
 
 La fiamma segue il puntatore o il dito e getta ombre vere. Ogni campo valido accende la ciotola di un guardiano e sfila una sbarra dal portone. I guardiani seguono la luce, si voltano mentre si scrive la password e tornano a guardare se la si mostra. Bussare sopra il modulo equivale a inviarlo. Un errore fa vacillare la fiamma. Dopo l’accesso la porta si apre e la si attraversa.
 
-La sala è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche da tastiera e con un lettore di schermo. Con movimento ridotto nulla si muove da solo e si entra subito. Senza WebGL rimane `chamber.jpg`, un’immagine della stessa sala: rifarla quando cambia la scena. Sui dispositivi lenti spariscono prima le ombre, poi scende la risoluzione, infine la scena si ferma.
+La sala è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche da tastiera e con un lettore di schermo. Con movimento ridotto nulla si muove da solo e si entra subito. Senza WebGL o senza scheda grafica rimane `chamber.jpg`, un’immagine della stessa sala: rifarla quando cambia la scena. Sui dispositivi lenti spariscono prima le ombre, poi scende la risoluzione, infine la scena si ferma.
 
 ## Campagne
 

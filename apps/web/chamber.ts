@@ -242,12 +242,11 @@ void main() {
 }`,
 };
 
-export function createChamber(canvas: HTMLCanvasElement) {
-  const renderer = new WebGLRenderer({
-    canvas,
-    antialias: false,
-    powerPreference: "low-power",
-  });
+export function createChamber(
+  canvas: HTMLCanvasElement,
+  context: WebGL2RenderingContext,
+) {
+  const renderer = new WebGLRenderer({ canvas, context });
   renderer.shadowMap.enabled = true;
   const scene = new Scene();
   scene.background = new Color("#08060c");

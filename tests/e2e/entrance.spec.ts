@@ -83,12 +83,34 @@ test("la password si può mostrare e torna nascosta cambiando modalità", async 
   await expect(password).toHaveAttribute("type", "password");
 });
 
-for (const reducedMotion of ["no-preference", "reduce"] as const)
-  test(`bussare alla porta accompagna nell’ingresso (${reducedMotion})`, async ({
+// Test browsers draw without a graphics card, where visitors get the still
+// picture. The "sala 3D" case lifts that limit, in a small window, to walk
+// through the real room.
+for (const scene of ["immagine fissa", "movimento ridotto", "sala 3D"])
+  test(`bussare alla porta accompagna nell’ingresso (${scene})`, async ({
     page,
+    browserName,
   }) => {
-    await page.emulateMedia({ reducedMotion });
-    await page.setViewportSize({ width: 1586, height: 992 });
+    // Only Chromium is sure to offer WebGL without a screen.
+    const room = scene === "sala 3D" && browserName === "chromium";
+    // Drawing on the processor takes seconds per step on a shared runner.
+    const patience = { timeout: room ? 25_000 : 5_000 };
+    if (room) test.setTimeout(90_000);
+    if (scene === "movimento ridotto")
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    if (room)
+      await page.addInitScript(() => {
+        const type = WebGL2RenderingContext.prototype;
+        const original = type.getParameter;
+        type.getParameter = function (name: number) {
+          const value = original.call(this, name);
+          return typeof value === "string" &&
+            /swiftshader|llvmpipe/i.test(value)
+            ? "Test GPU"
+            : value;
+        };
+      });
+    await page.setViewportSize({ width: 640, height: 700 });
     let logins = 0;
     await page.route("https://ds-test.supabase.co/**", (route) => {
       if (!route.request().url().includes("/token"))
@@ -108,19 +130,25 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
     await page.goto("/access");
     const email = page.getByLabel("Email", { exact: true });
     await expect(email).toBeVisible();
+    if (room)
+      await expect(page.locator(".threshold canvas.ready")).toHaveCount(
+        1,
+        patience,
+      );
     // Knocking on the door above the form: it asks for what is missing, then submits.
-    await page.mouse.click(793, 230);
-    await expect(email).toBeFocused();
+    await page.mouse.click(320, 120);
+    await expect(email).toBeFocused(patience);
     await email.fill("test@example.test");
-    await page.mouse.click(793, 230);
+    await page.mouse.click(320, 120);
     const password = page.getByLabel("Password", { exact: true });
-    await expect(password).toBeFocused();
+    await expect(password).toBeFocused(patience);
     expect(logins).toBe(0);
     await password.fill("prova-per-test");
-    await page.mouse.click(793, 230);
+    await page.mouse.click(320, 120);
     const create = page.getByRole("button", { name: "Nuova campagna" });
-    await expect(create).toBeVisible();
-    await expect(page.locator(".threshold")).toHaveCount(0);
+    await expect(create).toBeVisible(patience);
+    if (room) await expect(page.locator(".threshold.leaving")).toHaveCount(1);
+    await expect(page.locator(".threshold")).toHaveCount(0, patience);
     await create.click();
     expect(logins).toBe(1);
   });
