@@ -1,5 +1,10 @@
 import { modifier, type Fields } from "./creation";
-import { wearArmor, type BookChoice } from "./sheet-library";
+import {
+  importChoice,
+  wearArmor,
+  type BookChoice,
+  type BookRef,
+} from "./sheet-library";
 
 export const ancestry: Record<string, Record<string, string>> = {
   Dragonide: {
@@ -58,6 +63,8 @@ export type Item = {
 
   weight?: number;
   ac?: number;
+  /** Strength an armor needs. */
+  strength?: number;
   martial: boolean;
   properties: string[];
   dice?: string;
@@ -73,6 +80,7 @@ export function itemFacts(
 
     weight: typeof record.weight === "number" ? record.weight : undefined,
     ac: typeof record.ac === "number" ? record.ac : undefined,
+    strength: Number(record.strength) || undefined,
     martial: record.weaponCategory === "martial",
     properties: Array.isArray(record.property)
       ? record.property.map((p) => String(p).split("|")[0])
@@ -181,4 +189,66 @@ export function coins(copper: number) {
     Argento: String(Math.floor((copper % 100) / 10)),
     Rame: String(copper % 10),
   };
+}
+
+type Load = { name: string; quantity: number };
+export type ReadRecord = (entry: string) => Promise<Record<string, unknown>>;
+export function kitEntry<T extends BookChoice>(index: T[], name: string) {
+  return index.find(
+    (r) =>
+      ["baseitem", "item", "tool", "weapon", "armor"].includes(r.category) &&
+      r.label.toLowerCase() === name.toLowerCase(),
+  );
+}
+/** Replaces inventory, weapons and coins with those of the chosen kits. */
+export async function outfit(
+  fields: Fields,
+  library: BookRef[],
+  kit: { items: Load[]; copper: number },
+  index: BookChoice[],
+  read: ReadRecord,
+) {
+  const quantities = new Map<string, Load>();
+  for (const item of kit.items) {
+    const key = item.name.toLowerCase();
+    const previous = quantities.get(key);
+    quantities.set(key, {
+      name: item.name,
+      quantity: item.quantity + (previous?.quantity ?? 0),
+    });
+  }
+  const resolved = await Promise.all(
+    Array.from(quantities.values()).map(async ({ name, quantity }) => {
+      const choice = kitEntry(index, name);
+      return {
+        name,
+        quantity,
+        choice,
+        record: choice ? await read(choice.entry) : undefined,
+      };
+    }),
+  );
+  let next: Fields = {
+    ...fields,
+    ...coins(kit.copper),
+    Equipaggiamento: "",
+    "Armatura indossata": "",
+    Scudo: "",
+  };
+  for (const key of Object.keys(next))
+    if (key.startsWith("Arma o trucchetto ")) delete next[key];
+  const items = new Map<string, Item>();
+  for (const { name, quantity, choice, record } of resolved) {
+    if (choice && record) {
+      items.set(choice.label, { ...itemFacts(choice, record), quantity });
+      const imported = importChoice(next, library, choice, record);
+      next = imported.fields;
+      library = imported.library;
+    } else
+      next.Equipaggiamento = [next.Equipaggiamento, name]
+        .filter(Boolean)
+        .join("\n");
+    if (quantity > 1) next.Equipaggiamento += " × " + quantity;
+  }
+  return { fields: next, library, items };
 }

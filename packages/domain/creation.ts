@@ -22,6 +22,18 @@ export const skills: Record<string, string> = {
   Intrattenere: cha,
   Persuasione: cha,
 };
+/** Chosen besides the common one. */
+export const languages = [
+  "Comune gestuale",
+  "Draconico",
+  "Elfico",
+  "Gigante",
+  "Gnomesco",
+  "Goblin",
+  "Halfling",
+  "Nanico",
+  "Orchesco",
+];
 type ClassRule = {
   names: string[];
   die: number;
@@ -518,6 +530,17 @@ export function modifier(f: Fields, stat: string) {
 }
 export function classSkillCount(rule?: ClassRule) {
   return rule?.names[0]==="Ladro"?4:["Bardo","Ranger"].includes(rule?.names[0]??"")?3:2;
+}
+/** Weapon masteries at level 1. */
+export function masteryCount(rule?: ClassRule) {
+  const count: Record<string, number> = {
+    Guerriero: 3,
+    Barbaro: 2,
+    Ladro: 2,
+    Paladino: 2,
+    Ranger: 2,
+  };
+  return count[rule?.names[0] ?? ""] ?? 0;
 }
 export function training(f: Fields) {
   const level = Number(f.Livello);

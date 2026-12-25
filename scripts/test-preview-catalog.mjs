@@ -410,6 +410,47 @@ try {
   );
   if (packs) {
     await page.getByText("Schede personaggio", { exact: true }).click();
+    const drawing = performance.now();
+    await page.getByRole("button", { name: "Personaggio casuale" }).click();
+    const drawn = page.getByRole("dialog", { name: "Nuovo personaggio" });
+    await expect(
+      drawn.getByRole("heading", { name: "Riepilogo e scheda" }),
+    ).toBeVisible({ timeout: 30000 });
+    console.log(
+      "Personaggio casuale in",
+      Math.round(performance.now() - drawing),
+      "ms",
+    );
+    const continues = drawn.getByRole("button", {
+      name: "Continua",
+      exact: true,
+    });
+    const complete = async () => {
+      await expect(
+        drawn.getByRole("heading", { name: "Riepilogo e scheda" }),
+      ).toBeVisible();
+      await expect(drawn.locator(".review-missing")).toHaveCount(0);
+    };
+    await complete();
+    const again = drawn.getByRole("button", { name: "Genera un altro" });
+    await again.click();
+    await expect(again).toBeEnabled({ timeout: 30000 });
+    await complete();
+    // The draft goes on as if it had been made by hand, step after step.
+    await drawn.getByRole("button", { name: "Vai a Classe" }).click();
+    for (let i = 0; i < 9 && (await continues.count()); i++)
+      await continues.click();
+    await complete();
+    expect(
+      await drawn.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    await drawn.getByRole("button", { name: "Salva scheda" }).click();
+    await page.getByRole("button", { name: "Chiudi scheda" }).click();
+    expect(saved.data.abilities.base).toHaveLength(6);
+    expect(saved.data.fields.Nome).toBeTruthy();
+    expect(saved.data.fields.PF).toBe(saved.data.fields["PF massimi"]);
+    expect(saved.data.fields["Armi impugnate"]).toBeTruthy();
+    console.log("OK personaggio casuale salvato", saved.data.fields.Classe);
     await page
       .getByRole("button", { name: "Nuova scheda", exact: true })
       .click();
@@ -539,6 +580,33 @@ try {
     await dialog.getByLabel("Nome",{exact:true}).fill("Brina");
     await next();
     await expect(dialog.locator(".review-missing")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
+    // The Wayfarer owns a gaming set without being trained in it.
+    await page.getByRole("button", { name: "Nuova scheda", exact: true }).click();
+    await choose("Classe", "Rogue");
+    await next();
+    await choose("Specie", "Dwarf");
+    await next();
+    await choose("Background", "Wayfarer");
+    for (let i = 0; i < 5; i++) {
+      await next();
+      if (
+        await dialog.getByRole("group", { name: "Dotazione background" }).count()
+      )
+        break;
+    }
+    const wayfarer = dialog.getByRole("group", { name: "Dotazione background" });
+    await dialog
+      .getByRole("group", { name: "Dotazione classe" })
+      .getByRole("radio")
+      .first()
+      .check();
+    await wayfarer.getByRole("radio").first().check();
+    await expect(dialog.getByText("Dotazioni applicate")).toBeVisible();
+    await expect(menu("Oggetto a scelta").locator("option")).toHaveCount(4);
+    await menu("Oggetto a scelta").selectOption("Playing Cards");
+    await expect(dialog.getByText(/Playing Cards[^/]* mo ·/)).toBeVisible();
+    await expect(dialog.getByText("Dotazioni applicate")).toBeVisible();
     await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
     await page.getByRole("button",{name:"Nuova scheda",exact:true}).click();
     await choose("Classe","Wizard");

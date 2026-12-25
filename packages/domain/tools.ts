@@ -101,3 +101,73 @@ export function toolChoices(rows: Row[], sources: Source[], fields: Fields) {
     shared: slots.filter((s) => s.shared && s.value).length,
   };
 }
+
+type Slots = ReturnType<typeof toolChoices>["slots"];
+const kitTypes: Record<string, string[]> = {
+  toolArtisan: ["AT"],
+  instrumentMusical: ["INS"],
+  setGaming: ["GS"],
+  instrumentMusical_toolArtisan: ["INS", "AT"],
+};
+const isKind = (name: string, type: unknown) =>
+  Object.hasOwn(kitTypes, name) &&
+  kitTypes[name].includes(String(type).split("|")[0]);
+/** The item picked for a kit that gives one without training in it. */
+export const kitPick = (category: string) => "Oggetto dotazione · " + category;
+/**
+ * What a kit can give where it only names a kind of tool and the source does
+ * not train in it, as the gaming set of the Wayfarer. Otherwise it is empty,
+ * and the kit follows the tool chosen among the proficiencies.
+ */
+export function looseItems<T extends Row>(
+  name: string,
+  category: string,
+  slots: Slots,
+  rows: T[],
+) {
+  const trained = slots.some(
+    (t) =>
+      t.source.category === category &&
+      t.options.some((o) => isKind(name, o.type)),
+  );
+  if (trained) return [];
+  // Among the instruments, only the common ones and not the magic items.
+  return rows.filter(
+    (r) =>
+      isKind(name, r.itemType) &&
+      r.category !== "itemGroup" &&
+      (r.category === "baseitem" || !String(r.itemType).startsWith("INS")),
+  );
+}
+/** The item meant by a kit, or nothing while its tool is to be chosen. */
+export function kitItem(
+  name: string,
+  category: string,
+  slots: Slots,
+  rows: Row[],
+  fields: Fields,
+) {
+  if (!Object.hasOwn(kitTypes, name)) return name;
+  const loose = looseItems(name, category, slots, rows);
+  if (loose.length)
+    return (
+      loose.find((r) => r.label === fields[kitPick(category)]) ?? loose[0]
+    ).label;
+  return (
+    slots.find(
+      (t) =>
+        t.source.category === category &&
+        t.options.some((o) => o.name === t.value && isKind(name, o.type)),
+    )?.value || ""
+  );
+}
+/** The choices a kit depends on. When they change it has to be taken again. */
+export function kitKey(fields: Fields, slots: Slots) {
+  return [
+    fields.Classe,
+    fields.Background,
+    ...slots
+      .filter((t) => ["class", "background"].includes(t.source.category))
+      .map((t) => t.value),
+  ].join(" · ");
+}
