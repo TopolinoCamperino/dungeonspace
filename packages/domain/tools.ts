@@ -109,6 +109,14 @@ const kitTypes: Record<string, string[]> = {
   setGaming: ["GS"],
   instrumentMusical_toolArtisan: ["INS", "AT"],
 };
+/** Whether an item is of the kind that a kit names. */
+export function ofKitType(name: string, row: Row) {
+  return (
+    Object.hasOwn(kitTypes, name) &&
+    row.category !== "itemGroup" &&
+    kitTypes[name].includes(String(row.itemType).split("|")[0])
+  );
+}
 /** The tool chosen where a kit only names a kind of tool. */
 export function kitItem(name: string, category: string, slots: Slots) {
   if (!Object.hasOwn(kitTypes, name)) return name;

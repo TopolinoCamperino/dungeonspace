@@ -179,6 +179,23 @@ test("lo stesso caso produce lo stesso personaggio, uno diverso lo cambia", asyn
   expect(other.fields).not.toEqual(one.fields);
 });
 
+test("un set da gioco dato senza competenza entra nella dotazione", async () => {
+  const soldier = records.get("background/Soldier")!;
+  const { toolProficiencies } = soldier;
+  delete soldier.toolProficiencies;
+  const made = await randomCharacter(
+    {
+      ...books,
+      rows: rows.filter((r) => r.label !== "Sage" && r.label !== "Wizard"),
+    },
+    {},
+    seeded(4),
+  );
+  soldier.toolProficiencies = toolProficiencies;
+  expect(made.fields.Equipaggiamento).toContain("Dice Set");
+  expect(made.fields.Strumenti).toBe("");
+});
+
 test("un mago ha libro, preparazioni e trucchetti al completo", async () => {
   const onlyWizard = {
     ...books,

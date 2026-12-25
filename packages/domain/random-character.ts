@@ -49,7 +49,7 @@ import {
   type BookChoice,
   type BookRef,
 } from "./sheet-library";
-import { kitItem, kitKey, toolChoices } from "./tools";
+import { kitItem, kitKey, ofKitType, toolChoices } from "./tools";
 
 export type IndexRow = BookChoice &
   OptionRules & {
@@ -333,23 +333,20 @@ export async function randomCharacter(
     const offered = kits(
       sources.find((s) => s.category === category)?.startingEquipment,
     );
+    // The Wayfarer owns a gaming set without being trained in it, so there is
+    // no choice of tool to follow.
+    const named = (name: string) =>
+      kitItem(name, category, tools().slots) ||
+      pick(rows.filter((r) => ofKitType(name, r))).label;
     const found = offered
       .filter((kit) => kit.items.length)
       .map((kit) => ({
         ...kit,
         items: kit.items.map((item) => ({
           ...item,
-          name: kitItem(item.name, category, tools().slots),
+          name: named(item.name),
         })),
       }));
-    const vague = found.find((kit) => kit.items.some((item) => !item.name));
-    if (vague || !found.length)
-      throw Error(
-        "Dotazione non risolta · " +
-          [category, cls.label, origin.label, fields.Strumenti].join(" · ") +
-          " · " +
-          offered.map((kit) => kit.id + " " + kit.label).join(" / "),
-      );
     const rated = await Promise.all(
       found.map(async (kit) => {
         const content = kitRows(kit.items);
