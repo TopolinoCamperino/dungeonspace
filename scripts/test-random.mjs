@@ -9,7 +9,7 @@ globalThis.fetch = async (url) =>
     readFileSync(
       url === "/catalog.json"
         ? "dist/catalog.json"
-        : ".local/books/" + url.slice("/catalog-data/".length),
+        : ".local/books/" + url.slice("/catalog-data/".length) + ".json",
     ),
   );
 const load = async (path) => (await runnerImport(path)).module;
@@ -41,17 +41,29 @@ const rules = async (links) =>
   (await Promise.all(links.map((l) => rule(JSON.stringify(l))))).flat();
 const total = Number(process.argv[2] ?? 200);
 const seen = { Classe: new Set(), Specie: new Set(), Background: new Set() };
-for (let seed = 1; seed <= total; seed++) {
-  const made = await randomCharacter(
-    { rows, rules, read },
-    { "Unità di misura": "ft" },
-    seeded(seed),
-  );
-  const { fields } = made;
-  const who = [seed, fields.Classe, fields.Specie, fields.Background].join(" ");
-  assert.deepEqual(problems(made, rows), [], who);
-  for (const [name, values] of Object.entries(seen)) values.add(fields[name]);
-}
+// Every failure is listed at once: the manuals are at hand only in the CI.
+const failures = [];
+for (let seed = 1; seed <= total; seed++)
+  try {
+    const made = await randomCharacter(
+      { rows, rules, read },
+      { "Unità di misura": "ft" },
+      seeded(seed),
+    );
+    const { fields } = made;
+    const found = problems(made, rows);
+    if (found.length)
+      failures.push(
+        [seed, fields.Classe, fields.Specie, fields.Background, ...found].join(
+          " · ",
+        ),
+      );
+    for (const [name, values] of Object.entries(seen)) values.add(fields[name]);
+  } catch (error) {
+    failures.push(seed + " · " + error.stack);
+  }
+console.log(failures.slice(0, 40).join("\n"));
+assert.equal(failures.length, 0, "Personaggi casuali da correggere");
 assert.equal(seen.Classe.size, 13);
 assert.equal(seen.Specie.size, 10);
 assert.equal(seen.Background.size, 16);
