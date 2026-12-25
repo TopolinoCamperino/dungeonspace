@@ -101,3 +101,34 @@ export function toolChoices(rows: Row[], sources: Source[], fields: Fields) {
     shared: slots.filter((s) => s.shared && s.value).length,
   };
 }
+
+type Slots = ReturnType<typeof toolChoices>["slots"];
+const kitTypes: Record<string, string[]> = {
+  toolArtisan: ["AT"],
+  instrumentMusical: ["INS"],
+  setGaming: ["GS"],
+  instrumentMusical_toolArtisan: ["INS", "AT"],
+};
+/** The tool chosen where a kit only names a kind of tool. */
+export function kitItem(name: string, category: string, slots: Slots) {
+  if (!Object.hasOwn(kitTypes, name)) return name;
+  return (
+    slots.find(
+      (t) =>
+        t.source.category === category &&
+        t.options.some(
+          (o) => o.name === t.value && kitTypes[name].includes(o.type),
+        ),
+    )?.value || ""
+  );
+}
+/** The choices a kit depends on. When they change it has to be taken again. */
+export function kitKey(fields: Fields, slots: Slots) {
+  return [
+    fields.Classe,
+    fields.Background,
+    ...slots
+      .filter((t) => ["class", "background"].includes(t.source.category))
+      .map((t) => t.value),
+  ].join(" · ");
+}

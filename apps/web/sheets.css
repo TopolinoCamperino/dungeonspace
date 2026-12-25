@@ -255,6 +255,13 @@
   border-top: 1px solid #4a3c5e;
   padding-top: 12px;
 }
+.draw-character {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
 .sheet-wizard-actions .sheet-primary {
   margin-inline-start: auto;
 }

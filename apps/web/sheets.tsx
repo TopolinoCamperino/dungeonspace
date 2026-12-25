@@ -1,20 +1,24 @@
 import { Relic } from "./relics";
 import { Figure } from "./figure";
 import { tilt } from "./tilt";
-import { toolChoices } from "../../packages/domain/tools";
+import {
+  kitItem,
+  kitKey as kitKeyOf,
+  toolChoices,
+} from "../../packages/domain/tools";
 import {
   kits,
-  coins,
   ancestry,
   traits,
   equipment,
-  itemFacts,
+  outfit,
   type Item,
 } from "../../packages/domain/level-one";
 import { Portrait } from "./portrait";
 import { characterOptions } from "../../packages/domain/character-options";
 import { readCharacters, readSheets, useSheetWindows } from "./sheet-window";
 import { guidance, type Source } from "../../packages/domain/guidance";
+import { randomCharacter } from "../../packages/domain/random-character";
 import { ScoreBuilder } from "./score-builder";
 import {
   allocation,
@@ -60,6 +64,7 @@ import {
   classSkillCount,
   classes,
   initialValues,
+  masteryCount,
   rankKey,
   speciesRules,
   lookup,
@@ -116,6 +121,21 @@ function fresh(uid: string): Sheet {
     },
   };
 }
+/** The linked entries whose rules guide the choices. */
+const keyOfRules = (links: BookRef[]) =>
+  JSON.stringify(
+    links.filter((r) =>
+      [
+        "class",
+        "subclass",
+        "race",
+        "background",
+        "feat",
+        "optionalfeature",
+      ].includes(r.category),
+    ),
+  );
+const readRecord = async (entry: string) => (await readDetail(entry)).record;
 const steps = [
   "Classe",
   "Specie",
@@ -176,6 +196,8 @@ export function Sheets({
   const cid = place(sheet);
   const jumpTarget = useRef<number | undefined>(undefined);
   const [visited, visit] = useState<number[]>([]);
+  const [drawn, draw] = useState(false),
+    [drawing, setDrawing] = useState(false);
   const [toolRows, setTools] = useState<Awaited<ReturnType<typeof sheetIndex>>>(
     [],
   );
@@ -285,18 +307,7 @@ export function Sheets({
     learned,
     catalog?.cid === cid ? catalog.levels : new Map(),
   );
-  const rulesKey = JSON.stringify(
-    links.filter((r) =>
-      [
-        "class",
-        "subclass",
-        "race",
-        "background",
-        "feat",
-        "optionalfeature",
-      ].includes(r.category),
-    ),
-  );
+  const rulesKey = keyOfRules(links);
   const [loaded, setLoaded] = useState<{
     key: string;
     rows: Source[] | null;
@@ -462,31 +473,9 @@ export function Sheets({
   };
   const classKits = kitsFor("class", rule?.gold ?? 0),
     backgroundKits = kitsFor("background", 50);
-  const kitKey = [
-    fields.Classe,
-    fields.Background,
-    ...tools.slots
-      .filter((t) => ["class", "background"].includes(t.source.category))
-      .map((t) => t.value),
-  ].join(" · ");
-  function kitName(name: string, category: string) {
-    const type: Record<string, string[]> = {
-      toolArtisan: ["AT"],
-      instrumentMusical: ["INS"],
-      setGaming: ["GS"],
-      instrumentMusical_toolArtisan: ["INS", "AT"],
-    };
-    if (!Object.hasOwn(type, name)) return name;
-    return (
-      tools.slots.find(
-        (t) =>
-          t.source.category === category &&
-          t.options.some(
-            (o) => o.name === t.value && type[name].includes(o.type),
-          ),
-      )?.value || ""
-    );
-  }
+  const kitKey = kitKeyOf(fields, tools.slots);
+  const kitName = (name: string, category: string) =>
+    kitItem(name, category, tools.slots);
   async function takeKits(name: string, id: string) {
     if (!sheet) return;
     const updated = { ...fields, [name]: id, "Dotazione applicata": "" };
@@ -510,62 +499,19 @@ export function Sheets({
         warn("Scegli prima lo strumento della dotazione in Competenze.");
         return;
       }
-      const quantities = new Map<string, { name: string; quantity: number }>();
-      for (const item of items) {
-        const key = item.name.toLowerCase();
-        const previous = quantities.get(key);
-        quantities.set(key, {
-          name: item.name,
-          quantity: item.quantity + (previous?.quantity ?? 0),
-        });
-      }
-      const index = await sheetIndex();
-      const resolved = await Promise.all(
-        Array.from(quantities.values()).map(async ({ name, quantity }) => {
-          const choice = index.find(
-            (r) =>
-              ["baseitem", "item", "tool", "weapon", "armor"].includes(
-                r.category,
-              ) && r.label.toLowerCase() === name.toLowerCase(),
-          );
-          return {
-            name,
-            quantity,
-            choice,
-            record: choice
-              ? (await readDetail(choice.entry)).record
-              : undefined,
-          };
-        }),
+      const taken = await outfit(
+        { ...updated, "Dotazione applicata": complete ? kitKey : "" },
+        links.filter((link) => !inventory.current.has(link.label)),
+        {
+          items,
+          copper: selected.reduce((sum, kit) => sum + (kit?.copper ?? 0), 0),
+        },
+        await sheetIndex(),
+        readRecord,
       );
-      let next: Fields = {
-        ...updated,
-        ...coins(selected.reduce((sum, kit) => sum + (kit?.copper ?? 0), 0)),
-        "Dotazione applicata": complete ? kitKey : "",
-        Equipaggiamento: "",
-        "Armatura indossata": "",
-        Scudo: "",
-        CA: suggestions(fields).CA,
-      };
-      for (const key of Object.keys(next))
-        if (key.startsWith("Arma o trucchetto ")) delete next[key];
-      let library = links.filter((link) => !inventory.current.has(link.label));
-      inventory.current.clear();
-      for (const { name, quantity, choice, record } of resolved) {
-        if (choice && record) {
-          inventory.current.set(choice.label, {
-            ...itemFacts(choice, record),
-            quantity,
-          });
-          const imported = importChoice(next, library, choice, record);
-          next = imported.fields;
-          library = imported.library;
-        } else
-          next.Equipaggiamento = [next.Equipaggiamento, name]
-            .filter(Boolean)
-            .join("\n");
-        if (quantity > 1) next.Equipaggiamento += " × " + quantity;
-      }
+      inventory.current = taken.items;
+      const next = { ...taken.fields, CA: suggestions(fields).CA };
+      const { library } = taken;
       edit((current) =>
         current?.sheet_id === sheet.sheet_id
           ? {
@@ -615,13 +561,7 @@ export function Sheets({
     .map((_, i) => i)
     .filter((i) => i !== 6 || hasMagic || step === 6);
   const position = route.indexOf(step);
-  const masteryCount =
-    (
-      { Guerriero: 3, Barbaro: 2, Ladro: 2, Paladino: 2, Ranger: 2 } as Record<
-        string,
-        number
-      >
-    )[rule?.names[0] || ""] || 0;
+  const masteries = masteryCount(rule);
   const modeControl = (
     <>
       <label>
@@ -759,16 +699,16 @@ export function Sheets({
       missing[4].push("Due lingue oltre al Comune");
     if (
       hasLibrary &&
-      masteryCount &&
+      masteries &&
       new Set(
         (fields["Maestrie nelle armi"] || "")
           .toLowerCase()
           .split(/[,;\n]/)
           .map((s) => s.trim())
           .filter(Boolean),
-      ).size !== masteryCount
+      ).size !== masteries
     )
-      missing[5].push("Maestrie nelle armi · " + masteryCount);
+      missing[5].push("Maestrie nelle armi · " + masteries);
     for (const key of castingChoices) if (!fields[key]) missing[6].push(key);
     if (guiding && fields["Dotazione applicata"] !== kitKey)
       missing[7].push("Applica le dotazioni di classe e background");
@@ -969,7 +909,7 @@ export function Sheets({
         stage={stage}
         creating={creating}
         wizardBook={!!rule?.bookSize}
-        masteryCount={masteryCount}
+        masteryCount={masteries}
         section={section}
         guide={guide}
         setOption={(name, value) =>
@@ -1232,6 +1172,7 @@ export function Sheets({
   }
   function start() {
     visit([]);
+    draw(false);
     inventory.current.clear();
     setBackground(undefined);
     warn("");
@@ -1239,6 +1180,42 @@ export function Sheets({
     setScores(undefined);
     go(0);
     edit(fresh(uid));
+  }
+  /** A whole character at once, shown in the summary before saving it. */
+  async function randomize() {
+    if (busy) return;
+    wait(true);
+    setDrawing(true);
+    warn("");
+    try {
+      const blank = fresh(uid);
+      const rows = await sheetIndex();
+      const made = await randomCharacter(
+        { rows, rules: characterRules, read: readRecord },
+        blank.data.fields,
+      );
+      // Same state as after going through every step by hand.
+      inventory.current = made.items;
+      previous.current = made.derived;
+      setTools(rows);
+      setLoaded({ key: keyOfRules(made.library), rows: made.sources });
+      setBackground(made.extraBackground);
+      setScores(made.scores);
+      visit(steps.map((_, i) => i));
+      draw(true);
+      go(steps.length - 1);
+      edit({
+        ...blank,
+        player: sheet?.player ?? uid,
+        data: { ...blank.data, fields: made.fields, library: made.library },
+      });
+      if (dialog.current) dialog.current.scrollTop = 0;
+    } catch {
+      warn("Generazione non riuscita. Controlla la connessione e riprova.");
+    } finally {
+      setDrawing(false);
+      wait(false);
+    }
   }
   async function save(draft: Sheet, motive: FormDataEntryValue | null) {
     if (busy || waiting) return;
@@ -1557,6 +1534,15 @@ export function Sheets({
           <button type="button" className="sheet-primary" onClick={start}>
             {desk ? "Nuova scheda" : "Nuovo personaggio"}
           </button>
+          {hasLibrary && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void randomize()}
+            >
+              {drawing ? "Generazione in corso…" : "Personaggio casuale"}
+            </button>
+          )}
           {!desk && known && !list.length && (
             <p>
               Non hai ancora personaggi. Creane uno adesso, oppure quando entri
@@ -1814,6 +1800,17 @@ export function Sheets({
             <fieldset key={step} disabled={busy} className="wizard-step">
               {step === 0 && (
                 <>
+                  {hasLibrary && !visited.length && (
+                    <div className="draw-character">
+                      <button type="button" onClick={() => void randomize()}>
+                        {drawing ? "Generazione in corso…" : "Genera a caso"}
+                      </button>
+                      <small>
+                        Crea subito una scheda completa. Potrai rivederla prima
+                        di salvare.
+                      </small>
+                    </div>
+                  )}
                   {libraryPicker("identity")}
                   {rule && (
                     <p>
@@ -2203,6 +2200,17 @@ export function Sheets({
               )}
               {step === 9 && (
                 <>
+                  {drawn && (
+                    <div className="draw-character">
+                      <button type="button" onClick={() => void randomize()}>
+                        {drawing ? "Generazione in corso…" : "Genera un altro"}
+                      </button>
+                      <small>
+                        Sostituisce tutta la bozza. Per cambiare solo una scelta
+                        usa i passaggi in alto.
+                      </small>
+                    </div>
+                  )}
                   {(strict || guiding) &&
                     outstanding().some((items) => items.length > 0) && (
                       <p role="alert" className="review-missing">

@@ -4,6 +4,7 @@ import { stats } from "../../packages/domain/sheet";
 import {
   calculated,
   checkBonus,
+  languages,
   rankKey,
   saveKey,
   skills,
@@ -353,17 +354,6 @@ export function SheetDetails({
     case "languages":
       if (lockFeats) {
         const selected = (fields.Linguaggi || "Comune").split(", ");
-        const languages = [
-          "Comune gestuale",
-          "Draconico",
-          "Elfico",
-          "Gigante",
-          "Gnomesco",
-          "Goblin",
-          "Halfling",
-          "Nanico",
-          "Orchesco",
-        ];
         return (
           <>
             <p>Lingue · Comune e altre due a scelta</p>

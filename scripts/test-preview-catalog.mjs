@@ -410,6 +410,47 @@ try {
   );
   if (packs) {
     await page.getByText("Schede personaggio", { exact: true }).click();
+    const drawing = performance.now();
+    await page.getByRole("button", { name: "Personaggio casuale" }).click();
+    const drawn = page.getByRole("dialog", { name: "Nuovo personaggio" });
+    await expect(
+      drawn.getByRole("heading", { name: "Riepilogo e scheda" }),
+    ).toBeVisible({ timeout: 30000 });
+    console.log(
+      "Personaggio casuale in",
+      Math.round(performance.now() - drawing),
+      "ms",
+    );
+    const continues = drawn.getByRole("button", {
+      name: "Continua",
+      exact: true,
+    });
+    const complete = async () => {
+      await expect(
+        drawn.getByRole("heading", { name: "Riepilogo e scheda" }),
+      ).toBeVisible();
+      await expect(drawn.locator(".review-missing")).toHaveCount(0);
+    };
+    await complete();
+    const again = drawn.getByRole("button", { name: "Genera un altro" });
+    await again.click();
+    await expect(again).toBeEnabled({ timeout: 30000 });
+    await complete();
+    // The draft goes on as if it had been made by hand, step after step.
+    await drawn.getByRole("button", { name: "Vai a Classe" }).click();
+    for (let i = 0; i < 9 && (await continues.count()); i++)
+      await continues.click();
+    await complete();
+    expect(
+      await drawn.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    await drawn.getByRole("button", { name: "Salva scheda" }).click();
+    await page.getByRole("button", { name: "Chiudi scheda" }).click();
+    expect(saved.data.abilities.base).toHaveLength(6);
+    expect(saved.data.fields.Nome).toBeTruthy();
+    expect(saved.data.fields.PF).toBe(saved.data.fields["PF massimi"]);
+    expect(saved.data.fields["Armi impugnate"]).toBeTruthy();
+    console.log("OK personaggio casuale salvato", saved.data.fields.Classe);
     await page
       .getByRole("button", { name: "Nuova scheda", exact: true })
       .click();

@@ -24,6 +24,16 @@ Il modello di riferimento è la [scheda 2024](https://media.dndbeyond.com/compen
 - Verificare insieme al master le scelte di classe e specie, le lingue, l’equipaggiamento e le magie. Le indicazioni nel riepilogo permettono di tornare ai passaggi incompleti. Il tavolo può usare varianti e correzioni manuali. La scelta della sottoclasse si apre alla prima capacità di sottoclasse indicata nella progressione. Le 13 classi attuali la ottengono al livello 3. Avanzamento guidato e multiclasse restano fuori ambito.
 - Il giocatore assegnatario e il master modificano i valori nella campagna. Svuotare un totale personalizzato di prova, percezione o magia ripristina il calcolo. Registrare il motivo per salvare una nuova revisione. Sul tavolo, “Scheda completa e tiri” mostra le stesse quattro pagine e permette tiri locali di abilità e salvezza.
 
+### Personaggio casuale
+
+«Personaggio casuale», accanto a «Nuovo personaggio» e «Nuova scheda», genera in un clic una scheda completa di livello 1 e apre il riepilogo. «Genera a caso» fa lo stesso dal primo passaggio, anche quando si crea il personaggio per accettare un invito. «Genera un altro» sostituisce la bozza. Nulla viene salvato finché non si sceglie «Salva scheda». Ogni scelta si può cambiare tornando ai passaggi.
+
+- **Coerenza.** Il background aumenta la caratteristica principale della classe. Bonus, abilità, dotazione, stile e maestrie seguono i punti di forza del personaggio. Nome, età, corporatura e prima lingua seguono la specie, la storia segue il background.
+- **Pronto a giocare.** Armatura e scudo sono indossati se c’è l’addestramento, un’arma è impugnata, gli incantesimi del giorno sono preparati. PF, slot e usi delle capacità di classe sono al massimo.
+- **Opzioni.** Tutte le 13 classi, con specie, background e talenti del solo Manuale del Giocatore: sono quelli di cui la scheda calcola gli effetti. Lo stile Difesa è escluso perché il suo bonus alla CA va aggiunto a mano.
+
+Il pulsante compare solo nelle build con i manuali. `pnpm test:library` genera 200 personaggi dai manuali veri e li controlla con le stesse regole della creazione guidata.
+
 ### Scelte e cancellazione
 
 Le abilità già assegnate non consumano le scelte di classe. I menu degli strumenti seguono le fonti selezionate. Skilled concede tre scelte complessive tra abilità e strumenti. Provare un Umano Guerriero per controllare i due menu distinti di talento e stile. I passaggi già raggiunti sono cliccabili. Cambiare un’origine richiede di riesaminare i passaggi successivi.
