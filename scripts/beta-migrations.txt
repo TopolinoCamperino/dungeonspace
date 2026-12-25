@@ -31,3 +31,4 @@
 20261222010000_ability_scores.sql
 20261224010000_delete_sheet.sql
 20261224190000_free_characters.sql
+20261225190000_reset_players.sql
