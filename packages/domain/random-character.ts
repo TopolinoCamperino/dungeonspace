@@ -330,9 +330,10 @@ export async function randomCharacter(
           (type === "LA" ? dex : type === "MA" ? Math.min(2, dex) : 0);
   }
   async function chooseKit(category: string) {
-    const found = kits(
+    const offered = kits(
       sources.find((s) => s.category === category)?.startingEquipment,
-    )
+    );
+    const found = offered
       .filter((kit) => kit.items.length)
       .map((kit) => ({
         ...kit,
@@ -340,8 +341,15 @@ export async function randomCharacter(
           ...item,
           name: kitItem(item.name, category, tools().slots),
         })),
-      }))
-      .filter((kit) => kit.items.every((item) => item.name));
+      }));
+    const vague = found.find((kit) => kit.items.some((item) => !item.name));
+    if (vague || !found.length)
+      throw Error(
+        "Dotazione non risolta · " +
+          [category, cls.label, origin.label, fields.Strumenti].join(" · ") +
+          " · " +
+          offered.map((kit) => kit.id + " " + kit.label).join(" / "),
+      );
     const rated = await Promise.all(
       found.map(async (kit) => {
         const content = kitRows(kit.items);

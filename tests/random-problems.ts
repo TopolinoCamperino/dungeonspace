@@ -73,7 +73,7 @@ export function problems(
     check(
       sources.filter((s) =>
         s.featureType?.some((type) => featureType.includes(type)),
-      ).length === progression[0],
+      ).length === (progression[0] ?? 0),
       "capacità " + featureType,
     );
   const magic = checkMagic(fields, known, guide, false);
