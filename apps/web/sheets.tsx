@@ -4,6 +4,8 @@ import { tilt } from "./tilt";
 import {
   kitItem,
   kitKey as kitKeyOf,
+  kitPick,
+  looseItems,
   toolChoices,
 } from "../../packages/domain/tools";
 import {
@@ -474,11 +476,16 @@ export function Sheets({
   const classKits = kitsFor("class", rule?.gold ?? 0),
     backgroundKits = kitsFor("background", 50);
   const kitKey = kitKeyOf(fields, tools.slots);
-  const kitName = (name: string, category: string) =>
-    kitItem(name, category, tools.slots);
-  async function takeKits(name: string, id: string) {
+  const kitName = (name: string, category: string, values = fields) =>
+    kitItem(name, category, tools.slots, toolRows, values);
+  async function takeKits(name: string, id: string, picked: Fields = {}) {
     if (!sheet) return;
-    const updated = { ...fields, [name]: id, "Dotazione applicata": "" };
+    const updated = {
+      ...fields,
+      ...picked,
+      [name]: id,
+      "Dotazione applicata": "",
+    };
     change(updated);
     const selected = [
       classKits.find((k) => k.id === updated["Dotazione classe"]),
@@ -491,7 +498,7 @@ export function Sheets({
       const items = selected.flatMap((kit, i) =>
         (kit?.items ?? []).map((item) => ({
           ...item,
-          name: kitName(item.name, i ? "background" : "class"),
+          name: kitName(item.name, i ? "background" : "class", updated),
         })),
       );
       if (items.some((item) => !item.name)) {
@@ -2084,6 +2091,15 @@ export function Sheets({
                         const name = i
                           ? "Dotazione background"
                           : "Dotazione classe";
+                        const category = i ? "background" : "class";
+                        const listed = (item: string) =>
+                          looseItems(item, category, tools.slots, toolRows);
+                        const looseName =
+                          choices
+                            .find((kit) => kit.id === fields[name])
+                            ?.items.find((item) => listed(item.name).length)
+                            ?.name ?? "";
+                        const loose = listed(looseName);
                         return (
                           <fieldset key={name}>
                             <legend>{name}</legend>
@@ -2104,6 +2120,23 @@ export function Sheets({
                                 )}
                               </label>
                             ))}
+                            {loose.length > 0 && (
+                              <label>
+                                Oggetto a scelta
+                                <select
+                                  value={kitName(looseName, category)}
+                                  onChange={(event) =>
+                                    void takeKits(name, fields[name], {
+                                      [kitPick(category)]: event.target.value,
+                                    })
+                                  }
+                                >
+                                  {loose.map((row) => (
+                                    <option key={row.entry}>{row.label}</option>
+                                  ))}
+                                </select>
+                              </label>
+                            )}
                           </fieldset>
                         );
                       })}

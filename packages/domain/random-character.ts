@@ -49,7 +49,7 @@ import {
   type BookChoice,
   type BookRef,
 } from "./sheet-library";
-import { kitItem, kitKey, ofKitType, toolChoices } from "./tools";
+import { kitItem, kitKey, kitPick, looseItems, toolChoices } from "./tools";
 
 export type IndexRow = BookChoice &
   OptionRules & {
@@ -333,18 +333,18 @@ export async function randomCharacter(
     const offered = kits(
       sources.find((s) => s.category === category)?.startingEquipment,
     );
-    // The Wayfarer owns a gaming set without being trained in it, so there is
-    // no choice of tool to follow.
-    const named = (name: string) =>
-      kitItem(name, category, tools().slots) ||
-      pick(rows.filter((r) => ofKitType(name, r))).label;
+    const { slots } = tools();
+    for (const { name } of offered.flatMap((kit) => kit.items)) {
+      const loose = looseItems(name, category, slots, rows);
+      if (loose.length) fields[kitPick(category)] = pick(loose).label;
+    }
     const found = offered
       .filter((kit) => kit.items.length)
       .map((kit) => ({
         ...kit,
         items: kit.items.map((item) => ({
           ...item,
-          name: named(item.name),
+          name: kitItem(item.name, category, slots, rows, fields),
         })),
       }));
     const rated = await Promise.all(

@@ -109,24 +109,55 @@ const kitTypes: Record<string, string[]> = {
   setGaming: ["GS"],
   instrumentMusical_toolArtisan: ["INS", "AT"],
 };
-/** Whether an item is of the kind that a kit names. */
-export function ofKitType(name: string, row: Row) {
-  return (
-    Object.hasOwn(kitTypes, name) &&
-    row.category !== "itemGroup" &&
-    kitTypes[name].includes(String(row.itemType).split("|")[0])
+const isKind = (name: string, type: unknown) =>
+  Object.hasOwn(kitTypes, name) &&
+  kitTypes[name].includes(String(type).split("|")[0]);
+/** The item picked for a kit that gives one without training in it. */
+export const kitPick = (category: string) => "Oggetto dotazione · " + category;
+/**
+ * What a kit can give where it only names a kind of tool and the source does
+ * not train in it, as the gaming set of the Wayfarer. Otherwise it is empty,
+ * and the kit follows the tool chosen among the proficiencies.
+ */
+export function looseItems<T extends Row>(
+  name: string,
+  category: string,
+  slots: Slots,
+  rows: T[],
+) {
+  const trained = slots.some(
+    (t) =>
+      t.source.category === category &&
+      t.options.some((o) => isKind(name, o.type)),
+  );
+  if (trained) return [];
+  // Among the instruments, only the common ones and not the magic items.
+  return rows.filter(
+    (r) =>
+      isKind(name, r.itemType) &&
+      r.category !== "itemGroup" &&
+      (r.category === "baseitem" || !String(r.itemType).startsWith("INS")),
   );
 }
-/** The tool chosen where a kit only names a kind of tool. */
-export function kitItem(name: string, category: string, slots: Slots) {
+/** The item meant by a kit, or nothing while its tool is to be chosen. */
+export function kitItem(
+  name: string,
+  category: string,
+  slots: Slots,
+  rows: Row[],
+  fields: Fields,
+) {
   if (!Object.hasOwn(kitTypes, name)) return name;
+  const loose = looseItems(name, category, slots, rows);
+  if (loose.length)
+    return (
+      loose.find((r) => r.label === fields[kitPick(category)]) ?? loose[0]
+    ).label;
   return (
     slots.find(
       (t) =>
         t.source.category === category &&
-        t.options.some(
-          (o) => o.name === t.value && kitTypes[name].includes(o.type),
-        ),
+        t.options.some((o) => o.name === t.value && isKind(name, o.type)),
     )?.value || ""
   );
 }

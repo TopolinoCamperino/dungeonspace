@@ -581,6 +581,33 @@ try {
     await next();
     await expect(dialog.locator(".review-missing")).toHaveCount(0);
     await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
+    // The Wayfarer owns a gaming set without being trained in it.
+    await page.getByRole("button", { name: "Nuova scheda", exact: true }).click();
+    await choose("Classe", "Rogue");
+    await next();
+    await choose("Specie", "Dwarf");
+    await next();
+    await choose("Background", "Wayfarer");
+    for (let i = 0; i < 5; i++) {
+      await next();
+      if (
+        await dialog.getByRole("group", { name: "Dotazione background" }).count()
+      )
+        break;
+    }
+    const wayfarer = dialog.getByRole("group", { name: "Dotazione background" });
+    await dialog
+      .getByRole("group", { name: "Dotazione classe" })
+      .getByRole("radio")
+      .first()
+      .check();
+    await wayfarer.getByRole("radio").first().check();
+    await expect(dialog.getByText("Dotazioni applicate")).toBeVisible();
+    await expect(menu("Oggetto a scelta").locator("option")).toHaveCount(4);
+    await menu("Oggetto a scelta").selectOption("Playing Cards");
+    await expect(dialog.getByText(/Playing Cards[^/]* mo ·/)).toBeVisible();
+    await expect(dialog.getByText("Dotazioni applicate")).toBeVisible();
+    await dialog.getByRole("button", { name: "Annulla", exact: true }).click();
     await page.getByRole("button",{name:"Nuova scheda",exact:true}).click();
     await choose("Classe","Wizard");
     await expect(menu("Sottoclasse")).toHaveCount(0);

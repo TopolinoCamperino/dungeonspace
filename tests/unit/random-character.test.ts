@@ -194,6 +194,7 @@ test("un set da gioco dato senza competenza entra nella dotazione", async () => 
   soldier.toolProficiencies = toolProficiencies;
   expect(made.fields.Equipaggiamento).toContain("Dice Set");
   expect(made.fields.Strumenti).toBe("");
+  expect(made.fields["Oggetto dotazione · background"]).toBe("Dice Set");
 });
 
 test("un mago ha libro, preparazioni e trucchetti al completo", async () => {
