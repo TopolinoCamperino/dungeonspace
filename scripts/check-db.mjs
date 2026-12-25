@@ -11,6 +11,10 @@ const transitions = {
     "scripts/character-transition.sql",
     "personaggi · schede, cronologia e pedine al loro posto, proprietà ai giocatori",
   ],
+  "20261225190000_reset_players.sql": [
+    "scripts/reset-transition.sql",
+    "azzeramento · campagne e personaggi eliminati, account e compendio conservati",
+  ],
 };
 const db = new PGlite();
 try {

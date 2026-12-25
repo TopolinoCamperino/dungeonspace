@@ -17,3 +17,7 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:SUPABASE_DB_PASSWORD 
 ```
 
 L’archivio contiene `schema.sql` e `data.sql`, compresi i dati degli account. Provare il ripristino su un progetto separato. Non copiare questi file nel repository o negli artefatti di Actions.
+
+## Copia precedente all’azzeramento del 25 dicembre 2026
+
+La migrazione `20261225190000_reset_players.sql` ha eliminato campagne e personaggi di tutti gli utenti, conservando account e compendio. I dati precedenti sono solo nella copia salvata da quel rilascio. Dopo averla ripristinata altrove non applicare di nuovo questa migrazione, che li cancellerebbe.
