@@ -20,6 +20,49 @@ function imageType(bytes) {
 }
 
 /**
+ * Keeps only the tiles that a player has discovered and does not have yet.
+ * The layout is written in packages/domain/tiles.ts. Null when the picture
+ * was cut for another grid.
+ */
+export function discovered(file, key, seen, have) {
+  const view = new DataView(file.buffer, file.byteOffset, file.length);
+  if (file.length < 20) return null;
+  const cut = [...file.subarray(0, 16)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  if (cut !== key.replaceAll("-", "")) return null;
+  const count = view.getUint32(16),
+    start = 20 + count * 4;
+  if (start > file.length) return null;
+  const bit = (mask, i) =>
+    ((parseInt(mask.slice((i >> 3) * 2, (i >> 3) * 2 + 2), 16) || 0) >>
+      (i & 7)) &
+    1;
+  const given = [];
+  let from = start,
+    size = start;
+  for (let i = 0; i < count; i++) {
+    const to = view.getUint32(20 + i * 4);
+    if (to < from || to > file.length) return null;
+    given.push(
+      file.subarray(from, bit(seen, i) && !bit(have, i) ? to : from),
+    );
+    size += given[i].length;
+    from = to;
+  }
+  const answer = new Uint8Array(size);
+  const written = new DataView(answer.buffer);
+  answer.set(file.subarray(0, 20));
+  let end = start;
+  given.forEach((tile, i) => {
+    answer.set(tile, end);
+    end += tile.length;
+    written.setUint32(20 + i * 4, end);
+  });
+  return answer;
+}
+
+/**
  * The maps of the masters, in the same private bucket. The database decides
  * who can read or write each one, with the session of who is asking.
  */
@@ -33,7 +76,7 @@ async function campaignMaps(request, env, { url, key }, send) {
         ...headers,
       },
     });
-  const { pathname } = new URL(request.url);
+  const { pathname, searchParams } = new URL(request.url);
   const clean = pathname === "/campaign-maps/clean";
   const found = pathname.match(mapPath);
   if (!clean && !found) return answer(404);
@@ -75,6 +118,23 @@ async function campaignMaps(request, env, { url, key }, send) {
     const writing = request.method === "PUT";
     if (writing && Number(request.headers.get("Content-Length")) > limits[part])
       return answer(413);
+    if (part === "tiles" && !writing) {
+      const known = await ask("seen_tiles", { cid, mid });
+      const have = searchParams.get("have") ?? "";
+      if (!/^[0-9a-f]{0,900}$/.test(have)) return answer(400);
+      const file = known && (await env.BOOKS.get(stored(cid, mid, part)));
+      const tiles =
+        file &&
+        discovered(
+          new Uint8Array(await file.arrayBuffer()),
+          known.key,
+          known.tiles,
+          have,
+        );
+      return tiles
+        ? answer(200, tiles, { "Content-Type": "application/octet-stream" })
+        : answer(404);
+    }
     if (
       (await ask("campaign_map_access", { cid, mid, part, writing })) !== true
     )

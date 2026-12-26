@@ -24,6 +24,15 @@ import { CreatureSheet, Muster } from "./board-creatures";
 import { TableSheet, useSheets } from "./board-sheet";
 import { SessionPanel, useSittings } from "./board-session";
 import { LootPanel } from "./board-loot";
+import {
+  FogTools,
+  Shroud,
+  useDiscovered,
+  useTiles,
+  type Brush,
+} from "./board-fog";
+import { within } from "../../packages/domain/tiles";
+import { Scenes } from "./scenes";
 import { Shelf } from "./compendium";
 import { UserMenu } from "./user-menu";
 import "./board.css";
@@ -35,6 +44,8 @@ const modes = {
   Area: "M12 3 22 20H2ZM12 3v3",
   Indica:
     "M12 21s7-7 7-12A7 7 0 0 0 5 9c0 5 7 12 7 12ZM12 6.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5",
+  Nebbia:
+    "M6 13a4 4 0 1 1 1-7.900A5.500 5.500 0 0 1 17.500 7 3.500 3.500 0 0 1 18 13ZM4 17h13M8 21h12",
 };
 type Mode = keyof typeof modes;
 const icon = {
@@ -76,6 +87,11 @@ export function Board({
   const [shape, form] = useState<Area["shape"]>("Raggio");
   const [length, extend] = useState(4);
   const [free, setFree] = useState(false);
+  const tiles = useTiles(table);
+  const discovered = useDiscovered(board, cid);
+  const [brush, setBrush] = useState<Brush>({ who: "", shown: true });
+  /** The first square of the rectangle being drawn on the fog. */
+  const [corner, setCorner] = useState<Cell | null>(null);
   /** The pieces that the next click puts on the map. */
   const [carried, carry] = useState<string[]>([]);
   const [pane, show] = useState("Auto");
@@ -259,7 +275,7 @@ export function Board({
         cell.y < t.position.y + (t.size ?? 1),
     );
   function click(cell: Cell, exact: Cell) {
-    if (!board || mode === "Sposta") return;
+    if (!board || mode === "Sposta" || mode === "Nebbia") return;
     if (mode === "Misura")
       return measure([...(points.length === 1 ? points : []), cell]);
     if (mode === "Area") {
@@ -378,7 +394,9 @@ export function Board({
               role="group"
               aria-label="Strumenti della mappa"
             >
-              {(Object.keys(modes) as Mode[]).map((label) => (
+              {(Object.keys(modes) as Mode[])
+                .filter((label) => dm || label !== "Nebbia")
+                .map((label) => (
                 <button
                   key={label}
                   aria-label={label}
@@ -456,6 +474,18 @@ export function Board({
                     : "Indica la prima casella"}
               </div>
             )}
+            {mode === "Nebbia" && (
+              <FogTools
+                {...{ table, brush, tiles }}
+                change={setBrush}
+              />
+            )}
+            {dm && tiles.share !== undefined && (
+              <div className="cutting" role="status">
+                Preparo la mappa per i giocatori ·{" "}
+                {Math.round(tiles.share * 100)}%
+              </div>
+            )}
             {mode === "Indica" && (
               <div className="distance">
                 Clicca un punto: lo vedranno tutti per qualche secondo.
@@ -522,6 +552,13 @@ export function Board({
               onPointerDown={(e) => {
                 if (e.button > 1) return;
                 const spot = cellAt(e);
+                if (mode === "Nebbia" && !e.button) {
+                  if (!spot || busy || !board.fog) return;
+                  setCorner(spot.cell);
+                  aim(spot.cell);
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  return;
+                }
                 const hit =
                   mode === "Seleziona" && !e.button && !carried.length
                     ? pieceAt(spot?.cell)
@@ -557,6 +594,17 @@ export function Board({
                 else e.currentTarget.scrollTo(pull.left - dx, pull.top - dy);
               }}
               onPointerUp={(e) => {
+                if (corner) {
+                  const end = cellAt(e)?.cell ?? hover ?? corner;
+                  setCorner(null);
+                  void call("reveal", {
+                    scene: board.generation,
+                    who: brush.who || null,
+                    spots: within(board.fog!, corner, end),
+                    shown: brush.shown,
+                  });
+                  return;
+                }
                 const pull = drag.current;
                 if (!pull?.moved) drag.current = null;
                 else if (pull.piece) {
@@ -567,6 +615,7 @@ export function Board({
                 hold(null);
               }}
               onPointerCancel={() => {
+                setCorner(null);
                 drag.current = null;
                 hold(null);
               }}
@@ -576,7 +625,9 @@ export function Board({
                 if (drag.current?.moved) e.stopPropagation();
                 drag.current = null;
               }}
-              style={{ touchAction: mode === "Sposta" ? "none" : "auto" }}
+              style={{ touchAction: ["Sposta", "Nebbia"].includes(mode)
+                  ? "none"
+                  : "auto" }}
             >
               <svg
                 aria-label="Mappa tattica"
@@ -599,8 +650,11 @@ export function Board({
                 <image
                   width={board.width}
                   height={board.height}
-                  href={board.png}
+                  href={board.fog && !dm ? discovered : board.png}
                 />
+                {dm && board.fog && (
+                  <Shroud board={board} who={mode === "Nebbia" ? brush.who : ""} />
+                )}
                 <defs>
                   <radialGradient id="lantern">
                     <stop offset=".3" stopColor="#efb850" stopOpacity=".55" />
@@ -635,6 +689,7 @@ export function Board({
                 )}
                 <Walls
                   plan={board}
+                  quiet={!dm}
                   opened={board.opened}
                   onDoor={
                     dm &&
@@ -660,6 +715,16 @@ export function Board({
                     style={{
                       transform: `translate(${middle(active).x * board.step}px, ${middle(active).y * board.step}px) scale(${board.step * 2.6})`,
                     }}
+                  />
+                )}
+                {corner && hover && (
+                  <rect
+                    className={"fog-brush" + (brush.shown ? "" : " covering")}
+                    x={Math.min(corner.x, hover.x) * board.step}
+                    y={Math.min(corner.y, hover.y) * board.step}
+                    width={(Math.abs(corner.x - hover.x) + 1) * board.step}
+                    height={(Math.abs(corner.y - hover.y) + 1) * board.step}
+                    strokeWidth={board.step * 0.06}
                   />
                 )}
                 {area && <Template area={area} step={board.step} />}

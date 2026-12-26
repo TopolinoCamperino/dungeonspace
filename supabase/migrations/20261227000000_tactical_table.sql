@@ -47,13 +47,61 @@ language sql stable set search_path='' as $$
  where p.campaign_id=cid and (p.monster is not null or s.sheet_id is not null)
 $$;
 
+-- The characters look around: from where they are, and from every step of a
+-- walk. Walls and closed doors stop the eye. What is discovered stays so.
+create function ds_private.look(cid uuid,spots jsonb) returns void
+language plpgsql set search_path='' as $$
+declare f ds_private.fogged:=ds_private.fog_ground(cid); known ds_private.fogged; reach int; fresh int[];
+begin
+ select s.sight into reach from ds_private.scenes s where s.id=f.scene;
+ if f.unit is null or coalesce(reach,0)=0 or jsonb_array_length(spots)=0 then return;end if;
+ known:=ds_private.fog_of(cid,null);
+ with eyes as materialized (
+  select distinct (e->>0)::float8 as x,(e->>1)::float8 as y from jsonb_array_elements(spots) e
+ ), walls as materialized (
+  select lseg(point((e#>>'{a,x}')::float8/f.step,(e#>>'{a,y}')::float8/f.step),
+   point((e#>>'{b,x}')::float8/f.step,(e#>>'{b,y}')::float8/f.step)) as edge
+  from ds_private.board_plan b cross join jsonb_array_elements(b.edges) with ordinality t(e,n)
+  where b.campaign_id=cid and e->>'kind' in ('wall','door','secret') and e->>'visual' is distinct from 'false'
+  and not ((n-1)::int=any(b.opened))
+ ), near as materialized (
+  select eyes.*,array(select edge from walls where box(edge[0],edge[1]) && box(point(eyes.x-reach,eyes.y-reach),point(eyes.x+reach,eyes.y+reach))) as edges
+  from eyes
+ ), cells as (
+  select n.x as ex,n.y as ey,n.edges,cx,cy from near n
+  cross join generate_series(greatest(0,floor(n.x-reach)::int),least(f.cols*f.unit-1,floor(n.x+reach)::int)) cx
+  cross join generate_series(greatest(0,floor(n.y-reach)::int),least(f.rows*f.unit-1,floor(n.y+reach)::int)) cy
+  where (cx+0.5-n.x)^2+(cy+0.5-n.y)^2<=(reach+0.5)^2 and not ds_private.lit(known,cx,cy)
+ )
+ select array_agg(distinct cy/f.unit*f.cols+cx/f.unit) into fresh from cells
+ where exists(
+  select from (values(0.5,0.5),(0.15,0.15),(0.85,0.15),(0.15,0.85),(0.85,0.85)) corner(dx,dy)
+  where not exists(select from unnest(edges) w where w ?# lseg(point(ex,ey),point(cx+dx,cy+dy))));
+ if fresh is not null then perform ds_private.uncover(f,cid,null,fresh,true);end if;
+end $$;
+
+create function ds_private.look_around() returns trigger
+language plpgsql security definer set search_path='' as $$
+declare spots jsonb;
+begin
+ select jsonb_agg(jsonb_build_array((new.positions->t.id::text->>'x')::int+t.size/2.0,(new.positions->t.id::text->>'y')::int+t.size/2.0))
+ into spots from ds_private.fighters(new.campaign_id) t
+ where t.party and new.positions ? t.id::text and (old.opened is distinct from new.opened or old.scene is distinct from new.scene
+  or old.positions->t.id::text->'x' is distinct from new.positions->t.id::text->'x'
+  or old.positions->t.id::text->'y' is distinct from new.positions->t.id::text->'y');
+ if spots is not null then perform ds_private.look(new.campaign_id,spots);end if;
+ return null;
+end $$;
+create trigger a_look after update of positions,opened,scene on ds_private.published
+for each row when (old.positions is distinct from new.positions or old.opened is distinct from new.opened)
+execute function ds_private.look_around();
+
 -- What the caller may know of the pieces on the published map.
 create function ds_private.tokens(cid uuid) returns jsonb
 language sql stable set search_path='' as $$
  with b as (select * from ds_private.board_plan where campaign_id=cid),
  me as (select coalesce(ds_private.campaign_role(cid),'') in ('owner','dm') as dm),
- seen as (select v.zones from ds_private.views v join b on v.campaign_id=b.campaign_id and v.generation=b.generation
-  where v.player=auth.uid()),
+ seen as materialized (select ds_private.fog_of(cid,auth.uid()) as fog),
  rows as (select f.*,b.positions->f.id::text as pos,coalesce(f.player=auth.uid(),false) as mine,me.dm,b.step,b.w,b.h
   from ds_private.fighters(cid) f cross join b cross join me)
  select coalesce(jsonb_agg(jsonb_build_object(
@@ -68,7 +116,7 @@ language sql stable set search_path='' as $$
   order by i.id),'[]')
  from rows i where i.dm or ((i.mine or i.pos->>'shared'='true') and exists(
   select from seen,generate_series(0,i.size-1) dx,generate_series(0,i.size-1) dy
-  where ds_private.zone_for_cell((i.pos->>'x')::int+dx,(i.pos->>'y')::int+dy,i.step,i.w,i.h)=any(seen.zones)))
+  where ds_private.lit(seen.fog,(i.pos->>'x')::int+dx,(i.pos->>'y')::int+dy)))
 $$;
 
 create or replace function ds_private.read_board(cid uuid,known_image uuid default null) returns jsonb
@@ -76,7 +124,7 @@ language plpgsql stable security definer set search_path='' as $$
 declare
  dm boolean:=ds_private.campaign_role(cid) in ('owner','dm');
  board ds_private.board_plan;
- image_id uuid; png text;
+ image_id uuid; png text; fog ds_private.fogged; walls jsonb;
 begin
  if dm is null then raise insufficient_privilege;end if;
  select * into board from ds_private.board_plan where campaign_id=cid;
@@ -85,28 +133,45 @@ begin
   image_id:=board.map_id;
   if known_image is distinct from image_id then png:=public.map_image(cid,board.map_id);end if;
  else
-  select v.image_key into image_id from ds_private.views v
-  where v.campaign_id=cid and v.player=auth.uid() and v.generation=board.generation;
-  if not found then return null;end if;
-  if known_image is distinct from image_id then png:=public.player_view(cid);end if;
+  fog:=ds_private.fog_of(cid,auth.uid());
+  if fog.tiles is not null then image_id:=fog.key;
+  else
+   select v.image_key into image_id from ds_private.views v
+   where v.campaign_id=cid and v.player=auth.uid() and v.generation=board.generation;
+   if not found then return null;end if;
+   if known_image is distinct from image_id then png:=public.player_view(cid);end if;
+  end if;
+  walls:=ds_private.known_walls(fog,board.edges,board.opened);
  end if;
  return jsonb_build_object('dm',dm,'version',board.board_version,'generation',board.generation,
   'image',image_id,'png',png,'width',board.w,'height',board.h,'step',board.step,'tokens',ds_private.tokens(cid),
-  'edges',case when dm then board.edges else '[]'::jsonb end,
-  'opened',case when dm then board.opened else '{}'::int[] end);
+  'edges',case when dm then board.edges else walls->'edges' end,
+  'opened',case when dm then to_jsonb(board.opened) else walls->'opened' end)
+  ||case when fog.tiles is null then '{}' else jsonb_build_object('fog',jsonb_build_object(
+   'key',fog.key,'map',fog.map_id,'unit',fog.unit,'cols',fog.cols,'rows',fog.rows,'seen',encode(fog.tiles,'hex'))) end;
 end $$;
 
 create or replace function public.read_board(cid uuid,known_image uuid default null) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare
  snapshot jsonb:=ds_private.read_board(cid,known_image);
- fight jsonb; sid uuid; state text; roster jsonb; visible jsonb; current_id text;
+ fight jsonb; sid uuid; state text; roster jsonb; visible jsonb; current_id text; fog ds_private.fogged;
 begin
  if snapshot is null then return null;end if;
  -- Only masters learn which map of the manuals is in use.
  if snapshot->>'dm'='true' then
   snapshot:=snapshot||coalesce((select jsonb_build_object('library',library) from ds_private.maps
    where id=(snapshot->>'image')::uuid and library is not null),'{}');
+  fog:=ds_private.fog_ground(cid);
+  if fog.unit is not null then
+   snapshot:=snapshot||jsonb_build_object('fog',jsonb_build_object(
+    'key',fog.key,'map',fog.map_id,'unit',fog.unit,'cols',fog.cols,'rows',fog.rows,
+    'ready',(select cut is not distinct from fog.key from ds_private.maps where id=fog.map_id),
+    'sight',(select sight from ds_private.scenes where id=fog.scene),
+    'seen',(select encode(g.tiles,'hex') from ds_private.fog g where g.scene=fog.scene and g.player is null and g.grid=concat_ws('x',fog.unit,fog.cols,fog.rows)),
+    'each',(select coalesce(jsonb_object_agg(g.player,encode(g.tiles,'hex')),'{}') from ds_private.fog g
+     where g.scene=fog.scene and g.player is not null and g.grid=concat_ws('x',fog.unit,fog.cols,fog.rows))));
+  end if;
  end if;
  select encounter into fight from ds_private.published where campaign_id=cid;
  select id,status into sid,state from ds_private.sessions where campaign_id=cid
@@ -187,10 +252,8 @@ begin
    then raise invalid_parameter_value;end if;
    if pos is not null then
     if abs(cx-(pos->>'x')::int)+abs(cy-(pos->>'y')::int)<>1 then raise invalid_parameter_value;end if;
-    if not dm and not exists(select from ds_private.views v where v.campaign_id=cid
-      and v.generation=board.generation and v.player=auth.uid()
-      and ds_private.zone_for_cell((pos->>'x')::int,(pos->>'y')::int,board.step,board.w,board.h)=any(v.zones)
-      and ds_private.zone_for_cell(cx,cy,board.step,board.w,board.h)=any(v.zones))
+    if not dm and not (select ds_private.lit(f,(pos->>'x')::int,(pos->>'y')::int) and ds_private.lit(f,cx,cy)
+      from ds_private.fog_of(cid,auth.uid()) f)
     then raise invalid_parameter_value;end if;
    end if;
    if exists(select from ds_private.standing(cid,board.positions,array[piece]) t
@@ -212,7 +275,7 @@ create function public.board_walk(cid uuid,scene int,piece uuid,way jsonb) retur
 language plpgsql security definer set search_path='' as $$
 declare
  dm boolean; board ds_private.board_plan; pos jsonb; who record; fight jsonb; c jsonb; before jsonb;
- cell int[]; good int:=0; closed int; seen int[]; last jsonb; n int:=0; crowded boolean; hostile boolean;
+ cell int[]; good int:=0; closed int; seen ds_private.fogged; last jsonb; n int:=0; crowded boolean; hostile boolean;
 begin
  perform 1 from public.campaigns where id=cid for update;
  dm:=ds_private.campaign_role(cid) in ('owner','dm');
@@ -229,8 +292,8 @@ begin
  if jsonb_typeof(way) is distinct from 'array' or jsonb_array_length(way) not between 2 and 200
   or way->0 is distinct from jsonb_build_array(pos->'x',pos->'y') then raise exception 'Pedina spostata' using errcode='PT409';end if;
  if not dm then
-  select v.zones into seen from ds_private.views v where v.campaign_id=cid and v.player=auth.uid() and v.generation=board.generation;
-  if not found then raise insufficient_privilege;end if;
+  seen:=ds_private.fog_of(cid,auth.uid());
+  if seen.tiles is null and seen.zones is null then raise insufficient_privilege;end if;
  end if;
  for c in select value from jsonb_array_elements(way) loop
   if jsonb_typeof(c) is distinct from 'array' or c::text !~ '^\[[0-9]{1,4}, [0-9]{1,4}\]$' then raise invalid_parameter_value;end if;
@@ -242,7 +305,7 @@ begin
  closed:=coalesce(ds_private.wall_on_way(board.edges,board.opened,board.step,way,who.size),n+1);
  for i in 2..closed-1 loop
   cell:=array[(way->(i-1)->>0)::int,(way->(i-1)->>1)::int];
-  exit when not dm and not ds_private.zone_for_cell(cell[1],cell[2],board.step,board.w,board.h)=any(seen);
+  exit when not dm and not ds_private.lit(seen,cell[1],cell[2]);
   -- One goes past companions, never past the others, and stops only on free cells.
   select bool_or(true),bool_or(t.party<>who.party) into crowded,hostile from ds_private.standing(cid,board.positions,array[piece]) t
    where cell[1]<t.x+t.size and t.x<cell[1]+who.size and cell[2]<t.y+t.size and t.y<cell[2]+who.size;
@@ -250,6 +313,11 @@ begin
   if crowded is null then good:=i-1;last:=way->(i-1);end if;
  end loop;
  if good=0 then raise exception 'Passaggio chiuso' using errcode='PT422';end if;
+ -- The last step looks around by itself, like every other change of place.
+ if who.party and good>1 then
+  perform ds_private.look(cid,(select jsonb_agg(jsonb_build_array((way->i->>0)::int+who.size/2.0,(way->i->>1)::int+who.size/2.0))
+   from generate_series(1,good-1) i));
+ end if;
  update ds_private.published set board_version=gen_random_uuid(),
   positions=jsonb_set(positions,array[piece::text],pos||jsonb_build_object('x',last->0,'y',last->1)),
   encounter=case when encounter->'order'->((encounter->>'at')::int)->>'id'=piece::text
@@ -325,6 +393,39 @@ begin
  where p.campaign_id=cid and p.id=piece and p.monster is not null;
  if not found then raise invalid_parameter_value;end if;
  update ds_private.published set board_version=gen_random_uuid() where campaign_id=cid;
+end $$;
+
+-- The pieces that a master can set in a scene not in play.
+create function public.cast_of(cid uuid) returns table(id uuid,label text,size int,party boolean)
+language sql stable security definer set search_path='' as $$
+ select f.id,f.label,f.size,f.party from ds_private.fighters(cid) f
+ where ds_private.campaign_role(cid) in ('owner','dm') order by f.party desc,f.label,f.id
+$$;
+
+create or replace function public.arrange_scene(cid uuid,sid uuid,places jsonb,doors int[]) returns void
+language plpgsql security definer set search_path='' as $$
+declare s ds_private.scene_plan;
+begin
+ perform 1 from public.campaigns where id=cid for update;
+ if coalesce(ds_private.campaign_role(cid),'') not in ('owner','dm') then raise insufficient_privilege;end if;
+ select * into s from ds_private.scene_plan where campaign_id=cid and id=sid;
+ if not found or jsonb_typeof(places) is distinct from 'object' or length(places::text)>100000 or doors is null then raise invalid_parameter_value;end if;
+ if exists(select from ds_private.published where campaign_id=cid and scene=sid) then
+  raise exception 'Scena al tavolo' using errcode='PT409';end if;
+ if exists(select from jsonb_each(places) e where jsonb_typeof(e.value->'shared') is distinct from 'boolean'
+   or coalesce(e.value->>'x','') !~ '^\d{1,4}$' or coalesce(e.value->>'y','') !~ '^\d{1,4}$')
+ then raise invalid_parameter_value;end if;
+ if ds_private.known_positions(cid,places)<>places
+ or exists(select from unnest(doors) d where d is null or d<0 or coalesce(s.edges->d->>'kind','') not in ('door','secret'))
+ or exists(
+  with p as (select f.id,f.size,(places->f.id::text->>'x')::int as x,(places->f.id::text->>'y')::int as y
+   from ds_private.fighters(cid) f where places ? f.id::text)
+  select from p left join p q on q.id>p.id and p.x<q.x+q.size and q.x<p.x+p.size and p.y<q.y+q.size and q.y<p.y+p.size
+  where q.id is not null or (p.x+p.size)*s.step>s.w or (p.y+p.size)*s.step>s.h)
+ then raise invalid_parameter_value;end if;
+ update ds_private.scenes set opened=array(select distinct d from unnest(doors) d order by d),positions=(
+  select coalesce(jsonb_object_agg(e.key,jsonb_build_object('x',e.value->'x','y',e.value->'y','shared',e.value->'shared')),'{}')
+  from jsonb_each(places) e) where id=sid;
 end $$;
 
 create function public.remove_piece(cid uuid,piece uuid) returns void
@@ -882,19 +983,20 @@ begin
  perform realtime.send('{}'::jsonb,'changed','campaign:'||channel_id::text,true) from public.campaigns where id=coalesce(new.campaign_id,old.campaign_id);
  return null;
 end $$;
-create trigger signal_board after insert or update on ds_private.published for each row execute function ds_private.signal_table();
+create trigger z_signal_board after insert or update on ds_private.published for each row execute function ds_private.signal_table();
 create trigger signal_chat after insert or update on ds_private.messages for each row execute function ds_private.signal_table();
 create trigger signal_sheet after insert on ds_private.sheets for each row when (new.campaign_id is not null) execute function ds_private.signal_table();
 create trigger signal_loot after insert or update or delete on ds_private.loot for each row execute function ds_private.signal_table();
 
 revoke all on function ds_private.whole,ds_private.fighters,ds_private.tokens,ds_private.wall_on_way,ds_private.standing,
- ds_private.die,ds_private.throw_dice,ds_private.tell,ds_private.mark,ds_private.strike,ds_private.advance,ds_private.signal_table
+ ds_private.die,ds_private.throw_dice,ds_private.tell,ds_private.mark,ds_private.strike,ds_private.advance,ds_private.signal_table,
+ ds_private.look,ds_private.look_around
  from public,anon,authenticated;
-revoke all on function public.board_walk,public.board_place,public.add_creatures,public.edit_creature,public.remove_piece,
+revoke all on function public.board_walk,public.board_place,public.cast_of,public.add_creatures,public.edit_creature,public.remove_piece,
  public.messages,public.table_roll,public.table_points,public.apply_roll,public.death_save,public.board_condition,
  public.roll_initiative,public.end_turn,public.loot,public.add_loot,public.drop_loot,public.take_loot,public.split_coins,
  public.table_people,public.set_name,public.board_ping from public,anon,authenticated;
-grant execute on function public.board_walk,public.board_place,public.add_creatures,public.edit_creature,public.remove_piece,
+grant execute on function public.board_walk,public.board_place,public.cast_of,public.add_creatures,public.edit_creature,public.remove_piece,
  public.messages,public.table_roll,public.table_points,public.apply_roll,public.death_save,public.board_condition,
  public.roll_initiative,public.end_turn,public.loot,public.add_loot,public.drop_loot,public.take_loot,public.split_coins,
  public.table_people,public.set_name,public.board_ping to authenticated;

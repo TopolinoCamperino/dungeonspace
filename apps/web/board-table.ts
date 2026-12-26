@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Prepared } from "../../packages/domain/library-map";
+import type { FogGrid } from "../../packages/domain/tiles";
 import type { Plan } from "./editor";
 import { inline, picture } from "./library-picture";
 
@@ -35,6 +36,20 @@ export type Fight = {
   moved?: number | null;
   order: { id: string; score: number }[];
 };
+/** What is discovered of the map. The rest is only for masters. */
+export type Fog = FogGrid & {
+  /** Names the cut of the picture. */
+  key: string;
+  map: string;
+  /** For a player its own, for a master the one of the group. */
+  seen: string | null;
+  /** The tiles are already in the bucket. */
+  ready?: boolean;
+  /** How many squares a character sees around. */
+  sight?: number;
+  /** Players who know something different from the group. */
+  each?: Record<string, string>;
+};
 export type Snapshot = Plan & {
   combat?: Fight;
   version: string;
@@ -44,6 +59,7 @@ export type Snapshot = Plan & {
   /** Address of the map, ready for the page. */
   png: string;
   library?: Prepared;
+  fog?: Fog;
   width: number;
   height: number;
   tokens: Token[];
@@ -81,6 +97,7 @@ export type Table = {
   busy: boolean;
   /** Grows at every change signalled by the table. */
   pulse: number;
+  refresh: () => void;
   call: Call;
   warn: (message: string) => void;
 };
@@ -137,12 +154,13 @@ export function useTable(db: SupabaseClient, cid: string) {
           (data &&
             !data.png &&
             !data.library &&
+            !data.fog &&
             data.image !== cached.current?.image)
         )
           throw Error();
         const png = data ? await address(data) : "";
         if (!active) return;
-        cached.current = data ? { image: data.image, png } : null;
+        cached.current = data && png ? { image: data.image, png } : null;
         set(data ? { ...data, png } : null);
         fail(false);
         if (pending.current) {

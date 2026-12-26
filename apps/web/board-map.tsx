@@ -60,15 +60,19 @@ export function Walls({
   plan,
   opened,
   onDoor,
+  quiet,
 }: {
   plan: Plan;
   opened: number[];
   onDoor?: (index: number) => void;
+  /** Players find the walls on the picture: here only the doors move. */
+  quiet?: boolean;
 }) {
   return (
     <>
       {plan.edges.map((e, i) => {
         const open = opened.includes(i);
+        if (quiet && !hinged(e)) return null;
         return (
           <line
             key={i}
@@ -102,6 +106,7 @@ export function Walls({
       })}
       {plan.edges.map(
         (e, i) =>
+          !quiet &&
           hinged(e) && (
             <g
               key={i}
