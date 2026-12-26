@@ -113,9 +113,14 @@ export function DiceBar({ table, dice }: { table: Table; dice: Dice }) {
         ))}
         <button
           aria-pressed={dice.hidden}
+          title={
+            table.dm
+              ? "Lo vedono solo i master"
+              : "Lo vedete solo tu e il master"
+          }
           onClick={() => dice.setHidden(!dice.hidden)}
         >
-          {table.dm ? "Tiro segreto" : "Solo per il master"}
+          Segreto
         </button>
       </div>
       <p>

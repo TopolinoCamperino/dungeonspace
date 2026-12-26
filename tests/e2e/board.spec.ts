@@ -157,12 +157,16 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await expect(tab("Riduci mappa")).toBeDisabled();
   const controls = page.locator(".map-rail button, .board-tools button");
   await expect(controls).toHaveCount(9);
-  let right = 0;
-  for (const control of await controls.all()) {
-    const box = (await control.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(right);
-    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-    right = box.x + box.width;
+  // The zoom lies on the map, the tools in one row below it.
+  for (const group of [".map-rail", ".board-tools"]) {
+    let right = 0;
+    for (const control of await page.locator(group + " button").all()) {
+      const box = (await control.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(right);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      right = box.x + box.width;
+    }
+    expect(right).toBeLessThanOrEqual(320);
   }
   expect(
     await page.evaluate(

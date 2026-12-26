@@ -6,7 +6,7 @@
 2. **Home personale.** In alto al centro si passa fra Personaggi, Campagne e Compendio. All’accesso si apre Campagne, con le sole proprie campagne, il ruolo in ciascuna e la prossima sessione. Da lì si può creare una campagna e accettare un invito. Personaggi raccoglie le schede della persona, Compendio i manuali. Gli strumenti di gioco appartengono alla campagna selezionata.
 3. **Ruolo per campagna.** Una persona può essere giocatore in una campagna e master in un’altra. Chi crea una campagna ne diventa automaticamente master e proprietario. La proprietà abilita anche il trasferimento e l’eliminazione della campagna, dalla sua porta nella home.
 4. **Creazione aperta a tutti gli utenti autenticati.** Anche chi partecipa solo come giocatore può creare una nuova campagna dalla home, senza interventi amministrativi.
-5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, gruppo e sessioni, tavolo e mappe, gestione e inviti. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Vai al tavolo” è l’unico ingresso alla partita. “Le mie campagne” riporta alla home.
+5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, diario e calendario, mappe, gestione e inviti. Chat, tiri, pedine, scontri e comandi della sessione stanno solo al tavolo. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Vai al tavolo” è l’unico ingresso alla partita. “Le mie campagne” riporta alla home.
 
 ## Un solo ambiente online
 
@@ -22,7 +22,7 @@ Il modello di riferimento è la [scheda 2024](https://media.dndbeyond.com/compen
 
 - Le tredici classi, incluso l’Artefice, propongono serie standard, dado vita, PF, salvezze, addestramento e magia iniziale. Il quarto passaggio offre Serie standard e Acquisto a punti. I bonus del background si sommano ai punteggi base. Le dieci specie propongono taglia, velocità e tratti di livello 1. Le origini del catalogo hanno precedenza sulla voce manuale.
 - Verificare insieme al master le scelte di classe e specie, le lingue, l’equipaggiamento e le magie. Le indicazioni nel riepilogo permettono di tornare ai passaggi incompleti. Il tavolo può usare varianti e correzioni manuali. La scelta della sottoclasse si apre alla prima capacità di sottoclasse indicata nella progressione. Le 13 classi attuali la ottengono al livello 3. Avanzamento guidato e multiclasse restano fuori ambito.
-- Il giocatore assegnatario e il master modificano i valori nella campagna. Svuotare un totale personalizzato di prova, percezione o magia ripristina il calcolo. Registrare il motivo per salvare una nuova revisione. Sul tavolo, “Scheda completa e tiri” mostra le stesse quattro pagine e permette tiri locali di abilità e salvezza.
+- Il giocatore assegnatario e il master modificano i valori nella campagna. Svuotare un totale personalizzato di prova, percezione o magia ripristina il calcolo. Registrare il motivo per salvare una nuova revisione. Al tavolo la scheda mostra le stesse quattro pagine e serve per giocare: tiri visibili a tutti, attacchi, slot, risorse, dadi vita e riposi.
 
 ### Personaggio casuale
 
@@ -101,7 +101,7 @@ Verificare su telefono Mage Armor, Levitate, i potenziamenti di Eldritch Blast, 
 
 Alla creazione il master sceglie i manuali della campagna. Player’s Handbook, Dungeon Master’s Guide e Monster Manual sono sempre inclusi. Il proprietario o il master può cambiare la scelta in **Manuali della campagna**. Le campagne create prima della scelta conservano tutti i 12 volumi.
 
-- Il compendio dentro la campagna mostra solo i manuali scelti. Il compendio della home e la creazione dei personaggi usano tutti i volumi, perché un personaggio può essere libero.
+- Il compendio dentro la campagna mostra solo i manuali scelti. Ai giocatori non mostra creature, trappole, oggetti magici e avventure, né in campagna né al tavolo. Il compendio della home e la creazione dei personaggi usano tutti i volumi, perché un personaggio può essere libero.
 - **Mappe dei manuali** elenca per il master tutte le mappe dei manuali scelti, con la versione giocatori quando esiste. **Prepara per il tavolo** apre l’editor con la griglia del manuale già allineata. Poi si pubblica come una mappa caricata.
 - Le immagini restano nel bucket e non contano nel limite di 10 mappe caricate. Se manca una versione per i giocatori, questi vedono la stessa immagine nelle zone rivelate.
 - Togliere un manuale non elimina le mappe già preparate né la scena pubblicata.
@@ -134,9 +134,10 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 4. Aprire il compendio nelle due campagne. Verificare che ognuna mostri a ogni ruolo solo i manuali scelti e che un visitatore senza accesso non possa leggerli.
 5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
 6. Da giocatore, creare una scheda di livello 1 nel popup. Consultare il compendio e tornare alla bozza, modificare un valore con “Indietro” e verificare riepilogo, PF iniziali e salvataggio. Ripetere a 360 px e verificare che una scheda annullata non appaia nell’elenco. Provare maestria, scudo, arma e incantesimo preparato, poi modificare un contatore da master e controllare la revisione del giocatore.
-7. Da telefono, passare dal compendio al diario. Come master, compilare una voce privata, selezionare un destinatario e aprire la sua anteprima. Tornando alla vista master, verificare che titolo, testo e destinatario restino invariati anche se il salvataggio fallisce. Se il destinatario lascia la campagna, scegliere di nuovo la visibilità prima di salvare. Passare alla chat e tornare alle schede.
+7. Da telefono, passare dal compendio al diario. Come master, compilare una voce privata, selezionare un destinatario e aprire la sua anteprima. Tornando alla vista master, verificare che titolo, testo e destinatario restino invariati anche se il salvataggio fallisce. Se il destinatario lascia la campagna, scegliere di nuovo la visibilità prima di salvare.
 8. Al tavolo, scegliere un personaggio in “Scheda”, passare a chat e diario e tornare. La scelta deve restare.
-9. Dalla home ritirare un personaggio, modificarlo da libero e portarlo in un’altra campagna. Verificare che la prima non lo mostri più e che la cronologia sia completa.
+9. Giocare una sessione intera con un master e due giocatori: avvio, gruppo sulla mappa, creatura nascosta e poi mostrata, iniziativa di ciascuno, un attacco con danni applicati, una caduta a zero PF, bottino, riposo lungo e chiusura con riepilogo. Ripetere le parti del giocatore da telefono.
+10. Dalla home ritirare un personaggio, modificarlo da libero e portarlo in un’altra campagna. Verificare che la prima non lo mostri più e che la cronologia sia completa.
 
 Il 20 dicembre 2026 la prova con due account temporanei e due campagne ha confermato registrazione, creazione, isolamento prima dell’invito, riscatto e visualizzazione dei due ruoli nella stessa home. Verificato anche il rientro con password. Account e campagne di prova sono stati rimossi.
 

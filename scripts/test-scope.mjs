@@ -269,7 +269,17 @@ export async function verifyScope({
   const enter = (page) =>
     page.getByRole("button", { name: "Vai al tavolo" }).click();
   for (const page of [master, guest, other]) await enter(page);
-  await master.getByRole("button", { name: /Esploratrice.*Navata/ }).click();
+  const step = async (page, name) => {
+    const button = page.getByRole("button", { name, exact: true });
+    if (!(await button.isVisible()))
+      await page.getByText("Movimento", { exact: true }).click();
+    await button.click();
+  };
+  await master
+    .locator(".board-token")
+    .filter({ hasText: "Esploratrice" })
+    .click();
+  await master.getByText("Movimento", { exact: true }).click();
   await master.getByLabel("Colonna").fill("3");
   await master.getByLabel("Riga", { exact: true }).fill("5");
   await master.getByRole("button", { name: "Colloca pedina" }).click();
@@ -277,12 +287,11 @@ export async function verifyScope({
     page.locator(".board-token").filter({ hasText: "Esploratrice" });
   await expect(hero(guest)).toContainText("3 · 5", { timeout: 12000 });
   await hero(guest).click();
-  await guest.getByRole("button", { name: "Destra" }).click();
+  await step(guest, "Destra");
   await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
   await guest.reload();
   await expect(hero(guest)).toContainText("4 · 5");
   // A client without network catches up by itself, and its commands still count.
-  const step = (page, name) => page.getByRole("button", { name }).click();
   await guest.context().setOffline(true);
   await expect(guest.getByText("Vista non disponibile")).toBeVisible();
   await step(master, "Sinistra");
@@ -324,6 +333,7 @@ export async function verifyScope({
   for (const [piece, points] of [
     [scout, 8],
     [enemy, 4],
+    [heroId, 17],
   ])
     await rpc("board_combat", {
       expected: (await board()).version,
@@ -343,14 +353,6 @@ export async function verifyScope({
   await expect(
     master.getByRole("button", { name: "Inizia scontro" }),
   ).toBeEnabled(wait);
-  const apply = async (kind, points) => {
-    await master.getByLabel("Azione su Esploratrice").selectOption(kind);
-    await master.getByLabel("Valore", { exact: true }).fill(String(points));
-    await master
-      .getByRole("button", { name: "Applica a Esploratrice" })
-      .click();
-  };
-  await apply("initiative", 17);
   await master.getByRole("button", { name: "Inizia scontro" }).click();
   await expect(guest.getByText("Turno di Esploratrice")).toBeVisible({
     timeout: 12000,
@@ -382,14 +384,14 @@ export async function verifyScope({
   ).toBeEnabled();
   await guest.reload();
   await hero(guest).click();
-  await guest.getByRole("button", { name: "Destra" }).click();
+  await step(guest, "Destra");
   await expect(hero(other)).toContainText("5 · 5", wait);
   await expect(hero(master)).toContainText("5 · 5", wait);
   // Forward the real POST, drop its acknowledgement and replay the identical request.
-  async function lostAck(send) {
+  async function lostAck(name, send) {
     const statuses = [];
     await master.route(
-      "**/rpc/board_combat",
+      "**/rpc/" + name,
       async (route) => {
         statuses.push((await route.fetch()).status());
         statuses.push((await route.fetch()).status());
@@ -400,26 +402,28 @@ export async function verifyScope({
     await send();
     await expect.poll(() => statuses.length, wait).toBe(2);
     assert.ok([200, 204].includes(statuses[0]));
-    assert.equal(statuses[1], 409);
-    await expect(master.locator(".board [role=alert]")).toBeVisible(wait);
-    await master.reload();
+    return statuses[1];
   }
-  await lostAck(() => apply("damage", 2));
-  await expect(master.getByText(/Per riprovare, invia/)).toBeVisible(wait);
-  await hero(master).click();
-  await apply("damage", 2);
-  await expect(master.getByText(/Per riprovare, invia/)).toHaveCount(0, wait);
-  const hp = Number(model.data.fields.PF) - 2 + " PF";
+  // The page repeats the damage by itself, and the database counts it once.
+  const again = await lostAck("table_points", async () => {
+    await master.getByLabel("Punti ferita").fill("2");
+    await master.getByRole("button", { name: "Danno", exact: true }).click();
+  });
+  assert.ok([200, 204].includes(again));
+  const left = Number(model.data.fields.PF) - 2;
+  const hp = new RegExp("(^|\\D)" + left + "(/\\d+)? PF");
   await expect(hero(guest)).toContainText(hp, { timeout: 12000 });
   const next = master.getByRole("button", { name: "Turno successivo" });
   await expect(hero(master)).toContainText(hp);
-  await lostAck(() => next.click());
+  assert.equal(await lostAck("end_turn", () => next.click()), 409);
+  await expect(master.locator(".board [role=alert]")).toBeVisible(wait);
+  await master.reload();
   await expect(guest.getByText("Turno di Vedetta")).toBeVisible({
     timeout: 12000,
   });
   await expect(other.getByText("Turno di Vedetta")).toBeVisible(wait);
   await scoutRow(other).click();
-  await other.getByRole("button", { name: "Sinistra" }).click();
+  await step(other, "Sinistra");
   await expect(scoutRow(guest)).toContainText("6 · 6", wait);
   await expect(scoutRow(master)).toContainText("6 · 6", wait);
   await change("active", "paused");
@@ -434,7 +438,7 @@ export async function verifyScope({
     assert.equal(snapshot.combat.current, null);
     assert.equal(snapshot.combat.order.length, 2);
     assert.ok(!JSON.stringify(snapshot).includes(enemy));
-    assert.equal(snapshot.tokens.find((t) => !t.control).hp, null);
+    assert.ok(snapshot.tokens.find((t) => !t.control).hp == null);
   }
   await expect(other.getByText("Attendi il prossimo turno")).toBeVisible(wait);
   await next.click();
@@ -472,18 +476,17 @@ export async function verifyScope({
     console.log("Ripristino del secondo round, posizioni, scheda e origini verificato");
   }
   await panel(guest, "Scheda");
-  await expect(guest.locator(".field-sheet option")).toHaveCount(2);
   await guest
     .getByRole("combobox", { name: "Personaggio", exact: true })
     .selectOption(model.sheet_id);
-  await expect(
-    guest
-      .locator(".field-sheet dl div")
-      .filter({ has: guest.getByText("PF", { exact: true }) })
-      .locator("dd"),
-  ).toHaveText(hp.split(" ")[0]);
+  await expect(guest.locator(".field-sheet .hp strong")).toHaveText(
+    String(left),
+  );
   await panel(other, "Scheda");
-  await expect(other.locator(".field-sheet option")).toHaveText(["Vedetta"]);
+  // The own character comes first, those of the others can only be read.
+  await expect(other.locator(".field-sheet option").first()).toHaveText(
+    "Vedetta",
+  );
   await panel(guest, "Chat");
   await panel(other, "Chat");
   const send = async (text) => {

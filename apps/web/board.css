@@ -1042,13 +1042,17 @@
 }
 .board .board-switch {
   flex-wrap: wrap;
-  padding-block: 4px;
+  gap: 0;
+  padding: 4px 12px;
 }
 .board .board-switch button {
   flex: 1 0 auto;
-  min-height: 40px;
-  padding: 4px 8px;
-  font-size: 18px;
+  min-height: 44px;
+  padding: 4px 3px;
+  font-size: 17px;
+}
+.board .board-token small:empty {
+  display: none;
 }
 .board .board-panel h3 {
   font: 26px/1.2 var(--titolo);
@@ -1165,8 +1169,9 @@
   gap: 6px;
 }
 .board .dice-bar button {
+  flex: 1 0 auto;
   margin: 0;
-  padding: 6px 12px;
+  padding: 6px 8px;
   font-size: 16px;
 }
 .board .free-roll {
@@ -1330,10 +1335,28 @@
   .board .board-panel {
     grid-template-rows: auto minmax(0, 1fr);
   }
+  .board .board-switch {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
   .board .board-switch button {
-    flex: 1 0 auto;
     font-size: 16px;
-    min-height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .board .board-area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board .board-tools {
+    grid-area: 1 / 1;
+    place-self: end;
+    z-index: 2;
+    margin: 0 6px 6px 0;
+    background: #0e0b13e6;
+    border-radius: 22px;
+  }
+  .board .distance {
+    right: 8px;
   }
 }
 /* Senza mappa restano utili chat, scheda, diario e sessione. */

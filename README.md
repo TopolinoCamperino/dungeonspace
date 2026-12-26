@@ -14,21 +14,37 @@ La registrazione è libera. Per entrare in una campagna esistente serve l’invi
 
 1. Come master, salva una mappa con variante giocatori, calibra la griglia, disegna muri e porte e pubblica la revisione salvata. Ogni pubblicazione riparte senza posizioni, aperture o viste condivise. Le schede e le pedine restano disponibili.
 2. In **Vista giocatore** scegli un destinatario e condividi le zone visibili. Ripeti per ogni giocatore. Per le immagini condivise prima di questa versione occorre ripetere la condivisione per abilitare le pedine.
-3. In **Pedine delle scene** aggiungi le schede assegnate. Premi **Vai al tavolo**, seleziona la pedina e indica la casella con un clic o inserendo colonna e riga a partire da 1. Il master può ritirarla e ricollocarla.
-4. Il controllore vede la propria pedina nelle zone rivelate. **Mostra agli altri** condivide nome e posizione con chi vede la zona del centro della pedina. I PF rimangono riservati al master e al controllore.
-5. Seleziona una pedina e spostala di una casella ortogonale con i pulsanti o sulla mappa. Il master apre le porte numerate. La geometria resta riservata al master. Le posizioni si aggiornano ogni 2,5 secondi. Dopo una disconnessione controlla la posizione prima di ripetere un comando.
+3. Premi **Vai al tavolo** e **Inizia la sessione**. In **Pedine** premi **Porta tutto il gruppo** e clicca la casella d’arrivo. Dalla stessa scheda aggiungi creature dal Monster Manual o inventate. Restano nascoste finché non scegli **Mostra agli altri**.
+4. Tutto il gruppo vede le pedine dei personaggi nelle zone rivelate. I PF sono visibili solo al master e a chi gioca il personaggio. Gli altri leggono se una pedina è ferita o a terra.
+5. Trascina la pedina, oppure selezionala e clicca la destinazione. Il percorso aggira muri e creature, diagonali comprese. Se una porta chiusa lo interrompe, la pedina si ferma prima. Il master può ignorare i muri da **Movimento** e apre le porte dalla mappa. La geometria resta riservata al master.
 
 ### Strumenti del tavolo
 
-Usa **Seleziona** per scegliere una pedina e muoverla, **Sposta** per trascinare la vista ingrandita e **Misura** per indicare due caselle. La distanza in linea retta tra i centri non tiene conto di muri o costo di movimento. **Griglia** cambia solo la tua visualizzazione.
+Sotto la mappa ci sono **Seleziona**, **Sposta**, **Misura**, **Area** per coni, sfere, cubi e linee, **Indica** per mostrare un punto a tutti e **Griglia**, che cambia solo la tua vista. Una casella vale 5 piedi, anche in diagonale.
 
-Su schermi stretti passa da **Turni** a **Chat**, **Scheda** o **Diario** sotto la mappa. In chat scrivi ad esempio `/r 1d20+3` e apri le opzioni per riservare il tiro ai master e a te. La scheda sul tavolo è consultabile. Per modificarla torna a **Campagne**. Il master può condividere singole voci del diario con un giocatore o con tutto il gruppo.
+Il pannello cambia con il ruolo.
+
+| | Master | Giocatore |
+| --- | --- | --- |
+| **Chat** | messaggi e tiri, con i danni da applicare ai bersagli | messaggi e tiri, senza la CA delle creature |
+| **Scheda** | tutte le schede | la propria, da giocare, e quelle dei compagni in lettura |
+| **Pedine** | gruppo, creature dei manuali e inventate | assente |
+| **Bottino** | aggiunge, toglie e divide le monete | prende per il proprio personaggio |
+| **Diario** | scrive e sceglie chi legge | legge ciò che riceve |
+| **Manuali** | tutte le voci dei manuali scelti | le voci per i giocatori |
+| **Sessione** | avvio, pausa, riposi, registro e chiusura | chi è collegato e riepilogo precedente |
+
+Chat, scheda, diario e sessione funzionano anche senza una mappa pubblicata. Ognuno sceglie il proprio **Nome al tavolo** dal menu dell’account.
+
+### Tiri e risorse
+
+Dalla scheda si tirano prove, salvezze e attacchi. Scegli **Vantaggio** o **Svantaggio** prima del tiro. Con **Prendi di mira** l’attacco viene confrontato con la CA del bersaglio, poi il master applica il danno intero, dimezzato o doppio. Slot, privilegi, dadi vita e PF si aggiornano sulla scheda. In chat puoi ancora scrivere `/r 1d20+3`.
 
 ### Combattimento
 
-Come master, avvia una sessione dalla campagna. Sulla mappa seleziona almeno due pedine già posizionate e assegna a ciascuna un’iniziativa. **Inizia scontro** fissa l’ordine fino a **Fine scontro**. Per un altro scontro nella stessa sessione puoi mantenere i valori precedenti oppure scegliere **Azzera iniziativa** e inserire solo i nuovi partecipanti. La cronologia resta intatta.
+Ogni giocatore tira la propria iniziativa e il master quella delle creature. **Inizia scontro** fissa l’ordine. Il giocatore chiude il turno con **Fine del mio turno**, il master può sempre passare al successivo o tornare al precedente. Chi arriva dopo entra nell’ordine con il proprio tiro. Le creature a zero PF vengono saltate. Dopo **Fine scontro** servono nuovi tiri.
 
-Il master può muovere tutte le pedine, applicare danni e cure alla scheda selezionata e passare al **Turno successivo**. I giocatori possono muovere solo la propria pedina di turno. L’ordine mostra a ciascuno solo le pedine visibili. Una pausa dalla campagna sospende lo scontro e conserva turno e round. Chiudere la sessione conclude lo scontro.
+Le condizioni possono avere una durata in turni. Un danno a chi è in concentrazione ricorda il tiro salvezza e la sua CD. A zero PF il personaggio cade privo di sensi e tira contro la morte. **Sospendi** conserva turno e round, chiudere la sessione conclude lo scontro.
 
 ## Allineare una variante giocatore
 

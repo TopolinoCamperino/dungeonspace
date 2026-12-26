@@ -36,6 +36,7 @@ export function Turns({
   if (!board) return null;
   const fight = board.combat;
   const running = !!fight?.round;
+  const nameless = table.people.some((p) => p.id === table.uid && !p.name);
   const active = board.tokens.find((t) => t.id === fight?.current);
   const ranks = ranksOf(table);
   const ordered = [...board.tokens].sort(
@@ -188,6 +189,12 @@ export function Turns({
         </div>
       ) : (
         <p>Il master non ha ancora iniziato la sessione.</p>
+      )}
+      {nameless && (
+        <p>
+          Gli altri ti vedono senza nome. Sceglilo dal tuo account, in alto a
+          destra.
+        </p>
       )}
       {dm && group.length > 0 && (
         <button disabled={busy} onClick={() => place(group.map((t) => t.id))}>
