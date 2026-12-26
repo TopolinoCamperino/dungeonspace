@@ -195,6 +195,26 @@ const drawings: Record<string, ReactNode> = {
       </g>
     </>
   ),
+  // A scene ready for the table.
+  scene: (
+    <>
+      <path className="body" d="M20 104l90-40l90 40l-90 42Z" />
+      <path className="body" d="M20 104v10l90 42l90-42v-10l-90 42Z" />
+      <path
+        className="line"
+        d="M50 91l90 41M80 77l90 41M50 118l90-41M80 132l90-41"
+      />
+      <g className="gatehouse">
+        <path
+          className="body"
+          d="M78 98V44h12v8h10v-8h20v8h10v-8h12v54l-32 14Z"
+        />
+        <path className="ink" d="M98 106V84q12-18 24 0v22l-12 5Z" />
+        <path className="gold" d="M108 58h4v10h-4Z" />
+        <path className="line" d={strokes(126, 58, 9, [0, 5], [14, 0])} />
+      </g>
+    </>
+  ),
 };
 
 /** One of the engraved objects on the campaign desk. */

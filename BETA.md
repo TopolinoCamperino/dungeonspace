@@ -102,9 +102,12 @@ Verificare su telefono Mage Armor, Levitate, i potenziamenti di Eldritch Blast, 
 Alla creazione il master sceglie i manuali della campagna. Player’s Handbook, Dungeon Master’s Guide e Monster Manual sono sempre inclusi. Il proprietario o il master può cambiare la scelta in **Manuali della campagna**. Le campagne create prima della scelta conservano tutti i 12 volumi.
 
 - Il compendio dentro la campagna mostra solo i manuali scelti. Ai giocatori non mostra creature, trappole, oggetti magici e avventure, né in campagna né al tavolo. Il compendio della home e la creazione dei personaggi usano tutti i volumi, perché un personaggio può essere libero.
-- **Mappe dei manuali** elenca per il master tutte le mappe dei manuali scelti, con la versione giocatori quando esiste. **Prepara per il tavolo** apre l’editor con la griglia del manuale già allineata. Poi si pubblica come una mappa caricata.
-- Le immagini restano nel bucket e non contano nel limite di 10 mappe caricate. Se manca una versione per i giocatori, questi vedono la stessa immagine nelle zone rivelate.
-- Togliere un manuale non elimina le mappe già preparate né la scena pubblicata.
+- **Mappe › Dei manuali** elenca per il master tutte le mappe dei manuali scelti, con la versione giocatori quando esiste. **Prepara per il tavolo** apre l’editor con la griglia del manuale già allineata.
+- **Mappe › Le tue** carica le mappe del master in PNG, JPEG o WebP, fino a 40 MiB, 100 per campagna. Stanno nel bucket privato e le aprono solo il proprietario e i master della campagna. **Regola la griglia** fa coincidere le linee con le caselle disegnate, finché la mappa non ha muri o scene.
+- Se manca una versione per i giocatori, questi vedono la stessa immagine nelle zone rivelate.
+- **Scene** raccoglie quelle pronte. **Allestisci** colloca pedine e porte senza che i giocatori vedano nulla. **Porta al tavolo** cambia scena: quella lasciata conserva pedine, porte aperte e viste. Durante uno scontro il cambio è bloccato.
+- Aggiornare muri e porte di una scena non sposta le pedine, salvo un cambio di griglia.
+- Togliere un manuale non elimina le mappe già preparate né le scene.
 
 ## Compendio automatico
 

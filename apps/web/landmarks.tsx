@@ -211,10 +211,10 @@ export function Alignment({ files }: { files: FormData }) {
     const loaded: ImageBitmap[] = [];
     async function load() {
       for (const [name, label] of [
-        ["original", "Originale DM"],
-        ["variant", "Variante"],
+        ["original", "Mappa del master"],
+        ["variant", "Versione giocatori"],
       ]) {
-        const { bitmap } = await readMap(files.get(name), label, true);
+        const { bitmap } = await readMap(files.get(name), label);
         if (!current) {
           bitmap.close();
           return;

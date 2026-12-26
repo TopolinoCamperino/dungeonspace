@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { cut, frame } from "../../packages/domain/library-map";
+import {
+  cut,
+  frame,
+  guessSquares,
+  reduced,
+  squares,
+} from "../../packages/domain/library-map";
 import {
   included,
   core,
@@ -44,4 +50,26 @@ test("ogni manuale si sceglie una volta, i tre di base sempre", () => {
   expect(included("DrDe-SD", ["XPHB", "DrDe"])).toBe(true);
   expect(included("VEoR", core)).toBe(false);
   expect(included("VEoR", null)).toBe(true);
+});
+
+test("le caselle scritte nel nome del file contano solo se tornano con le proporzioni", () => {
+  expect(guessSquares("Cripta 30x20.png", 3000, 2000)).toBe(30);
+  expect(guessSquares("cripta_[22 × 17]_300dpi.jpg", 2200, 1700)).toBe(22);
+  expect(guessSquares("Cripta 30x20.png", 2000, 2000)).toBeUndefined();
+  expect(guessSquares("mappa-1920x1080.png", 1920, 1080)).toBeUndefined();
+  expect(guessSquares("mappa 800x600.png", 800, 600)).toBeUndefined();
+});
+
+test("la griglia regolata a occhio parte dalla prima casella intera", () => {
+  expect(squares(250, 130, 12.5, 0.5, 0.5)).toEqual({
+    x: 10,
+    y: 10,
+    w: 240,
+    h: 120,
+    width: 240,
+    height: 120,
+    step: 20,
+  });
+  expect(reduced(8000, 8000)).toEqual({ width: 2896, height: 2896 });
+  expect(reduced(800, 600)).toEqual({ width: 800, height: 600 });
 });

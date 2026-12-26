@@ -6,7 +6,7 @@ Dettagli tecnici della pubblicazione. Per il lavoro quotidiano leggere [Come si 
 
 Il runner legge Auth e si ferma se mancano la registrazione libera, il provider email, la conferma automatica, il sito https://dungeonspace.pages.dev o la destinazione /access su quel dominio. Conserva la posta predefinita. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
 
-La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di cambio piano. Un [Worker limitato a /catalog-data](adr/0004-ambiente-unico.md) legge i manuali dal bucket R2 privato. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo.
+La distribuzione usa Direct Upload sul progetto dungeonspace, senza richieste di cambio piano. Un [Worker limitato a /catalog-data e /campaign-maps](adr/0004-ambiente-unico.md) legge i manuali dal bucket R2 privato. Il limite locale è 20.000 file di massimo 25 MiB ciascuno. In caso di esaurimento delle quote sospendere le pubblicazioni. Per tornare indietro ripristinare il deployment precedente da Pages e conservare gli eventi del tavolo.
 
 ## Link di prova delle PR
 
@@ -65,6 +65,6 @@ Nel [sito](https://dungeonspace.pages.dev/access) ogni partecipante crea il prop
 4. Se la connessione cade, riapri **Invita al tavolo** e usa **Aggiorna inviti**. Il proprietario vede tutti gli inviti attivi. Un master vede quelli generati da lui per i giocatori. L’elenco mostra destinatario, ruolo e scadenza nell’ora locale.
 5. Se hai perso il codice o sbagliato indirizzo, scegli **Revoca** e **Conferma revoca**, poi genera un nuovo codice. Dopo la chiusura del pannello il codice precedente non è recuperabile. Se il giocatore è già entrato, il proprietario può rimuoverlo da **Impostazioni**, sulla porta della campagna nella home.
 
-## Caricare un PNG privato
+## Caricare una mappa
 
-In **Mappe private · master** seleziona il PNG originale. Per immagini oltre 2 MiB puoi attivare **Riduci localmente le mappe oltre 2 MiB** prima di salvare. Il browser accetta fino a 32 MiB in ingresso per file, 4.096 pixel per lato e 8.388.608 pixel complessivi. Se necessario, riduce la risoluzione di originale e variante insieme fino a ottenere PNG da 2 MiB al massimo. Conserva gli originali sul dispositivo e calibra la griglia sulla copia salvata. Se la variante contiene informazioni riservate, lascia vuoto il campo.
+In **Mappe › Le tue** seleziona un’immagine PNG, JPEG o WebP fino a 40 MiB. Il browser la riduce a 4.096 pixel per lato e 8.388.608 pixel complessivi, toglie i metadati e la invia al bucket privato. Se il nome del file contiene le caselle, per esempio `Cripta 30x20`, la griglia è già proposta. Conserva gli originali sul dispositivo. La versione giocatori è facoltativa: se contiene informazioni riservate, lascia vuoto il campo.

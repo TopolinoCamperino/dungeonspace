@@ -84,7 +84,8 @@
   margin-top: auto;
 }
 .portal.atlas .map-cards button {
-  flex: 1;
+  flex: 1 0 auto;
+  overflow-wrap: normal;
   width: auto;
   margin: 0;
   padding: 6px 10px;
@@ -112,4 +113,91 @@
 }
 .map-view img {
   max-width: 100%;
+}
+.map-sheet {
+  position: relative;
+}
+.map-sheet img {
+  display: block;
+  width: 100%;
+}
+.map-sheet svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.portal.atlas .map-grid input[type="range"] {
+  padding: 0;
+}
+.map-cards .live {
+  border-color: #efb850;
+}
+.map-cards em {
+  color: #ffd98a;
+  font-style: normal;
+}
+.scene-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px;
+}
+.portal .scene-pieces button {
+  width: auto;
+  margin: 0;
+  padding: 6px 16px;
+  text-align: left;
+}
+.portal .scene-pieces small {
+  display: block;
+  color: inherit;
+  font-size: 14px;
+}
+.portal .scene-piece button {
+  width: auto;
+  margin: 0 0 0 10px;
+  padding: 4px 14px;
+}
+.scene-stage > svg {
+  display: block;
+  width: 100%;
+}
+.scene-token circle {
+  fill: #2a2136;
+  stroke: #e6dccb;
+  stroke-width: 0.06;
+}
+.scene-token text {
+  fill: #fff;
+}
+.scene-token.hidden circle {
+  stroke-dasharray: 0.14 0.1;
+}
+.scene-token.selected circle {
+  stroke: #efb850;
+  stroke-width: 0.1;
+}
+/* The table styles its doors in board.css, which this page does not load. */
+.scene-stage .door-ring circle {
+  fill: #0e0b13;
+  stroke: #ef8764;
+  stroke-width: 0.05;
+}
+.scene-stage .door-ring.open circle {
+  stroke: #efb850;
+}
+.scene-stage .door-ring text {
+  fill: #e6dccb;
+  pointer-events: none;
+}
+.scene-stage .door-ring {
+  cursor: pointer;
+}
+.map-shelves {
+  display: flex;
+  gap: 8px;
+}
+.portal .map-shelves button {
+  width: auto;
 }

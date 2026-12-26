@@ -2,7 +2,7 @@
 
 `pnpm build:release` crea la build del [sito unico](adr/0004-ambiente-unico.md). Per pubblicarla seguire la [procedura di rilascio](beta.md).
 
-I manuali stanno nel bucket privato `dungeonspace-preview` (WEUR). Il nome è storico: conservare il bucket. Pages ospita indice e applicazione. Il Worker serve solo gli hash della build, con GET dopo verifica della sessione Supabase. HEAD verifica la presenza degli oggetti senza restituire testo. I file già verificati restano nella cache IndexedDB condivisa del browser anche dopo il logout. Non usare questo percorso per dati delle campagne.
+I manuali stanno nel bucket privato `dungeonspace-preview` (WEUR). Il nome è storico: conservare il bucket. Pages ospita indice e applicazione. Il Worker serve solo gli hash della build, con GET dopo verifica della sessione Supabase. HEAD verifica la presenza degli oggetti senza restituire testo. I file già verificati restano nella cache IndexedDB condivisa del browser anche dopo il logout. Non usare questo percorso per dati delle campagne: le mappe dei master hanno [il loro](#mappe-dei-master).
 
 ## Da dove arrivano
 
@@ -29,6 +29,16 @@ Il test e la pubblicazione verificano con lo stesso codice le rotte, il Worker, 
 ## Indice delle mappe
 
 `scripts/library-maps.mjs` ricava dai testi l’elenco delle mappe e lo scrive in `catalog.json`: titolo, capitolo, versione giocatori, miniatura e griglia. Il rilascio si ferma se non trova 249 mappe e 235 versioni giocatori. Aggiornare le attese in `scripts/preview-r2.mjs` dopo la revisione delle fonti. Il database conserva solo i percorsi delle mappe preparate. Quando si aggiunge un volume, inserirlo anche in `packages/domain/manuals.ts`, da cui la creazione della campagna prende la scelta.
+
+## Mappe dei master
+
+Le mappe caricate stanno nello stesso bucket, in `campaign/CAMPAGNA/MAPPA/` con le parti `dm`, `player`, `thumb` e `tiles`. Il Worker le serve da `/campaign-maps/CAMPAGNA/MAPPA/PARTE` e a ogni richiesta chiede al database `campaign_map_access` con la sessione dell’utente. Leggono e scrivono solo il proprietario e i master. Un giocatore riceve sempre 404 e vede solo ciò che il master condivide.
+
+1. `add_campaign_map` crea la riga e annuncia i file attesi. Da quel momento il bucket accetta `dm`, `player` e `thumb`, solo immagini, massimo 8 MiB l’una.
+2. `finish_campaign_map` rende visibile la mappa e chiude la scrittura. `tiles` resta riscrivibile, fino a 16 MiB, anche per le mappe dei manuali.
+3. Eliminare una mappa o una campagna lascia gli indirizzi in `ds_private.discarded_maps`. Il sito chiama `POST /campaign-maps/clean`, che cancella i file e li segna come puliti. Se la chiamata fallisce si ripete alla prossima apertura di **Mappe › Le tue**.
+
+Limiti: 100 mappe per campagna e 100 caricamenti al giorno per utente. Le mappe salvate prima nel database restano utilizzabili. La copia cifrata del database non comprende le immagini del bucket.
 
 ## Raccolta
 

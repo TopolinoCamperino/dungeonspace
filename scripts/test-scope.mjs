@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { books } from "./books-worker.mjs";
 export async function verifyScope({
   master,
   guest,
@@ -138,57 +139,46 @@ export async function verifyScope({
       return c.toDataURL().split(",")[1];
     }),
   );
-  await master.getByText("Mappe private · master", { exact: true }).click();
+  // The real worker and the real database, with a bucket in memory.
+  const files = new Map();
+  const worker = books(
+    { url: process.env.VITE_SUPABASE_URL, key: process.env.VITE_SUPABASE_PUBLISHABLE_KEY, ids: [] },
+  );
+  const BOOKS = {
+    get: async (name) => files.get(name) ?? null,
+    put: async (name, body, options) => void files.set(name, { body, ...options }),
+    delete: async (names) => names.forEach((name) => files.delete(name)),
+  };
+  await master.route("**/campaign-maps/**", async (route) => {
+    const request = route.request();
+    const answer = await worker.fetch(
+      new Request(request.url(), {
+        method: request.method(),
+        headers: { Authorization: await request.headerValue("authorization") },
+        body: request.postDataBuffer() ?? undefined,
+      }),
+      { BOOKS },
+    );
+    await route.fulfill({
+      status: answer.status,
+      headers: Object.fromEntries(answer.headers),
+      body: Buffer.from(await answer.arrayBuffer()),
+    });
+  });
+  await master.getByText("Mappe", { exact: true }).click();
+  await master.getByRole("button", { name: "Le tue", exact: true }).click();
   const form = master
     .locator("form")
     .filter({ has: master.locator('input[name="original"]') });
-  const submit = form.getByRole("button", { name: "Salva mappa privata" });
-  async function fillMap(original, title) {
-    await form.locator('[name="title"]').fill(title);
-    await form.locator('[name="rights"]').fill("Fixture locale");
-    await form.locator('input[required][type="checkbox"]').check();
-    await form.locator('[name="original"]').setInputFiles({
-      name: "dm.png",
+  for (const [i, name] of ["original", "variant"].entries())
+    await form.locator('[name="' + name + '"]').setInputFiles({
+      name: "Piano 20x15.png",
       mimeType: "image/png",
-      buffer: Buffer.from(original, "base64"),
+      buffer: Buffer.from(images[i], "base64"),
     });
-  }
-  await fillMap(images[0], "Piano");
-  await form.locator('[name="variant"]').setInputFiles({
-    name: "player.png",
-    mimeType: "image/png",
-    buffer: Buffer.from(images[1], "base64"),
-  });
-  await submit.click();
-  await expect(master.getByText("Piano · originale")).toBeVisible();
-  await fillMap(images[0], "Duplicato");
-  await submit.click();
-  await expect(
-    master.getByText(/Questo originale è già presente/),
-  ).toBeVisible();
-  const large = await master.evaluate(() => {
-    const c = document.createElement("canvas");
-    c.width = 1200;
-    c.height = 900;
-    const ctx = c.getContext("2d");
-    const frame = ctx.createImageData(c.width, c.height);
-    let state = 123;
-    for (let i = 0; i < frame.data.length; i++) {
-      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      frame.data[i] = i % 4 === 3 ? 255 : state >>> 24;
-    }
-    ctx.putImageData(frame, 0, 0);
-    return c.toDataURL().split(",")[1];
-  });
-  await fillMap(large, "Ridotta");
-  await submit.click();
-  await expect(master.getByText(/oltre il limite di 2 MiB/)).toBeVisible();
-  await form.locator('[name="reduce"]').check();
-  await submit.click();
-  await expect(master.getByText("Ridotta · originale")).toBeVisible({
-    timeout: 15000,
-  });
-  await master.getByText("Piano · originale").click();
+  await form.locator('[name="title"]').fill("Piano");
+  await form.locator('input[required][type="checkbox"]').check();
+  await form.getByRole("button", { name: "Carica la mappa" }).click();
   await master.setViewportSize({ width: 1440, height: 1160 });
   const svg = master.getByLabel("Griglia di modifica della mappa");
   await expect(svg).toBeVisible();
@@ -230,9 +220,16 @@ export async function verifyScope({
   await click(0.2, 0.4);
   await master.getByText("Salva bozza").click();
   await expect(master.getByText(/Bozza salvata/)).toBeVisible();
-  master.once("dialog", (d) => d.accept());
-  await master.getByRole("button", { name: "Pubblica revisione" }).click();
-  await expect(master.getByText(/Revisione pubblicata/)).toBeVisible();
+  assert.deepEqual([...files.keys()].map((name) => name.split("/").pop()).sort(), ["dm", "player", "thumb"]);
+  const [stored] = await rpc("library_maps", {});
+  for (const who of [player, second])
+    assert.equal(
+      await rpc("campaign_map_access", { mid: stored.id, part: "dm" }, who),
+      false,
+    );
+  await master.getByLabel("Mostrala subito al tavolo").check();
+  await master.getByRole("button", { name: "Prepara la scena" }).click();
+  await expect(master.getByText("Scena al tavolo.")).toBeVisible();
   const [{ generation }] = await rpc("scene_version", {});
   const model = (await rpc("sheets", {}, player)).find(
     (s) => s.data.fields.Nome === "Esploratrice",

@@ -12,7 +12,7 @@ La registrazione è libera. Per entrare in una campagna esistente serve l’invi
 
 ## Giocare sulla mappa pubblicata
 
-1. Come master, salva una mappa con variante giocatori, calibra la griglia, disegna muri e porte e pubblica la revisione salvata. Ogni pubblicazione riparte senza posizioni, aperture o viste condivise. Le schede e le pedine restano disponibili.
+1. Come master, apri **Mappe** e scegli una mappa dei manuali o caricane una tua. Controlla la griglia, disegna muri e porte e usa **Prepara la scena**. In **Scene** puoi collocare le pedine in anticipo e scegliere quando **Porta al tavolo**. Ogni scena conserva posizioni, aperture e viste condivise.
 2. In **Vista giocatore** scegli un destinatario e condividi le zone visibili. Ripeti per ogni giocatore. Per le immagini condivise prima di questa versione occorre ripetere la condivisione per abilitare le pedine.
 3. Premi **Vai al tavolo** e **Inizia la sessione**. In **Pedine** premi **Porta tutto il gruppo** e clicca la casella d’arrivo. Dalla stessa scheda aggiungi creature dal Monster Manual o inventate. Restano nascoste finché non scegli **Mostra agli altri**.
 4. Tutto il gruppo vede le pedine dei personaggi nelle zone rivelate. I PF sono visibili solo al master e a chi gioca il personaggio. Gli altri leggono se una pedina è ferita o a terra.
@@ -48,7 +48,7 @@ Le condizioni possono avere una durata in turni. Un danno a chi è in concentraz
 
 ## Allineare una variante giocatore
 
-In **Mappe private · master** scegli i due PNG e apri **Allinea la variante all’originale**. Con **Allinea con punti comuni** indica due riferimenti lontani, prima A e poi B, nello stesso ordine su ciascuna immagine. Il browser calcola scala uniforme, rotazione e spostamento.
+In **Mappe › Le tue** scegli la mappa del master e la versione giocatori. Se hanno le stesse proporzioni coincidono da sole. Altrimenti apri **Allinea la versione giocatori**. Con **Allinea con punti comuni** indica due riferimenti lontani, prima A e poi B, nello stesso ordine su ciascuna immagine. Il browser calcola scala uniforme, rotazione e spostamento.
 
 Se la variante è stata stirata o inclinata, attiva **Proporzioni diverse · usa tre punti**. I primi due riferimenti restano selezionati. Indica C su entrambe le immagini, lontano dalla linea tra A e B. Un triangolo ampio consente di correggere le due scale e l’inclinazione. Per un semplice ritaglio bastano due punti.
 
