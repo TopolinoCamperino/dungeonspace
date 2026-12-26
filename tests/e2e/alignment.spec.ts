@@ -18,6 +18,19 @@ async function verifyAlignment(page: Page, affine: boolean) {
       }),
     ),
   );
+  // WebKit does not show the body of a Blob to the test: read it in the page.
+  await page.addInitScript(() => {
+    const send = window.fetch;
+    window.fetch = async (input, init) => {
+      if (init?.body instanceof Blob && String(input).endsWith("/player")) {
+        const bytes = new Uint8Array(await init.body.arrayBuffer());
+        document.documentElement.dataset.stored = btoa(
+          Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""),
+        );
+      }
+      return send(input, init);
+    };
+  });
   await page.route("https://ds-test.supabase.co/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     return route.fulfill({
@@ -112,7 +125,8 @@ async function verifyAlignment(page: Page, affine: boolean) {
       r.method() === "PUT" && r.url().endsWith("/campaign-maps/room/m1/player"),
   );
   await form.getByRole("button", { name: "Carica la mappa" }).click();
-  const stored = (await pending).postDataBuffer()!;
+  await pending;
+  const stored = (await page.locator("html").getAttribute("data-stored"))!;
   const pixels = await page.evaluate(async (png) => {
     const img = new Image();
     img.src = "data:;base64," + png;
@@ -127,7 +141,7 @@ async function verifyAlignment(page: Page, affine: boolean) {
       ...ctx.getImageData(200, 100, 1, 1).data,
       ...ctx.getImageData(200, 170, 1, 1).data,
     ];
-  }, stored.toString("base64"));
+  }, stored);
   const covered = [16, 22, 30, 255],
     player = [0, 255, 0, 255];
   expect(pixels[0]).toBe(400);
