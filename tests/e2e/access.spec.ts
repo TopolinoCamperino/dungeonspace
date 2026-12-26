@@ -91,7 +91,6 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   await page.keyboard.press("Enter");
   await expect(page.locator("#scelta")).toBeFocused();
   await expect(page.locator("#scelta")).toHaveText("Il bosco delle ceneri");
-  await expect(page.getByText("Gestisci campagna")).toHaveCount(0);
   await page.getByRole("button", { name: "Diario", exact: true }).click();
   await expect(page.locator("#diario")).toHaveJSProperty("open", true);
   await page.getByText("Le mie campagne").click();
@@ -221,19 +220,7 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
           },
         ],
       });
-    if (path.endsWith("read_table"))
-      return route.fulfill({
-        json: {
-          revision: 7,
-          turn: 0,
-          round: 3,
-          tokens: [
-            { x: 6, y: 4 },
-            { x: 9, y: 2 },
-          ],
-          open: true,
-        },
-      });
+    if (path.endsWith("read_board")) return route.fulfill({ json: null });
     if (path.endsWith("campaigns"))
       return route.fulfill({
         json: accepted
@@ -268,10 +255,10 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   await expect(page.getByText(/Non hai ancora campagne/)).toHaveCount(0);
   await expect(page.getByText("Invita un partecipante")).toHaveCount(0);
   await expect(page.getByText(/Sessioni · .*2099/)).toBeVisible();
-  await page.getByText("Apri tavolo").click();
-  await expect(page.getByText("Round 3")).toBeVisible();
+  await page.getByRole("button", { name: "Vai al tavolo" }).click();
+  await expect(page.getByText("In attesa della mappa")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Round 3")).toBeVisible();
+  await expect(page.getByText("In attesa della mappa")).toBeVisible();
   await page.getByRole("button", { name: "Campagne" }).click();
   await page.getByRole("button", { name: "Il tuo account" }).click();
   await page.getByText("Esci").click();
@@ -399,8 +386,8 @@ test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
   await shelf.getByRole("button", { name: "Crea campagna" }).click();
   await expect(page.locator("#scelta")).toHaveText("Le rovine");
   await expect(page.locator(".caption")).toContainText("Master");
-  await expect(page.getByText("Gestisci campagna")).toBeVisible();
   await page.getByText("Le mie campagne").click();
+  await expect(page.getByRole("button", { name: "Impostazioni" })).toBeVisible();
   await expect(page.locator(".campaign")).toHaveCount(0);
   await expect(page.locator(".adventures")).toContainText("Le rovine");
   const account = page.getByRole("button", { name: "Il tuo account" });

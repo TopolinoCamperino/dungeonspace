@@ -174,13 +174,6 @@
   background: #191422;
   border-radius: 0;
 }
-.atlas .demo-link {
-  margin: 16px 0;
-  color: var(--sage);
-}
-.atlas .demo-link button {
-  margin-left: 8px;
-}
 .atlas .redeem {
   grid-template-columns: 1.5fr 1fr auto;
   align-items: center;

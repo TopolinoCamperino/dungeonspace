@@ -298,7 +298,7 @@ export function Hall({
                 className={
                   "door" +
                   (i ? "" : " main") +
-                  (!i && panel ? " turned" : "") +
+                  (!i && panel && door.settings ? " turned" : "") +
                   (passing === door.id ? " leaving" : "")
                 }
               >
@@ -323,7 +323,7 @@ export function Hall({
                       Scegli
                     </span>
                   </button>
-                ) : panel ? (
+                ) : panel && door.settings ? (
                   <div
                     key={panel}
                     className="words"
@@ -368,7 +368,7 @@ export function Hall({
                       <>
                         <h2>Impostazioni</h2>
                         <p>
-                          {door.settings && door.settings.length
+                          {door.settings.length
                             ? "Chi siede al tavolo di questa campagna."
                             : "Nessun altro siede ancora a questo tavolo. Apri la campagna per invitare qualcuno."}
                         </p>
