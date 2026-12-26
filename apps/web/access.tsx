@@ -1,5 +1,4 @@
 import { reveal } from "./reveal";
-import { Fog } from "./fog";
 import { Maps } from "./maps";
 import { Sheets } from "./sheets";
 import { SheetWindows, useSheetWindows } from "./sheet-window";
@@ -864,18 +863,9 @@ function Lobby({
                 dm={role === "owner" || role === "dm"}
               />
 
-              <h3>Tavolo e mappe</h3>
-              <Fog
-                db={db}
-                cid={c.id}
-                dm={role === "owner" || role === "dm"}
-                players={members
-                  .filter((m) => m.campaign_id === c.id && m.role === "player")
-                  .map((m) => m.user_id)}
-                names={names}
-              />
               {(role === "owner" || role === "dm") && (
                 <>
+                  <h3>Mappe e scene</h3>
                   <SceneChapter db={db} cid={c.id} version={stage} />
                   <Maps
                     db={db}

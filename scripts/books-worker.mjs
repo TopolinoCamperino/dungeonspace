@@ -44,9 +44,7 @@ export function discovered(file, key, seen, have) {
   for (let i = 0; i < count; i++) {
     const to = view.getUint32(20 + i * 4);
     if (to < from || to > file.length) return null;
-    given.push(
-      file.subarray(from, bit(seen, i) && !bit(have, i) ? to : from),
-    );
+    given.push(file.subarray(from, bit(seen, i) && !bit(have, i) ? to : from));
     size += given[i].length;
     from = to;
   }

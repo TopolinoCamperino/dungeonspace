@@ -140,8 +140,7 @@ export function useDiscovered(board: Snapshot | null | undefined, cid: string) {
     const seen = fog.seen;
     let active = true;
     let timer: number | undefined;
-    const area = (i: number) =>
-      place(fog, i, now.step, now.width, now.height);
+    const area = (i: number) => place(fog, i, now.step, now.width, now.height);
     async function draw() {
       if (canvas.current?.key !== fog!.key) {
         const made = sized(now!.width, now!.height);
@@ -244,7 +243,7 @@ export function FogTools({
   const { board, busy, call, people } = table;
   if (!board?.fog)
     return (
-      <div className="distance">
+      <div className="distance fog-tools">
         Questa mappa è stata caricata prima della nebbia. Caricala di nuovo per
         scoprirla al tavolo.
       </div>
@@ -257,7 +256,7 @@ export function FogTools({
       shown,
     });
   return (
-    <div className="distance area-tools">
+    <div className="distance area-tools fog-tools">
       <label>
         Per
         <select

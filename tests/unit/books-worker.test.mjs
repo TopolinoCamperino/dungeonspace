@@ -72,13 +72,19 @@ test("le mappe di campagna passano solo con il permesso del database", async () 
     mid = "22222222-2222-2222-2222-222222222222";
   const files = new Map();
   const bucket = {
-    get: vi.fn(async (name) => files.get(name) ?? null),
+    get: vi.fn(async (name) => {
+      const file = files.get(name);
+      return file
+        ? { ...file, arrayBuffer: async () => new Uint8Array(file.body).buffer }
+        : null;
+    }),
     put: vi.fn(async (name, body, options) => {
       files.set(name, { body, ...options });
     }),
     delete: vi.fn(async (names) => names.forEach((name) => files.delete(name))),
   };
   let discarded = [];
+  let seen = null;
   const calls = [];
   const database = vi.fn(async (address, { headers, body }) => {
     const name = address.split("/").pop();
@@ -87,6 +93,7 @@ test("le mappe di campagna passano solo con il permesso del database", async () 
     if (headers.authorization === "Bearer scaduto")
       return new Response(null, { status: 401 });
     if (name === "discarded_maps") return Response.json(discarded);
+    if (name === "seen_tiles") return Response.json(seen);
     if (name === "forget_maps") return new Response(null, { status: 204 });
     return Response.json(headers.authorization === "Bearer master");
   });
@@ -142,6 +149,14 @@ test("le mappe di campagna passano solo con il permesso del database", async () 
   expect(image.headers.get("Cache-Control")).toBe("private, no-store");
   expect(new Uint8Array(await image.arrayBuffer())).toEqual(webp);
   expect((await ask(at + "player")).status).toBe(404);
+
+  // The database says what is discovered, for masters too.
+  seen = { key: "x", tiles: "ff" };
+  expect((await ask(at + "tiles?have=zz")).status).toBe(400);
+  expect((await ask(at + "tiles")).status).toBe(404);
+  seen = null;
+  expect((await ask(at + "tiles", "GET", "giocatore")).status).toBe(404);
+  expect(calls.at(-1)).toEqual(["seen_tiles", { cid, mid }]);
 
   expect((await ask("clean", "POST")).status).toBe(204);
   expect(bucket.delete).not.toHaveBeenCalled();

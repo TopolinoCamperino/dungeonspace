@@ -1,4 +1,6 @@
 import { PGlite, type Transaction } from "@electric-sql/pglite";
+// @ts-expect-error The worker is plain JavaScript.
+import { books } from "../../scripts/books-worker.mjs";
 import type { BrowserContext, Route, WebSocketRoute } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
@@ -101,6 +103,54 @@ export async function openDatabase() {
           { status: "ok", response: {} },
         ]),
       );
+    });
+  }
+
+  // The bucket is a list in memory, behind the real worker.
+  const bucket = new Map<string, Uint8Array>();
+  const url = "https://ds-test.supabase.co";
+  const worker = books(
+    { url, key: "test", ids: [] },
+    async (
+      address: string,
+      init: { headers: Record<string, string>; body: string },
+    ) => {
+      const { authorization } = init.headers;
+      const uid = authorization.replace("Bearer ", "");
+      const value = await rpc(
+        uid,
+        address.split("/").pop()!,
+        JSON.parse(init.body),
+      );
+      return Response.json(value);
+    },
+  );
+  async function files(route: Route, uid: string) {
+    const request = route.request();
+    const answer: Response = await worker.fetch(
+      new Request(request.url(), {
+        method: request.method(),
+        headers: { Authorization: "Bearer " + uid },
+        body: request.postDataBuffer() as BodyInit | null,
+      }),
+      {
+        BOOKS: {
+          get: async (name: string) => {
+            const bytes = bucket.get(name);
+            return bytes && { body: bytes, arrayBuffer: async () => bytes };
+          },
+          put: async (name: string, bytes: Uint8Array) =>
+            void bucket.set(name, bytes),
+          delete: async (names: string[]) =>
+            names.forEach((name) => bucket.delete(name)),
+        },
+      },
+    );
+    await route.fulfill({
+      status: answer.status,
+      contentType:
+        answer.headers.get("Content-Type") ?? "application/octet-stream",
+      body: Buffer.from(await answer.arrayBuffer()),
     });
   }
 
@@ -209,16 +259,17 @@ export async function openDatabase() {
       [uid, cid] as const,
     );
     await context.routeWebSocket(/ds-test\.supabase\.co/, connect);
+    await context.route("**/campaign-maps/**", (route) => files(route, uid));
     await context.route("https://ds-test.supabase.co/**", (route) =>
       answer(route, uid),
     );
   }
-  return { cid, db, rpc, sit, close: () => db.close() };
+  return { cid, db, rpc, sit, bucket, close: () => db.close() };
 }
 export type TableDatabase = Awaited<ReturnType<typeof openDatabase>>;
 
 /** Two characters, a map with a wall and a door, and the views of the players. */
-export async function prepare({ cid, rpc }: TableDatabase) {
+export async function prepare({ cid, rpc, bucket }: TableDatabase) {
   const { dm, mara, ivo } = people;
   const fields = {
     "Unità di misura": "ft",
@@ -277,17 +328,27 @@ export async function prepare({ cid, rpc }: TableDatabase) {
     ...scores([16, 10, 16, 8, 10, 12]),
     ...attack("Ascia", "+5", "1d12+3 taglienti"),
   });
-  const mid = await rpc(dm, "save_map", {
+  const mid = (await rpc(dm, "add_campaign_map", {
     cid,
     heading: "Cripta",
     license_note: "Immagine di prova",
-    png: floor(800, 600, 60),
-    player_png: floor(800, 600, 90),
-  });
+    image: { x: 0, y: 0, w: 800, h: 600, width: 800, height: 600 },
+    step: 40,
+    variant: true,
+  })) as string;
+  for (const [part, shade] of [
+    ["dm", 60],
+    ["player", 90],
+  ] as const)
+    bucket.set(
+      ["campaign", cid, mid, part].join("/"),
+      Buffer.from(floor(800, 600, shade), "base64"),
+    );
+  await rpc(dm, "finish_campaign_map", { cid, mid });
   await rpc(dm, "save_plan", {
     cid,
     mid,
-    expected: 0,
+    expected: 1,
     plan: {
       step: 40,
       edges: [
@@ -315,13 +376,11 @@ export async function prepare({ cid, rpc }: TableDatabase) {
       ],
     },
   });
-  await rpc(dm, "publish_plan", { cid, mid, version: 1, expected: 0 });
-  for (const recipient of [mara, ivo])
-    await rpc(dm, "share_board", {
-      cid,
-      recipient,
-      version: 1,
-      png: floor(800, 600, 90),
-      visible_zones: Array.from({ length: 64 }, (_, i) => i),
-    });
+  const sid = await rpc(dm, "add_scene", {
+    cid,
+    mid,
+    heading: "La cripta",
+    version: 2,
+  });
+  await rpc(dm, "open_scene", { cid, sid, expected: 0 });
 }

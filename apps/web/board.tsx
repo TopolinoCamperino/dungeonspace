@@ -382,10 +382,13 @@ export function Board({
               {failed
                 ? "Verifica la connessione e l’accesso alla campagna."
                 : dm
-                  ? "Scegli e pubblica una mappa dalla pagina della campagna. Chat, schede e sessione funzionano già qui accanto."
+                  ? "Porta al tavolo una scena. Le mappe si preparano nella pagina della campagna. Chat, schede e sessione funzionano già qui accanto."
                   : "Il master non ha ancora mostrato una mappa. Chat, scheda e diario funzionano già qui accanto."}
             </p>
             <button onClick={live.refresh}>Aggiorna</button>
+            {dm && board === null && !failed && (
+              <Scenes db={db} cid={cid} onChange={live.refresh} />
+            )}
           </div>
         ) : (
           <div className="board-area">
@@ -397,21 +400,21 @@ export function Board({
               {(Object.keys(modes) as Mode[])
                 .filter((label) => dm || label !== "Nebbia")
                 .map((label) => (
-                <button
-                  key={label}
-                  aria-label={label}
-                  title={label}
-                  aria-pressed={mode === label}
-                  onClick={() => {
-                    tool(label);
-                    measure([]);
-                  }}
-                >
-                  <svg {...icon}>
-                    <path d={modes[label]} />
-                  </svg>
-                </button>
-              ))}
+                  <button
+                    key={label}
+                    aria-label={label}
+                    title={label}
+                    aria-pressed={mode === label}
+                    onClick={() => {
+                      tool(label);
+                      measure([]);
+                    }}
+                  >
+                    <svg {...icon}>
+                      <path d={modes[label]} />
+                    </svg>
+                  </button>
+                ))}
               <button
                 title="Griglia"
                 aria-label="Griglia"
@@ -475,10 +478,7 @@ export function Board({
               </div>
             )}
             {mode === "Nebbia" && (
-              <FogTools
-                {...{ table, brush, tiles }}
-                change={setBrush}
-              />
+              <FogTools {...{ table, brush, tiles }} change={setBrush} />
             )}
             {dm && tiles.share !== undefined && (
               <div className="cutting" role="status">
@@ -625,9 +625,11 @@ export function Board({
                 if (drag.current?.moved) e.stopPropagation();
                 drag.current = null;
               }}
-              style={{ touchAction: ["Sposta", "Nebbia"].includes(mode)
+              style={{
+                touchAction: ["Sposta", "Nebbia"].includes(mode)
                   ? "none"
-                  : "auto" }}
+                  : "auto",
+              }}
             >
               <svg
                 aria-label="Mappa tattica"
@@ -650,10 +652,15 @@ export function Board({
                 <image
                   width={board.width}
                   height={board.height}
-                  href={board.fog && !dm ? discovered : board.png}
+                  href={
+                    (board.fog && !dm ? discovered : board.png) || undefined
+                  }
                 />
                 {dm && board.fog && (
-                  <Shroud board={board} who={mode === "Nebbia" ? brush.who : ""} />
+                  <Shroud
+                    board={board}
+                    who={mode === "Nebbia" ? brush.who : ""}
+                  />
                 )}
                 <defs>
                   <radialGradient id="lantern">
@@ -918,7 +925,15 @@ export function Board({
               </>
             )}
             {tab === "Pedine" && (
-              <Muster table={table} sheets={sheets ?? []} place={place} />
+              <>
+                {board && (
+                  <details className="table-scenes">
+                    <summary>Scene</summary>
+                    <Scenes db={db} cid={cid} onChange={live.refresh} />
+                  </details>
+                )}
+                <Muster table={table} sheets={sheets ?? []} place={place} />
+              </>
             )}
             {tab === "Bottino" && (
               <LootPanel

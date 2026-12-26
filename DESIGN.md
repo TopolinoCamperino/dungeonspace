@@ -44,6 +44,7 @@ Dare precedenza alla mappa e ridurre cornici e pannelli. Strumenti sotto la mapp
 
 - **Pedine.** Si trascinano o si mandano con un clic. Le orme mostrano il percorso attorno a muri e altre pedine. Il cammino è una sequenza di passi, ognuno verificato dal database. I comandi per una casella restano nel pannello. Bordo lavanda per i compagni, tratteggiato per chi è nascosto ai giocatori, spento per chi è a terra. La grandezza segue la taglia.
 - **Porte.** Il master le apre anche dalla mappa.
+- **Nebbia.** Ciò che non è scoperto resta notte per i giocatori e in penombra per il master. I comandi stanno sotto la mappa, mai sopra le caselle.
 - **Mappa.** La rotella ingrandisce verso il puntatore. Trascinare lo sfondo la sposta.
 - **Turno.** Durante uno scontro la sala si oscura, le pedine portano luce e il chiarore passa a chi agisce, insieme al testo «Turno di…». Fuori dallo scontro le mappe conservano i colori originali.
 - **Dadi.** Ogni tiro, dalla chat o dalla scheda, rotola sullo schermo di chi lo vede. Il risultato arriva sempre dal database e resta scritto nella chat.

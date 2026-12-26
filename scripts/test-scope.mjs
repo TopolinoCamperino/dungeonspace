@@ -21,18 +21,12 @@ export async function verifyScope({
   const journal = guest.waitForResponse((r) =>
     r.url().endsWith("/rpc/read_journal"),
   );
-  const view = guest.waitForResponse((r) =>
-    r.url().endsWith("/rpc/player_view"),
-  );
   await guest.reload();
-  for (const title of ["Diario e documenti", "Vista giocatore"]) {
-    const summary = guest.getByText(title, { exact: true });
-    if (!(await summary.evaluate((e) => e.parentElement.open)))
-      await summary.click();
-  }
+  const summary = guest.getByText("Diario e documenti", { exact: true });
+  if (!(await summary.evaluate((e) => e.parentElement.open)))
+    await summary.click();
   assert.deepEqual(await (await journal).json(), []);
-  assert.ok(!(await (await view).json()));
-  await expect(guest.getByAltText("Vista condivisa")).toHaveCount(0);
+  assert.ok(!(await rpc("player_view", {}, player)));
   await expect(guest.getByText("Segno", { exact: true })).toHaveCount(0);
   assert.match(cid, /^[a-f0-9-]{36}$/);
   execFileSync(
@@ -145,11 +139,14 @@ export async function verifyScope({
     { url: process.env.VITE_SUPABASE_URL, key: process.env.VITE_SUPABASE_PUBLISHABLE_KEY, ids: [] },
   );
   const BOOKS = {
-    get: async (name) => files.get(name) ?? null,
+    get: async (name) => {
+      const file = files.get(name);
+      return file ? { ...file, arrayBuffer: async () => file.body } : null;
+    },
     put: async (name, body, options) => void files.set(name, { body, ...options }),
     delete: async (names) => names.forEach((name) => files.delete(name)),
   };
-  await master.route("**/campaign-maps/**", async (route) => {
+  const bucket = async (route) => {
     const request = route.request();
     const answer = await worker.fetch(
       new Request(request.url(), {
@@ -164,7 +161,9 @@ export async function verifyScope({
       headers: Object.fromEntries(answer.headers),
       body: Buffer.from(await answer.arrayBuffer()),
     });
-  });
+  };
+  for (const page of [master, guest, other])
+    await page.route("**/campaign-maps/**", bucket);
   await master.getByText("Mappe", { exact: true }).click();
   await master.getByRole("button", { name: "Le tue", exact: true }).click();
   const form = master
@@ -251,18 +250,17 @@ export async function verifyScope({
   }
   const scout = await addPiece("Vedetta", second);
   const enemy = await addPiece("Custode", owner);
-  await rpc("share_board", {
-    recipient: player.user.id,
-    version: generation,
-    png: images[1],
-    visible_zones: Array.from({ length: 64 }, (_, i) => i),
-  });
-  await rpc("share_board", {
-    recipient: second.user.id,
-    version: generation,
-    png: images[2],
-    visible_zones: [17, 18],
-  });
+  // The master decides what is discovered: the second player knows less.
+  const reveal = (who, spots, shown) =>
+    rpc("reveal", { scene: generation, who, spots, shown });
+  await rpc("set_sight", { scene: generation, squares: 0 });
+  await reveal(null, null, true);
+  await reveal(second.user.id, null, false);
+  await reveal(
+    second.user.id,
+    [3, 4, 5].flatMap((y) => [2, 3, 4, 5, 6].map((x) => y * 20 + x)),
+    true,
+  );
   const enter = (page) =>
     page.getByRole("button", { name: "Vai al tavolo" }).click();
   for (const page of [master, guest, other]) await enter(page);
@@ -283,6 +281,13 @@ export async function verifyScope({
   const hero = (page) =>
     page.locator(".board-token").filter({ hasText: "Esploratrice" });
   await expect(hero(guest)).toContainText("3 · 5", { timeout: 12000 });
+  // Cut by the page of the master, given in part by the bucket.
+  await expect(guest.locator(".board-scroll image")).toHaveAttribute(
+    "href",
+    /^blob:/,
+    { timeout: 20000 },
+  );
+  assert.ok([...files.keys()].some((name) => name.endsWith("/tiles")));
   await hero(guest).click();
   await step(guest, "Destra");
   await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
@@ -320,13 +325,14 @@ export async function verifyScope({
   await action(enemy, "move", { cx: 7, cy: 5 });
   await action(enemy, "share");
   assert.ok((await board(player)).tokens.some((t) => t.id === enemy));
-  assert.deepEqual(
-    (await board(second)).tokens.map((t) => t.id),
-    [scout],
-  );
+  const known = (await board(second)).tokens.map((t) => t.id);
+  assert.ok(known.includes(scout) && !known.includes(enemy));
   await action(enemy, "share");
-  await action(scout, "share");
-  await action(heroId, "share");
+  for (const piece of [scout, heroId]) {
+    const { tokens } = await board();
+    if (!tokens.find((t) => t.id === piece).position.shared)
+      await action(piece, "share");
+  }
   for (const [piece, points] of [
     [scout, 8],
     [enemy, 4],
@@ -545,15 +551,9 @@ export async function verifyScope({
     "Tre account, porta, turni, PF privati e ritrasmissione dopo conferma persa verificati",
   );
   await change("active", "closed", "Round completato");
-  await rpc("share_view", {
-    recipient: player.user.id,
-    version: generation,
-    png: null,
-  });
-  await expect(guest.getByLabel("Mappa tattica")).toHaveCount(0, {
-    timeout: 12000,
-  });
-  await expect(other.getByLabel("Mappa tattica")).toBeVisible();
+  await reveal(player.user.id, null, false);
+  await expect(hero(guest)).toHaveCount(0, { timeout: 12000 });
+  await expect(hero(other)).toBeVisible();
   for (const page of [master, guest, other])
     await page.getByRole("button", { name: "Campagne", exact: true }).click();
   console.log(

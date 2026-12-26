@@ -1420,3 +1420,29 @@
   background: #0e0b13e6;
   color: #efb850;
 }
+/* Sotto la mappa: coprirebbe le caselle da scoprire. */
+.board .fog-tools {
+  position: static;
+  grid-area: 3 / 1 / 4 / -1;
+  flex-wrap: nowrap;
+  align-items: end;
+  overflow-x: auto;
+  margin: 0;
+  padding: 4px 16px 10px;
+  border-radius: 0;
+  background: none;
+  pointer-events: auto;
+  scrollbar-color: #4a3c5e transparent;
+}
+.board .fog-tools > * {
+  flex: none;
+}
+.board .fog-tools > div {
+  display: flex;
+}
+.board .table-scenes {
+  margin-bottom: 18px;
+}
+.table-scenes .map-thumb {
+  aspect-ratio: 3 / 1;
+}

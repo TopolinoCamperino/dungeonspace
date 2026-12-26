@@ -29,7 +29,7 @@ type Stage = Plan & {
   positions: Record<string, Place>;
   opened: number[];
 };
-type Piece = { id: string; label: string; scene: string };
+type Piece = { id: string; label: string; size: number; party: boolean };
 
 /** Puts a scene on the table. Returns what went wrong, if anything. */
 export async function openScene(db: SupabaseClient, cid: string, sid: string) {
@@ -68,7 +68,7 @@ function Arrange({
     let active = true;
     void Promise.all([
       db.rpc("read_scene", { cid, sid: scene.id }),
-      db.rpc("pieces", { cid }),
+      db.rpc("cast_of", { cid }),
     ]).then(([read, all]) => {
       if (!active) return;
       set(read.error || all.error ? null : read.data);
@@ -126,14 +126,26 @@ function Arrange({
     rows = Math.floor(height / step + 1e-9);
   function put(x: number, y: number) {
     const at = pieces.find(
-      (p) => positions[p.id]?.x === x && positions[p.id].y === y,
+      ({ id, size }) =>
+        positions[id] &&
+        x >= positions[id].x &&
+        x < positions[id].x + size &&
+        y >= positions[id].y &&
+        y < positions[id].y + size,
     );
     if (at) return pick(at.id === selected ? "" : at.id);
-    if (!selected || x < 0 || y < 0 || x >= columns || y >= rows) return;
+    const piece = pieces.find((p) => p.id === selected);
+    if (!piece || x < 0 || y < 0) return;
+    if (x + piece.size > columns || y + piece.size > rows)
+      return warn("Qui la pedina esce dalla mappa.");
     void save(
       {
         ...positions,
-        [selected]: { x, y, shared: positions[selected]?.shared ?? false },
+        [selected]: {
+          x,
+          y,
+          shared: positions[selected]?.shared ?? piece.party,
+        },
       },
       opened,
     );
@@ -171,7 +183,7 @@ function Arrange({
         </>
       ) : (
         <p>
-          Non ci sono ancora pedine. Aggiungile in Pedine delle scene, poi torna
+          Non ci sono ancora pedine. Aggiungile al tavolo, in Pedine, poi torna
           qui per metterle sulla mappa.
         </p>
       )}
@@ -179,7 +191,7 @@ function Arrange({
         <p className="scene-piece">
           {token.label}{" "}
           {place.shared
-            ? "sarà visibile a chi vede la zona."
+            ? "sarà visibile a chi ha scoperto la zona."
             : "resterà nascosta agli altri giocatori."}
           <button
             type="button"
@@ -258,7 +270,7 @@ function Arrange({
                   (p.id === selected ? " selected" : "") +
                   (at.shared ? "" : " hidden")
                 }
-                transform={`translate(${(at.x + 0.5) * step} ${(at.y + 0.5) * step}) scale(${step})`}
+                transform={`translate(${(at.x + p.size / 2) * step} ${(at.y + p.size / 2) * step}) scale(${step * p.size})`}
               >
                 <title>{p.label}</title>
                 <circle r=".42" />

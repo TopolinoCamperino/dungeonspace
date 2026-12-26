@@ -56,26 +56,3 @@ export function picture(map: Prepared, version: "dm" | "player") {
 /** Images of the database are PNG, or JPEG when a large map was shared. */
 export const inline = (raw: string) =>
   "data:image/" + (raw.startsWith("/9j/") ? "jpeg" : "png") + ";base64," + raw;
-
-const limit = 2796200; // base64 characters in 2 MiB
-/** The picture for a player, in the best quality that the database accepts. */
-export function shareable(canvas: HTMLCanvasElement) {
-  const encode = (from: HTMLCanvasElement, type: string, quality?: number) =>
-    from.toDataURL(type, quality).split(",")[1];
-  const png = encode(canvas, "image/png");
-  if (png.length <= limit) return png;
-  for (let ratio = 1; ratio > 0.2; ratio *= 0.75) {
-    const small = document.createElement("canvas");
-    small.width = Math.round(canvas.width * ratio);
-    small.height = Math.round(canvas.height * ratio);
-    const ctx = small.getContext("2d");
-    if (!ctx) break;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(canvas, 0, 0, small.width, small.height);
-    for (const quality of [0.9, 0.8, 0.7]) {
-      const jpeg = encode(small, "image/jpeg", quality);
-      if (jpeg.length <= limit) return jpeg;
-    }
-  }
-  throw Error("Immagine troppo grande");
-}

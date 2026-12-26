@@ -134,23 +134,6 @@ const drawings: Record<string, ReactNode> = {
       <path className="body" d="M70 30h5v108h-5ZM145 30h5v108h-5Z" />
     </g>
   ),
-  // A lantern that shows what the players see.
-  vista: (
-    <>
-      <path className="glow" d="M104 84L6 24V150ZM116 84L214 24V150Z" />
-      <path className="light" d="M110 30a17 17 0 1 1 1 0" />
-      <path className="body" d="M86 46l24-18l24 18v8H86Z" />
-      <path className="ink" d="M90 54h40l8 62H82Z" />
-      <path className="flame" d="M110 72q17 20 0 38q-17-18 0-38Z" />
-      <path
-        className="light"
-        d="M90 54l-8 62M130 54l8 62M110 54v12M110 112v4"
-      />
-      <path className="body" d="M76 116h68v10H76ZM84 126h52v12H84Z" />
-      <path className="line" d={strokes(90, 128, 11, [4.2, 0], [0, 9])} />
-      <path className="line" d={strokes(94, 49, 9, [4.2, 0], [0, -9])} />
-    </>
-  ),
   // The master's private maps.
   mappe: (
     <>

@@ -37,6 +37,39 @@ async function cell(page: Page, x: number, y: number) {
   });
 }
 
+async function pull(page: Page, from: number[], to: number[]) {
+  const box = (await page.getByLabel("Mappa tattica").boundingBox())!;
+  const at = ([x, y]: number[]) =>
+    [
+      box.x + (box.width * (x + 0.5)) / 20,
+      box.y + (box.height * (y + 0.5)) / 15,
+    ] as const;
+  await page.mouse.move(...at(from));
+  await page.mouse.down();
+  await page.mouse.move(...at(to), { steps: 3 });
+  await page.mouse.up();
+}
+/** How bright a cell is on the picture that a player has received. */
+const tone = (page: Page, x: number, y: number) =>
+  page.evaluate(
+    async ([x, y]) => {
+      const href = document
+        .querySelector("[aria-label='Mappa tattica'] image")
+        ?.getAttribute("href");
+      if (!href) return 0;
+      const image = new Image();
+      image.src = href;
+      await image.decode().catch(() => undefined);
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 600;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0);
+      return ctx.getImageData(x * 40 + 20, y * 40 + 20, 1, 1).data[0];
+    },
+    [x, y],
+  );
+
 test("un master e due giocatori giocano una sessione intera", async ({
   browser,
 }) => {
@@ -53,12 +86,16 @@ test("un master e due giocatori giocano una sessione intera", async ({
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("dialog", (dialog) => void dialog.accept());
     await page.goto("/access");
-    await expect(page.getByLabel("Mappa tattica")).toBeVisible();
+    await expect(page.getByRole("main")).toBeVisible();
     return page;
   }
   const master = await open(people.dm),
     mara = await open(people.mara),
     ivo = await open(people.ivo);
+
+  // Nothing is discovered yet: only the master sees the map.
+  await expect(master.getByLabel("Mappa tattica")).toBeVisible();
+  await expect(mara.getByText("In attesa della mappa")).toBeVisible();
 
   // Two roles, two tables.
   const tabs = (page: Page) =>
@@ -88,6 +125,9 @@ test("un master e due giocatori giocano una sessione intera", async ({
   await expect(row(mara, "Lira")).toContainText("La tua pedina");
   await expect(row(mara, "Borin")).toBeVisible();
   await expect(row(mara, "Borin")).not.toContainText("PF");
+  // The characters light what they see, up to the wall and its closed door.
+  await expect.poll(() => tone(mara, 3, 6)).toBeGreaterThan(80);
+  expect(await tone(mara, 12, 7)).toBeLessThan(25);
   const invent = master.locator(".muster form").last();
   await invent.getByLabel("Nome").fill("Scheletro");
   await invent.getByLabel("Quante").fill("2");
@@ -107,6 +147,23 @@ test("un master e due giocatori giocano una sessione intera", async ({
   await button(master, "Mostra agli altri").click();
   await expect(row(mara, "Scheletro 1")).toBeVisible();
   await expect(row(mara, "Scheletro 2")).toHaveCount(0);
+  await expect.poll(() => tone(mara, 12, 7)).toBeGreaterThan(80);
+
+  // The master uncovers a corner with the mouse, then hides it from one player.
+  await button(master, "Nebbia").click();
+  await pull(master, [17, 0], [19, 2]);
+  await expect.poll(() => tone(ivo, 18, 1)).toBeGreaterThan(80);
+  await master
+    .getByRole("combobox", { name: /^Per/ })
+    .selectOption({ index: 1 });
+  await button(master, "Copri").click();
+  await pull(master, [17, 0], [19, 2]);
+  await expect
+    .poll(async () =>
+      [await tone(mara, 18, 1), await tone(ivo, 18, 1)].filter((n) => n < 25),
+    )
+    .toHaveLength(1);
+  await button(master, "Seleziona").click();
 
   // Free walk of a player, diagonals included.
   await row(mara, "Lira").click();

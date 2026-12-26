@@ -13,14 +13,14 @@ La registrazione è libera. Per entrare in una campagna esistente serve l’invi
 ## Giocare sulla mappa pubblicata
 
 1. Come master, apri **Mappe** e scegli una mappa dei manuali o caricane una tua. Controlla la griglia, disegna muri e porte e usa **Prepara la scena**. In **Scene** puoi collocare le pedine in anticipo e scegliere quando **Porta al tavolo**. Ogni scena conserva posizioni, aperture e viste condivise.
-2. In **Vista giocatore** scegli un destinatario e condividi le zone visibili. Ripeti per ogni giocatore. Per le immagini condivise prima di questa versione occorre ripetere la condivisione per abilitare le pedine.
+2. I giocatori vedono solo ciò che i personaggi scoprono. La vista si apre attorno alle loro pedine, fino a muri e porte chiuse, e resta scoperta. Con **Nebbia** il master scopre o copre altre caselle trascinando sulla mappa, per tutto il gruppo o per un solo giocatore, e sceglie quanto lontano vedono i personaggi. Se la mappa non ha muri, la vista è un cerchio.
 3. Premi **Vai al tavolo** e **Inizia la sessione**. In **Pedine** premi **Porta tutto il gruppo** e clicca la casella d’arrivo. Dalla stessa scheda aggiungi creature dal Monster Manual o inventate. Restano nascoste finché non scegli **Mostra agli altri**.
-4. Tutto il gruppo vede le pedine dei personaggi nelle zone rivelate. I PF sono visibili solo al master e a chi gioca il personaggio. Gli altri leggono se una pedina è ferita o a terra.
-5. Trascina la pedina, oppure selezionala e clicca la destinazione. Il percorso aggira muri e creature, diagonali comprese. Se una porta chiusa lo interrompe, la pedina si ferma prima. Il master può ignorare i muri da **Movimento** e apre le porte dalla mappa. La geometria resta riservata al master.
+4. Tutto il gruppo vede le pedine dei personaggi nelle zone scoperte. I PF sono visibili solo al master e a chi gioca il personaggio. Gli altri leggono se una pedina è ferita o a terra.
+5. Trascina la pedina, oppure selezionala e clicca la destinazione. Il percorso aggira muri e creature, diagonali comprese. Se una porta chiusa lo interrompe, la pedina si ferma prima. Il master può ignorare i muri da **Movimento** e apre le porte dalla mappa. I giocatori ricevono solo muri e porte delle zone scoperte. Una porta segreta sembra un muro finché non viene aperta.
 
 ### Strumenti del tavolo
 
-Sotto la mappa ci sono **Seleziona**, **Sposta**, **Misura**, **Area** per coni, sfere, cubi e linee, **Indica** per mostrare un punto a tutti e **Griglia**, che cambia solo la tua vista. Una casella vale 5 piedi, anche in diagonale.
+Sotto la mappa ci sono **Seleziona**, **Sposta**, **Misura**, **Area** per coni, sfere, cubi e linee, **Indica** per mostrare un punto a tutti, **Nebbia** per il master e **Griglia**, che cambia solo la tua vista. Una casella vale 5 piedi, anche in diagonale.
 
 Il pannello cambia con il ruolo.
 
@@ -28,7 +28,7 @@ Il pannello cambia con il ruolo.
 | --- | --- | --- |
 | **Chat** | messaggi e tiri, con i danni da applicare ai bersagli | messaggi e tiri, senza la CA delle creature |
 | **Scheda** | tutte le schede | la propria, da giocare, e quelle dei compagni in lettura |
-| **Pedine** | gruppo, creature dei manuali e inventate | assente |
+| **Pedine** | scene, gruppo, creature dei manuali e inventate | assente |
 | **Bottino** | aggiunge, toglie e divide le monete | prende per il proprio personaggio |
 | **Diario** | scrive e sceglie chi legge | legge ciò che riceve |
 | **Manuali** | tutte le voci dei manuali scelti | le voci per i giocatori |
