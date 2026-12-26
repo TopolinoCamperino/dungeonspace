@@ -1273,6 +1273,63 @@
   margin: 0;
   padding: 6px 14px;
 }
+.board .tally {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 18px;
+}
+.board .tally button {
+  min-width: 36px;
+  padding: 2px 8px;
+}
+.board .more-rolls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.board .moves li > details,
+.board .moves li > small {
+  width: 100%;
+}
+.board .moves li > details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.board .moves li > details > summary {
+  min-height: 0;
+  padding: 2px 0;
+  font-size: 16px;
+  font-weight: 400;
+}
+.board .creature section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.board .moves .written {
+  white-space: pre-line;
+}
+.board .spells h5 {
+  margin: 10px 0 4px;
+  font-size: 18px;
+}
+.board .spell-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.board .spell-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.board .creature-form fieldset {
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+}
 .board .saves {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

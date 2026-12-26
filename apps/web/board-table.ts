@@ -26,7 +26,17 @@ export type Token = {
   init?: number | null;
   speed?: number | null;
   sheet?: string | null;
-  monster?: { entry?: string; ac?: number; speed?: number };
+  monster?: {
+    entry?: string;
+    ac?: number;
+    init?: number;
+    speed?: number;
+    /** Shared by the copies of an invented creature. */
+    kin?: string;
+    block?: unknown;
+    /** What has been used, by name. */
+    used?: Record<string, number>;
+  };
 };
 export type Fight = {
   sid: string;

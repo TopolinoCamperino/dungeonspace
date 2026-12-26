@@ -40,6 +40,8 @@ Chat, scheda, diario e sessione funzionano anche senza una mappa pubblicata. Ogn
 
 Dalla scheda si tirano prove, salvezze e attacchi. Scegli **Vantaggio** o **Svantaggio** prima del tiro. Con **Prendi di mira** l’attacco viene confrontato con la CA del bersaglio, poi il master applica il danno intero, dimezzato o doppio. Slot, privilegi, dadi vita e PF si aggiornano sulla scheda. In chat puoi ancora scrivere `/r 1d20+3`.
 
+Anche ogni creatura ha la sua scheda, che apre solo il master. Quelle dei manuali tirano attacchi, danni successivi, tratti, salvezze, prove, abilità e incantesimi. Un’azione senza dadi viene annunciata in chat, solo ai master se la pedina è nascosta. Usi al giorno, ricariche e azioni leggendarie si contano per ogni pedina e le leggendarie tornano da sole all’inizio del suo turno. Per una creatura inventata apri **Scheda** e scegli **Compila la scheda**: vale anche per le sue copie.
+
 ### Combattimento
 
 Ogni giocatore tira la propria iniziativa e il master quella delle creature. **Inizia scontro** fissa l’ordine. Il giocatore chiude il turno con **Fine del mio turno**, il master può sempre passare al successivo o tornare al precedente. Chi arriva dopo entra nell’ordine con il proprio tiro. Le creature a zero PF vengono saltate. Dopo **Fine scontro** servono nuovi tiri.

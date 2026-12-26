@@ -73,8 +73,7 @@ function LinkedName({ uid, kind = "spell" }: { uid: string; kind?: string }) {
   const grouped = kind === "deity" || kind === "card";
   const label = (grouped ? fourth : third) || name;
   const open = useContext(OpenEntry);
-  const map = lookup(useContext(Links));
-  const entry = map.get(
+  const entry = lookup(useContext(Links)).get(
     [kind, name, grouped ? second : "", grouped ? third : second]
       .join("|")
       .toLowerCase(),
@@ -502,6 +501,46 @@ export function Reading({ data }: { data: Detail }) {
   );
 }
 
+/** The entry of a spell named by another entry. */
+export const spellEntry = (data: Detail, name: string, source: string) =>
+  lookup(data.links).get(["spell", name, "", source].join("|").toLowerCase());
+
+/** Names inside open the entry they speak of. */
+export function Linked({
+  data,
+  children,
+}: {
+  data: Detail;
+  children: ReactNode;
+}) {
+  const [entry, show] = useState<string>();
+  return (
+    <Links.Provider value={data.links}>
+      <References.Provider value={data.references}>
+        <OpenEntry.Provider value={show}>
+          {children}
+          {entry && (
+            <EntryDialog
+              key={entry}
+              entry={entry}
+              close={() => show(undefined)}
+            />
+          )}
+        </OpenEntry.Provider>
+      </References.Provider>
+    </Links.Provider>
+  );
+}
+
+/** A piece of an entry, written as in the manual. */
+export function Passage({ value }: { value: unknown }) {
+  return (
+    <div className="catalog-reading" lang="en">
+      {content(value as Value)}
+    </div>
+  );
+}
+
 function ClassInfo({ record }: { record: Detail["record"] }) {
   const die = record.hd;
   const tables = record.classTableGroups ?? record.subclassTableGroups;
@@ -560,7 +599,6 @@ export function CatalogDetail({
   nested?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [selectedEntry, showEntry] = useState<string>();
   const [data, setData] = useState<Detail | null>();
   useEffect(() => {
     if (!open) return;
@@ -597,15 +635,9 @@ export function CatalogDetail({
           nested && !data.features ? (
             <div>{content(data.body)}</div>
           ) : (
-            <OpenEntry.Provider value={showEntry}>
+            <Linked data={data}>
               <Reading data={data} />
-              {selectedEntry && (
-                <EntryDialog
-                  entry={selectedEntry}
-                  close={() => showEntry(undefined)}
-                />
-              )}
-            </OpenEntry.Provider>
+            </Linked>
           )
         ) : data === null ? (
           <p role="alert">Voce non disponibile. Riapri per riprovare.</p>
