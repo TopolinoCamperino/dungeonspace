@@ -187,6 +187,12 @@
 .scene-stage .door-ring.open circle {
   stroke: #efb850;
 }
+.scene-stage .door-ring path {
+  fill: none;
+  stroke: #e6dccb;
+  stroke-width: 1.8;
+  pointer-events: none;
+}
 .scene-stage .door-ring text {
   fill: #e6dccb;
   pointer-events: none;

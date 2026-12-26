@@ -9,6 +9,7 @@ import {
   spend,
   spendSlot,
 } from "../../packages/domain/play";
+import { IconButton } from "./board-icons";
 import type { Table } from "./board-table";
 import type { Dice } from "./board-dice";
 import { SheetPreview } from "./sheet-preview";
@@ -217,23 +218,23 @@ export function TableSheet({
       />
       {!sheet.readOnly && !fight?.round && (
         <div className="piece-actions">
-          <button
+          <IconButton
+            icon="camp"
+            label="Riposo breve"
             disabled={busy}
             onClick={() =>
               write(shortRest(fields, className), "Riposo breve al tavolo")
             }
-          >
-            Riposo breve
-          </button>
-          <button
+          />
+          <IconButton
+            icon="moon"
+            label="Riposo lungo"
             disabled={busy}
             onClick={() => {
               if (confirm("Riposo lungo per " + fields.Nome + "?"))
                 void write(longRest(fields), "Riposo lungo al tavolo");
             }}
-          >
-            Riposo lungo
-          </button>
+          />
         </div>
       )}
     </div>

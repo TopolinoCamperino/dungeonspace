@@ -60,7 +60,8 @@ type Hands = {
   recharge: (move: Move) => Promise<void>;
 };
 
-function useHands(table: Table, dice: Dice, token: Token): Hands {
+/** What a creature can do at the table, with the count of its uses. */
+export function useHands(table: Table, dice: Dice, token: Token): Hands {
   const { busy, call } = table;
   const piece = token.position ? token.id : undefined;
   const used = token.monster?.used ?? {};

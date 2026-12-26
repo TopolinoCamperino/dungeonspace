@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { has, pack, place, unpack } from "../../packages/domain/tiles";
+import { IconButton } from "./board-icons";
 import { nameOf, type Fog, type Snapshot, type Table } from "./board-table";
 import { picture } from "./library-picture";
 import { campaignFile } from "./static-catalog";
@@ -243,10 +244,10 @@ export function FogTools({
   const { board, busy, call, people } = table;
   if (!board?.fog)
     return (
-      <div className="distance fog-tools">
+      <p>
         Questa mappa è stata caricata prima della nebbia. Caricala di nuovo per
         scoprirla al tavolo.
-      </div>
+      </p>
     );
   const whole = (shown: boolean) =>
     call("reveal", {
@@ -256,7 +257,23 @@ export function FogTools({
       shown,
     });
   return (
-    <div className="distance area-tools fog-tools">
+    <>
+      <div
+        className="choices"
+        role="group"
+        aria-label="Che cosa fa il trascinamento"
+      >
+        {[true, false].map((shown) => (
+          <IconButton
+            key={String(shown)}
+            icon={shown ? "eye" : "unseen"}
+            label={shown ? "Scopri" : "Copri"}
+            tip={shown ? "Trascina per scoprire" : "Trascina per coprire"}
+            aria-pressed={brush.shown === shown}
+            onClick={() => change({ ...brush, shown })}
+          />
+        ))}
+      </div>
       <label>
         Per
         <select
@@ -273,23 +290,6 @@ export function FogTools({
             ))}
         </select>
       </label>
-      <div role="group" aria-label="Che cosa fa il trascinamento">
-        {[true, false].map((shown) => (
-          <button
-            key={String(shown)}
-            aria-pressed={brush.shown === shown}
-            onClick={() => change({ ...brush, shown })}
-          >
-            {shown ? "Scopri" : "Copri"}
-          </button>
-        ))}
-      </div>
-      <button disabled={busy} onClick={() => whole(true)}>
-        Scopri tutto
-      </button>
-      <button disabled={busy} onClick={() => whole(false)}>
-        Copri tutto
-      </button>
       <label>
         Vista dei personaggi
         <select
@@ -309,12 +309,24 @@ export function FogTools({
           ))}
         </select>
       </label>
+      <IconButton
+        icon="sun"
+        label="Scopri tutto"
+        disabled={busy}
+        onClick={() => whole(true)}
+      />
+      <IconButton
+        icon="dark"
+        label="Copri tutto"
+        disabled={busy}
+        onClick={() => whole(false)}
+      />
       {tiles.failed && (
         <span role="alert">
           I giocatori non ricevono ancora la mappa.{" "}
-          <button onClick={tiles.retry}>Riprova</button>
+          <IconButton icon="refresh" label="Riprova" onClick={tiles.retry} />
         </span>
       )}
-    </div>
+    </>
   );
 }

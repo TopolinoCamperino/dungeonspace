@@ -119,11 +119,14 @@ test("ogni creatura ha una scheda intera da giocare", async ({ browser }) => {
   await page.goto("/access");
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" });
-  const tab = (name: string) =>
-    page
+  const tab = async (name: string) => {
+    const choice = page
       .getByRole("group", { name: "Pannello di gioco" })
-      .getByRole("button", { name, exact: true })
-      .click();
+      .getByRole("button", { name, exact: true });
+    // Pressing the open one would close it.
+    if ((await choice.getAttribute("aria-pressed")) !== "true")
+      await choice.click();
+  };
   const row = (name: string) =>
     page.locator(".board-token").filter({ hasText: name });
   const log = page.getByRole("log");

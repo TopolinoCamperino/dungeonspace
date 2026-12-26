@@ -80,18 +80,22 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   const hero = page.getByRole("button", { name: /Lira/ });
   await expect(hero).toContainText("3 · 5");
   await page.getByRole("button", { name: /Varek/ }).click();
-  await expect(page.getByRole("button", { name: "Destra" })).toHaveCount(0);
+  // The arrows move only what one controls.
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByLabel("Pedina Varek")).toBeVisible();
+  await expect(hero).toContainText("3 · 5");
   await hero.click();
-  await page.getByText("Movimento", { exact: true }).click();
-  await page.getByRole("button", { name: "Destra" }).click();
+  await page.keyboard.press("ArrowRight");
   await expect(hero).toContainText("4 · 5");
   expect(reused).toBe(true);
   await page.reload();
   await expect(hero).toContainText("4 · 5");
   await page.setViewportSize({ width: 360, height: 720 });
   const tab = (name: string) => page.getByRole("button", { name, exact: true });
+  // On a phone the panel opens on request, and the turns stay in sight.
+  await expect(page.locator(".board-panel")).toBeHidden();
   await tab("Chat").click();
-  await expect(hero).toBeHidden();
+  await expect(hero).toBeVisible();
   await page.getByLabel("Messaggio o tiro").fill("Appunto in corso");
   await page.getByText("Opzioni di tiro e visibilità").click();
   await page.getByLabel("Solo io e i master").check();
@@ -113,13 +117,12 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await expect(page.getByLabel("Messaggio o tiro")).toHaveValue(
     "Appunto in corso",
   );
-  await tab("Turni").click();
   sheets.pop();
   await tab("Scheda").click();
   await expect(person).toHaveCount(0);
   await expect(page.locator(".field-sheet .hp")).toContainText("11");
-  await tab("Turni").click();
-  await expect(hero).toBeVisible();
+  await tab("Scheda").click();
+  await expect(page.locator(".board-panel")).toBeHidden();
   await tab("Griglia").click();
   await expect(page.locator("svg rect[fill='url(#cells)']")).toHaveCount(0);
   await tab("Misura").click();
@@ -301,11 +304,8 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
   for (const width of [1440, 768, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(
-      page.getByRole("button", {
-        name: width === 1440 ? "Chat" : "Turni",
-        exact: true,
-      }),
-    ).toHaveAttribute("aria-pressed", "true");
+      page.getByRole("button", { name: "Chat", exact: true }),
+    ).toHaveAttribute("aria-pressed", String(width === 1440));
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);

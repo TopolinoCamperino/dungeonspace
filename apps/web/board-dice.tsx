@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { harm, isFormula } from "../../packages/domain/play";
+import { Icon, IconButton } from "./board-icons";
 import type { Table } from "./board-table";
 import { styles, type Message } from "./rolls";
 
@@ -18,6 +19,8 @@ export type Attack = {
   harm?: string;
   type?: string;
   piece?: string;
+  /** Instead of the pieces already aimed at. */
+  targets?: string[];
 };
 /** How the next rolls are made, and against whom. */
 export type Dice = {
@@ -80,9 +83,9 @@ export function useDice(table: Table): Dice {
       });
       return ok ? (data as Message["result"]) : undefined;
     },
-    async attack({ label, bonus, harm, type, piece }) {
+    async attack({ label, bonus, harm, type, piece, targets: on = targets }) {
       const now = take();
-      for (const target of targets.length ? targets : [null])
+      for (const target of on.length ? on : [null])
         await send({
           label,
           formula: "1d20" + (bonus < 0 ? bonus : "+" + bonus),
@@ -97,43 +100,58 @@ export function useDice(table: Table): Dice {
   };
 }
 
+const modes = [
+  ["advantage", "better"],
+  ["disadvantage", "worse"],
+] as const;
+
+/** Advantage, disadvantage and secrecy of the next roll. */
+export function RollMode({ dm, dice }: { dm: boolean; dice: Dice }) {
+  return (
+    <div className="next-roll" role="group" aria-label="Modo del prossimo tiro">
+      {modes.map(([key, icon]) => (
+        <IconButton
+          key={key}
+          icon={icon}
+          label={styles[key]}
+          aria-pressed={dice.style === key}
+          onClick={() => dice.setStyle(dice.style === key ? "normal" : key)}
+        />
+      ))}
+      <IconButton
+        icon="lock"
+        label="Segreto"
+        tip={
+          "Segreto: " +
+          (dm ? "lo vedono solo i master" : "lo vedete solo tu e il master")
+        }
+        aria-pressed={dice.hidden}
+        onClick={() => dice.setHidden(!dice.hidden)}
+      />
+    </div>
+  );
+}
+
 /** Above the sheet: the way to roll and the targets of an attack. */
 export function DiceBar({ table, dice }: { table: Table; dice: Dice }) {
   return (
     <div className="dice-bar">
-      <div role="group" aria-label="Modo del prossimo tiro">
-        {(Object.keys(styles) as Style[]).map((key) => (
-          <button
-            key={key}
-            aria-pressed={dice.style === key}
-            onClick={() => dice.setStyle(key)}
-          >
-            {styles[key]}
-          </button>
-        ))}
-        <button
-          aria-pressed={dice.hidden}
-          title={
-            table.dm
-              ? "Lo vedono solo i master"
-              : "Lo vedete solo tu e il master"
-          }
-          onClick={() => dice.setHidden(!dice.hidden)}
-        >
-          Segreto
-        </button>
-      </div>
+      <RollMode dm={table.dm} dice={dice} />
       <p>
+        <Icon name="target" size={18} />{" "}
         {dice.targets.length ? (
           <>
-            Bersagli ·{" "}
             {dice.targets
               .map((id) => table.board?.tokens.find((t) => t.id === id)?.label)
-              .join(", ")}{" "}
-            <button onClick={() => dice.aimAt([])}>Azzera</button>
+              .join(", ")}
+            <IconButton
+              icon="close"
+              label="Togli i bersagli"
+              onClick={() => dice.aimAt([])}
+            />
           </>
         ) : (
-          "Nessun bersaglio: scegli una pedina e premi Prendi di mira."
+          "Nessun bersaglio"
         )}
       </p>
     </div>
@@ -187,7 +205,7 @@ export function FreeRoll({ dice, piece }: { dice: Dice; piece?: string }) {
           <option value="roll">Altro</option>
         </select>
       </label>
-      <button>Tira</button>
+      <IconButton type="submit" icon="d20" label="Tira" />
       {bad && <p role="alert">Scrivi i dadi, ad esempio 2d6+3.</p>}
     </form>
   );
@@ -245,17 +263,33 @@ export function Apply({
       ))}
       {on.length > 0 ? (
         <>
-          <button disabled={busy} onClick={() => apply("full")}>
-            {healing ? "Cura" : "Applica"} {amount} a {names}
+          <button
+            disabled={busy}
+            aria-label={`${healing ? "Cura" : "Applica"} ${amount} a ${names}`}
+            data-tip={`${healing ? "Cura" : "Applica"} ${amount} a ${names}`}
+            onClick={() => apply("full")}
+          >
+            <Icon name={healing ? "heal" : "hurt"} size={18} /> {amount}
           </button>
           {!healing && (
             <>
-              <button disabled={busy} onClick={() => apply("half")}>
-                Metà
+              <button
+                disabled={busy}
+                aria-label="Metà"
+                data-tip="Metà danno"
+                onClick={() => apply("half")}
+              >
+                ½
               </button>
-              <button disabled={busy} onClick={() => apply("double")}>
-                Doppio
+              <button
+                disabled={busy}
+                aria-label="Doppio"
+                data-tip="Danno doppio"
+                onClick={() => apply("double")}
+              >
+                ×2
               </button>
+              <small>{names}</small>
             </>
           )}
         </>

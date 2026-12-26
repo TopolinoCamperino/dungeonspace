@@ -16,11 +16,22 @@ La registrazione è libera. Per entrare in una campagna esistente serve l’invi
 2. I giocatori vedono solo ciò che i personaggi scoprono. La vista si apre attorno alle loro pedine, fino a muri e porte chiuse, e resta scoperta. Con **Nebbia** il master scopre o copre altre caselle trascinando sulla mappa, per tutto il gruppo o per un solo giocatore, e sceglie quanto lontano vedono i personaggi. Se la mappa non ha muri, la vista è un cerchio.
 3. Premi **Vai al tavolo** e **Inizia la sessione**. In **Pedine** premi **Porta tutto il gruppo** e clicca la casella d’arrivo. Dalla stessa scheda aggiungi creature dal Monster Manual o inventate. Restano nascoste finché non scegli **Mostra agli altri**.
 4. Tutto il gruppo vede le pedine dei personaggi nelle zone scoperte. I PF sono visibili solo al master e a chi gioca il personaggio. Gli altri leggono se una pedina è ferita o a terra.
-5. Trascina la pedina, oppure selezionala e clicca la destinazione. Il percorso aggira muri e creature, diagonali comprese. Se una porta chiusa lo interrompe, la pedina si ferma prima. Il master può ignorare i muri da **Movimento** e apre le porte dalla mappa. I giocatori ricevono solo muri e porte delle zone scoperte. Una porta segreta sembra un muro finché non viene aperta.
+5. Trascina la pedina, oppure selezionala e clicca la destinazione. Il percorso aggira muri e creature, diagonali comprese. Se una porta chiusa lo interrompe, la pedina si ferma prima. Il master può ignorare i muri con il **fantasma** sotto la mappa e apre le porte dalla mappa. I giocatori ricevono solo muri e porte delle zone scoperte. Una porta segreta sembra un muro finché non viene aperta.
 
-### Strumenti del tavolo
+### Muoversi al tavolo
 
-Sotto la mappa ci sono **Seleziona**, **Sposta**, **Misura**, **Area** per coni, sfere, cubi e linee, **Indica** per mostrare un punto a tutti, **Nebbia** per il master e **Griglia**, che cambia solo la tua vista. Una casella vale 5 piedi, anche in diagonale.
+| Dove | Che cosa trovi |
+| --- | --- |
+| **In alto** | round, turno, comandi dello scontro e tutte le pedine, in ordine di iniziativa |
+| **A sinistra** | **Seleziona**, **Sposta**, **Misura**, **Area** per coni, sfere, cubi e linee, **Indica** per mostrare un punto a tutti, **Nebbia** per il master, **Griglia** e zoom |
+| **Sotto la mappa** | le azioni della pedina scelta, oppure le opzioni dello strumento in uso |
+| **A destra** | un pannello per volta. Premi di nuovo la sua icona per chiuderlo e dare spazio alla mappa |
+
+I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una casella vale 5 piedi, anche in diagonale.
+
+**Tasto destro.** Su una pedina apre tutte le sue azioni, compreso **Attacca con** usando la pedina scelta o il tuo personaggio. Su una porta la apre o la chiude. Su una casella sposta o colloca pedine, misura, disegna un’area, indica un punto e, per il master, gestisce la nebbia. Trascinando con il tasto destro si sposta la mappa. Se stai misurando o collocando, il tasto destro annulla. Sul telefono tieni premuto.
+
+**Tastiera.** `S` seleziona, `T` sposta, `M` misura, `A` area, `I` indica, `N` nebbia, `G` griglia, `+` `-` `0` zoom, frecce per muovere la pedina scelta, `Esc` per lasciare, `Maiusc F10` per il menù.
 
 Il pannello cambia con il ruolo.
 
@@ -28,7 +39,8 @@ Il pannello cambia con il ruolo.
 | --- | --- | --- |
 | **Chat** | messaggi e tiri, con i danni da applicare ai bersagli | messaggi e tiri, senza la CA delle creature |
 | **Scheda** | tutte le schede | la propria, da giocare, e quelle dei compagni in lettura |
-| **Pedine** | scene, gruppo, creature dei manuali e inventate | assente |
+| **Pedine** | gruppo, creature dei manuali e inventate | assente |
+| **Scene** | allestisce e porta al tavolo le scene | assente |
 | **Bottino** | aggiunge, toglie e divide le monete | prende per il proprio personaggio |
 | **Diario** | scrive e sceglie chi legge | legge ciò che riceve |
 | **Manuali** | tutte le voci dei manuali scelti | le voci per i giocatori |

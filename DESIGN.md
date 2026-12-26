@@ -38,14 +38,17 @@ Gli strumenti sono oggetti incisi su un banco di legno, disegnati in `relics.tsx
 
 ## Tavolo
 
-![Mappa con il risultato di un dado](docs/design/tavolo.png)
+![Mappa con il menù del tasto destro su una creatura](docs/design/tavolo.png)
 
-Dare precedenza alla mappa e ridurre cornici e pannelli. Strumenti sotto la mappa, turni e pannello a destra. Il pannello mostra solo le schede utili al ruolo: il master prepara creature e conduce la sessione, il giocatore gioca il proprio personaggio. Su telefono lo zoom sta sopra la mappa e le schede in due righe.
+Dare precedenza alla mappa e ridurre cornici e pannelli. Ogni cosa ha un solo posto: turni e pedine in alto, strumenti a sinistra, ciò che serve ora in una barra ad altezza fissa sotto la mappa, un solo pannello per volta a destra, che si può chiudere. Il pannello mostra solo le voci utili al ruolo. Su telefono strumenti e voci stanno in basso e il pannello si apre a richiesta.
 
-- **Pedine.** Si trascinano o si mandano con un clic. Le orme mostrano il percorso attorno a muri e altre pedine. Il cammino è una sequenza di passi, ognuno verificato dal database. I comandi per una casella restano nel pannello. Bordo lavanda per i compagni, tratteggiato per chi è nascosto ai giocatori, spento per chi è a terra. La grandezza segue la taglia.
+- **Icone.** I pulsanti del tavolo sono icone di un solo tratto (`board-icons.tsx`), con il nome letto ad alta voce e mostrato quando li si indica. Restano a parole solo le voci dei menù, i nomi propri come le condizioni e i moduli lunghi.
+- **Menù.** Il tasto destro, o un dito fermo, apre le azioni di ciò che si indica (`board-menu.tsx`). Le azioni di una pedina sono scritte una volta sola in `pieceItems` e compaiono uguali nel menù e nella barra. Una nuova azione va aggiunta lì. Tutto ciò che è nel menù deve essere raggiungibile anche da tastiera.
+
+- **Pedine.** Si trascinano o si mandano con un clic. Le orme mostrano il percorso attorno a muri e altre pedine. Il cammino è una sequenza di passi, ognuno verificato dal database. Le frecce muovono di una casella, «Casella precisa» colloca per colonna e riga. Bordo lavanda per i compagni, tratteggiato per chi è nascosto ai giocatori, spento per chi è a terra. La grandezza segue la taglia.
 - **Porte.** Il master le apre anche dalla mappa.
-- **Nebbia.** Ciò che non è scoperto resta notte per i giocatori e in penombra per il master. I comandi stanno sotto la mappa, mai sopra le caselle.
-- **Mappa.** La rotella ingrandisce verso il puntatore. Trascinare lo sfondo la sposta.
+- **Nebbia.** Ciò che non è scoperto resta notte per i giocatori e in penombra per il master. I comandi stanno nella barra sotto la mappa, mai sopra le caselle.
+- **Mappa.** La rotella ingrandisce verso il puntatore. Trascinare lo sfondo, o tenere premuto il tasto destro, la sposta. Al 100% si vede tutta.
 - **Turno.** Durante uno scontro la sala si oscura, le pedine portano luce e il chiarore passa a chi agisce, insieme al testo «Turno di…». Fuori dallo scontro le mappe conservano i colori originali.
 - **Dadi.** Ogni tiro, dalla chat o dalla scheda, rotola sullo schermo di chi lo vede. Il risultato arriva sempre dal database e resta scritto nella chat.
 - **Ferite.** Danni e cure salgono dalla pedina colpita.

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { IconButton } from "./board-icons";
 import type { Table } from "./board-table";
 import { useCreature } from "./board-creature-sheet";
 import { TokenPreview } from "./catalog-art";
@@ -155,10 +156,19 @@ function Bestiary({
               defaultValue={known.facts.hits}
             />
           </label>
-          <button disabled={busy}>Aggiungi e colloca</button>
-          <button type="button" onClick={() => choose(undefined)}>
-            Annulla
-          </button>
+          <div className="piece-actions">
+            <IconButton
+              type="submit"
+              icon="put"
+              label="Aggiungi e colloca"
+              disabled={busy}
+            />
+            <IconButton
+              icon="close"
+              label="Annulla"
+              onClick={() => choose(undefined)}
+            />
+          </div>
         </form>
       )}
     </>
@@ -201,13 +211,14 @@ export function Muster({
       {!board && <p>Apri una mappa per collocare le pedine.</p>}
       <h3>Personaggi e PNG</h3>
       {heroes.length > 1 && (
-        <button
+        <IconButton
           className="turn-primary"
+          icon="group"
+          badge={heroes.length}
+          label={`Porta tutto il gruppo (${heroes.length})`}
           disabled={busy || !board}
           onClick={() => void bring(heroes)}
-        >
-          Porta tutto il gruppo ({heroes.length})
-        </button>
+        />
       )}
       <ul className="bestiary">
         {sheets.map((sheet) => {
@@ -223,20 +234,20 @@ export function Muster({
                 </small>
               </span>
               {!here && (
-                <button
+                <IconButton
+                  icon="put"
+                  label="Porta al tavolo"
                   disabled={busy || !board}
                   onClick={() => void bring([sheet])}
-                >
-                  Porta al tavolo
-                </button>
+                />
               )}
               {!own && (
-                <button
+                <IconButton
+                  icon="copy"
+                  label="Aggiungi una copia"
                   disabled={busy || !board}
                   onClick={() => void bring([sheet], true)}
-                >
-                  Aggiungi una copia
-                </button>
+                />
               )}
             </li>
           );
@@ -316,7 +327,12 @@ export function Muster({
             ))}
           </select>
         </label>
-        <button disabled={busy || !board}>Aggiungi e colloca</button>
+        <IconButton
+          type="submit"
+          icon="put"
+          label="Aggiungi e colloca"
+          disabled={busy || !board}
+        />
       </form>
     </div>
   );

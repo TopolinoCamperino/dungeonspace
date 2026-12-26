@@ -17,11 +17,14 @@ test.afterAll(() => base?.close());
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: typeof name === "string" });
-const tab = (page: Page, name: string) =>
-  page
+const tab = async (page: Page, name: string) => {
+  const choice = page
     .getByRole("group", { name: "Pannello di gioco" })
-    .getByRole("button", { name, exact: true })
-    .click();
+    .getByRole("button", { name, exact: true });
+  // Pressing the open one would close it.
+  if ((await choice.getAttribute("aria-pressed")) !== "true")
+    await choice.click();
+};
 const row = (page: Page, name: string) =>
   page.locator(".board-token").filter({ hasText: name });
 const log = (page: Page) => page.getByRole("log");
@@ -102,7 +105,7 @@ test("un master e due giocatori giocano una sessione intera", async ({
     page
       .getByRole("group", { name: "Pannello di gioco" })
       .getByRole("button")
-      .allTextContents();
+      .evaluateAll((all) => all.map((one) => one.ariaLabel));
   expect(await tabs(master)).toContain("Pedine");
   expect(await tabs(mara)).not.toContain("Pedine");
   await expect(button(mara, "Inizia la sessione")).toHaveCount(0);
@@ -143,7 +146,6 @@ test("un master e due giocatori giocano una sessione intera", async ({
   await button(master, "Apri porta 2").click();
   await expect(button(master, "Chiudi porta 2")).toBeVisible();
   await row(master, "Scheletro 1").click();
-  await master.getByText("Gestisci pedina").click();
   await button(master, "Mostra agli altri").click();
   await expect(row(mara, "Scheletro 1")).toBeVisible();
   await expect(row(mara, "Scheletro 2")).toHaveCount(0);
@@ -231,9 +233,14 @@ test("un master e due giocatori giocano una sessione intera", async ({
 
   // Concentration, then a fall and a roll against death.
   await row(mara, "Lira").click();
-  await mara.getByText("Condizioni", { exact: true }).first().click();
+  await button(mara, "Condizioni").click();
   await mara.getByLabel("Nota").fill("Marchio del cacciatore");
-  await button(mara, "Aggiungi").click();
+  await button(mara, "Concentrazione").click();
+  await expect(button(mara, "Concentrazione")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await mara.keyboard.press("Escape");
   await expect(row(ivo, "Lira")).toContainText("Concentrazione");
   await row(master, "Lira").click();
   const harm = master.locator(".piece-card .points");

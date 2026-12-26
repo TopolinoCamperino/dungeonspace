@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { IconButton } from "./board-icons";
 import type { Table } from "./board-table";
 import { coins } from "./sheet-details";
 import type { Sheet } from "./sheets";
@@ -92,25 +93,29 @@ export function LootPanel({
             max={row.quantity}
             defaultValue={row.quantity}
           />
-          <button disabled={busy || !taker}>
-            {dm ? "Consegna" : "Prendi"}
-          </button>
+          <IconButton
+            type="submit"
+            icon="take"
+            label={dm ? "Consegna" : "Prendi"}
+            disabled={busy || !taker}
+          />
           {dm && (
-            <button
-              type="button"
-              aria-label={"Togli " + row.label}
+            <IconButton
+              icon="close"
+              label={"Togli " + row.label}
               disabled={busy}
               onClick={() => call("drop_loot", { item: row.id })}
-            >
-              ×
-            </button>
+            />
           )}
         </form>
       ))}
       {dm && rows?.some((row) => row.coin) && (
-        <button disabled={busy} onClick={() => call("split_coins")}>
-          Dividi le monete fra i personaggi
-        </button>
+        <IconButton
+          icon="coins"
+          label="Dividi le monete fra i personaggi"
+          disabled={busy}
+          onClick={() => call("split_coins")}
+        />
       )}
       {dm && (
         <form
@@ -167,7 +172,12 @@ export function LootPanel({
               <input name="note" maxLength={200} />
             </label>
           )}
-          <button disabled={busy}>Aggiungi</button>
+          <IconButton
+            type="submit"
+            icon="plus"
+            label="Aggiungi"
+            disabled={busy}
+          />
         </form>
       )}
     </div>
