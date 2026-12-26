@@ -210,25 +210,6 @@ const drawings: Record<string, ReactNode> = {
       </g>
     </>
   ),
-  // The keys of the campaign.
-  chiavi: (
-    <>
-      <circle className="hoop" cx="110" cy="44" r="24" />
-      {[-26, 4, 30].map((angle, i) => (
-        <g key={angle} transform={`rotate(${angle} 110 44)`}>
-          <g className={"key key-" + i}>
-            <path
-              className="body"
-              d="M104 66h12v62h14v8h-8v6h8v8h-26ZM110 50a14 14 0 1 1 0 28a14 14 0 1 1 0-28Z"
-            />
-            <path className="ink" d="M110 57a7 7 0 1 1 0 14a7 7 0 1 1 0-14Z" />
-            <path className="line" d={strokes(112, 82, 12, [0, 5], [4, 0])} />
-            <path className="light" d="M106 80v68" />
-          </g>
-        </g>
-      ))}
-    </>
-  ),
   // A sealed invitation.
   inviti: (
     <>
@@ -242,26 +223,6 @@ const drawings: Record<string, ReactNode> = {
         <path className="line" d={strokes(150, 50, 12, [-5, 4], [-14, 0])} />
         <circle className="wax" cx="110" cy="98" r="17" />
         <path className="light" d="M103 92h14M103 104h14M110 88v20" />
-      </g>
-    </>
-  ),
-  // The trial table.
-  prova: (
-    <>
-      <path className="body" d="M20 104l90-40l90 40l-90 42Z" />
-      <path className="body" d="M20 104v10l90 42l90-42v-10l-90 42Z" />
-      <path
-        className="line"
-        d="M50 91l90 41M80 77l90 41M50 118l90-41M80 132l90-41"
-      />
-      <g className="gatehouse">
-        <path
-          className="body"
-          d="M78 98V44h12v8h10v-8h20v8h10v-8h12v54l-32 14Z"
-        />
-        <path className="ink" d="M98 106V84q12-18 24 0v22l-12 5Z" />
-        <path className="gold" d="M108 58h4v10h-4Z" />
-        <path className="line" d={strokes(126, 58, 9, [0, 5], [14, 0])} />
       </g>
     </>
   ),

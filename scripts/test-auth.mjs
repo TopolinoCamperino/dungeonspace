@@ -132,19 +132,12 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
   });
   const browser = await chromium.launch();
   try {
-    await command(owner, 4, { type: "reset" });
-    await command(owner, 5, { type: "assign", member: player.user.id });
-    async function open(session, lobby = false) {
+    async function open(session) {
       const page = await login(browser, session.user.email);
       await page.locator(".adventures button").first().click();
-      if (lobby) return page;
-      await page.getByText("Apri tavolo").click({ timeout: 15000 });
-      await expect(page.getByTestId("pos0")).toHaveText("F5", {
-        timeout: 10000,
-      });
       return page;
     }
-    const desk = await open(owner, true);
+    const desk = await open(owner);
     const invitations = desk.getByRole("button", { name: "Invita al tavolo" });
     await invitations.click();
     const recipient = "waiting@example.test";
@@ -166,7 +159,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     console.log("Elenco privato e revoca dopo ricarica verificati");
     const master = await open(owner),
       guest = await open(player);
-    const other = await open(second, true);
+    const other = await open(second);
     await other.getByText("Diario e documenti", { exact: true }).click();
     await other.getByText("Vista giocatore", { exact: true }).click();
     await other
@@ -179,27 +172,6 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     );
     await expect(other.getByText("Segno", { exact: true })).toHaveCount(0);
     await expect(other.getByAltText("Vista condivisa")).toHaveCount(0);
-    await guest.context().setOffline(true);
-    await master.getByText("Apri porta", { exact: true }).click();
-    await expect(master.getByText("Porta aperta")).toBeVisible();
-    const start = Date.now();
-    await guest.context().setOffline(false);
-    await expect(guest.getByText("Porta aperta")).toBeVisible({
-      timeout: 22000,
-    });
-    console.log("Ripresa dopo rete assente in ms", Date.now() - start);
-    await guest.getByText("→", { exact: true }).click();
-    await expect(master.getByTestId("pos0")).toHaveText("G5", {
-      timeout: 22000,
-    });
-    await master.getByText("Prossimo turno", { exact: false }).click();
-    await expect(guest.getByText("Attendi il turno di Lira.")).toBeVisible({
-      timeout: 22000,
-    });
-    await guest.reload();
-    await expect(guest.getByTestId("pos0")).toHaveText("G5");
-    await expect(guest.getByText("Attendi il turno di Lira.")).toBeVisible();
-    await master.getByRole("button", { name: "Campagne" }).click();
     await master.getByText("Schede personaggio", { exact: true }).click();
     await master.getByRole("button", { name: "Nuova scheda" }).click();
     const advance=()=>master.getByRole("button",{name:"Continua",exact:true}).click();
@@ -225,7 +197,6 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await master.getByRole("button", { name: "Salva scheda" }).click();
     await master.getByRole("button", { name: "Chiudi scheda" }).click();
     await expect(master.getByText("Esploratrice · v1")).toBeVisible();
-    await guest.getByRole("button", { name: "Campagne" }).click();
     await guest.getByText("Schede personaggio", { exact: true }).click();
     await guest.getByRole("button",{name:"Modifica Esploratrice · v1"}).click();
     await guest.getByText("Avanza al livello 2").click();
@@ -250,22 +221,24 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
       open,
     });
     await verifyMobileSave({ guest, player, second, cid, call, expect });
-    const manage = (page) =>
-      page.getByText("Gestisci campagna", { exact: true });
+    const settings = (page) =>
+      page.locator(".place.main").getByRole("button", { name: "Impostazioni" });
     const memberRow = (page, id) =>
-      page
-        .locator(".campaign details > div")
-        .filter({ has: page.locator("p").filter({ hasText: id }) });
-    await expect(manage(guest)).toHaveCount(0);
-    await manage(master).click();
+      page.locator(".members > div").filter({ hasText: id });
+    for (const page of [master, guest])
+      await page.getByRole("button", { name: "Le mie campagne" }).click();
+    await expect(guest.locator(".place.main")).toContainText("Giocatore");
+    await expect(settings(guest)).toHaveCount(0);
+    await settings(master).click();
     master.once("dialog", (d) => d.accept());
     await memberRow(master, player.user.id)
       .getByText("Trasferisci proprietà")
       .click();
-    await expect(manage(master)).toHaveCount(0);
-    await expect(master.locator(".campaign > small")).toHaveText("Master");
+    await expect(settings(master)).toHaveCount(0);
+    await expect(memberRow(master, player.user.id)).toHaveCount(0);
+    await expect(master.locator(".place.main")).toContainText("Master");
     await guest.reload();
-    await manage(guest).click();
+    await settings(guest).click();
     guest.once("dialog", (d) => d.accept());
     await memberRow(guest, second.user.id)
       .getByText("Rimuovi", { exact: true })

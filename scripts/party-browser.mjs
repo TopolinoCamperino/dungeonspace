@@ -142,7 +142,7 @@ export async function inspectParty({
         await expect(books.locator("option")).toHaveCount(2);
         await expect(catalog.getByRole("status")).toContainText(allowed.length + " voci");
       }
-      await button("Mappa di campagna").click();
+      await button("Vai al tavolo").click();
       await expect(page.getByText("Round 2", { exact: true })).toBeVisible();
       await expect(page.locator(".board-token")).toHaveCount(dm ? 3 : 2);
       if (!dm) {

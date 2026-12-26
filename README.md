@@ -8,13 +8,13 @@
 
 [Sito ufficiale](https://dungeonspace.pages.dev/access) · [Esito delle verifiche](docs/beta-review.md) · [Rilascio](docs/beta.md)
 
-La registrazione è libera. Per entrare in una campagna esistente serve l’invito del master. La **Mappa di campagna** usa la scena pubblicata in 2D. **Apri tavolo** conserva la stanza dimostrativa 2D/3D con turni separati.
+La registrazione è libera. Per entrare in una campagna esistente serve l’invito del master. **Vai al tavolo** apre la scena pubblicata in 2D.
 
 ## Giocare sulla mappa pubblicata
 
 1. Come master, salva una mappa con variante giocatori, calibra la griglia, disegna muri e porte e pubblica la revisione salvata. Ogni pubblicazione riparte senza posizioni, aperture o viste condivise. Le schede e le pedine restano disponibili.
 2. In **Vista giocatore** scegli un destinatario e condividi le zone visibili. Ripeti per ogni giocatore. Per le immagini condivise prima di questa versione occorre ripetere la condivisione per abilitare le pedine.
-3. In **Pedine delle scene** aggiungi le schede assegnate. Entra in **Mappa di campagna**, seleziona la pedina e indica la casella con un clic o inserendo colonna e riga a partire da 1. Il master può ritirarla e ricollocarla.
+3. In **Pedine delle scene** aggiungi le schede assegnate. Premi **Vai al tavolo**, seleziona la pedina e indica la casella con un clic o inserendo colonna e riga a partire da 1. Il master può ritirarla e ricollocarla.
 4. Il controllore vede la propria pedina nelle zone rivelate. **Mostra agli altri** condivide nome e posizione con chi vede la zona del centro della pedina. I PF rimangono riservati al master e al controllore.
 5. Seleziona una pedina e spostala di una casella ortogonale con i pulsanti o sulla mappa. Il master apre le porte numerate. La geometria resta riservata al master. Le posizioni si aggiornano ogni 2,5 secondi. Dopo una disconnessione controlla la posizione prima di ripetere un comando.
 
@@ -76,6 +76,6 @@ Per le decisioni di prodotto e le prove leggere [BETA.md](BETA.md).
 
 La build statica apre il portale delle campagne. In sviluppo usare /access per il portale e / per la demo Vite. Definire in .env.local le variabili VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY con URL e chiave pubblicabile del progetto. Ogni variabile VITE è visibile al client. Usare soltanto la chiave pubblicabile con prefisso sb_publishable_.
 
-Configurare Site URL e autorizzare il percorso /access del sito nelle destinazioni Auth. Il sito permette la registrazione libera e l’accesso con email e password. Ogni utente può creare campagne e ne diventa master. Il proprietario o il master genera nel portale un codice di campagna da inviare privatamente al destinatario. È possibile revocarlo dalla schermata di generazione. Il riscatto aggiunge la campagna all’elenco. Apri tavolo carica la scena della campagna dopo la verifica dei permessi. Il master assegna Lira a un giocatore tramite il suo identificativo. La scena predefinita comprende Lira e Varek. Turno, porta e posizioni sono salvati dal database a ogni comando accettato.
+Configurare Site URL e autorizzare il percorso /access del sito nelle destinazioni Auth. Il sito permette la registrazione libera e l’accesso con email e password. Ogni utente può creare campagne e ne diventa master. Il proprietario o il master genera nel portale un codice di campagna da inviare privatamente al destinatario. È possibile revocarlo dalla schermata di generazione. Il riscatto aggiunge la campagna all’elenco. Vai al tavolo carica la scena pubblicata dopo la verifica dei permessi.
 
 I messaggi privati di Realtime segnalano gli aggiornamenti. Il client rilegge lo stato anche al ritorno online, al rientro nella scheda e ogni 15 secondi. Se manca la conferma, usare Riprova comando nella stessa pagina per riutilizzare l’identificativo della richiesta. Ricaricando la scheda si recupera l’ultimo stato confermato, senza ripetere azioni in sospeso. Campagne torna all’elenco.

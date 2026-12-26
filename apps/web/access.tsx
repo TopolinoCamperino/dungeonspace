@@ -34,7 +34,6 @@ import { Join } from "./join";
 import { CampaignManuals, NewCampaign } from "./manuals";
 import { LibraryMaps } from "./library-maps";
 import { UserMenu } from "./user-menu";
-import { Relic } from "./relics";
 import { places, View } from "./view";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -54,7 +53,6 @@ type Campaign = { id: string; name: string; owner_id: string };
 type Member = { user_id: string; campaign_id: string; role: string };
 
 import { lazy, Suspense } from "react";
-const Table = lazy(async () => ({ default: (await import("./table")).Table }));
 const Board = lazy(async () => ({ default: (await import("./board")).Board }));
 export function Access() {
   return (
@@ -99,7 +97,8 @@ function Pages() {
       if (!current) selectCampaign(null);
       else if (_event === "INITIAL_SESSION" || _event === "SIGNED_IN") {
         try {
-          selectCampaign(sessionStorage.getItem("table:" + current.user.id));
+          const kept = sessionStorage.getItem("table:" + current.user.id);
+          selectCampaign(kept?.startsWith("board:") ? kept : null);
         } catch {
           selectCampaign(null);
         }
@@ -111,25 +110,13 @@ function Pages() {
   if (cid && client && session)
     return (
       <Suspense fallback={<p>Caricamento…</p>}>
-        {cid.startsWith("board:") ? (
-          <Board
-            user={session.user}
-            key={session.user.id + cid}
-            db={client}
-            cid={cid.slice(6)}
-            back={() => open(null)}
-          />
-        ) : (
-          <Table
-            key={session.user.id + cid}
-            remote={{
-              db: client,
-              cid,
-              user: session.user,
-              back: () => open(null),
-            }}
-          />
-        )}
+        <Board
+          user={session.user}
+          key={session.user.id + cid}
+          db={client}
+          cid={cid.slice(6)}
+          back={() => open(null)}
+        />
       </Suspense>
     );
   return (
@@ -546,18 +533,14 @@ function Lobby({
       setBusy(false);
     }
   }
-  function manage(method: string, c: Campaign, member?: string) {
+  function manage(method: string, c: Campaign, member: string) {
     if (
-      method === "delete_campaign"
-        ? prompt(
-            "Eliminare definitivamente scena, cronologia e inviti? Scrivi il nome della campagna.",
-          ) !== c.name
-        : !confirm(
-            (method === "remove_member"
-              ? "Rimuovere il membro "
-              : "Trasferire la proprietà e diventare master? Nuovo proprietario ") +
-              member,
-          )
+      !confirm(
+        (method === "remove_member"
+          ? "Rimuovere il membro "
+          : "Trasferire la proprietà e diventare master? Nuovo proprietario ") +
+          member,
+      )
     )
       return;
     void alter(method, c, member);
@@ -683,7 +666,7 @@ function Lobby({
                 open("board:" + current.id);
               }}
             >
-              Mappa di campagna <span aria-hidden="true">→</span>
+              Vai al tavolo <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
@@ -884,13 +867,6 @@ function Lobby({
                   <Maps db={db} cid={c.id} />
                 </>
               )}
-              <div className="demo-link">
-                <button onClick={() => open(c.id)}>
-                  <Relic name="prova" />
-                  <span>Apri tavolo</span>
-                  <small>Demo 2D/3D con turni separati</small>
-                </button>
-              </div>
               {role !== "player" && <h3>Gestione e inviti</h3>}
               {role !== "player" && (
                 <CampaignManuals
@@ -898,21 +874,6 @@ function Lobby({
                   cid={c.id}
                   onChange={() => restock((n) => n + 1)}
                 />
-              )}
-              {role === "owner" && (
-                <details>
-                  <summary>
-                    <Relic name="chiavi" />
-                    Gestisci campagna
-                  </summary>
-                  {group(c)}
-                  <button
-                    disabled={busy}
-                    onClick={() => manage("delete_campaign", c)}
-                  >
-                    Elimina campagna
-                  </button>
-                </details>
               )}
               {(role === "owner" || role === "dm") && (
                 <Invitations
