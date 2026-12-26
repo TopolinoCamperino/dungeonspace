@@ -32,7 +32,8 @@ import { Hall } from "./hall";
 import { Rooms, Selector, type Section } from "./home";
 import { Join } from "./join";
 import { CampaignManuals, NewCampaign } from "./manuals";
-import { LibraryMaps } from "./library-maps";
+import { SceneChapter } from "./scenes";
+import { clearDiscarded } from "./map-upload";
 import { UserMenu } from "./user-menu";
 import { Relic } from "./relics";
 import { places, View } from "./view";
@@ -430,6 +431,7 @@ function Lobby({
   // A new campaign waiting for its manuals.
   const [naming, name] = useState("");
   const [shelf, restock] = useState(0);
+  const [stage, restage] = useState(0);
   const [section, turn] = useState<Section>("Campagne");
   const [moved, move] = useState(0);
   // An invitation waiting for its character.
@@ -570,6 +572,7 @@ function Lobby({
       });
       if (error) throw error;
       if (method === "delete_campaign") {
+        clearDiscarded();
         choose(null);
         setList((all) => all.filter((other) => other !== c));
       }
@@ -880,8 +883,13 @@ function Lobby({
               />
               {(role === "owner" || role === "dm") && (
                 <>
-                  <LibraryMaps db={db} cid={c.id} version={shelf} />
-                  <Maps db={db} cid={c.id} />
+                  <SceneChapter db={db} cid={c.id} version={stage} />
+                  <Maps
+                    db={db}
+                    cid={c.id}
+                    version={shelf}
+                    onScene={() => restage((n) => n + 1)}
+                  />
                 </>
               )}
               <div className="demo-link">

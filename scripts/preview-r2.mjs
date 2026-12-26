@@ -73,7 +73,11 @@ export async function pack(index, file, resolveDetail) {
   );
   writeFileSync(
     "dist/_routes.json",
-    JSON.stringify({ version: 1, include: ["/catalog-data/*"], exclude: [] }),
+    JSON.stringify({
+      version: 1,
+      include: ["/catalog-data/*", "/campaign-maps/*"],
+      exclude: [],
+    }),
   );
   index.maps = mapIndex(openCopy().files, assets);
   assert.equal(index.maps.length, 249);

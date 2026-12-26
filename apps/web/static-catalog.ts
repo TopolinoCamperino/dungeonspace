@@ -265,7 +265,23 @@ export async function characterRules(links: BookRef[]) {
   );
 }
 
+/** A map of a master. It is never kept on the device. */
+export async function campaignFile(path: string, init: RequestInit = {}) {
+  const token = await sessionToken?.();
+  if (!token) throw Error();
+  const response = await fetch(location.origin + "/campaign-maps/" + path, {
+    ...init,
+    headers: { Authorization: "Bearer " + token },
+    redirect: "error",
+    signal: AbortSignal.timeout(120000),
+  });
+  if (!response.ok) throw Error("HTTP " + response.status);
+  return response;
+}
+
 export async function loadArtwork(path: string) {
+  if (path.startsWith("campaign/"))
+    return (await campaignFile(path.slice("campaign/".length))).arrayBuffer();
   const { mediaVersion } = await catalog();
   if (!mediaVersion) throw Error();
   const key = mediaVersion + "/" + path;

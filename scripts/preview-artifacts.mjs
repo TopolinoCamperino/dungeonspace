@@ -15,7 +15,7 @@ export function verifyArtifacts(sha, env, synthetic = false) {
   assert.equal(digest(Buffer.from(JSON.stringify(assets))), index.mediaVersion);
   assert.deepEqual(json("_routes.json"), {
     version: 1,
-    include: ["/catalog-data/*"],
+    include: ["/catalog-data/*", "/campaign-maps/*"],
     exclude: [],
   });
   const worker = bytes("_worker.js").toString();

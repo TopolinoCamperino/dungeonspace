@@ -81,6 +81,7 @@ function catalog() {
 async function campaign(page: Page, books: string[]) {
   const calls: [string, Record<string, never>][] = [];
   let saved: Record<string, unknown>[] = [];
+  let scenes: Record<string, unknown>[] = [];
   await page.addInitScript(() =>
     localStorage.setItem(
       "sb-ds-test-auth-token",
@@ -137,6 +138,75 @@ async function campaign(page: Page, books: string[]) {
       return route.fulfill({
         json: [{ revision: 1, data: { step: 20, edges: [] } }],
       });
+    if (name === "save_plan") return route.fulfill({ json: 2 });
+    if (name === "add_campaign_map") {
+      const at = "campaign/room/m2/";
+      saved = [
+        {
+          id: "m2",
+          title: data.heading,
+          library: {
+            ...(data.image as object),
+            dm: at + "dm",
+            player: at + (data.variant ? "player" : "dm"),
+            thumb: at + "thumb",
+          },
+        },
+      ];
+      return route.fulfill({ json: "m2" });
+    }
+    if (name === "align_map") {
+      Object.assign(saved[0].library as object, data.image);
+      return route.fulfill({ status: 204 });
+    }
+    if (name === "scenes") return route.fulfill({ json: scenes });
+    if (name === "add_scene") {
+      scenes = [
+        {
+          id: "s1",
+          title: data.heading,
+          map_id: data.mid,
+          map_title: "Mappa",
+          picture: null,
+          revision: data.version,
+          latest: data.version,
+          live: false,
+          placed: 0,
+        },
+      ];
+      return route.fulfill({ json: "s1" });
+    }
+    if (name === "open_scene") {
+      scenes[0].live = true;
+      return route.fulfill({ json: 2 });
+    }
+    if (name === "read_scene")
+      return route.fulfill({
+        json: {
+          map: saved[0].id,
+          library: saved[0].library,
+          width: 240,
+          height: 120,
+          step: 20,
+          edges: [
+            {
+              kind: "door",
+              a: { x: 100, y: 0 },
+              b: { x: 100, y: 20 },
+              width: 0.1,
+              height: 2,
+            },
+          ],
+          positions: {},
+          opened: [],
+        },
+      });
+    if (name === "pieces")
+      return route.fulfill({
+        json: [{ id: "p1", label: "Ombra", scene: "Cripta" }],
+      });
+    if (["finish_campaign_map", "arrange_scene", "delete_map"].includes(name))
+      return route.fulfill({ status: 204 });
     if (name === "scene_version")
       return route.fulfill({
         json: [{ mid: "m1", revision: 1, generation: 1 }],
@@ -172,7 +242,7 @@ test("le mappe seguono i manuali della campagna e arrivano al tavolo", async ({
   page,
 }) => {
   const calls = await campaign(page, ["XPHB", "XDMG", "XMM", "VEoR"]);
-  await page.getByText("Mappe dei manuali", { exact: true }).click();
+  await page.getByText("Mappe", { exact: true }).click();
   const maps = page.locator(".library-maps");
   await expect(maps.getByRole("status").first()).toHaveText("2 mappe");
   await expect(maps.locator(".map-cards strong")).toHaveText([
@@ -216,9 +286,17 @@ test("le mappe seguono i manuali della campagna e arrivano al tavolo", async ({
       img.naturalHeight,
     ]),
   ).toEqual([240, 120]);
+  await maps.getByLabel("Nome della scena").fill("Santuario di notte");
+  await maps.getByRole("button", { name: "Prepara la scena" }).click();
   await expect(
-    maps.getByRole("button", { name: "Pubblica revisione" }),
-  ).toBeEnabled();
+    maps.getByText("Scena pronta: la trovi in Scene."),
+  ).toBeVisible();
+  expect(calls.find(([name]) => name === "add_scene")?.[1]).toEqual({
+    cid: "room",
+    mid: "m1",
+    heading: "Santuario di notte",
+    version: 1,
+  });
   await expect(
     maps.getByRole("button", { name: "Riprendi Santuario" }),
   ).toBeVisible();
@@ -263,9 +341,111 @@ test("il master cambia i manuali di una campagna che esiste già", async ({
     cid: "room",
     chosen: ["XPHB", "XDMG", "XMM", "RHW"],
   });
-  await page.getByText("Mappe dei manuali", { exact: true }).click();
+  await page.getByText("Mappe", { exact: true }).click();
   await expect(page.locator(".map-cards strong")).toHaveText([
     "Torre",
     "Barovia",
   ]);
+});
+
+/** The bucket of the site, for the maps of the master. */
+async function bucket(page: Page, fail = false) {
+  const files = new Map<string, Buffer>();
+  await page.route("**/campaign-maps/**", async (route) => {
+    const request = route.request();
+    const name = request.url().split("/").pop()!;
+    if (request.method() === "POST") return route.fulfill({ status: 204 });
+    if (request.method() === "PUT") {
+      if (fail) return route.fulfill({ status: 503 });
+      files.set(name, Buffer.from([]));
+      return route.fulfill({ status: 204 });
+    }
+    return files.has(name)
+      ? route.fulfill({ body: png(250, 130, 90), contentType: "image/png" })
+      : route.fulfill({ status: 404 });
+  });
+  return files;
+}
+async function upload(page: Page, name: string) {
+  await page.getByText("Mappe", { exact: true }).click();
+  await page.getByRole("button", { name: "Le tue", exact: true }).click();
+  const maps = page.locator(".library-maps");
+  await maps.getByLabel("Mappa del master").setInputFiles({
+    name,
+    mimeType: "image/png",
+    buffer: png(250, 130, 90),
+  });
+  await maps.getByLabel("Posso usare questa mappa").check();
+  await maps.getByRole("button", { name: "Carica la mappa" }).click();
+  return maps;
+}
+
+test("il master carica una mappa, ne regola la griglia e la porta al tavolo", async ({
+  page,
+}) => {
+  const calls = await campaign(page, ["XPHB", "XDMG", "XMM"]);
+  const sent = (rpc: string) => calls.filter(([name]) => name === rpc);
+  const files = await bucket(page);
+  const maps = await upload(page, "Cripta_antica.png");
+  // Without a known grid, the first thing to do is to find it.
+  await expect(maps.getByAltText("Griglia di Cripta antica")).toBeVisible();
+  expect([...files.keys()].sort()).toEqual(["dm", "thumb"]);
+  expect(sent("add_campaign_map")[0][1]).toMatchObject({
+    heading: "Cripta antica",
+    variant: false,
+    image: { x: 0, y: 0, width: 250, height: 130 },
+  });
+  await maps.getByLabel("Caselle in larghezza").fill("12.5");
+  await maps.getByLabel("Sposta le linee a destra").fill("0.5");
+  await maps.getByLabel("Sposta le linee in basso").fill("0.5");
+  await maps.getByRole("button", { name: "Usa questa griglia" }).click();
+  await expect(maps.getByAltText("Mappa privata")).toBeVisible();
+  expect(sent("align_map")[0][1]).toMatchObject({
+    mid: "m2",
+    step: 20,
+    image: { x: 10, y: 10, w: 240, h: 120, width: 240, height: 120 },
+  });
+  await maps.getByRole("button", { name: "Prepara la scena" }).click();
+  await expect(maps.getByText(/^Scena pronta/)).toBeVisible();
+
+  await page.getByText("Scene", { exact: true }).click();
+  await page.getByRole("button", { name: "Allestisci Cripta antica" }).click();
+  await page.getByRole("button", { name: /^Ombra/ }).click();
+  const stage = page.getByLabel("Allestimento di Cripta antica");
+  const box = (await stage.boundingBox())!;
+  await stage.click({
+    position: { x: (box.width * 2.5) / 12, y: (box.height * 3.5) / 6 },
+  });
+  await expect(page.locator(".scene-token")).toHaveCount(1);
+  await page.locator(".scene-stage .door-ring").click();
+  await expect(page.locator(".scene-stage .door-ring.open")).toHaveCount(1);
+  expect(sent("arrange_scene").at(-1)?.[1]).toEqual({
+    cid: "room",
+    sid: "s1",
+    places: { p1: { x: 2, y: 3, shared: false } },
+    doors: [0],
+  });
+  await page
+    .getByRole("button", { name: "Porta al tavolo Cripta antica" })
+    .click();
+  await expect(page.getByText("Al tavolo ora")).toBeVisible();
+  expect(sent("open_scene")[0][1]).toEqual({
+    cid: "room",
+    sid: "s1",
+    expected: 1,
+  });
+});
+
+test("un caricamento interrotto non lascia mappe a metà", async ({ page }) => {
+  const calls = await campaign(page, ["XPHB", "XDMG", "XMM"]);
+  await bucket(page, true);
+  const maps = await upload(page, "Cripta 25x13.png");
+  await expect(maps.getByRole("alert")).toContainText("Caricamento interrotto");
+  const names = calls.map(([name]) => name);
+  expect(names).toContain("delete_map");
+  expect(names).not.toContain("finish_campaign_map");
+  // The squares written in the name of the file are the first proposal.
+  expect(
+    calls.find(([name]) => name === "add_campaign_map")?.[1],
+  ).toMatchObject({ step: 10 });
 });
