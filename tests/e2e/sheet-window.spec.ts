@@ -96,7 +96,7 @@ test("la carta apre la scheda, che si sgancia, segue la mappa e si riaggancia", 
   const second = page.getByRole("dialog", { name: "Brina", exact: true });
   await second.getByRole("button", { name: "Chiudi scheda" }).click();
 
-  await page.getByRole("button", { name: /Mappa di campagna/ }).click();
+  await page.getByRole("button", { name: /Vai al tavolo/ }).click();
   await expect(page.locator(".character-card")).toHaveCount(0);
   await expect(popup.getByRole("heading", { name: "Olmo" })).toBeVisible();
   await expect(

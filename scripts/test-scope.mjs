@@ -267,7 +267,7 @@ export async function verifyScope({
     visible_zones: [17, 18],
   });
   const enter = (page) =>
-    page.getByRole("button", { name: "Mappa di campagna" }).click();
+    page.getByRole("button", { name: "Vai al tavolo" }).click();
   for (const page of [master, guest, other]) await enter(page);
   await master.getByRole("button", { name: /Esploratrice.*Navata/ }).click();
   await master.getByLabel("Colonna").fill("3");
@@ -281,6 +281,18 @@ export async function verifyScope({
   await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
   await guest.reload();
   await expect(hero(guest)).toContainText("4 · 5");
+  // A client without network catches up by itself, and its commands still count.
+  const step = (page, name) => page.getByRole("button", { name }).click();
+  await guest.context().setOffline(true);
+  await expect(guest.getByText("Vista non disponibile")).toBeVisible();
+  await step(master, "Sinistra");
+  await expect(hero(master)).toContainText("3 · 5", { timeout: 12000 });
+  await guest.context().setOffline(false);
+  await expect(hero(guest)).toContainText("3 · 5", { timeout: 12000 });
+  await hero(guest).click();
+  await step(guest, "Destra");
+  await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
+  console.log("Ripresa della mappa dopo rete assente verificata");
   const sid = await rpc("schedule_session", {
     starts_at: new Date().toISOString(),
     tz: "UTC",
@@ -521,7 +533,7 @@ export async function verifyScope({
   console.log(
     "Schede, tiro condiviso, messaggio riservato e diario individuale verificati",
   );
-  const fresh = await open(second, true);
+  const fresh = await open(second);
   await enter(fresh);
   await expect(fresh.getByText("Round 2")).toBeVisible(wait);
   await expect(fresh.getByText("Turno di Esploratrice")).toBeVisible();

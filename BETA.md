@@ -4,9 +4,9 @@
 
 1. **Account personale.** Ogni persona può registrarsi liberamente con email e password. Lo stesso account serve per tutte le campagne. L’invito del master serve per entrare in una campagna esistente.
 2. **Home personale.** In alto al centro si passa fra Personaggi, Campagne e Compendio. All’accesso si apre Campagne, con le sole proprie campagne, il ruolo in ciascuna e la prossima sessione. Da lì si può creare una campagna e accettare un invito. Personaggi raccoglie le schede della persona, Compendio i manuali. Gli strumenti di gioco appartengono alla campagna selezionata.
-3. **Ruolo per campagna.** Una persona può essere giocatore in una campagna e master in un’altra. Chi crea una campagna ne diventa automaticamente master e proprietario. La proprietà abilita anche il trasferimento e l’eliminazione della campagna.
+3. **Ruolo per campagna.** Una persona può essere giocatore in una campagna e master in un’altra. Chi crea una campagna ne diventa automaticamente master e proprietario. La proprietà abilita anche il trasferimento e l’eliminazione della campagna, dalla sua porta nella home.
 4. **Creazione aperta a tutti gli utenti autenticati.** Anche chi partecipa solo come giocatore può creare una nuova campagna dalla home, senza interventi amministrativi.
-5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, gruppo e sessioni, tavolo e mappe, gestione e inviti. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Le mie campagne” riporta alla home.
+5. **Navigazione per campagna.** Aprendo una campagna si trovano personaggi e regole, gruppo e sessioni, tavolo e mappe, gestione e inviti. Ogni funzione usa i dati e i permessi della campagna attiva. Le azioni riservate al master restano protette anche nel database. “Vai al tavolo” è l’unico ingresso alla partita. “Le mie campagne” riporta alla home.
 
 ## Un solo ambiente online
 
