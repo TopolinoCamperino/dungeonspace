@@ -164,6 +164,7 @@ export function Sheets({
   cid: desk,
   uid,
   players = [],
+  names = {},
   canAssign = false,
   home,
   forge,
@@ -173,6 +174,8 @@ export function Sheets({
   cid?: string;
   uid: string;
   players?: string[];
+  /** How the players are called, when known. */
+  names?: Record<string, string>;
   canAssign?: boolean;
   home?: {
     open: boolean;
@@ -1401,7 +1404,7 @@ export function Sheets({
       >
         {[...new Set([uid, ...players, sheet.player])].map((id) => (
           <option key={id} value={id}>
-            {id === uid ? "Io" : id}
+            {id === uid ? "Io" : (names[id] ?? id)}
           </option>
         ))}
       </select>
@@ -1594,7 +1597,11 @@ export function Sheets({
                     </p>
                   )}
                   {s.readOnly ? (
-                    <p className="where">Di un altro giocatore</p>
+                    <p className="where">
+                      {names[s.player]
+                        ? "Di " + names[s.player]
+                        : "Di un altro giocatore"}
+                    </p>
                   ) : (
                     <div className="card-tools">
                       {(desk

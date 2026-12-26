@@ -161,7 +161,6 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
       guest = await open(player);
     const other = await open(second);
     await other.getByText("Diario e documenti", { exact: true }).click();
-    await other.getByText("Vista giocatore", { exact: true }).click();
     await other
       .getByText(/^Sessioni/)
       .first()
@@ -171,7 +170,6 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
       0,
     );
     await expect(other.getByText("Segno", { exact: true })).toHaveCount(0);
-    await expect(other.getByAltText("Vista condivisa")).toHaveCount(0);
     await master.getByText("Schede personaggio", { exact: true }).click();
     await master.getByRole("button", { name: "Nuova scheda" }).click();
     const advance=()=>master.getByRole("button",{name:"Continua",exact:true}).click();
@@ -206,8 +204,6 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await expect(guest.getByText("Esploratrice · v2")).toBeVisible();
     await guest.getByText("Diario e documenti", { exact: true }).click();
     await expect(guest.getByText("Segno", { exact: true })).toBeVisible();
-    await guest.getByText("Vista giocatore", { exact: true }).click();
-    await expect(guest.getByAltText("Vista condivisa")).toBeAttached();
     await verifyScope({
       master,
       guest,

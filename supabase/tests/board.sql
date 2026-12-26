@@ -34,7 +34,7 @@ begin
  perform public.board_action(cid,(public.read_board(cid)->>'version')::uuid,'move',enemy,2,0);
  perform set_config('request.jwt.claim.sub',p::text,true);
  b:=public.read_board(cid);
- if b->'edges'<>'[]' or b::text like '%Spettro%' or b#>>'{tokens,0,hp}' is distinct from '11'
+ if jsonb_array_length(b->'edges')<>2 or b::text like '%Spettro%' or b#>>'{tokens,0,hp}' is distinct from '11'
  or decode(b->>'png','base64') is distinct from decode(safe,'base64') then raise exception 'private';end if;
  img:=(b->>'image')::uuid;
  if public.read_board(cid,img)->>'png' is not null then raise exception 'cache';end if;

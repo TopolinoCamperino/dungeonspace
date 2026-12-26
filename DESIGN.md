@@ -40,13 +40,14 @@ Gli strumenti sono oggetti incisi su un banco di legno, disegnati in `relics.tsx
 
 ![Mappa con il risultato di un dado](docs/design/tavolo.png)
 
-Dare precedenza alla mappa e ridurre cornici e pannelli. Strumenti sotto la mappa, turni e pannello per chat, scheda e diario a destra.
+Dare precedenza alla mappa e ridurre cornici e pannelli. Strumenti sotto la mappa, turni e pannello a destra. Il pannello mostra solo le schede utili al ruolo: il master prepara creature e conduce la sessione, il giocatore gioca il proprio personaggio. Su telefono lo zoom sta sopra la mappa e le schede in due righe.
 
-- **Pedine.** Si trascinano o si mandano con un clic. Le orme mostrano il percorso attorno a muri e altre pedine. Il cammino è una sequenza di passi, ognuno verificato dal database. I comandi per una casella restano nel pannello.
+- **Pedine.** Si trascinano o si mandano con un clic. Le orme mostrano il percorso attorno a muri e altre pedine. Il cammino è una sequenza di passi, ognuno verificato dal database. I comandi per una casella restano nel pannello. Bordo lavanda per i compagni, tratteggiato per chi è nascosto ai giocatori, spento per chi è a terra. La grandezza segue la taglia.
 - **Porte.** Il master le apre anche dalla mappa.
+- **Nebbia.** Ciò che non è scoperto resta notte per i giocatori e in penombra per il master. I comandi stanno sotto la mappa, mai sopra le caselle.
 - **Mappa.** La rotella ingrandisce verso il puntatore. Trascinare lo sfondo la sposta.
 - **Turno.** Durante uno scontro la sala si oscura, le pedine portano luce e il chiarore passa a chi agisce, insieme al testo «Turno di…». Fuori dallo scontro le mappe conservano i colori originali.
-- **Dadi.** Ogni tiro in chat rotola sullo schermo di chi lo vede. Il risultato arriva sempre dal database e resta scritto nella chat.
+- **Dadi.** Ogni tiro, dalla chat o dalla scheda, rotola sullo schermo di chi lo vede. Il risultato arriva sempre dal database e resta scritto nella chat.
 - **Ferite.** Danni e cure salgono dalla pedina colpita.
 
 Rendere distinguibili turno, selezione e controllo della pedina anche senza colore. Mostrare le azioni consentite dal ruolo e solo comandi funzionanti.

@@ -103,10 +103,7 @@ test("il master conserva la bozza e il destinatario dopo l’anteprima", async (
   );
   await expect(body).toHaveValue("La chiave è nel pozzo.");
   await expect(target).toHaveValue(recipient);
-  await panel.getByRole("button", { name: "Vai alla chat" }).tap();
-  const chat = page.locator("#chat");
-  await expect(chat).toBeFocused();
-  await expect(chat.getByText("Ancora nessun messaggio.")).toBeVisible();
-  await chat.getByRole("button", { name: "Torna alle schede" }).tap();
+  await page.getByRole("button", { name: "Compendio", exact: true }).tap();
+  await page.getByRole("button", { name: "Vai alle schede" }).tap();
   await expect(page.locator("#schede")).toBeFocused();
 });

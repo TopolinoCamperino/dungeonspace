@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { loadArtwork } from "./static-catalog";
 
-function useArtwork(path: string, open: boolean) {
+export function useArtwork(path: string, open: boolean) {
   const [url, set] = useState<string | null>();
   const pdf = path.endsWith(".pdf");
   useEffect(() => {

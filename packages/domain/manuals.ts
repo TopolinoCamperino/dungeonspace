@@ -33,3 +33,25 @@ export const bookOf = (source: string) => source.split("-")[0];
 
 export const included = (source: string, books: Books) =>
   !books || books.includes(bookOf(source));
+
+/** What only a master looks up: a player finds neither creatures nor plots. */
+const secretBooks = ["XDMG", "XMM", "AUD", "DrDe", "IDRotF", "VEoR", "FRAiF"];
+const secretKinds = [
+  "monster",
+  "legendaryGroup",
+  "trap",
+  "hazard",
+  "object",
+  "vehicle",
+  "encounter",
+  "individual",
+  "hoard",
+  "gems",
+  "artObjects",
+  "magicItems",
+  "gallery",
+  "chapter",
+];
+export const forPlayers = (row: { source: string; category: string }) =>
+  !secretBooks.includes(bookOf(row.source)) &&
+  !secretKinds.includes(row.category);

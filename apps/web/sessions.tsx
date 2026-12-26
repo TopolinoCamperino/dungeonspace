@@ -1,5 +1,4 @@
 import { Relic } from "./relics";
-import { Combat } from "./combat";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Row = {
@@ -61,8 +60,7 @@ export function Sessions({
     warn("");
     try {
       const { error } = await db.rpc(method, { cid, ...args });
-      if (error)
-        warn("Modifica non riuscita. Controlla i dati e la sessione attiva.");
+      if (error) warn("Modifica non riuscita. Controlla i dati e riprova.");
       else {
         form?.reset();
         onChange?.();
@@ -84,6 +82,7 @@ export function Sessions({
       </summary>
       <button onClick={() => reload((n) => n + 1)}>Aggiorna calendario</button>
       {error && <p role="alert">{error}</p>}
+      {dm && <p>Al tavolo la avvii, la metti in pausa e la concludi.</p>}
       {dm && (
         <form
           onSubmit={(e) => {
@@ -141,13 +140,6 @@ export function Sessions({
         </form>
       )}
       {rows.map((r) => {
-        const change = (destination: string, recap?: string) =>
-          save("change_session", {
-            sid: r.id,
-            previous: r.status,
-            destination,
-            recap: recap ?? null,
-          });
         return (
           <section key={r.id}>
             <h3>
@@ -166,39 +158,7 @@ export function Sessions({
               </p>
             )}
             {dm && r.notes && <p>Note master · {r.notes}</p>}
-            {dm && r.status !== "planned" && (
-              <Combat
-                db={db}
-                cid={cid}
-                sid={r.id}
-                active={r.status === "active"}
-              />
-            )}
             {r.summary && <p>{r.summary}</p>}
-            {dm &&
-              r.status !== "closed" &&
-              (r.status === "active" ? (
-                <>
-                  <button disabled={busy} onClick={() => change("paused")}>
-                    Sospendi
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      const s = prompt(
-                        "Riepilogo da condividere con la campagna",
-                      );
-                      if (s?.trim()) void change("closed", s.trim());
-                    }}
-                  >
-                    Concludi
-                  </button>
-                </>
-              ) : (
-                <button disabled={busy} onClick={() => change("active")}>
-                  {r.status === "planned" ? "Avvia" : "Riprendi"}
-                </button>
-              ))}
           </section>
         );
       })}

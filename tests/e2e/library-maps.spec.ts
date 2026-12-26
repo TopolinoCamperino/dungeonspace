@@ -201,9 +201,9 @@ async function campaign(page: Page, books: string[]) {
           opened: [],
         },
       });
-    if (name === "pieces")
+    if (name === "cast_of")
       return route.fulfill({
-        json: [{ id: "p1", label: "Ombra", scene: "Cripta" }],
+        json: [{ id: "p1", label: "Ombra", size: 1, party: false }],
       });
     if (["finish_campaign_map", "arrange_scene", "delete_map"].includes(name))
       return route.fulfill({ status: 204 });
@@ -211,9 +211,7 @@ async function campaign(page: Page, books: string[]) {
       return route.fulfill({
         json: [{ mid: "m1", revision: 1, generation: 1 }],
       });
-    if (name === "map_image" || name === "player_view")
-      return route.fulfill({ json: null });
-    if (name === "share_board") return route.fulfill({ status: 204 });
+    if (name === "map_image") return route.fulfill({ json: null });
     if (name === "read_board")
       return route.fulfill({
         json: {
@@ -300,23 +298,6 @@ test("le mappe seguono i manuali della campagna e arrivano al tavolo", async ({
   await expect(
     maps.getByRole("button", { name: "Riprendi Santuario" }),
   ).toBeVisible();
-
-  // Players get the picture made for them, already cut.
-  await page.getByText("Vista giocatore", { exact: true }).click();
-  const veil = page.getByLabel("Anteprima da inviare");
-  await expect(veil).toBeVisible();
-  await page.getByLabel("Destinatario").selectOption("lira");
-  await page.getByRole("button", { name: "Zona 1", exact: true }).click();
-  const tone = await veil.evaluate((canvas: HTMLCanvasElement) => [
-    canvas.width,
-    canvas.getContext("2d")!.getImageData(5, 5, 1, 1).data[0],
-  ]);
-  expect(tone[0]).toBe(240);
-  expect(Math.abs(tone[1] - 200)).toBeLessThan(4);
-  await page.getByRole("button", { name: "Condividi anteprima" }).click();
-  await expect
-    .poll(() => calls.find(([name]) => name === "share_board")?.[1])
-    .toMatchObject({ recipient: "lira", visible_zones: [0] });
 
   await page.getByRole("button", { name: /^Vai al tavolo/ }).click();
   await expect(page.locator(".board-scroll image")).toHaveAttribute(

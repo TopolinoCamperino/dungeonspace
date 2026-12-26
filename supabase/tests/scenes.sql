@@ -87,7 +87,7 @@ begin
  assert (select string_agg(title||':'||placed||':'||live,',') from public.scenes(cid))='Ingresso:2:false,Radura:0:true';
  n:=public.open_scene(cid,a,n);
  perform set_config('request.jwt.claim.sub',player,true);
- assert public.read_board(cid)->>'png' is not null and public.read_board(cid)#>>'{tokens,0,position,x}'='1';
+ assert public.read_board(cid)#>>'{fog,seen}' is not null and public.read_board(cid)#>>'{tokens,0,position,x}'='1';
  perform set_config('request.jwt.claim.sub',dm,true);
 
  -- A new wall keeps the pieces and the open door, wherever it is in the list.

@@ -1,5 +1,4 @@
 import { Relic } from "./relics";
-import { reveal } from "./reveal";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 type Doc = {
@@ -20,6 +19,8 @@ type Props = {
   cid: string;
   db: SupabaseClient;
   players: string[];
+  /** How the players are called, when known. */
+  names?: Record<string, string>;
   dm: boolean;
 };
 const empty = { kind: "diary", title: "", body: "", target: "" };
@@ -30,7 +31,14 @@ export function Journal(props: Props) {
   );
 }
 
-function CampaignJournal({ embedded, cid, db, players, dm }: Props) {
+function CampaignJournal({
+  embedded,
+  cid,
+  db,
+  players,
+  names = {},
+  dm,
+}: Props) {
   const [draft, edit] = useState(empty);
   const [writeError, report] = useState("");
   const missing =
@@ -87,7 +95,7 @@ function CampaignJournal({ embedded, cid, db, players, dm }: Props) {
   }
   const options = players.map((p) => (
     <option key={p} value={p}>
-      {p}
+      {names[p] ?? p}
     </option>
   ));
   return (
@@ -105,11 +113,6 @@ function CampaignJournal({ embedded, cid, db, players, dm }: Props) {
         <Relic name="diario" />
         Diario e documenti
       </summary>
-      {embedded === undefined && (
-        <button type="button" onClick={() => reveal("chat")}>
-          Vai alla chat
-        </button>
-      )}
       {dm && (
         <label>
           Anteprima
@@ -223,7 +226,11 @@ function CampaignJournal({ embedded, cid, db, players, dm }: Props) {
         <section key={d.id}>
           <small>
             {labels[d.kind]} ·{" "}
-            {d.shared ? "Campagna" : (d.recipient ?? "Solo master")}
+            {d.shared
+              ? "Campagna"
+              : d.recipient
+                ? (names[d.recipient] ?? d.recipient)
+                : "Solo master"}
           </small>
           <h3>{d.title}</h3>
           <p style={{ whiteSpace: "pre-wrap" }}>{d.body}</p>

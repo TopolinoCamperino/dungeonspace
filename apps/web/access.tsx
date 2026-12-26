@@ -1,8 +1,5 @@
 import { reveal } from "./reveal";
-import { Fog } from "./fog";
 import { Maps } from "./maps";
-import { Chat } from "./chat";
-import { Pieces } from "./pieces";
 import { Sheets } from "./sheets";
 import { SheetWindows, useSheetWindows } from "./sheet-window";
 import { Journal } from "./journal";
@@ -395,6 +392,7 @@ function Lobby({
 }) {
   const [list, setList] = useState<Campaign[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
+  const [names, call] = useState<Record<string, string>>({});
   const [refresh, update] = useState(0);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -485,9 +483,10 @@ function Lobby({
       }
       reading = true;
       stale = false;
-      const [campaigns, roles] = await Promise.all([
+      const [campaigns, roles, profiles] = await Promise.all([
         db.from("campaigns").select("id,name,owner_id").order("name"),
         db.from("memberships").select("campaign_id,role,user_id"),
+        db.from("profiles").select("id,display_name"),
       ]);
       reading = false;
       if (!active) return;
@@ -499,11 +498,18 @@ function Lobby({
         return;
       }
       fail(false);
-      const now = JSON.stringify([campaigns.data, roles.data]);
+      const now = JSON.stringify([campaigns.data, roles.data, profiles.data]);
       if (now === known) return;
       known = now;
       setList(campaigns.data ?? []);
       setMembers(roles.data ?? []);
+      call(
+        Object.fromEntries(
+          (profiles.data ?? [])
+            .filter((person) => person.display_name)
+            .map((person) => [person.id, person.display_name]),
+        ),
+      );
     }
     function again() {
       if (!document.hidden) void load();
@@ -541,7 +547,7 @@ function Lobby({
         (method === "remove_member"
           ? "Rimuovere il membro "
           : "Trasferire la proprietà e diventare master? Nuovo proprietario ") +
-          member,
+          (names[member] ?? member),
       )
     )
       return;
@@ -574,7 +580,8 @@ function Lobby({
       .map((m) => (
         <div key={m.user_id}>
           <p>
-            {m.role === "dm" ? "Master" : "Giocatore"} · {m.user_id}
+            {m.role === "dm" ? "Master" : "Giocatore"} ·{" "}
+            {names[m.user_id] ?? m.user_id}
           </p>
           <button
             disabled={busy}
@@ -831,10 +838,15 @@ function Lobby({
                 players={members
                   .filter((m) => m.campaign_id === c.id && m.role === "player")
                   .map((m) => m.user_id)}
+                names={names}
               />
-              <Compendium key={"compendio" + shelf} db={db} cid={c.id} />
+              <Compendium
+                key={"compendio" + shelf}
+                db={db}
+                cid={c.id}
+                player={role === "player"}
+              />
               <h3>Gruppo e sessioni</h3>
-              <Chat db={db} cid={c.id} />
               <Journal
                 db={db}
                 cid={c.id}
@@ -842,6 +854,7 @@ function Lobby({
                 players={members
                   .filter((m) => m.campaign_id === c.id && m.role === "player")
                   .map((m) => m.user_id)}
+                names={names}
               />
               <Sessions
                 onChange={() => changed((n) => n + 1)}
@@ -850,22 +863,9 @@ function Lobby({
                 dm={role === "owner" || role === "dm"}
               />
 
-              <h3>Tavolo e mappe</h3>
-              <Fog
-                db={db}
-                cid={c.id}
-                dm={role === "owner" || role === "dm"}
-                players={members
-                  .filter((m) => m.campaign_id === c.id && m.role === "player")
-                  .map((m) => m.user_id)}
-              />
-              <Pieces
-                db={db}
-                cid={c.id}
-                dm={role === "owner" || role === "dm"}
-              />
               {(role === "owner" || role === "dm") && (
                 <>
+                  <h3>Mappe e scene</h3>
                   <SceneChapter db={db} cid={c.id} version={stage} />
                   <Maps
                     db={db}

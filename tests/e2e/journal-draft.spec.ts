@@ -39,8 +39,12 @@ test("il master conserva la bozza privata tra anteprima, chat e revoca", async (
           png: "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAAAAACPAi4CAAAAG0lEQVR4nO3BAQEAAAABIP6f9sCCKg0AAADANSB/AALgZmIoAAAAAElFTkSuQmCC",
         },
       });
-    if (path.endsWith("/memberships"))
-      return route.fulfill({ json: removed ? [] : [{ user_id: "lira" }] });
+    if (path.endsWith("/table_people"))
+      return route.fulfill({
+        json: removed
+          ? []
+          : [{ id: "lira", name: "Mara", role: "player", online: true }],
+      });
     if (path.endsWith("/write_journal")) {
       writes.push(req.postDataJSON());
       if (writes.length === 1)

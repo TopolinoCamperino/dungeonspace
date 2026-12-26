@@ -21,18 +21,12 @@ export async function verifyScope({
   const journal = guest.waitForResponse((r) =>
     r.url().endsWith("/rpc/read_journal"),
   );
-  const view = guest.waitForResponse((r) =>
-    r.url().endsWith("/rpc/player_view"),
-  );
   await guest.reload();
-  for (const title of ["Diario e documenti", "Vista giocatore"]) {
-    const summary = guest.getByText(title, { exact: true });
-    if (!(await summary.evaluate((e) => e.parentElement.open)))
-      await summary.click();
-  }
+  const summary = guest.getByText("Diario e documenti", { exact: true });
+  if (!(await summary.evaluate((e) => e.parentElement.open)))
+    await summary.click();
   assert.deepEqual(await (await journal).json(), []);
-  assert.ok(!(await (await view).json()));
-  await expect(guest.getByAltText("Vista condivisa")).toHaveCount(0);
+  assert.ok(!(await rpc("player_view", {}, player)));
   await expect(guest.getByText("Segno", { exact: true })).toHaveCount(0);
   assert.match(cid, /^[a-f0-9-]{36}$/);
   execFileSync(
@@ -145,11 +139,14 @@ export async function verifyScope({
     { url: process.env.VITE_SUPABASE_URL, key: process.env.VITE_SUPABASE_PUBLISHABLE_KEY, ids: [] },
   );
   const BOOKS = {
-    get: async (name) => files.get(name) ?? null,
+    get: async (name) => {
+      const file = files.get(name);
+      return file ? { ...file, arrayBuffer: async () => file.body } : null;
+    },
     put: async (name, body, options) => void files.set(name, { body, ...options }),
     delete: async (names) => names.forEach((name) => files.delete(name)),
   };
-  await master.route("**/campaign-maps/**", async (route) => {
+  const bucket = async (route) => {
     const request = route.request();
     const answer = await worker.fetch(
       new Request(request.url(), {
@@ -164,7 +161,9 @@ export async function verifyScope({
       headers: Object.fromEntries(answer.headers),
       body: Buffer.from(await answer.arrayBuffer()),
     });
-  });
+  };
+  for (const page of [master, guest, other])
+    await page.route("**/campaign-maps/**", bucket);
   await master.getByText("Mappe", { exact: true }).click();
   await master.getByRole("button", { name: "Le tue", exact: true }).click();
   const form = master
@@ -251,35 +250,50 @@ export async function verifyScope({
   }
   const scout = await addPiece("Vedetta", second);
   const enemy = await addPiece("Custode", owner);
-  await rpc("share_board", {
-    recipient: player.user.id,
-    version: generation,
-    png: images[1],
-    visible_zones: Array.from({ length: 64 }, (_, i) => i),
-  });
-  await rpc("share_board", {
-    recipient: second.user.id,
-    version: generation,
-    png: images[2],
-    visible_zones: [17, 18],
-  });
+  // The master decides what is discovered: the second player knows less.
+  const reveal = (who, spots, shown) =>
+    rpc("reveal", { scene: generation, who, spots, shown });
+  await rpc("set_sight", { scene: generation, squares: 0 });
+  await reveal(null, null, true);
+  await reveal(second.user.id, null, false);
+  await reveal(
+    second.user.id,
+    [3, 4, 5].flatMap((y) => [2, 3, 4, 5, 6].map((x) => y * 20 + x)),
+    true,
+  );
   const enter = (page) =>
     page.getByRole("button", { name: "Vai al tavolo" }).click();
   for (const page of [master, guest, other]) await enter(page);
-  await master.getByRole("button", { name: /Esploratrice.*Navata/ }).click();
+  const step = async (page, name) => {
+    const button = page.getByRole("button", { name, exact: true });
+    if (!(await button.isVisible()))
+      await page.getByText("Movimento", { exact: true }).click();
+    await button.click();
+  };
+  await master
+    .locator(".board-token")
+    .filter({ hasText: "Esploratrice" })
+    .click();
+  await master.getByText("Movimento", { exact: true }).click();
   await master.getByLabel("Colonna").fill("3");
   await master.getByLabel("Riga", { exact: true }).fill("5");
   await master.getByRole("button", { name: "Colloca pedina" }).click();
   const hero = (page) =>
     page.locator(".board-token").filter({ hasText: "Esploratrice" });
   await expect(hero(guest)).toContainText("3 · 5", { timeout: 12000 });
+  // Cut by the page of the master, given in part by the bucket.
+  await expect(guest.locator(".board-scroll image")).toHaveAttribute(
+    "href",
+    /^blob:/,
+    { timeout: 20000 },
+  );
+  assert.ok([...files.keys()].some((name) => name.endsWith("/tiles")));
   await hero(guest).click();
-  await guest.getByRole("button", { name: "Destra" }).click();
+  await step(guest, "Destra");
   await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
   await guest.reload();
   await expect(hero(guest)).toContainText("4 · 5");
   // A client without network catches up by itself, and its commands still count.
-  const step = (page, name) => page.getByRole("button", { name }).click();
   await guest.context().setOffline(true);
   await expect(guest.getByText("Vista non disponibile")).toBeVisible();
   await step(master, "Sinistra");
@@ -311,16 +325,18 @@ export async function verifyScope({
   await action(enemy, "move", { cx: 7, cy: 5 });
   await action(enemy, "share");
   assert.ok((await board(player)).tokens.some((t) => t.id === enemy));
-  assert.deepEqual(
-    (await board(second)).tokens.map((t) => t.id),
-    [scout],
-  );
+  const known = (await board(second)).tokens.map((t) => t.id);
+  assert.ok(known.includes(scout) && !known.includes(enemy));
   await action(enemy, "share");
-  await action(scout, "share");
-  await action(heroId, "share");
+  for (const piece of [scout, heroId]) {
+    const { tokens } = await board();
+    if (!tokens.find((t) => t.id === piece).position.shared)
+      await action(piece, "share");
+  }
   for (const [piece, points] of [
     [scout, 8],
     [enemy, 4],
+    [heroId, 17],
   ])
     await rpc("board_combat", {
       expected: (await board()).version,
@@ -340,14 +356,6 @@ export async function verifyScope({
   await expect(
     master.getByRole("button", { name: "Inizia scontro" }),
   ).toBeEnabled(wait);
-  const apply = async (kind, points) => {
-    await master.getByLabel("Azione su Esploratrice").selectOption(kind);
-    await master.getByLabel("Valore", { exact: true }).fill(String(points));
-    await master
-      .getByRole("button", { name: "Applica a Esploratrice" })
-      .click();
-  };
-  await apply("initiative", 17);
   await master.getByRole("button", { name: "Inizia scontro" }).click();
   await expect(guest.getByText("Turno di Esploratrice")).toBeVisible({
     timeout: 12000,
@@ -379,14 +387,14 @@ export async function verifyScope({
   ).toBeEnabled();
   await guest.reload();
   await hero(guest).click();
-  await guest.getByRole("button", { name: "Destra" }).click();
+  await step(guest, "Destra");
   await expect(hero(other)).toContainText("5 · 5", wait);
   await expect(hero(master)).toContainText("5 · 5", wait);
   // Forward the real POST, drop its acknowledgement and replay the identical request.
-  async function lostAck(send) {
+  async function lostAck(name, send) {
     const statuses = [];
     await master.route(
-      "**/rpc/board_combat",
+      "**/rpc/" + name,
       async (route) => {
         statuses.push((await route.fetch()).status());
         statuses.push((await route.fetch()).status());
@@ -397,26 +405,28 @@ export async function verifyScope({
     await send();
     await expect.poll(() => statuses.length, wait).toBe(2);
     assert.ok([200, 204].includes(statuses[0]));
-    assert.equal(statuses[1], 409);
-    await expect(master.locator(".board [role=alert]")).toBeVisible(wait);
-    await master.reload();
+    return statuses[1];
   }
-  await lostAck(() => apply("damage", 2));
-  await expect(master.getByText(/Per riprovare, invia/)).toBeVisible(wait);
-  await hero(master).click();
-  await apply("damage", 2);
-  await expect(master.getByText(/Per riprovare, invia/)).toHaveCount(0, wait);
-  const hp = Number(model.data.fields.PF) - 2 + " PF";
+  // The page repeats the damage by itself, and the database counts it once.
+  const again = await lostAck("table_points", async () => {
+    await master.getByLabel("Punti ferita").fill("2");
+    await master.getByRole("button", { name: "Danno", exact: true }).click();
+  });
+  assert.ok([200, 204].includes(again));
+  const left = Number(model.data.fields.PF) - 2;
+  const hp = new RegExp("(^|\\D)" + left + "(/\\d+)? PF");
   await expect(hero(guest)).toContainText(hp, { timeout: 12000 });
   const next = master.getByRole("button", { name: "Turno successivo" });
   await expect(hero(master)).toContainText(hp);
-  await lostAck(() => next.click());
+  assert.equal(await lostAck("end_turn", () => next.click()), 409);
+  await expect(master.locator(".board [role=alert]")).toBeVisible(wait);
+  await master.reload();
   await expect(guest.getByText("Turno di Vedetta")).toBeVisible({
     timeout: 12000,
   });
   await expect(other.getByText("Turno di Vedetta")).toBeVisible(wait);
   await scoutRow(other).click();
-  await other.getByRole("button", { name: "Sinistra" }).click();
+  await step(other, "Sinistra");
   await expect(scoutRow(guest)).toContainText("6 · 6", wait);
   await expect(scoutRow(master)).toContainText("6 · 6", wait);
   await change("active", "paused");
@@ -431,7 +441,7 @@ export async function verifyScope({
     assert.equal(snapshot.combat.current, null);
     assert.equal(snapshot.combat.order.length, 2);
     assert.ok(!JSON.stringify(snapshot).includes(enemy));
-    assert.equal(snapshot.tokens.find((t) => !t.control).hp, null);
+    assert.ok(snapshot.tokens.find((t) => !t.control).hp == null);
   }
   await expect(other.getByText("Attendi il prossimo turno")).toBeVisible(wait);
   await next.click();
@@ -469,18 +479,17 @@ export async function verifyScope({
     console.log("Ripristino del secondo round, posizioni, scheda e origini verificato");
   }
   await panel(guest, "Scheda");
-  await expect(guest.locator(".field-sheet option")).toHaveCount(2);
   await guest
     .getByRole("combobox", { name: "Personaggio", exact: true })
     .selectOption(model.sheet_id);
-  await expect(
-    guest
-      .locator(".field-sheet dl div")
-      .filter({ has: guest.getByText("PF", { exact: true }) })
-      .locator("dd"),
-  ).toHaveText(hp.split(" ")[0]);
+  await expect(guest.locator(".field-sheet .hp strong")).toHaveText(
+    String(left),
+  );
   await panel(other, "Scheda");
-  await expect(other.locator(".field-sheet option")).toHaveText(["Vedetta"]);
+  // The own character comes first, those of the others can only be read.
+  await expect(other.locator(".field-sheet option").first()).toHaveText(
+    "Vedetta",
+  );
   await panel(guest, "Chat");
   await panel(other, "Chat");
   const send = async (text) => {
@@ -542,15 +551,9 @@ export async function verifyScope({
     "Tre account, porta, turni, PF privati e ritrasmissione dopo conferma persa verificati",
   );
   await change("active", "closed", "Round completato");
-  await rpc("share_view", {
-    recipient: player.user.id,
-    version: generation,
-    png: null,
-  });
-  await expect(guest.getByLabel("Mappa tattica")).toHaveCount(0, {
-    timeout: 12000,
-  });
-  await expect(other.getByLabel("Mappa tattica")).toBeVisible();
+  await reveal(player.user.id, null, false);
+  await expect(hero(guest)).toHaveCount(0, { timeout: 12000 });
+  await expect(hero(other)).toBeVisible();
   for (const page of [master, guest, other])
     await page.getByRole("button", { name: "Campagne", exact: true }).click();
   console.log(

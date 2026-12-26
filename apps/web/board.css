@@ -921,3 +921,528 @@
 .board header > span ~ .user-menu {
   margin-left: 0;
 }
+
+/* Pedine: compagni in lavanda, creature in ruggine, chi è a terra si spegne. */
+.pawn-piece.party .coin {
+  stroke: #b3a2c6;
+}
+.pawn-piece.bloodied .rim {
+  stroke: #ef8764;
+  stroke-width: 0.06;
+}
+.pawn-piece.down {
+  opacity: 0.6;
+}
+.pawn-piece .fallen {
+  fill: none;
+  stroke: #ef8764;
+  stroke-width: 0.07;
+}
+.pawn-piece.unseen-piece .coin {
+  stroke-dasharray: 0.09 0.07;
+}
+.pawn-health rect {
+  fill: #0e0b13;
+  stroke: #0e0b13;
+  stroke-width: 0.03;
+}
+.pawn-health .left {
+  fill: #ef8764;
+  stroke: none;
+}
+.pawn-marks circle {
+  fill: #0e0b13;
+  stroke: #b3a2c6;
+  stroke-width: 0.025;
+}
+.pawn-piece .aim {
+  fill: none;
+  stroke: #ff9b80;
+  stroke-width: 0.05;
+}
+.trail-steps.far .goal {
+  fill: #a4473040;
+}
+.trail-steps.far text {
+  fill: #ff9b80;
+}
+.area {
+  fill: #ef876433;
+  stroke: #ffb29a;
+  stroke-width: 0.06;
+}
+.area .origin {
+  fill: #ffb29a;
+  stroke: none;
+}
+.ping {
+  opacity: 0;
+}
+.ping circle {
+  fill: none;
+  stroke: #ffd98a;
+  stroke-width: 0.12;
+}
+/* Riservato a chi preferisce meno movimento: il segno resta fermo e svanisce. */
+@media (prefers-reduced-motion: reduce) {
+  .ping {
+    animation: linger 4s step-end;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ping {
+    animation: linger 4s linear;
+  }
+  .ping circle {
+    animation: ripple 1s 4 ease-out;
+  }
+}
+@keyframes linger {
+  from,
+  90% {
+    opacity: 1;
+  }
+}
+@keyframes ripple {
+  from {
+    transform: scale(0.2);
+  }
+}
+.board .distance {
+  pointer-events: auto;
+  max-width: calc(100% - 48px);
+}
+.board .distance button {
+  margin: 0 0 0 10px;
+}
+.board .area-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 14px;
+  border-radius: 10px;
+}
+.board .area-tools label {
+  display: grid;
+  margin: 0;
+  font-size: 15px;
+}
+.board .area-tools select {
+  background: #14101b;
+  color: var(--paper);
+  border: 1px solid #806e96;
+  min-height: 40px;
+}
+/* Pannelli. */
+.board .board-panel {
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1.15fr);
+}
+.board .board-panel small {
+  font-size: 15px;
+}
+.board .board-switch {
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 4px 12px;
+}
+.board .board-switch button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 4px 3px;
+  font-size: 17px;
+}
+.board .board-token small:empty {
+  display: none;
+}
+.board .board-panel h3 {
+  font: 26px/1.2 var(--titolo);
+  margin: 20px 0 8px;
+}
+.board .board-panel h3:first-child {
+  margin-top: 0;
+}
+.board .board-panel h4 {
+  margin: 14px 0 6px;
+}
+.board .board-token[data-state="down"] .participant {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.board .board-token small {
+  text-decoration: none;
+  display: inline-block;
+  width: 100%;
+  font-size: 15px;
+  color: #b3a2c6;
+}
+.board .board-token[data-state="bloodied"] .counter {
+  border-color: #ef8764;
+  border-width: 2px;
+}
+.board .moved {
+  margin: 0 0 8px;
+  width: 100%;
+}
+.board .piece-card {
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  margin: 12px 0;
+  padding: 14px 0 0;
+}
+.board .piece-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.board .piece-actions button {
+  margin: 0;
+  padding: 8px 16px;
+  width: auto;
+}
+.board .marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.board .marks li {
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  border: 1px solid #806e96;
+  border-radius: 20px;
+  min-height: 36px;
+}
+.board .marks li:not(:has(button)) {
+  padding-right: 12px;
+}
+.board .marks button {
+  border: 0;
+  min-height: 36px;
+  min-width: 36px;
+  margin: 0;
+  padding: 0;
+}
+.board .board-panel .points {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin: 10px 0;
+}
+.board .points label {
+  flex: 0 0 90px;
+  margin: 0;
+}
+.board .points input {
+  width: 100%;
+}
+.board .board-panel .points button {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 17px;
+  background: transparent;
+  color: var(--paper);
+  border-color: #806e96;
+}
+.board .board-panel .points button:enabled:hover {
+  border-color: var(--lichen);
+}
+.board .board-panel details form {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+.board .check-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.board .dice-bar > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.board .dice-bar button {
+  flex: 1 0 auto;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 16px;
+}
+.board .free-roll {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.board .free-roll button {
+  align-self: end;
+}
+.board .free-roll p {
+  grid-column: 1 / -1;
+}
+.board .free-roll input,
+.board .free-roll select,
+.board .muster input,
+.board .muster select,
+.board .loot select {
+  width: 100%;
+  min-width: 0;
+}
+.roll-card em {
+  font-style: normal;
+  color: #ffd98a;
+}
+.roll-card:is([data-outcome="miss"], [data-outcome="failure"]) em {
+  color: #ffb29a;
+}
+.board .apply {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.board .apply button {
+  margin: 0;
+  padding: 4px 12px;
+  min-height: 36px;
+  font-size: 16px;
+}
+.board .bestiary,
+.board .moves,
+.board .people,
+.board .session-log {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.board .bestiary li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.board
+  .bestiary
+  li
+  > :is(span:not(.catalog-token), button:only-of-type:last-child) {
+  flex: 1;
+}
+.board .bestiary button {
+  margin: 0;
+  padding: 6px 14px;
+}
+.board .bestiary .catalog-token + button {
+  text-align: left;
+  border: 0;
+}
+.board .bestiary small,
+.board .moves small,
+.board .people small,
+.board .loot small {
+  display: block;
+  color: #b3a2c6;
+}
+.board .bestiary img {
+  width: 44px;
+  height: 44px;
+}
+.board .numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+.board .moves li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 0;
+}
+.board .moves button {
+  margin: 0;
+  padding: 6px 14px;
+}
+.board .saves {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.board .saves button {
+  margin: 0;
+  padding: 6px;
+}
+.board .dc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.board .dc input {
+  width: 110px;
+}
+.board .board-panel .loot-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.board .board-panel .loot-row :is(p, button, input) {
+  margin: 0;
+}
+.board .loot-row p {
+  color: var(--paper);
+}
+.board .people li {
+  padding: 6px 0 6px 22px;
+  position: relative;
+}
+.board .people li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 14px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid #806e96;
+  border-radius: 50%;
+}
+.board .people li[data-online="true"]::before {
+  background: var(--lichen);
+  border-color: var(--lichen);
+}
+.board .notes {
+  white-space: pre-wrap;
+}
+.board .session-log li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 780px) {
+  .board .board-panel {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .board .board-switch {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .board .board-switch button {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .board .board-area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board .board-tools {
+    grid-area: 1 / 1;
+    place-self: end;
+    z-index: 2;
+    margin: 0 6px 6px 0;
+    background: #0e0b13e6;
+    border-radius: 22px;
+  }
+  .board .distance {
+    right: 8px;
+  }
+}
+/* Senza mappa restano utili chat, scheda, diario e sessione. */
+.board main:has(> .board-empty) .board-panel {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+/* Quello che nella scheda si può tirare o consumare durante il gioco. */
+.sheet-preview .throw {
+  min-height: 34px;
+  min-width: 34px;
+  margin: 0;
+  padding: 2px 10px;
+  border: 1px solid #efb850;
+  border-radius: 18px;
+  background: transparent;
+  color: #ffd98a;
+  font: inherit;
+}
+.sheet-preview .throw.wide {
+  display: block;
+  margin: 10px 0;
+  padding: 8px 18px;
+}
+.sheet-preview .pips button {
+  min-width: 34px;
+  min-height: 34px;
+  margin: 0 4px;
+  padding: 0;
+  border: 1px solid #806e96;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+.sheet-preview .pips button:disabled {
+  opacity: 0.35;
+}
+
+/* Nebbia. */
+.shroud {
+  fill: #0e0b13;
+  fill-opacity: 0.62;
+  pointer-events: none;
+}
+.fog-brush {
+  fill: #efb85033;
+  stroke: #efb850;
+  pointer-events: none;
+}
+.fog-brush.covering {
+  fill: #0e0b1399;
+  stroke: #ef8764;
+}
+.board .cutting {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  padding: 8px 18px;
+  border-radius: 20px;
+  background: #0e0b13e6;
+  color: #efb850;
+}
+/* Sotto la mappa: coprirebbe le caselle da scoprire. */
+.board .fog-tools {
+  position: static;
+  grid-area: 3 / 1 / 4 / -1;
+  flex-wrap: nowrap;
+  align-items: end;
+  overflow-x: auto;
+  margin: 0;
+  padding: 4px 16px 10px;
+  border-radius: 0;
+  background: none;
+  pointer-events: auto;
+  scrollbar-color: #4a3c5e transparent;
+}
+.board .fog-tools > * {
+  flex: none;
+}
+.board .fog-tools > div {
+  display: flex;
+}
+.board .table-scenes {
+  margin-bottom: 18px;
+}
+.table-scenes .map-thumb {
+  aspect-ratio: 3 / 1;
+}

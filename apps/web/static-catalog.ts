@@ -2,7 +2,7 @@ import type { Source } from "../../packages/domain/guidance";
 import { sameEntry, type BookRef } from "../../packages/domain/sheet-library";
 import { verifyIndex } from "../../packages/domain/preview-index";
 import type { LibraryMap } from "../../packages/domain/library-map";
-import { included, type Books } from "../../packages/domain/manuals";
+import { forPlayers, included, type Books } from "../../packages/domain/manuals";
 import type { OptionRules } from "../../packages/domain/character-options";
 import type { Detail } from "./catalog-detail";
 import { groupResults } from "./catalog-groups";
@@ -125,12 +125,15 @@ export async function searchCatalog(
     query: string;
     page: number;
     books?: Books;
+    player?: boolean;
   },
   download = false,
 ) {
   const { rows: all, revision } = await catalog();
   const books = args.books ?? null;
-  const rows = books ? all.filter((r) => included(r.source, books)) : all;
+  const rows = all.filter(
+    (r) => included(r.source, books) && (!args.player || forPlayers(r)),
+  );
   const query = args.query.toLowerCase();
   const found = rows.filter(
     (r) =>

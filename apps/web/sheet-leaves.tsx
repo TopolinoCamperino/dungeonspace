@@ -11,6 +11,7 @@ import {
   type Fields,
 } from "../../packages/domain/creation";
 import { measure, stats } from "../../packages/domain/sheet";
+import { harm } from "../../packages/domain/play";
 import {
   activation,
   attacksPerAction,
@@ -39,6 +40,7 @@ import {
   Powers,
   Term,
   Tiles,
+  type Play,
   type Power,
   type Roll,
 } from "./sheet-parts";
@@ -52,6 +54,7 @@ export type Leaf = {
   spells: SpellRow[];
   links: BookRef[];
   roll?: Roll;
+  play?: Play;
   rolled: string;
   go: (leaf: number) => void;
 };
@@ -218,14 +221,19 @@ function feats({ fields, names, book }: Leaf): Power[] {
     });
 }
 
-function Slots({ fields }: { fields: Fields }) {
+function Slots({ fields, play }: { fields: Fields; play?: Play }) {
   const usable = slots(fields).filter((slot) => slot.total > 0);
   return (
     <>
       {usable.map(({ level, left, total }) => (
         <Fragment key={level}>
           <span>Slot di {level}° livello</span>
-          <Pips left={Math.min(left, total)} total={total} />
+          <Pips
+            left={Math.min(left, total)}
+            total={total}
+            name={`slot di ${level}° livello`}
+            use={play && ((by) => play.slot(level, by))}
+          />
         </Fragment>
       ))}
     </>
@@ -233,7 +241,7 @@ function Slots({ fields }: { fields: Fields }) {
 }
 
 function Quick(leaf: Leaf) {
-  const { fields, go } = leaf;
+  const { fields, go, play } = leaf;
   const magic = !!fields["Caratteristica magica"];
   return (
     <Panel
@@ -268,11 +276,16 @@ function Quick(leaf: Leaf) {
               {note && <small>{note}</small>}
             </span>
             {left !== undefined && total !== undefined && (
-              <Pips left={left} total={total} />
+              <Pips
+                left={left}
+                total={total}
+                name={name}
+                use={play && ((by) => play.resource(i, by))}
+              />
             )}
           </Fragment>
         ))}
-        <Slots fields={fields} />
+        <Slots fields={fields} play={play} />
       </div>
       <Facts items={[["CD delle capacità", fields["CD delle capacità"]]]} />
     </Panel>
@@ -332,7 +345,7 @@ function Turn(leaf: Leaf) {
   );
 }
 
-function Health({ fields }: Leaf) {
+function Health({ fields, play }: Leaf) {
   const hp = Number(fields.PF),
     max = Number(fields["PF massimi"]);
   const share = max > 0 ? Math.min(1, Math.max(0, hp / max)) : 0;
@@ -352,8 +365,57 @@ function Health({ fields }: Leaf) {
           <i style={{ width: share * 100 + "%" }} />
         </div>
       </div>
+      {play && (
+        <form
+          className="points"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const button = (event.nativeEvent as SubmitEvent)
+              .submitter as HTMLButtonElement | null;
+            play.points(
+              (button?.value || "damage") as "damage" | "heal" | "temp",
+              Number(new FormData(form).get("points")),
+            );
+            form.reset();
+          }}
+        >
+          <label>
+            Punti
+            <input
+              name="points"
+              type="number"
+              required
+              min={1}
+              max={1000}
+              inputMode="numeric"
+            />
+          </label>
+          <button disabled={play.busy} value="damage">
+            Danno
+          </button>
+          <button disabled={play.busy} value="heal">
+            Cura
+          </button>
+          <button disabled={play.busy} value="temp">
+            Temporanei
+          </button>
+        </form>
+      )}
       <div className="resources">
-        <span>Dadi vita {fields["Dado vita"]}</span>
+        <span>
+          Dadi vita {fields["Dado vita"]}
+          {play && (
+            <button
+              type="button"
+              className="jump"
+              disabled={play.busy || dice <= count(fields["Dadi vita spesi"])}
+              onClick={play.recover}
+            >
+              Spendi un dado vita
+            </button>
+          )}
+        </span>
         <Pips
           left={Math.max(0, dice - count(fields["Dadi vita spesi"]))}
           total={dice}
@@ -378,7 +440,7 @@ function Health({ fields }: Leaf) {
 }
 
 function Attacks(leaf: Leaf) {
-  const { fields, names } = leaf;
+  const { fields, names, play } = leaf;
   const list = weapons(leaf);
   const own = attacksPerAction(names.class, Number(fields.Livello));
   const each = fields["Attacchi per azione"] || (own > 1 ? String(own) : "");
@@ -412,9 +474,35 @@ function Attacks(leaf: Leaf) {
                   </small>
                 </td>
                 <td className="number">
-                  <b>{item.hit || "—"}</b>
+                  {play && /^\s*[+-]?\d{1,2}\s*$/.test(item.hit) ? (
+                    <button
+                      type="button"
+                      className="throw"
+                      aria-label={`Attacca con ${item.name}`}
+                      onClick={() =>
+                        play.attack(item.name, Number(item.hit), item.damage)
+                      }
+                    >
+                      {item.hit}
+                    </button>
+                  ) : (
+                    <b>{item.hit || "—"}</b>
+                  )}
                 </td>
-                <td>{item.damage || "—"}</td>
+                <td>
+                  {play && harm(item.damage) ? (
+                    <button
+                      type="button"
+                      className="throw"
+                      aria-label={`Tira i danni di ${item.name}`}
+                      onClick={() => play.damage(item.name, item.damage)}
+                    >
+                      {item.damage}
+                    </button>
+                  ) : (
+                    item.damage || "—"
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -429,12 +517,12 @@ function Attacks(leaf: Leaf) {
 }
 
 export function CharacterLeaf(leaf: Leaf) {
-  const { fields, roll, rolled } = leaf;
+  const { fields, roll, rolled, play } = leaf;
   return (
     <div className="columns uneven">
       <div className="column">
         <Panel title="Caratteristiche">
-          {roll && (
+          {roll && !play && (
             <output aria-live="polite">
               {rolled || "Seleziona una prova per tirare 1d20."}
             </output>
@@ -460,7 +548,22 @@ export function CharacterLeaf(leaf: Leaf) {
                   <div className="score">
                     <abbr title={stat}>{stat.slice(0, 3).toUpperCase()}</abbr>
                     <strong>
-                      {valid ? signed(modifier(fields, stat)) : "—"}
+                      {!valid ? (
+                        "—"
+                      ) : play ? (
+                        <button
+                          type="button"
+                          className="throw"
+                          aria-label={"Prova di " + stat}
+                          onClick={() =>
+                            play.check(stat, modifier(fields, stat))
+                          }
+                        >
+                          {signed(modifier(fields, stat))}
+                        </button>
+                      ) : (
+                        signed(modifier(fields, stat))
+                      )}
                     </strong>
                     <span>{valid ? score : "—"}</span>
                   </div>
@@ -1064,6 +1167,21 @@ export function MagicLeaf(leaf: Leaf) {
           ],
         ]}
       />
+      {leaf.play && ability && (
+        <button
+          type="button"
+          className="throw wide"
+          onClick={() =>
+            leaf.play!.attack(
+              "Attacco magico",
+              Number(fields["Attacco magico"]) || 0,
+              "",
+            )
+          }
+        >
+          Tira l’attacco magico
+        </button>
+      )}
       {extra.length > 0 && (
         <Panel title="Altre fonti di magia" wide>
           <Facts
@@ -1082,7 +1200,12 @@ export function MagicLeaf(leaf: Leaf) {
                 <span>{level}° livello</span>
                 {total ? (
                   <>
-                    <Pips left={left} total={total} />
+                    <Pips
+                      left={left}
+                      total={total}
+                      name={`slot di ${level}° livello`}
+                      use={leaf.play && ((by) => leaf.play!.slot(level, by))}
+                    />
                     {left === 0 && <small>Esauriti</small>}
                   </>
                 ) : (

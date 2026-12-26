@@ -27,17 +27,17 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
     const req = route.request();
     if (new URL(req.url()).pathname.endsWith("/sheets"))
       return route.fulfill({ json: sheets });
-    if (req.url().endsWith("/board_action")) {
+    if (req.url().endsWith("/board_walk")) {
       const d = req.postDataJSON();
+      const [start, end] = d.way;
       if (
-        d.action === "move" &&
         d.piece === "lira" &&
-        d.cx === 3 &&
-        d.cy === 4 &&
-        d.expected === "a"
+        d.scene === 1 &&
+        String(start) === "2,4" &&
+        String(end) === "3,4"
       )
         x = 3;
-      return route.fulfill({ status: 204 });
+      return route.fulfill({ json: 1 });
     }
     if (!req.url().endsWith("/read_board")) return route.fulfill({ json: [] });
     const known = req.postDataJSON().known_image === "safe";
@@ -82,6 +82,7 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await page.getByRole("button", { name: /Varek/ }).click();
   await expect(page.getByRole("button", { name: "Destra" })).toHaveCount(0);
   await hero.click();
+  await page.getByText("Movimento", { exact: true }).click();
   await page.getByRole("button", { name: "Destra" }).click();
   await expect(hero).toContainText("4 · 5");
   expect(reused).toBe(true);
@@ -95,15 +96,18 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await page.getByText("Opzioni di tiro e visibilità").click();
   await page.getByLabel("Solo io e i master").check();
   await tab("Scheda").click();
-  const person = page.getByRole("combobox", { name: "Personaggio", exact: true });
+  const person = page.getByRole("combobox", {
+    name: "Personaggio",
+    exact: true,
+  });
   await person.selectOption("two");
-  await expect(page.locator(".field-sheet dd")).toHaveText("17");
+  await expect(page.locator(".field-sheet .hp")).toContainText("17");
   await tab("Diario").click();
   await expect(page.getByText("Registra voce")).toHaveCount(0);
   sheets[1].data.fields.PF = "16";
   await tab("Scheda").click();
   await expect(person).toHaveValue("two");
-  await expect(page.locator(".field-sheet dd")).toHaveText("16");
+  await expect(page.locator(".field-sheet .hp")).toContainText("16");
   await tab("Chat").click();
   await expect(page.getByLabel("Solo io e i master")).toBeChecked();
   await expect(page.getByLabel("Messaggio o tiro")).toHaveValue(
@@ -112,9 +116,8 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await tab("Turni").click();
   sheets.pop();
   await tab("Scheda").click();
-  await expect(person).toHaveValue("one");
-  await expect(person.locator("option")).toHaveCount(1);
-  await expect(page.locator(".field-sheet dd")).toHaveText("11");
+  await expect(person).toHaveCount(0);
+  await expect(page.locator(".field-sheet .hp")).toContainText("11");
   await tab("Turni").click();
   await expect(hero).toBeVisible();
   await tab("Griglia").click();
@@ -132,7 +135,7 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
         y: (rect.height * (y + 0.5)) / 15,
       },
     });
-  await expect(page.getByText("In linea retta · 5 caselle")).toBeVisible();
+  await expect(page.getByText("Distanza · 4 caselle · 20 ft")).toBeVisible();
   await expect(hero).toContainText("4 · 5");
   await tab("Seleziona").click();
   await page.setViewportSize({ width: 320, height: 720 });
@@ -153,13 +156,17 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await expect(reset).toHaveText("100%");
   await expect(tab("Riduci mappa")).toBeDisabled();
   const controls = page.locator(".map-rail button, .board-tools button");
-  await expect(controls).toHaveCount(7);
-  let right = 0;
-  for (const control of await controls.all()) {
-    const box = (await control.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(right);
-    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-    right = box.x + box.width;
+  await expect(controls).toHaveCount(9);
+  // The zoom lies on the map, the tools in one row below it.
+  for (const group of [".map-rail", ".board-tools"]) {
+    let right = 0;
+    for (const control of await page.locator(group + " button").all()) {
+      const box = (await control.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(right);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      right = box.x + box.width;
+    }
+    expect(right).toBeLessThanOrEqual(320);
   }
   expect(
     await page.evaluate(
@@ -198,7 +205,7 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
     const request = route.request();
     if (request.url().includes("/campaigns?"))
       return route.fulfill({ json: [{ name: "L’abbazia sommersa" }] });
-    if (request.url().includes("/sheets?"))
+    if (request.url().endsWith("/sheets"))
       return route.fulfill({
         json: [
           { sheet_id: "hero", data: { fields: { Nome: "Lira", PF: "11" } } },
@@ -208,8 +215,10 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
           },
         ],
       });
-    if (request.url().includes("/memberships?"))
-      return route.fulfill({ json: [{ user_id: "player" }] });
+    if (request.url().endsWith("/table_people"))
+      return route.fulfill({
+        json: [{ id: "player", name: "Mara", role: "player", online: true }],
+      });
     if (request.url().endsWith("/messages"))
       return route.fulfill({
         json: [
@@ -223,20 +232,23 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
           },
         ],
       });
-    if (request.url().endsWith("/board_combat")) {
+    if (request.url().endsWith("/end_turn")) {
       const d = request.postDataJSON();
-      if (d.expected !== String(version) || d.sid !== "session" || !d.rid)
-        return route.fulfill({ status: 409 });
-      if (d.action === "next") current = "enemy";
-      else if (d.action === "damage" && d.piece === "enemy") {
-        if (!damageIds.includes(d.rid)) hp -= d.points;
-        damageIds.push(d.rid);
-        if (damageIds.length === 1) {
-          version++;
-          return route.abort("connectionreset");
-        }
-      }
+      if (d.sid !== "session" || d.piece !== current || d.round !== 3)
+        return route.fulfill({ status: 409, json: { code: "PT409" } });
+      current = "enemy";
       version++;
+      return route.fulfill({ status: 204 });
+    }
+    if (request.url().endsWith("/table_points")) {
+      const d = request.postDataJSON();
+      if (d.sid !== "session" || d.piece !== "enemy" || d.kind !== "damage")
+        return route.fulfill({ status: 400, json: { code: "22023" } });
+      if (!damageIds.includes(d.rid)) hp -= d.points;
+      damageIds.push(d.rid);
+      version++;
+      // Counted, but the answer is lost: the page repeats the same request.
+      if (damageIds.length === 1) return route.abort("connectionreset");
       return route.fulfill({ status: 204 });
     }
     if (!request.url().endsWith("/read_board"))
@@ -301,16 +313,11 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
   await page.setViewportSize({ width: 1280, height: 720 });
   const enemy = page.getByRole("button", { name: /Custode/ }).first();
   await enemy.click();
-  await page.getByLabel("Valore", { exact: true }).fill("4");
-  await page.getByRole("button", { name: "Applica a Custode" }).click();
-  await expect(enemy).toContainText("8 PF");
-  await expect(page.getByText(/Per riprovare, invia/)).toBeVisible();
-  await page.reload();
-  await enemy.click();
-  await page.getByLabel("Valore", { exact: true }).fill("4");
-  await page.getByRole("button", { name: "Applica a Custode" }).click();
-  await expect(page.getByText(/Per riprovare, invia/)).toHaveCount(0);
-  expect(damageIds).toEqual([damageIds[0], damageIds[0]]);
+  await page.getByLabel("Punti ferita").fill("4");
+  await page.getByRole("button", { name: "Danno", exact: true }).click();
+  await expect.poll(() => damageIds.length).toBe(2);
+  expect(damageIds[1]).toBe(damageIds[0]);
+  await expect(page.getByText(/Conferma assente/)).toHaveCount(0);
   await expect(enemy).toContainText("8 PF");
   await page.getByRole("button", { name: "Turno successivo" }).click();
   await expect(enemy).toHaveAttribute("aria-current", "step");
@@ -321,8 +328,7 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
   await page
     .getByRole("combobox", { name: "Personaggio", exact: true })
     .selectOption("enemy", { timeout: 5000 });
-  await expect(page.locator(".field-sheet dd")).toHaveText("8");
-  await page.getByText("Scheda completa e tiri").click();
+  await expect(page.locator(".field-sheet .hp")).toContainText("8");
   await expect(
     page.locator(".field-sheet").getByRole("tab", { name: "Personaggio" }),
   ).toBeVisible();
