@@ -20,6 +20,35 @@ const line = (page: Page, name: string | RegExp) =>
   page.getByRole("menuitem", { name });
 const row = (page: Page, name: string) =>
   page.locator(".board-token").filter({ hasText: name });
+/** Windows asks for the menu after the button is released, the others before. */
+async function released(page: Page, x: number, y: number) {
+  await page.evaluate(
+    ([clientX, clientY]) =>
+      document.elementFromPoint(clientX, clientY)!.dispatchEvent(
+        new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          button: 2,
+          clientX,
+          clientY,
+        }),
+      ),
+    [x, y],
+  );
+}
+async function windows(page: Page, x: number, y: number, slip = 0) {
+  await page.evaluate(() =>
+    addEventListener("contextmenu", (e) => e.stopImmediatePropagation(), {
+      capture: true,
+      once: true,
+    }),
+  );
+  await page.mouse.move(x, y);
+  await page.mouse.down({ button: "right" });
+  if (slip) await page.mouse.move(x + slip, y);
+  await page.mouse.up({ button: "right" });
+  await released(page, x + slip, y);
+}
 /** The middle of a cell, on a map of 20 by 15. */
 async function at(page: Page, x: number, y: number) {
   const box = (await page.getByLabel("Mappa tattica").boundingBox())!;
@@ -106,6 +135,31 @@ test("il tasto destro apre le azioni di pedine, porte e caselle", async ({
   const [master, player] = await Promise.all([open(dm), open(mara)]);
   const log = player.getByRole("log");
 
+  // Where the menu is asked for after the release, it stays open.
+  const menu = player.getByRole("menu");
+  const settled = async (name: string) => {
+    await player.waitForTimeout(100);
+    await expect(player.getByRole("menu", { name })).toBeVisible();
+  };
+  await windows(player, ...(await at(player, 6, 7)));
+  await settled("Bruto");
+  // Again at once, elsewhere: the menu of what is there.
+  await windows(player, ...(await at(player, 4, 7)));
+  await settled("Lira");
+  await player.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  // The whole map is in sight: a hand that slips is still a press.
+  await windows(player, ...(await at(player, 6, 7)), 9);
+  await settled("Bruto");
+  await player.keyboard.press("Escape");
+  // Beside the map there is something to choose too.
+  const edge = (await player.locator(".board-scroll").boundingBox())!;
+  await windows(player, edge.x + 3, edge.y + 3);
+  await player.waitForTimeout(100);
+  await expect(line(player, "Mappa intera")).toBeVisible();
+  await player.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+
   // A player strikes with one's own weapon the piece under the pointer.
   await player.mouse.click(...(await at(player, 6, 7)), { button: "right" });
   await expect(player.getByRole("menu", { name: "Bruto" })).toBeVisible();
@@ -155,10 +209,12 @@ test("il tasto destro apre le azioni di pedine, porte e caselle", async ({
   await master.keyboard.press("ArrowDown");
   await master.keyboard.press("Enter");
   await expect(button(master, "Cono")).toHaveAttribute("aria-pressed", "true");
-  // The right button lets go of the area first, then opens the menu again.
+  // With an area on the map too, the right button opens the menu.
   await master.mouse.click(...(await at(master, 2, 2)), { button: "right" });
+  await expect(line(master, "Indica a tutti")).toBeVisible();
+  // One step back at a time: the menu, the area, the tool.
+  for (let i = 0; i < 3; i++) await master.keyboard.press("Escape");
   await expect(master.getByRole("menu")).toHaveCount(0);
-  await master.keyboard.press("Escape");
   await expect(button(master, "Seleziona")).toHaveAttribute(
     "aria-pressed",
     "true",

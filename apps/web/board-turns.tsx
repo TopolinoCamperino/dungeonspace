@@ -290,7 +290,8 @@ export function Turns({
               )}
               <Coin piece={t} />
               <span className="participant">
-                <b>{t.label}</b>
+                {/* Without the space "1" and "3/13" would be read as "13/13". */}
+                <b>{t.label}</b>{" "}
                 {t.hp != null && (
                   <span>
                     {t.hp + (t.maximum ? "/" + t.maximum : "") + " PF"}

@@ -326,6 +326,7 @@ export function Flyout({
         before.focus({ preventScroll: true });
     };
   }, [popup]);
+  const pressed = useRef(false);
   const gone = !panel && !items?.length;
   useEffect(() => {
     if (gone) close();
@@ -348,11 +349,16 @@ export function Flyout({
     >
       <div
         className="flyout-back"
-        onPointerDown={(event) => event.button !== 2 && close()}
+        onPointerDown={(event) => {
+          pressed.current = event.button === 2;
+          if (!pressed.current) close();
+        }}
         onWheel={close}
         onContextMenu={(event) => {
           // A second press of the right button opens the menu of what is there.
           event.preventDefault();
+          // The late echo of the press that has opened this one is not a second.
+          if (!pressed.current) return;
           const { clientX, clientY } = event;
           close();
           requestAnimationFrame(() =>

@@ -125,10 +125,12 @@ export function Board({
     moved: boolean;
     /** Held with the right button, which opens a menu if it does not move. */
     right?: boolean;
+    /** The browser has already asked for the menu: Windows does it later. */
+    menu?: boolean;
   } | null>(null);
   const [popup, open] = useState<Popup | null>(null);
-  /** When a menu was last opened: some browsers ask for it twice. */
-  const asked = useRef(0);
+  /** When a press that wants no other menu ended. */
+  const quiet = useRef(0);
   /** A finger held still. */
   const press = useRef({ timer: 0, x: 0, y: 0 });
   const root = useRef<HTMLDivElement>(null);
@@ -366,7 +368,9 @@ export function Board({
     forget: () => pick(""),
   };
   function ask(x: number, y: number, target?: Element | null) {
-    asked.current = Date.now();
+    // With pieces in hand the right button puts them back, as everywhere.
+    if ((carried.length || corner) && scroll.current?.contains(target ?? null))
+      return void release();
     const spot = cellAt({ clientX: x, clientY: y });
     const near = target?.closest("[data-door]")?.getAttribute("data-door");
     const piece =
@@ -374,7 +378,6 @@ export function Board({
       (spot && scroll.current?.contains(target ?? null)
         ? pieceAt(spot.cell)?.id
         : undefined);
-    if (!piece && !spot) return;
     open({
       x,
       y,
@@ -384,7 +387,7 @@ export function Board({
       door: near ? Number(near) : undefined,
     });
   }
-  /** What the right button does before opening a menu: it lets go. */
+  /** Lets go of what is in hand. */
   function release() {
     if (carried.length) carry([]);
     else if (corner) setCorner(null);
@@ -394,8 +397,35 @@ export function Board({
   }
   const popped = board?.tokens.find((t) => t.id === popup?.piece);
   function here(at: Popup): Item[] {
-    if (!board || !at.cell) return [];
+    if (!board) return [];
     const { cell, spot } = at;
+    const whole: Item[] = lines(
+      dm && {
+        label: "Aggiungi pedine",
+        icon: "pawn",
+        run: () => show("Pedine"),
+      },
+      dm && {
+        label: "Cambia scena",
+        icon: "scene",
+        run: () => show("Scene"),
+      },
+      {
+        label: "Griglia",
+        icon: "grid",
+        apart: true,
+        checked: grid,
+        run: () => showGrid(!grid),
+      },
+      {
+        label: "Mappa intera",
+        icon: "fit",
+        disabled: zoom === 1,
+        run: () => scale(1),
+      },
+    );
+    // Beside the map there are only the things that regard all of it.
+    if (!cell) return whole;
     const fog = dm ? board.fog : undefined;
     const steps =
       pos && canMove && !loose ? (way?.(cell)?.length ?? 0) : undefined;
@@ -448,11 +478,6 @@ export function Board({
             run: () => void settle([t.id], cell),
           })),
         ),
-      },
-      dm && {
-        label: "Aggiungi pedine",
-        icon: "pawn",
-        run: () => show("Pedine"),
       },
       {
         label: "Indica a tutti",
@@ -519,24 +544,7 @@ export function Board({
           },
         ],
       },
-      dm && {
-        label: "Cambia scena",
-        icon: "scene",
-        run: () => show("Scene"),
-      },
-      {
-        label: "Griglia",
-        icon: "grid",
-        apart: true,
-        checked: grid,
-        run: () => showGrid(!grid),
-      },
-      {
-        label: "Mappa intera",
-        icon: "fit",
-        disabled: zoom === 1,
-        run: () => scale(1),
-      },
+      ...whole,
     );
   }
   // The keys of the table, silent while someone writes or a window is open.
@@ -803,6 +811,7 @@ export function Board({
                     hold(null);
                     // Lifting the finger is not a press on the map.
                     drag.current = { x, y, left, top, moved: true };
+                    quiet.current = Date.now();
                     ask(x, y, target);
                   }, 520);
                   press.current = { timer, x, y };
@@ -863,6 +872,19 @@ export function Board({
                   dy = e.clientY - pull.y;
                 if (!pull.moved) {
                   if (Math.hypot(dx, dy) < 6) return;
+                  // With the whole map in sight there is nothing to pull.
+                  const {
+                    scrollWidth,
+                    clientWidth,
+                    scrollHeight,
+                    clientHeight,
+                  } = e.currentTarget;
+                  if (
+                    pull.right &&
+                    scrollWidth <= clientWidth &&
+                    scrollHeight <= clientHeight
+                  )
+                    return;
                   pull.moved = true;
                   e.currentTarget.setPointerCapture(e.pointerId);
                   if (pull.piece) {
@@ -875,12 +897,13 @@ export function Board({
               onPointerUp={(e) => {
                 clearTimeout(press.current.timer);
                 if (drag.current?.right) {
-                  const { moved } = drag.current;
+                  const { moved, menu } = drag.current;
                   // On a Mac the press with Ctrl is followed by a click.
                   if (e.button === 2) drag.current = null;
                   else drag.current.moved = true;
-                  asked.current = Date.now();
-                  if (!moved && !release())
+                  if (moved) quiet.current = Date.now();
+                  // Opened now, the menu would be closed by the request to come.
+                  else if (menu || !e.button)
                     ask(e.clientX, e.clientY, e.target as Element);
                   return;
                 }
@@ -915,8 +938,11 @@ export function Board({
                 e.preventDefault();
                 e.stopPropagation();
                 // With a mouse the menu waits for the release: a pull moves the map.
-                if (drag.current?.right || Date.now() - asked.current < 700)
+                if (drag.current?.right) {
+                  drag.current.menu = true;
                   return;
+                }
+                if (Date.now() - quiet.current < 700) return;
                 clearTimeout(press.current.timer);
                 drag.current = null;
                 ask(e.clientX, e.clientY, e.target as Element);

@@ -29,7 +29,7 @@ La registrazione è libera. Per entrare in una campagna esistente serve l’invi
 
 I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una casella vale 5 piedi, anche in diagonale.
 
-**Tasto destro.** Su una pedina apre tutte le sue azioni, compreso **Attacca con** usando la pedina scelta o il tuo personaggio. Su una porta la apre o la chiude. Su una casella sposta o colloca pedine, misura, disegna un’area, indica un punto e, per il master, gestisce la nebbia. Trascinando con il tasto destro si sposta la mappa. Se stai misurando o collocando, il tasto destro annulla. Sul telefono tieni premuto.
+**Tasto destro.** Su una pedina apre tutte le sue azioni, compreso **Attacca con** usando la pedina scelta o il tuo personaggio. Su una porta la apre o la chiude. Su una casella sposta o colloca pedine, misura, disegna un’area, indica un punto e, per il master, gestisce la nebbia. Trascinando con il tasto destro si sposta la mappa. Mentre collochi una pedina, il tasto destro annulla. Sul telefono tieni premuto.
 
 **Tastiera.** `S` seleziona, `T` sposta, `M` misura, `A` area, `I` indica, `N` nebbia, `G` griglia, `+` `-` `0` zoom, frecce per muovere la pedina scelta, `Esc` per lasciare, `Maiusc F10` per il menù.
 
