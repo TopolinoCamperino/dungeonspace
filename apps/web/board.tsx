@@ -20,7 +20,8 @@ import {
 import { useTable, type Table } from "./board-table";
 import { Apply, DiceBar, FreeRoll, useDice } from "./board-dice";
 import { PieceCard, Turns } from "./board-turns";
-import { CreatureSheet, Muster } from "./board-creatures";
+import { Muster } from "./board-creatures";
+import { CreatureSheet } from "./board-creature-sheet";
 import { TableSheet, useSheets } from "./board-sheet";
 import { SessionPanel, useSittings } from "./board-session";
 import { LootPanel } from "./board-loot";
@@ -905,6 +906,7 @@ export function Board({
                     table={table}
                     dice={dice}
                     token={token}
+                    place={place}
                   />
                 ) : (
                   <TableSheet

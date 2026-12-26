@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
+import { libraryIndex } from "../support/library-index";
 
 /** A plain grey PNG of any size. */
 function png(width: number, height: number, tone: number) {
@@ -26,8 +27,6 @@ function png(width: number, height: number, tone: number) {
   ]);
 }
 
-const sources =
-  "XPHB XDMG XMM RHW EFA AU IDRotF FRHoF AUD FRAiF VEoR DrDe".split(" ");
 const map = (source: string, title: string, more = {}) => ({
   source,
   title,
@@ -36,47 +35,14 @@ const map = (source: string, title: string, more = {}) => ({
   player: `book/${source}/${title}-player.webp`,
   ...more,
 });
-/** An index with the shape the site expects, and three maps. */
-function catalog() {
-  const counts = {
-    class: 13,
-    race: 19,
-    background: 65,
-    feat: 179,
-    subclass: 76,
-    spell: 446,
-  };
-  const kinds = Object.entries(counts).flatMap(([kind, n]) =>
-    Array<string>(n).fill(kind),
-  );
-  const packs = Object.fromEntries(
-    Array.from({ length: 30 }, (_, i) => [
-      "p" + i,
-      createHash("sha256").update(String(i)).digest("hex"),
-    ]),
-  );
-  return {
-    revision: "01b77a4f43acd1de2822250d1046f1a4d83334ec",
-    mediaVersion: "a".repeat(64),
-    packs,
-    references: {},
-    hashes: {},
-    rows: Array.from({ length: 4849 }, (_, i) => ({
-      source: sources[i % 12],
-      category: kinds[i] ?? "item",
-      path: "p0",
-      entry: "e" + i,
-      label: "Voce " + i,
-      description: "",
-      index: i,
-    })),
-    maps: [
-      map("XDMG", "Torre", { player: undefined }),
-      map("VEoR", "Santuario", { grid: [20, 10, 10] }),
-      map("RHW", "Barovia"),
-    ],
-  };
-}
+const catalog = () => ({
+  ...libraryIndex(),
+  maps: [
+    map("XDMG", "Torre", { player: undefined }),
+    map("VEoR", "Santuario", { grid: [20, 10, 10] }),
+    map("RHW", "Barovia"),
+  ],
+});
 
 async function campaign(page: Page, books: string[]) {
   const calls: [string, Record<string, never>][] = [];

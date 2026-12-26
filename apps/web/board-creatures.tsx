@@ -1,19 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  creature,
-  type Creature,
-  type Move,
-} from "../../packages/domain/creature";
-import { d20 } from "../../packages/domain/play";
-import type { Table, Token } from "./board-table";
-import type { Dice } from "./board-dice";
-import { Reading } from "./catalog-detail";
+import type { Table } from "./board-table";
+import { useCreature } from "./board-creature-sheet";
 import { TokenPreview } from "./catalog-art";
 import { readBooks } from "./manuals";
-import { signed } from "./sheet-details";
 import type { Sheet } from "./sheets";
-import { hasLibrary, readDetail, searchCatalog } from "./static-catalog";
-import type { Detail } from "./catalog-detail";
+import { hasLibrary, searchCatalog } from "./static-catalog";
 
 const sizes = [
   "Media o più piccola",
@@ -21,145 +12,6 @@ const sizes = [
   "Enorme · 3 × 3",
   "Mastodontica · 4 × 4",
 ];
-
-function useCreature(entry?: string) {
-  const [state, set] = useState<{
-    entry: string;
-    detail: Detail | null;
-    facts?: Creature;
-  }>();
-  useEffect(() => {
-    if (!entry || !hasLibrary) return;
-    let active = true;
-    readDetail(entry)
-      .then((detail) => {
-        if (active) set({ entry, detail, facts: creature(detail.record) });
-      })
-      .catch(() => {
-        if (active) set({ entry, detail: null });
-      });
-    return () => {
-      active = false;
-    };
-  }, [entry]);
-  return state?.entry === entry ? state : undefined;
-}
-
-/** The page of the manual about a creature, with everything that rolls. */
-export function CreatureSheet({
-  table,
-  dice,
-  token,
-}: {
-  table: Table;
-  dice: Dice;
-  token: Token;
-}) {
-  const known = useCreature(token.monster?.entry);
-  const [dc, setDc] = useState("");
-  const piece = token.position ? token.id : undefined;
-  const { board } = table;
-  // A save asked to the targets: each creature rolls with its own bonus.
-  async function use(move: Move) {
-    if (move.hit !== undefined)
-      return dice.attack({
-        label: move.name,
-        bonus: move.hit,
-        harm: move.harm,
-        type: move.type,
-        piece,
-      });
-    if (move.harm)
-      await dice.roll({
-        label: move.save
-          ? `${move.name} · TS ${move.save.ability} CD ${move.save.dc}`
-          : move.name,
-        formula: move.harm,
-        kind: "damage",
-        type: move.type,
-        piece,
-      });
-  }
-  return (
-    <div className="creature">
-      <h3>{token.label}</h3>
-      {token.monster?.entry && !known && hasLibrary && (
-        <p>Caricamento della creatura…</p>
-      )}
-      {known?.facts && (
-        <>
-          {known.facts.moves.length > 0 && (
-            <>
-              <h4>Azioni che tirano dadi</h4>
-              <ul className="moves">
-                {known.facts.moves.map((move, i) => (
-                  <li key={i}>
-                    <button onClick={() => void use(move)}>{move.name}</button>
-                    <small>
-                      {[
-                        move.hit !== undefined && "Colpire " + signed(move.hit),
-                        move.save &&
-                          `TS ${move.save.ability} CD ${move.save.dc}`,
-                        move.harm && [move.harm, move.type].join(" "),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <h4>Tiri salvezza</h4>
-          <label className="dc">
-            CD
-            <input
-              type="number"
-              min={1}
-              max={60}
-              value={dc}
-              placeholder="Nessuna"
-              onChange={(e) => setDc(e.target.value)}
-            />
-          </label>
-          <div className="saves">
-            {known.facts.saves.map(({ name, bonus }) => (
-              <button
-                key={name}
-                onClick={() =>
-                  void dice.roll({
-                    label: "TS " + name,
-                    formula: d20(bonus),
-                    kind: "save",
-                    piece,
-                    dc: Number(dc) || undefined,
-                  })
-                }
-              >
-                {name.slice(0, 3)} {signed(bonus)}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      {known?.detail && (
-        <details>
-          <summary>Scheda del manuale</summary>
-          <Reading data={known.detail} />
-        </details>
-      )}
-      {known && !known.detail && (
-        <p role="alert">Il manuale non risponde. Riapri la creatura.</p>
-      )}
-      {(!token.monster?.entry || !hasLibrary) && (
-        <p>
-          Creatura senza scheda. Usa il tiro libero e i comandi della pedina
-          {board?.combat ? "." : " dopo aver iniziato la sessione."}
-        </p>
-      )}
-    </div>
-  );
-}
 
 type Row = Awaited<ReturnType<typeof searchCatalog>>["rows"][number];
 
@@ -393,6 +245,9 @@ export function Muster({
       {!sheets.length && <p>In questa campagna non ci sono ancora schede.</p>}
       {hasLibrary && <Bestiary table={table} place={place} />}
       <h3>Creatura inventata</h3>
+      <p>
+        Attacchi, tratti e caratteristiche si scrivono dopo, nella sua Scheda.
+      </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -405,7 +260,12 @@ export function Muster({
             copies: Number(d.get("copies")),
             hits: Number(d.get("hits")),
             footprint: Number(d.get("size")),
-            sheet: { ...number("ac"), ...number("init"), ...number("speed") },
+            sheet: {
+              kin: crypto.randomUUID(),
+              ...number("ac"),
+              ...number("init"),
+              ...number("speed"),
+            },
           }).then(({ ok, data }) => {
             if (!ok) return;
             form.reset();
