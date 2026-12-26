@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { calm } from "./graphics";
 import type { Plan } from "./editor";
+import type { Token as Piece } from "./board-table";
+import { useArtwork } from "./catalog-art";
 
-type Cell = { x: number; y: number };
-export type Piece = {
-  id: string;
-  label: string;
-  hp: string | null;
-  position: { x: number; y: number; shared: boolean } | null;
-};
+export type Cell = { x: number; y: number };
+/** The middle of a piece, in cells: a large one covers more than one. */
+export const middle = (piece: Piece): Cell => ({
+  x: piece.position!.x + (piece.size ?? 1) / 2,
+  y: piece.position!.y + (piece.size ?? 1) / 2,
+});
 type Float = {
   id: string;
   piece: string;
@@ -42,8 +43,7 @@ export function useWounds(pieces?: Piece[]) {
               id: crypto.randomUUID(),
               piece: p.id,
               amount,
-              x: p.position.x,
-              y: p.position.y,
+              ...middle(p),
             },
           ]
         : [];
@@ -167,7 +167,7 @@ export function Darkness({
                   r={1}
                   fill="url(#torch)"
                   style={{
-                    transform: `translate(${(p.position.x + 0.5) * step}px, ${(p.position.y + 0.5) * step}px) scale(${step * (p.id === current ? 7 : 3.4)})`,
+                    transform: `translate(${middle(p).x * step}px, ${middle(p).y * step}px) scale(${step * ((p.size ?? 1) - 1 + (p.id === current ? 7 : 3.4))})`,
                   }}
                 />
               ),
@@ -185,12 +185,28 @@ export function Darkness({
   );
 }
 
+function Likeness({ piece }: { piece: Piece }) {
+  const url = useArtwork(piece.art!, true);
+  return url ? (
+    <image
+      href={url}
+      x="-.43"
+      y="-.43"
+      width=".86"
+      height=".86"
+      clipPath="url(#coin)"
+      preserveAspectRatio="xMidYMid slice"
+    />
+  ) : null;
+}
+
 export function Pawn({
   piece,
   step,
   selected,
   current,
   pointed,
+  aimed,
   held,
   hurt,
 }: {
@@ -199,12 +215,20 @@ export function Pawn({
   selected: boolean;
   current: boolean;
   pointed: boolean;
+  aimed: boolean;
   held?: Cell | null;
   hurt?: number;
 }) {
   const at = piece.position!;
-  const x = held ? held.x : (at.x + 0.5) * step,
-    y = held ? held.y : (at.y + 0.5) * step;
+  const size = piece.size ?? 1;
+  const centre = middle(piece);
+  const x = held ? held.x : centre.x * step,
+    y = held ? held.y : centre.y * step;
+  const marks = piece.conditions ?? [];
+  const share =
+    piece.hp != null && piece.maximum
+      ? Math.min(1, Math.max(0, Number(piece.hp) / piece.maximum))
+      : null;
   return (
     <g
       className={
@@ -212,11 +236,17 @@ export function Pawn({
         (held ? " held" : "") +
         (selected ? " selected" : "") +
         (current ? " current" : "") +
-        (pointed ? " pointed" : "")
+        (pointed ? " pointed" : "") +
+        (aimed ? " aimed" : "") +
+        (piece.party ? " party" : "") +
+        (piece.state ? " " + piece.state : "") +
+        (at.shared || piece.party ? "" : " unseen-piece")
       }
-      style={{ transform: `translate(${x}px, ${y}px) scale(${step})` }}
+      style={{ transform: `translate(${x}px, ${y}px) scale(${step * size})` }}
     >
-      <title>{piece.label}</title>
+      <title>
+        {[piece.label, ...marks.map((mark) => mark.name)].join(" · ")}
+      </title>
       {current && (
         <g className="turn-mark">
           <path d="M0 -.72 .72 0 0 .72 -.72 0Z" />
@@ -226,12 +256,43 @@ export function Pawn({
       <g key={at.x + ":" + at.y} className="hop">
         <g className={hurt ? (hurt < 0 ? "struck" : "healed") : undefined}>
           <circle className="coin" r=".43" />
-          <circle className="rim" r=".35" />
           <text textAnchor="middle" y=".15" fontSize=".46">
             {piece.label.slice(0, 1)}
           </text>
+          {piece.art && <Likeness piece={piece} />}
+          <circle className="rim" r={piece.art ? ".43" : ".35"} />
+          {piece.state === "down" && (
+            <path className="fallen" d="M-.28 -.28 .28 .28M.28 -.28-.28 .28" />
+          )}
         </g>
       </g>
+      {share !== null && share < 1 && (
+        <g className="pawn-health">
+          <rect x="-.36" y=".36" width=".72" height=".1" rx=".05" />
+          <rect
+            className="left"
+            x="-.36"
+            y=".36"
+            width={0.72 * share}
+            height=".1"
+            rx=".05"
+          />
+        </g>
+      )}
+      {marks.length > 0 && (
+        <g className="pawn-marks" transform="translate(.32 -.32)">
+          <circle r=".17" />
+          <text textAnchor="middle" y=".09" fontSize=".25">
+            {marks.length}
+          </text>
+        </g>
+      )}
+      {aimed && (
+        <path
+          className="aim"
+          d="M0-.6v.24M0 .36v.24M-.6 0h.24M.36 0h.24M.5 0A.5.5 0 1 1-.5 0 .5.5 0 1 1 .5 0Z"
+        />
+      )}
     </g>
   );
 }
@@ -248,7 +309,7 @@ export function Wounds({
   return floats.map((f) => (
     <g
       key={f.id}
-      transform={`translate(${(f.x + 0.5) * step} ${(f.y + 0.1) * step}) scale(${step})`}
+      transform={`translate(${f.x * step} ${(f.y - 0.4) * step}) scale(${step})`}
       pointerEvents="none"
     >
       <text
@@ -269,16 +330,22 @@ export function Trail({
   steps,
   goal,
   step,
+  size = 1,
+  left,
 }: {
   start: Cell;
   steps: Cell[];
   goal: Cell;
   step: number;
+  size?: number;
+  /** Cells still allowed by the speed in this turn. */
+  left?: number;
 }) {
   const all = [start, ...steps];
+  const far = left !== undefined && steps.length > left;
   return (
     <g
-      className="trail-steps"
+      className={far ? "trail-steps far" : "trail-steps"}
       transform={`scale(${step})`}
       pointerEvents="none"
     >
@@ -305,21 +372,22 @@ export function Trail({
             className="goal"
             x={goal.x + 0.06}
             y={goal.y + 0.06}
-            width=".88"
-            height=".88"
+            width={size - 0.12}
+            height={size - 0.12}
             rx=".08"
           />
           <g transform={`translate(${goal.x + 0.5} ${goal.y - 0.3})`}>
             <rect
               className="count"
-              x="-1"
+              x="-1.7"
               y="-.36"
-              width="2"
+              width="3.4"
               height=".6"
               rx=".3"
             />
             <text textAnchor="middle" y=".1" fontSize=".42">
               {steps.length === 1 ? "1 casella" : steps.length + " caselle"}
+              {" · " + steps.length * 5 + " ft"}
             </text>
           </g>
         </>
@@ -329,6 +397,75 @@ export function Trail({
           d={`M${goal.x + 0.25} ${goal.y + 0.25}l.5 .5m0 -.5l-.5 .5`}
         />
       )}
+    </g>
+  );
+}
+
+export const areas = {
+  Raggio: "Clicca il centro.",
+  Cubo: "Clicca il centro.",
+  Cono: "Clicca il punto di origine, poi la direzione.",
+  Linea: "Clicca il punto di origine, poi la direzione.",
+};
+export type Area = {
+  shape: keyof typeof areas;
+  /** In cells. */
+  length: number;
+  from: Cell;
+  to?: Cell;
+};
+
+/** True for a piece with at least one cell inside the area. */
+export function covers({ shape, length, from, to }: Area, piece: Piece) {
+  const size = piece.size ?? 1;
+  const angle = to && Math.atan2(to.y - from.y, to.x - from.x);
+  for (let i = 0; i < size * size; i++) {
+    const x = piece.position!.x + (i % size) + 0.5 - from.x,
+      y = piece.position!.y + Math.floor(i / size) + 0.5 - from.y;
+    if (shape === "Raggio" && Math.hypot(x, y) <= length + 0.01) return true;
+    if (
+      shape === "Cubo" &&
+      Math.max(Math.abs(x), Math.abs(y)) <= length / 2 + 0.01
+    )
+      return true;
+    if (angle === undefined) continue;
+    const along = x * Math.cos(angle) + y * Math.sin(angle),
+      across = Math.abs(y * Math.cos(angle) - x * Math.sin(angle));
+    // At every distance a cone is as wide as that distance.
+    if (
+      along > 0.01 &&
+      along <= length + 0.01 &&
+      across <= (shape === "Cono" ? along / 2 : 0.5) + 0.01
+    )
+      return true;
+  }
+  return false;
+}
+
+export function Template({ area, step }: { area: Area; step: number }) {
+  const { shape, length, from, to } = area;
+  const angle = to
+    ? (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI
+    : 0;
+  return (
+    <g
+      className="area"
+      pointerEvents="none"
+      transform={`scale(${step}) translate(${from.x} ${from.y}) rotate(${angle})`}
+    >
+      {shape === "Raggio" ? (
+        <circle r={length} />
+      ) : shape === "Cubo" ? (
+        <rect x={-length / 2} y={-length / 2} width={length} height={length} />
+      ) : (
+        to &&
+        (shape === "Cono" ? (
+          <path d={`M0 0L${length} ${-length / 2}V${length / 2}Z`} />
+        ) : (
+          <rect y="-.5" width={length} height="1" />
+        ))
+      )}
+      <circle className="origin" r=".12" />
     </g>
   );
 }

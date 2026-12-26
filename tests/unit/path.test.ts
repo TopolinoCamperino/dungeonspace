@@ -18,10 +18,11 @@ test("il percorso gira attorno a muri e pedine", () => {
     { x: 2, y: 1 },
     { x: 2, y: 0 },
   ]);
+  // One cell further the last corner is free: the diagonal counts as one.
+  expect(to({ x: 3, y: 1 })).toHaveLength(4);
   expect(
     reach(ground, { x: 1, y: 0 }, [{ x: 1, y: 1 }])({ x: 0, y: 2 }),
   ).toEqual([
-    { x: 0, y: 0 },
     { x: 0, y: 1 },
     { x: 0, y: 2 },
   ]);
@@ -36,4 +37,20 @@ test("una porta chiusa ferma, aperta lascia passare", () => {
   expect(
     reach({ ...room, edges, opened: [0] }, { x: 1, y: 1 }, [])(goal),
   ).toEqual([goal]);
+});
+
+test("una creatura grande non passa dove non entra e non si ferma sui compagni", () => {
+  const ground = { ...room, edges: [wall(20, 0, 10), wall(20, 20, 30)] };
+  const start = { x: 0, y: 0 };
+  expect(reach(ground, start, [])({ x: 2, y: 1 })).not.toEqual([]);
+  expect(reach(ground, start, [], 2)({ x: 2, y: 1 })).toEqual([]);
+  const open = { ...room, edges: [] };
+  const friend = [{ x: 1, y: 0, companion: true }];
+  const lane = { ...open, height: 10 };
+  expect(reach(lane, start, friend)({ x: 2, y: 0 })).toHaveLength(2);
+  expect(reach(lane, start, friend)({ x: 1, y: 0 })).toEqual([]);
+  expect(reach(lane, start, [{ x: 1, y: 0 }])({ x: 2, y: 0 })).toEqual([]);
+  expect(reach(open, start, [{ x: 2, y: 0, size: 3 }])({ x: 3, y: 1 })).toEqual(
+    [],
+  );
 });

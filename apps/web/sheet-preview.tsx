@@ -20,7 +20,7 @@ import { Chapter, gear, rows, signed } from "./sheet-details";
 import type { Origins } from "./sheet-origins";
 import type { Spellbook } from "./spellbook";
 import { useBook } from "./sheet-book";
-import { ReadVoice, type Roll } from "./sheet-parts";
+import { ReadVoice, type Play, type Roll } from "./sheet-parts";
 import {
   CharacterLeaf,
   GearLeaf,
@@ -54,12 +54,15 @@ export function SheetPreview({
   library,
   guide,
   playable = false,
+  play,
 }: {
   fields: Fields;
   origins?: Origins;
   spellbook?: Spellbook;
   library?: BookRef[];
   playable?: boolean;
+  /** At the table the rolls reach everyone. Otherwise they stay on the page. */
+  play?: Play;
   guide?: Guidance;
 }) {
   const id = useId();
@@ -106,6 +109,7 @@ export function SheetPreview({
     ].filter(Boolean),
   );
   const roll: Roll = (name, bonus, event) => {
+    if (play) return play.check(name, bonus);
     const die = 1 + Math.floor(Math.random() * 20);
     setRoll(`${name} · ${die} ${signed(bonus)} = ${die + bonus}`);
     throwDice(
@@ -120,7 +124,8 @@ export function SheetPreview({
     spells,
     links,
     rolled,
-    roll: playable ? roll : undefined,
+    roll: playable || play ? roll : undefined,
+    play,
     go,
   };
   function move(event: KeyboardEvent<HTMLElement>) {

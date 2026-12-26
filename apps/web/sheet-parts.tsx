@@ -73,13 +73,28 @@ export function Pips({
   left,
   total,
   mark = "●",
+  name,
+  use,
 }: {
   left: number;
   total: number;
   mark?: string;
+  /** What is used or recovered, one at a time, while playing. */
+  name?: string;
+  use?: (by: number) => void;
 }) {
   return (
     <span className="pips">
+      {use && (
+        <button
+          type="button"
+          aria-label={"Usa " + name}
+          disabled={left < 1}
+          onClick={() => use(-1)}
+        >
+          −
+        </button>
+      )}
       {total <= 12 && (
         <span aria-hidden="true">
           {mark.repeat(left)}
@@ -89,6 +104,16 @@ export function Pips({
       <b>
         {left}/{total}
       </b>
+      {use && (
+        <button
+          type="button"
+          aria-label={"Recupera " + name}
+          disabled={left >= total}
+          onClick={() => use(1)}
+        >
+          +
+        </button>
+      )}
     </span>
   );
 }
@@ -128,6 +153,19 @@ export function Powers({ items, empty }: { items: Power[]; empty?: string }) {
     </ul>
   );
 }
+
+/** What a sheet can do at the table, besides being read. */
+export type Play = {
+  busy: boolean;
+  check: (name: string, bonus: number) => void;
+  attack: (name: string, bonus: number, damage: string) => void;
+  damage: (name: string, damage: string) => void;
+  points: (kind: "damage" | "heal" | "temp", amount: number) => void;
+  resource: (index: number, by: number) => void;
+  slot: (level: number, by: number) => void;
+  /** A hit die during a short rest. */
+  recover: () => void;
+};
 
 export type Roll = (
   name: string,

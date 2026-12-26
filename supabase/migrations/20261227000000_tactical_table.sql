@@ -718,7 +718,12 @@ begin
    select k-1 into idx from jsonb_array_elements(roster) with ordinality t(o,k) where o->>'id'=cur;
    fight:=fight||jsonb_build_object('order',roster,'at',idx);
  else raise invalid_parameter_value;end if;
- update ds_private.published set encounter=fight,board_version=gen_random_uuid() where campaign_id=cid;
+ -- The next fight starts from new rolls.
+ update ds_private.published set encounter=fight,board_version=gen_random_uuid(),
+  initiative_cutoff=case when fight is null then greatest(initiative_cutoff,coalesce((
+    select max(sequence) from ds_private.combat where campaign_id=cid and session_id=sid and combat.action='initiative'),0))
+   else initiative_cutoff end
+ where campaign_id=cid;
 end $$;
 
 -- The turn ends only if it is still the one seen by who asks.

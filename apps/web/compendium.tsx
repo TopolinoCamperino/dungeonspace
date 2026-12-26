@@ -31,7 +31,12 @@ type Page = {
   rows: Entry[];
 };
 /** Without a campaign it reads the manuals alone. */
-type Props = { db: SupabaseClient; cid: string | null };
+type Props = {
+  db: SupabaseClient;
+  cid: string | null;
+  /** Inside a campaign a player reads only what a player may know. */
+  player?: boolean;
+};
 const category = (id: string) =>
   Object.hasOwn(kinds, id) ? kinds[id as keyof typeof kinds] : id;
 // The ribbons that hang from the tome, for the categories used most.
@@ -66,7 +71,7 @@ function Emblem({ kind }: { kind: string }) {
 }
 const initial = { query: "", book: "", kind: "", page: 1 };
 
-export function Compendium({ db, cid }: Props) {
+export function Compendium({ db, cid, player }: Props) {
   const [active, toggle] = useState(false);
   return (
     <details
@@ -86,7 +91,9 @@ export function Compendium({ db, cid }: Props) {
       <button type="button" onClick={() => reveal("diario")}>
         Vai al diario
       </button>
-      {active && <Index key={cid} db={db} cid={cid} local={preview} />}
+      {active && (
+        <Index key={cid} db={db} cid={cid} player={player} local={preview} />
+      )}
     </details>
   );
 }
@@ -96,7 +103,12 @@ export function Tome({ db }: { db: SupabaseClient }) {
   return <Index db={db} cid={null} local={preview} />;
 }
 
-function Index({ db, cid, local }: Props & { local: boolean }) {
+/** The manuals of the campaign, beside the map. */
+export function Shelf(props: Props) {
+  return <Index {...props} local={preview} />;
+}
+
+function Index({ db, cid, player, local }: Props & { local: boolean }) {
   const [filters, change] = useState(initial);
   const [result, set] = useState<Page>();
   const [pending, wait] = useState(true);
@@ -135,7 +147,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
       chosen.current.catch(() => (chosen.current = undefined));
     }
     const books = (await chosen.current) ?? null;
-    return searchCatalog({ ...args, books }, whole);
+    return searchCatalog({ ...args, books, player }, whole);
   };
   const args = {
     cid,
@@ -176,7 +188,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
       controller.abort();
       request.current?.abort();
     };
-  }, [filters, db, cid, local]);
+  }, [filters, db, cid, local, player]);
 
   async function download() {
     const controller = new AbortController();
@@ -229,7 +241,9 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
       {preview && (
         <p>
           {cid
-            ? "Manuali scelti per questa campagna. Le schede dei personaggi usano tutti i 12 volumi."
+            ? player
+              ? "Regole, magie e oggetti dei manuali di questa campagna. Creature e avventure restano al master."
+              : "Manuali scelti per questa campagna. Le schede dei personaggi usano tutti i 12 volumi."
             : "Manuali e avventure · Le schede usano questi stessi 12 volumi."}
         </p>
       )}

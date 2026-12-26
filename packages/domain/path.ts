@@ -31,25 +31,79 @@ export function crosses(a: Point, b: Point, c: Point, d: Point) {
   );
 }
 
+/** A piece on the map. One goes past a companion but never stops on it. */
+export type Taken = Point & { size?: number; companion?: boolean };
+
 /**
  * Every cell that can be reached one step at a time from a start, with the
- * cell before it. The database checks each step again with the same rules.
+ * cell before it. A diagonal costs as one cell, but never cuts the corner of a
+ * wall. The database checks the way again with the same rules.
  */
-export function reach(ground: Ground, start: Point, taken: Point[]) {
+export function reach(ground: Ground, start: Point, taken: Taken[], size = 1) {
   const columns = Math.floor(ground.width / ground.step),
     rows = Math.floor(ground.height / ground.step);
   const key = (p: Point) => p.y * columns + p.x;
-  const middle = (p: Point) => ({
-    x: (p.x + 0.5) * ground.step,
-    y: (p.y + 0.5) * ground.step,
+  const middle = (x: number, y: number) => ({
+    x: (x + 0.5) * ground.step,
+    y: (y + 0.5) * ground.step,
   });
-  const walls = ground.edges.filter(
-    (edge, i) =>
-      edge.kind !== "light" &&
-      edge.physical !== false &&
-      !ground.opened.includes(i),
-  );
-  const closed = new Set(taken.map(key));
+  // Each cell knows the walls near it: a large map has many of both.
+  const near = new Map<number, Edge[]>();
+  const cell = (n: number, most: number, by: number) =>
+    Math.min(most - 1, Math.max(0, Math.floor(n / ground.step) + by));
+  ground.edges.forEach((edge, i) => {
+    if (
+      edge.kind === "light" ||
+      edge.physical === false ||
+      ground.opened.includes(i)
+    )
+      return;
+    const { a, b } = edge;
+    for (
+      let y = cell(Math.min(a.y, b.y), rows, -1);
+      y <= cell(Math.max(a.y, b.y), rows, 1);
+      y++
+    )
+      for (
+        let x = cell(Math.min(a.x, b.x), columns, -1);
+        x <= cell(Math.max(a.x, b.x), columns, 1);
+        x++
+      ) {
+        const here = near.get(key({ x, y }));
+        if (here) here.push(edge);
+        else near.set(key({ x, y }), [edge]);
+      }
+  });
+  const wall = (x: number, y: number, toX: number, toY: number) => {
+    const from = middle(x, y),
+      to = middle(toX, toY);
+    return !!near
+      .get(key({ x, y }))
+      ?.some((edge) => crosses(from, to, edge.a, edge.b));
+  };
+  const squares = Array.from({ length: size * size }, (_, i) => ({
+    x: i % size,
+    y: Math.floor(i / size),
+  }));
+  function closed(here: Point, next: Point) {
+    return squares.some(
+      ({ x, y }) =>
+        wall(here.x + x, here.y + y, next.x + x, next.y + y) ||
+        // A large creature cannot stand across a wall.
+        (x > 0 && wall(next.x + x - 1, next.y + y, next.x + x, next.y + y)) ||
+        (y > 0 && wall(next.x + x, next.y + y - 1, next.x + x, next.y + y)),
+    );
+  }
+  const over = (at: Point, other: Taken) => {
+    const wide = other.size ?? 1;
+    return (
+      at.x < other.x + wide &&
+      other.x < at.x + size &&
+      at.y < other.y + wide &&
+      other.y < at.y + size
+    );
+  };
+  const foes = taken.filter((other) => !other.companion);
   const before = new Map<number, Point | null>([[key(start), null]]);
   const queue = [start];
   for (const here of queue)
@@ -58,14 +112,22 @@ export function reach(ground: Ground, start: Point, taken: Point[]) {
       [-1, 0],
       [0, 1],
       [0, -1],
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
     ]) {
       const next = { x: here.x + x, y: here.y + y };
-      if (next.x < 0 || next.y < 0 || next.x >= columns || next.y >= rows)
+      if (
+        next.x < 0 ||
+        next.y < 0 ||
+        next.x + size > columns ||
+        next.y + size > rows ||
+        before.has(key(next)) ||
+        foes.some((other) => over(next, other)) ||
+        closed(here, next)
+      )
         continue;
-      if (before.has(key(next)) || closed.has(key(next))) continue;
-      const from = middle(here),
-        to = middle(next);
-      if (walls.some((wall) => crosses(from, to, wall.a, wall.b))) continue;
       before.set(key(next), here);
       queue.push(next);
     }
@@ -76,7 +138,8 @@ export function reach(ground: Ground, start: Point, taken: Point[]) {
       goal.x >= columns ||
       goal.y < 0 ||
       goal.y >= rows ||
-      !before.has(key(goal))
+      !before.has(key(goal)) ||
+      taken.some((other) => over(goal, other))
     )
       return [];
     const steps: Point[] = [];

@@ -9,7 +9,22 @@ export function UserMenu({ db, user }: { db: SupabaseClient; user: User }) {
   const [open, show] = useState(false);
   const [busy, wait] = useState(false);
   const [message, tell] = useState("");
+  const [name, call] = useState<string>();
   const email = user.email ?? "";
+  useEffect(() => {
+    let active = true;
+    void db
+      .from("profiles")
+      .select("id,display_name")
+      .eq("id", user.id)
+      .then(({ data }) => {
+        const own = data?.find((row) => row.id === user.id);
+        if (active) call(own?.display_name ?? "");
+      });
+    return () => {
+      active = false;
+    };
+  }, [db, user.id]);
   useEffect(() => {
     if (!open) return;
     function outside(event: Event) {
@@ -55,6 +70,23 @@ export function UserMenu({ db, user }: { db: SupabaseClient; user: User }) {
       tell("Password aggiornata.");
     });
   }
+  function rename(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const chosen = String(new FormData(event.currentTarget).get("name"))
+      .trim()
+      .replace(/\s+/g, " ");
+    void perform(async () => {
+      const { error } = await db.rpc("set_name", { name: chosen });
+      if (error) {
+        tell(
+          "Nome non salvato. Usa da 1 a 40 caratteri, senza indirizzi email.",
+        );
+        return;
+      }
+      call(chosen);
+      tell("Nome aggiornato.");
+    });
+  }
   function leave() {
     void perform(async () => {
       const { error } = await db.auth.signOut({ scope: "local" });
@@ -81,8 +113,10 @@ export function UserMenu({ db, user }: { db: SupabaseClient; user: User }) {
           tell("");
         }}
       >
-        <b aria-hidden="true">{email.charAt(0).toUpperCase() || "?"}</b>
-        <em aria-hidden="true">{email.split("@")[0]}</em>
+        <b aria-hidden="true">
+          {(name || email).charAt(0).toUpperCase() || "?"}
+        </b>
+        <em aria-hidden="true">{name || email.split("@")[0]}</em>
         <svg viewBox="0 0 12 8" aria-hidden="true">
           <path d="M1 1.5 6 6.5 11 1.5" />
         </svg>
@@ -98,6 +132,21 @@ export function UserMenu({ db, user }: { db: SupabaseClient; user: User }) {
             <small>Accesso eseguito come</small>
             <strong>{email}</strong>
           </p>
+          <form onSubmit={rename}>
+            <label>
+              Nome al tavolo
+              <input
+                name="name"
+                key={name}
+                defaultValue={name}
+                required
+                maxLength={40}
+                autoComplete="nickname"
+                placeholder="Come ti chiama il gruppo"
+              />
+            </label>
+            <button disabled={busy}>Salva nome</button>
+          </form>
           <details>
             <summary>Imposta password</summary>
             <form onSubmit={save}>

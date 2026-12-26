@@ -1,23 +1,9 @@
-import { replay } from "./dice";
+import { Entry, show, styles, type Message } from "./rolls";
 import { Relic } from "./relics";
 import { reveal } from "./reveal";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useRef, useState } from "react";
-type Message = {
-  sender: string;
-  request: string;
-  sent: string;
-  content: string;
-  whispered: boolean;
-  mode: "normal" | "advantage" | "disadvantage";
-  result: { dice: number[]; bonus: number; total: number } | null;
-};
+import { useEffect, useRef, useState, type ReactNode } from "react";
 const tray = [4, 6, 8, 10, 12, 20, 100];
-const styles = {
-  normal: "Normale",
-  advantage: "Vantaggio",
-  disadvantage: "Svantaggio",
-};
 const outlines: Record<number, string> = {
   4: "M20 4L37 34H3ZM20 4V34",
   6: "M20 3L36 12V29L20 38L4 29V12ZM4 12L20 21L36 12M20 21V38",
@@ -38,13 +24,19 @@ export function Chat({
   cid,
   embedded,
   uid,
+  pulse,
+  actions,
 }: {
   db: SupabaseClient;
   cid: string;
   embedded?: boolean;
   uid?: string;
+  /** Reads again as soon as the table changes. */
+  pulse?: number;
+  /** What a master can do with a roll. */
+  actions?: (message: Message) => ReactNode;
 }) {
-  const [active, toggle] = useState(false),
+  const [active, toggle] = useState(!!embedded),
     [items, set] = useState<Message[]>(),
     [version, reload] = useState(0),
     [busy, wait] = useState(false),
@@ -71,9 +63,8 @@ export function Chat({
     const area = document
       .querySelector(".board-scroll")
       ?.getBoundingClientRect();
-    replay(
-      fresh.content,
-      fresh.result,
+    show(
+      fresh,
       area && {
         x: area.left + area.width / 2,
         y: area.top + area.height * 0.42,
@@ -130,7 +121,7 @@ export function Chat({
       current = false;
       clearTimeout(timer);
     };
-  }, [db, cid, active, version, embedded]);
+  }, [db, cid, active, version, embedded, pulse]);
   return (
     <details
       open={embedded}
@@ -225,17 +216,10 @@ export function Chat({
                 hour: "2-digit",
                 minute: "2-digit",
               })}{" "}
-              · {m.sender === uid ? "Tu" : m.sender.slice(0, 8)} ·{" "}
+              · {m.sender === uid ? "Tu" : (m.name ?? "Al tavolo")} ·{" "}
               {m.whispered ? "Riservato" : "Campagna"}
             </small>
-            <p>{m.content}</p>
-            {m.result && (
-              <p>
-                {styles[m.mode]} · [{m.result.dice.join(", ")}]{" "}
-                {m.result.bonus >= 0 ? "+" : ""}
-                {m.result.bonus} = <strong>{m.result.total}</strong>
-              </p>
-            )}
+            <Entry message={m}>{actions?.(m)}</Entry>
           </section>
         ))}
       </div>
