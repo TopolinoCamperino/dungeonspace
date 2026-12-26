@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { drawing } from "./board-icons";
 import { calm } from "./graphics";
 import type { Plan } from "./editor";
 import type { Token as Piece } from "./board-table";
@@ -56,15 +57,29 @@ export function useWounds(pieces?: Piece[]) {
   };
 }
 
+export const doorName = (plan: Plan, opened: number[], index: number) =>
+  [
+    opened.includes(index) ? "Chiudi" : "Apri",
+    "porta",
+    plan.edges[index].kind === "secret" && "segreta",
+    index + 1,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
 export function Walls({
   plan,
   opened,
   onDoor,
+  locked,
   quiet,
 }: {
   plan: Plan;
   opened: number[];
+  /** For who can open the doors, which are then buttons. */
   onDoor?: (index: number) => void;
+  /** Not now: another tool is in hand, or an answer is on its way. */
+  locked?: boolean;
   /** Players find the walls on the picture: here only the doors move. */
   quiet?: boolean;
 }) {
@@ -110,23 +125,44 @@ export function Walls({
           hinged(e) && (
             <g
               key={i}
+              data-door={i}
+              {...(onDoor && {
+                role: "button",
+                tabIndex: 0,
+                "aria-disabled": locked || undefined,
+                "aria-label": doorName(plan, opened, i),
+                onKeyDown: (event) => {
+                  if (locked || !["Enter", " "].includes(event.key)) return;
+                  event.preventDefault();
+                  onDoor(i);
+                },
+              })}
               className={
                 "door-ring" +
                 (opened.includes(i) ? " open" : "") +
-                (onDoor ? " active" : "")
+                (onDoor && !locked ? " active" : "")
               }
               transform={`translate(${(e.a.x + e.b.x) / 2} ${(e.a.y + e.b.y) / 2}) scale(${plan.step})`}
-              onPointerDown={(event) => onDoor && event.stopPropagation()}
+              onPointerDown={(event) =>
+                onDoor && !locked && !event.button && event.stopPropagation()
+              }
               onClick={(event) => {
-                if (!onDoor) return;
+                if (!onDoor || locked) return;
                 event.stopPropagation();
                 onDoor(i);
               }}
             >
-              <circle r=".32" />
-              <text textAnchor="middle" y=".11" fontSize=".32">
-                {i + 1}
-              </text>
+              <title>{doorName(plan, opened, i)}</title>
+              <circle r=".34" />
+              <path
+                d={drawing(opened.includes(i) ? "opened" : "door")}
+                transform="translate(-.2 -.2) scale(.0167)"
+              />
+              {e.kind === "secret" && (
+                <text textAnchor="middle" x=".3" y="-.16" fontSize=".3">
+                  S
+                </text>
+              )}
             </g>
           ),
       )}
@@ -236,6 +272,7 @@ export function Pawn({
       : null;
   return (
     <g
+      data-pawn={piece.id}
       className={
         "pawn-piece" +
         (held ? " held" : "") +

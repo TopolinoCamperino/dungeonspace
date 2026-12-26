@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 function character(id: string, name: string, revision = 1) {
   return {
@@ -91,6 +91,10 @@ test("la carta apre la scheda, che si sgancia, segue la mappa e si riaggancia", 
   await popup.getByRole("button", { name: /Furtività/ }).click();
   await expect(popup.locator("output")).toContainText("Furtività");
 
+  const magic = (place: Page | Locator) =>
+    place.getByRole("tab", { name: "Magia" });
+  await magic(popup).click();
+
   // A second sheet opens in the page while the first stays detached.
   await page.locator(".character-card").nth(1).click();
   const second = page.getByRole("dialog", { name: "Brina", exact: true });
@@ -99,6 +103,11 @@ test("la carta apre la scheda, che si sgancia, segue la mappa e si riaggancia", 
   await page.getByRole("button", { name: /Vai al tavolo/ }).click();
   await expect(page.locator(".character-card")).toHaveCount(0);
   await expect(popup.getByRole("heading", { name: "Olmo" })).toBeVisible();
+  // At the table the same window rolls for everyone, open on the same page.
+  await expect(
+    popup.getByRole("button", { name: "Vantaggio", exact: true }),
+  ).toBeVisible();
+  await expect(magic(popup)).toHaveAttribute("aria-selected", "true");
   await expect(
     popup.getByRole("button", { name: "Modifica nella campagna" }),
   ).toHaveCount(0);
@@ -116,7 +125,7 @@ test("la carta apre la scheda, che si sgancia, segue la mappa e si riaggancia", 
     });
   await closed;
   const back = page.getByRole("dialog", { name: "Olmo il Vecchio" });
-  await expect(back.locator("output")).toContainText("Furtività");
+  await expect(magic(back)).toHaveAttribute("aria-selected", "true");
 });
 
 test("la finestra sganciata si modifica, si chiude e segnala i popup bloccati", async ({

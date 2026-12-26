@@ -7,6 +7,7 @@ import {
   areas,
   covers,
   Darkness,
+  doorName,
   middle,
   Pawn,
   Template,
@@ -17,12 +18,17 @@ import {
   type Area,
   type Cell,
 } from "./board-map";
-import { useTable, type Table } from "./board-table";
+import { useTable, type Table, type Token } from "./board-table";
 import { Apply, DiceBar, FreeRoll, useDice } from "./board-dice";
-import { PieceCard, Turns } from "./board-turns";
+import { Turns } from "./board-turns";
+import { PieceBar, pieceItems, type Hold } from "./board-piece";
+import { Flyout, lines, Tips, type Item, type Popup } from "./board-menu";
+import { Icon, IconButton, type IconName } from "./board-icons";
 import { Muster } from "./board-creatures";
 import { CreatureSheet } from "./board-creature-sheet";
-import { TableSheet, useSheets } from "./board-sheet";
+import { Roster, tableSheet, useSheets } from "./board-sheet";
+import { useSheetWindows } from "./sheet-window";
+import type { Sheet } from "./sheets";
 import { SessionPanel, useSittings } from "./board-session";
 import { LootPanel } from "./board-loot";
 import {
@@ -39,25 +45,41 @@ import { UserMenu } from "./user-menu";
 import "./board.css";
 
 const modes = {
-  Seleziona: "M5 3l14 10-7 1-3 7Z",
-  Sposta: "M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4",
-  Misura: "M2 16L16 2l6 6L8 22ZM6 12l3 3m1-7 3 3m1-7 3 3",
-  Area: "M12 3 22 20H2ZM12 3v3",
-  Indica:
-    "M12 21s7-7 7-12A7 7 0 0 0 5 9c0 5 7 12 7 12ZM12 6.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5",
-  Nebbia:
-    "M6 13a4 4 0 1 1 1-7.900A5.500 5.500 0 0 1 17.500 7 3.500 3.500 0 0 1 18 13ZM4 17h13M8 21h12",
-};
+  Seleziona: ["select", "S"],
+  Sposta: ["pan", "T"],
+  Misura: ["measure", "M"],
+  Area: ["area", "A"],
+  Indica: ["ping", "I"],
+  Nebbia: ["fog", "N"],
+} as const satisfies Record<string, readonly [IconName, string]>;
 type Mode = keyof typeof modes;
-const icon = {
-  width: 22,
-  height: 22,
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.6,
-  "aria-hidden": true,
-} as const;
+const shapes = {
+  Raggio: "circle",
+  Cubo: "cube",
+  Cono: "cone",
+  Linea: "line",
+} as const satisfies Record<Area["shape"], IconName>;
+const sections = {
+  Chat: "chat",
+  Scheda: "sheet",
+  Pedine: "pawn",
+  Scene: "scene",
+  Bottino: "loot",
+  Diario: "journal",
+  Manuali: "books",
+  Sessione: "session",
+} as const satisfies Record<string, IconName>;
+type Section = keyof typeof sections;
+/** The origin of an area snaps to the nearest corner or centre of a cell. */
+const crossing = ({ x, y }: Cell, step: number): Cell => ({
+  x: Math.round((x / step) * 2) / 2,
+  y: Math.round((y / step) * 2) / 2,
+});
+const feet = (squares: number) =>
+  (squares === 1 ? "1 casella" : squares + " caselle") +
+  " · " +
+  squares * 5 +
+  " ft";
 
 export function Board({
   user,
@@ -80,7 +102,9 @@ export function Board({
   const sittings = useSittings(table);
   const { sheets, failed: unread, reload } = useSheets(table);
   const [selected, pick] = useState("");
-  const [sheet, choose] = useState("");
+  const windows = useSheetWindows();
+  /** The panel shows the sheet of the chosen creature, not the characters. */
+  const [beast, showBeast] = useState(false);
   const [zoom, scale] = useState(1);
   const [grid, showGrid] = useState(true);
   const [mode, tool] = useState<Mode>("Seleziona");
@@ -95,7 +119,6 @@ export function Board({
   const [corner, setCorner] = useState<Cell | null>(null);
   /** The pieces that the next click puts on the map. */
   const [carried, carry] = useState<string[]>([]);
-  const [pane, show] = useState("Auto");
   // A pull moves the map, or the piece it started from.
   const drag = useRef<{
     x: number;
@@ -104,7 +127,18 @@ export function Board({
     top: number;
     piece?: string;
     moved: boolean;
+    /** Held with the right button, which opens a menu if it does not move. */
+    right?: boolean;
+    /** The browser has already asked for the menu: Windows does it later. */
+    menu?: boolean;
   } | null>(null);
+  const [popup, open] = useState<Popup | null>(null);
+  /** When a press that wants no other menu ended. */
+  const quiet = useRef(0);
+  /** A finger held still. */
+  const press = useRef({ timer: 0, x: 0, y: 0 });
+  const root = useRef<HTMLDivElement>(null);
+  const [news, count] = useState(0);
   const [hand, hold] = useState<Cell | null>(null);
   const [hover, aim] = useState<Cell | null>(null);
   const [pointed, point] = useState("");
@@ -112,22 +146,16 @@ export function Board({
   const anchor = useRef<{ x: number; y: number; u: number; v: number }>(null);
   const [media] = useState(() => matchMedia("(max-width: 780px)"));
   const [mobile, resize] = useState(media.matches);
-  const tabs = [
-    ...(mobile && board ? ["Turni"] : []),
-    "Chat",
-    "Scheda",
-    ...(dm ? ["Pedine"] : []),
-    "Bottino",
-    "Diario",
-    "Manuali",
-    "Sessione",
-  ];
-  const tab = tabs.includes(pane) ? pane : tabs[0];
+  const [pane, show] = useState<Section | "">(media.matches ? "" : "Chat");
+  const tabs = (Object.keys(sections) as Section[]).filter(
+    (name) => dm || !["Pedine", "Scene"].includes(name),
+  );
+  const tab = pane && tabs.includes(pane) ? pane : "";
   const [start, end] = points;
   useEffect(() => {
     const change = () => {
       resize(media.matches);
-      show("Auto");
+      show(media.matches ? "" : "Chat");
     };
     media.addEventListener("change", change);
     return () => media.removeEventListener("change", change);
@@ -146,13 +174,11 @@ export function Board({
   function select(id: string) {
     pick(id);
     warn("");
-    const next = board?.tokens.find((t) => t.id === id);
-    if (next?.sheet) choose(next.sheet);
   }
   function place(ids: string[]) {
     carry(ids);
     tool("Seleziona");
-    if (mobile) show("Turni");
+    if (mobile) show("");
   }
   const pos = token?.position;
   const movable = (id?: string) =>
@@ -198,7 +224,7 @@ export function Board({
     if (!steps.length) {
       warn(
         "Nessun percorso libero fino a quella casella." +
-          (dm ? " In Movimento puoi ignorare i muri." : ""),
+          (dm ? " Con il fantasma, qui sotto, puoi ignorare i muri." : ""),
       );
       return;
     }
@@ -214,15 +240,15 @@ export function Board({
     if (ok && typeof data === "number" && data < steps.length)
       warn("La pedina si è fermata davanti a un ostacolo.");
   }
-  async function drop(cell: Cell) {
-    if (!board) return;
-    const { ok } = await call("board_place", {
-      scene: board.generation,
-      pieces: carried,
+  const settle = (pieces: string[], cell: Cell) =>
+    call("board_place", {
+      scene: board?.generation,
+      pieces,
       cx: cell.x,
       cy: cell.y,
     });
-    if (ok) carry([]);
+  async function drop(cell: Cell) {
+    if ((await settle(carried, cell)).ok) carry([]);
   }
   const { floats, drop: forget } = useWounds(board?.tokens);
   const speed = token?.speed;
@@ -280,12 +306,9 @@ export function Board({
     if (mode === "Misura")
       return measure([...(points.length === 1 ? points : []), cell]);
     if (mode === "Area") {
-      // The origin snaps to the nearest corner or centre of a cell.
-      const snap = (n: number) => Math.round((n / board.step) * 2) / 2;
-      const spot = { x: snap(exact.x), y: snap(exact.y) };
       return measure([
         ...(directed && points.length === 1 ? points : []),
-        spot,
+        crossing(exact, board.step),
       ]);
     }
     if (mode === "Indica")
@@ -298,16 +321,341 @@ export function Board({
     const hit = pieceAt(cell);
     if (hit) {
       select(hit.id);
-      if (mobile) show("Turni");
     } else if (canMove && pos) void go(cell);
-    else if (token && !pos && dm)
-      void call("board_place", {
-        scene: board.generation,
-        pieces: [token.id],
-        cx: cell.x,
-        cy: cell.y,
-      });
+    else if (token && !pos && dm) void settle([token.id], cell);
   }
+  const door = (index: number) =>
+    void call("board_action", {
+      expected: board?.version,
+      action: "door",
+      door: index,
+    });
+  const still = busy || !!fight?.paused;
+  function take(next: Mode) {
+    tool(next);
+    measure([]);
+    carry([]);
+  }
+  /** Brings a piece on screen, when it is out of it. */
+  function find(id: string) {
+    const area = scroll.current;
+    const pawn = area?.querySelector(`[data-pawn="${CSS.escape(id)}"]`);
+    if (!area || !pawn) return;
+    const box = pawn.getBoundingClientRect(),
+      view = area.getBoundingClientRect();
+    const x = box.left + box.width / 2 - view.left,
+      y = box.top + box.height / 2 - view.top;
+    if (x > 0 && y > 0 && x < view.width && y < view.height) return;
+    area.scrollBy({ left: x - view.width / 2, top: y - view.height / 2 });
+  }
+  // On a phone the sheet covers the page: another window would hide the table.
+  const unfold = (sheet: Sheet) =>
+    windows[mobile ? "show" : "detach"]({ db, cid, sheet });
+  function read(piece: Token) {
+    select(piece.id);
+    reload();
+    const sheet = sheets?.find((s) => s.sheet_id === piece.sheet);
+    if (sheet) return unfold(sheet);
+    showBeast(true);
+    show("Scheda");
+  }
+  // The windows follow the table at every change, and stay when it is left.
+  const { sit } = windows;
+  const lend = (old: Sheet, last: string, tell: (roll: string) => void) =>
+    tableSheet({
+      table,
+      dice,
+      message,
+      sheet: sheets?.find((s) => s.sheet_id === old.sheet_id) ?? old,
+      last,
+      tell,
+    });
+  const lent = useRef(lend);
+  lent.current = lend;
+  const { style, hidden, targets } = dice;
+  const aimed = targets.join();
+  useLayoutEffect(() => {
+    sit({ cid, play: (...sheet) => lent.current(...sheet) });
+  }, [sit, cid, board, busy, message, sheets, people, style, hidden, aimed]);
+  useLayoutEffect(() => () => sit(null), [sit]);
+  const attacker =
+    [
+      token,
+      ...(dm ? [active] : (board?.tokens.filter((t) => t.mine) ?? [])),
+    ].find((t) => t?.control && t.position) ?? undefined;
+  const grip: Hold = {
+    table,
+    dice,
+    sheets,
+    attacker,
+    free,
+    setFree,
+    place,
+    read,
+    forget: () => pick(""),
+  };
+  function ask(x: number, y: number, target?: Element | null) {
+    // With pieces in hand the right button puts them back, as everywhere.
+    if ((carried.length || corner) && scroll.current?.contains(target ?? null))
+      return void release();
+    const spot = cellAt({ clientX: x, clientY: y });
+    const near = target?.closest("[data-door]")?.getAttribute("data-door");
+    const piece =
+      target?.closest("[data-piece]")?.getAttribute("data-piece") ??
+      (spot && scroll.current?.contains(target ?? null)
+        ? pieceAt(spot.cell)?.id
+        : undefined);
+    open({
+      x,
+      y,
+      piece,
+      cell: spot?.cell,
+      spot: spot && board ? crossing(spot.exact, board.step) : undefined,
+      door: near ? Number(near) : undefined,
+    });
+  }
+  /** Lets go of what is in hand. */
+  function release() {
+    if (carried.length) carry([]);
+    else if (corner) setCorner(null);
+    else if (points.length) measure([]);
+    else return false;
+    return true;
+  }
+  const popped = board?.tokens.find((t) => t.id === popup?.piece);
+  function here(at: Popup): Item[] {
+    if (!board) return [];
+    const { cell, spot } = at;
+    const whole: Item[] = lines(
+      dm && {
+        label: "Aggiungi pedine",
+        icon: "pawn",
+        run: () => show("Pedine"),
+      },
+      dm && {
+        label: "Cambia scena",
+        icon: "scene",
+        run: () => show("Scene"),
+      },
+      {
+        label: "Griglia",
+        icon: "grid",
+        apart: true,
+        checked: grid,
+        run: () => showGrid(!grid),
+      },
+      {
+        label: "Mappa intera",
+        icon: "fit",
+        disabled: zoom === 1,
+        run: () => scale(1),
+      },
+    );
+    // Beside the map there are only the things that regard all of it.
+    if (!cell) return whole;
+    const fog = dm ? board.fog : undefined;
+    const steps =
+      pos && canMove && !loose ? (way?.(cell)?.length ?? 0) : undefined;
+    const uncover = (shown: boolean, all = false) =>
+      void call("reveal", {
+        scene: board.generation,
+        who: brush.who || null,
+        spots: all ? null : within(fog!, cell, cell),
+        shown,
+      });
+    const away = board.tokens.filter((t) => !t.position && dm);
+    const group = away.filter((t) => t.party);
+    return lines(
+      dm &&
+        at.door !== undefined &&
+        !!board.edges[at.door] && {
+          label: doorName(board, board.opened, at.door),
+          icon: board.opened.includes(at.door) ? "door" : "opened",
+          disabled: still,
+          run: () => door(at.door!),
+        },
+      !!token &&
+        !!pos &&
+        canMove && {
+          label: "Sposta qui " + token.label,
+          icon: "walk",
+          hint: loose ? undefined : steps ? steps * 5 + " ft" : "chiuso",
+          disabled: !loose && !steps,
+          run: () => void go(cell),
+        },
+      away.length > 0 && {
+        label: "Colloca qui",
+        icon: "put",
+        items: lines(
+          group.length > 1 && {
+            label: "Tutto il gruppo",
+            icon: "group",
+            hint: String(group.length),
+            disabled: busy,
+            run: () =>
+              void settle(
+                group.map((t) => t.id),
+                cell,
+              ),
+          },
+          ...away.map((t): Item => ({
+            label: t.label,
+            icon: "pawn",
+            disabled: busy,
+            run: () => void settle([t.id], cell),
+          })),
+        ),
+      },
+      {
+        label: "Indica a tutti",
+        icon: "ping",
+        apart: true,
+        run: () =>
+          void call("board_ping", { cx: cell.x, cy: cell.y }, { quiet: true }),
+      },
+      {
+        label: "Misura da qui",
+        icon: "measure",
+        run: () => {
+          take("Misura");
+          measure([cell]);
+        },
+      },
+      {
+        label: "Area da qui",
+        icon: "area",
+        items: (Object.keys(shapes) as Area["shape"][]).map((name) => ({
+          label: name,
+          icon: shapes[name],
+          run: () => {
+            take("Area");
+            form(name);
+            if (spot) measure([spot]);
+          },
+        })),
+      },
+      !!fog && {
+        label: "Nebbia",
+        icon: "fog",
+        items: [
+          {
+            label: "Scopri qui",
+            icon: "eye",
+            disabled: busy,
+            run: () => uncover(true),
+          },
+          {
+            label: "Copri qui",
+            icon: "unseen",
+            disabled: busy,
+            run: () => uncover(false),
+          },
+          {
+            label: "Scopri tutto",
+            icon: "sun",
+            apart: true,
+            disabled: busy,
+            run: () => uncover(true, true),
+          },
+          {
+            label: "Copri tutto",
+            icon: "dark",
+            disabled: busy,
+            run: () => uncover(false, true),
+          },
+          {
+            label: "Scopri trascinando",
+            icon: "fog",
+            apart: true,
+            run: () => take("Nebbia"),
+          },
+        ],
+      },
+      ...whole,
+    );
+  }
+  // The keys of the table, silent while someone writes or a window is open.
+  const keys = useRef<(event: KeyboardEvent) => void>(() => {});
+  keys.current = (event) => {
+    const target = event.target as Element;
+    // A pressed button may lose the focus, and the menu would not hear the key.
+    if (popup && event.key === "Escape" && !event.defaultPrevented)
+      return open(null);
+    if (
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      popup ||
+      !board ||
+      target.closest?.("input, textarea, select, [contenteditable], dialog") ||
+      document.querySelector("dialog[open], .user-menu.open")
+    )
+      return;
+    const onMap =
+      target === document.body || !!scroll.current?.contains(target);
+    if (
+      event.key === "ContextMenu" ||
+      (event.key === "F10" && event.shiftKey)
+    ) {
+      const named = target.closest("[data-piece], [data-door]");
+      const spot =
+        named ??
+        (onMap && token?.position
+          ? scroll.current?.querySelector(
+              `[data-pawn="${CSS.escape(token.id)}"]`,
+            )
+          : null);
+      if (!spot && !onMap) return;
+      event.preventDefault();
+      const box = (spot ?? scroll.current!).getBoundingClientRect();
+      ask(
+        box.left + box.width / 2,
+        box.top + box.height / 2,
+        spot ?? scroll.current,
+      );
+      return;
+    }
+    if (event.key === "Escape") {
+      if (release()) return;
+      if (mode !== "Seleziona") take("Seleziona");
+      else if (selected) pick("");
+      return;
+    }
+    const turn = {
+      ArrowUp: [0, -1],
+      ArrowLeft: [-1, 0],
+      ArrowDown: [0, 1],
+      ArrowRight: [1, 0],
+    }[event.key];
+    if (turn) {
+      if (!pos || !canMove || !(onMap || target.closest("[data-piece]")))
+        return;
+      event.preventDefault();
+      return void go({ x: pos.x + turn[0], y: pos.y + turn[1] });
+    }
+    if (event.shiftKey && event.key !== "+") return;
+    const key = event.key.toUpperCase();
+    const next = (Object.keys(modes) as Mode[]).find(
+      (name) => modes[name][1] === key && (dm || name !== "Nebbia"),
+    );
+    if (next) take(next);
+    else if (key === "G") showGrid(!grid);
+    else if (key === "+") scale(Math.min(6, zoom + 0.5));
+    else if (key === "-") scale(Math.max(1, zoom - 0.5));
+    else if (key === "0") scale(1);
+    else return;
+    event.preventDefault();
+  };
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => keys.current(event);
+    addEventListener("keydown", listen);
+    return () => {
+      removeEventListener("keydown", listen);
+      clearTimeout(press.current.timer);
+    };
+  }, []);
+  const nameless = people.some((p) => p.id === uid && !p.name);
   // The wheel brings the point under the pointer closer.
   const present = !!board;
   useEffect(() => {
@@ -325,7 +673,7 @@ export function Board({
         v: (event.clientY - box.top) / box.height,
       };
       scale((now) =>
-        Math.min(4, Math.max(1, now * Math.exp(-event.deltaY * 0.0016))),
+        Math.min(6, Math.max(1, now * Math.exp(-event.deltaY * 0.0016))),
       );
     }
     area.addEventListener("wheel", wheel, { passive: false });
@@ -341,31 +689,43 @@ export function Board({
     area.scrollTop += box.top + kept.v * box.height - kept.y;
   }, [zoom]);
   return (
-    <div className="board">
+    <div
+      className="board"
+      ref={root}
+      data-panel={tab || undefined}
+      onContextMenu={(e) => {
+        const target = e.target as Element;
+        const piece = target.closest("[data-piece]");
+        if (!piece) return;
+        e.preventDefault();
+        ask(e.clientX, e.clientY, piece);
+      }}
+    >
       <header>
-        <div className="board-brand">
-          <svg
-            width="32"
-            height="36"
-            viewBox="0 0 36 40"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            aria-hidden="true"
-          >
-            <path d="M3 36V19a15 15 0 1 1 30 0v17M8 36V19a10 10 0 1 1 20 0v17M13 12v19l-1-2m6-19v21l-1-2m6-17v19l-1-2M8 18h20M8 24h20M1 22h7m20 0h7M1 29h7m20 0h7M18 2v7M6 7l5 5m19-5-5 5" />
-          </svg>
-          DungeonSpace
+        <IconButton icon="back" label="Campagne" onClick={back} />
+        <div className="board-name">
+          <h1>{live.name || "Tavolo"}</h1>
+          {(board || role) && (
+            <span>
+              {dm ? "Master" : "Giocatore"}
+              {board && " · Scena " + board.generation}
+            </span>
+          )}
         </div>
-        <button onClick={back} aria-label="Campagne">
-          ‹ Campagne
-        </button>
-        <h1>{live.name || "Tavolo"}</h1>
-        {(board || role) && (
-          <span>
-            {dm ? "Master" : "Giocatore"}
-            {board && " · Scena " + board.generation}
-          </span>
+        {board && (
+          <Turns
+            table={table}
+            dice={dice}
+            sittings={sittings}
+            selected={selected}
+            point={point}
+            place={place}
+            pick={(id) => {
+              select(id);
+              take("Seleziona");
+              find(id);
+            }}
+          />
         )}
         <UserMenu db={db} user={user} />
       </header>
@@ -386,71 +746,66 @@ export function Board({
                   ? "Porta al tavolo una scena. Le mappe si preparano nella pagina della campagna. Chat, schede e sessione funzionano già qui accanto."
                   : "Il master non ha ancora mostrato una mappa. Chat, scheda e diario funzionano già qui accanto."}
             </p>
-            <button onClick={live.refresh}>Aggiorna</button>
-            {dm && board === null && !failed && (
-              <Scenes db={db} cid={cid} onChange={live.refresh} />
+            <IconButton
+              icon="refresh"
+              label="Aggiorna"
+              onClick={live.refresh}
+            />
+            {dm && board === null && !failed && tab !== "Scene" && (
+              <Scenes icons db={db} cid={cid} onChange={live.refresh} />
             )}
           </div>
         ) : (
           <div className="board-area">
-            <div
-              className="map-rail"
-              role="group"
-              aria-label="Strumenti della mappa"
-            >
-              {(Object.keys(modes) as Mode[])
-                .filter((label) => dm || label !== "Nebbia")
-                .map((label) => (
-                  <button
-                    key={label}
-                    aria-label={label}
-                    title={label}
-                    aria-pressed={mode === label}
-                    onClick={() => {
-                      tool(label);
-                      measure([]);
-                    }}
-                  >
-                    <svg {...icon}>
-                      <path d={modes[label]} />
-                    </svg>
-                  </button>
-                ))}
-              <button
-                title="Griglia"
-                aria-label="Griglia"
-                aria-pressed={grid}
-                onClick={() => showGrid(!grid)}
+            <div className="rail" data-tips="right">
+              <div
+                className="map-rail"
+                role="group"
+                aria-label="Strumenti della mappa"
               >
-                <svg {...icon}>
-                  <path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18" />
-                </svg>
-              </button>
+                {(Object.keys(modes) as Mode[])
+                  .filter((label) => dm || label !== "Nebbia")
+                  .map((label) => (
+                    <IconButton
+                      key={label}
+                      icon={modes[label][0]}
+                      label={label}
+                      shortcut={modes[label][1]}
+                      aria-pressed={mode === label}
+                      onClick={() => take(label)}
+                    />
+                  ))}
+                <IconButton
+                  icon="grid"
+                  label="Griglia"
+                  shortcut="G"
+                  aria-pressed={grid}
+                  onClick={() => showGrid(!grid)}
+                />
+              </div>
+              <div className="board-tools" role="group" aria-label="Zoom">
+                <IconButton
+                  icon="minus"
+                  label="Riduci mappa"
+                  disabled={zoom === 1}
+                  onClick={() => scale(Math.max(1, zoom - 0.5))}
+                />
+                <button
+                  data-tip="Mappa intera  ·  0"
+                  aria-label={`Ripristina zoom, ora al ${Math.round(zoom * 100)}%`}
+                  onClick={() => scale(1)}
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <IconButton
+                  icon="plus"
+                  label="Ingrandisci mappa"
+                  disabled={zoom === 6}
+                  onClick={() => scale(Math.min(6, zoom + 0.5))}
+                />
+              </div>
             </div>
-            <div className="board-tools">
-              <button
-                aria-label="Riduci mappa"
-                disabled={zoom === 1}
-                onClick={() => scale(Math.max(1, zoom - 0.5))}
-              >
-                −
-              </button>
-              <button
-                title="Ripristina zoom"
-                aria-label={`Ripristina zoom, ora al ${Math.round(zoom * 100)}%`}
-                onClick={() => scale(1)}
-              >
-                {Math.round(zoom * 100)}%
-              </button>
-              <button
-                aria-label="Ingrandisci mappa"
-                disabled={zoom === 4}
-                onClick={() => scale(Math.min(4, zoom + 0.5))}
-              >
-                +
-              </button>
-            </div>
-            {running && active && (
+            {active && fight && (
               <div
                 className="turn-call"
                 key={fight.round + active.id}
@@ -459,88 +814,10 @@ export function Board({
                 data-who={active.control && !dm ? "Tocca a te" : active.label}
               />
             )}
-            {mode === "Misura" && (
-              <div className="distance" aria-live="polite">
-                {end
-                  ? "Distanza · " +
-                    ((n) =>
-                      (n === 1 ? "1 casella" : n + " caselle") +
-                      " · " +
-                      n * 5 +
-                      " ft")(
-                      Math.max(
-                        Math.abs(end.x - start.x),
-                        Math.abs(end.y - start.y),
-                      ),
-                    )
-                  : start
-                    ? "Indica la seconda casella"
-                    : "Indica la prima casella"}
-              </div>
-            )}
-            {mode === "Nebbia" && (
-              <FogTools {...{ table, brush, tiles }} change={setBrush} />
-            )}
             {dm && tiles.share !== undefined && (
               <div className="cutting" role="status">
                 Preparo la mappa per i giocatori ·{" "}
                 {Math.round(tiles.share * 100)}%
-              </div>
-            )}
-            {mode === "Indica" && (
-              <div className="distance">
-                Clicca un punto: lo vedranno tutti per qualche secondo.
-              </div>
-            )}
-            {carried.length > 0 && (
-              <div className="distance" role="status">
-                Clicca dove collocare{" "}
-                {carried.length === 1
-                  ? (board.tokens.find((t) => t.id === carried[0])?.label ??
-                    "la pedina")
-                  : carried.length + " pedine"}
-                <button onClick={() => carry([])}>Annulla</button>
-              </div>
-            )}
-            {mode === "Area" && (
-              <div className="distance area-tools">
-                <label>
-                  Forma
-                  <select
-                    value={shape}
-                    onChange={(e) => {
-                      form(e.target.value as Area["shape"]);
-                      measure([]);
-                    }}
-                  >
-                    {Object.keys(areas).map((name) => (
-                      <option key={name}>{name}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Misura
-                  <select
-                    value={length}
-                    onChange={(e) => extend(Number(e.target.value))}
-                  >
-                    {[1, 2, 3, 4, 6, 8, 10, 12, 18, 20].map((n) => (
-                      <option key={n} value={n}>
-                        {n * 5} ft
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {settled ? (
-                  <button
-                    disabled={!caught.length}
-                    onClick={() => dice.aimAt(caught.map((t) => t.id))}
-                  >
-                    Prendi di mira chi è dentro ({caught.length})
-                  </button>
-                ) : (
-                  <span>{areas[shape]}</span>
-                )}
               </div>
             )}
             <div
@@ -551,7 +828,36 @@ export function Board({
                 drag.current = null;
               }}
               onPointerDown={(e) => {
-                if (e.button > 1) return;
+                clearTimeout(press.current.timer);
+                if (e.pointerType === "touch") {
+                  const { clientX: x, clientY: y } = e;
+                  const target = e.target as Element;
+                  const { scrollLeft: left, scrollTop: top } = e.currentTarget;
+                  const timer = window.setTimeout(() => {
+                    setCorner(null);
+                    hold(null);
+                    // Lifting the finger is not a press on the map.
+                    drag.current = { x, y, left, top, moved: true };
+                    quiet.current = Date.now();
+                    ask(x, y, target);
+                  }, 520);
+                  press.current = { timer, x, y };
+                }
+                const right =
+                  e.button === 2 ||
+                  (e.button === 0 && e.ctrlKey && e.pointerType === "mouse");
+                if (e.button > 1 && !right) return;
+                if (right) {
+                  drag.current = {
+                    x: e.clientX,
+                    y: e.clientY,
+                    left: e.currentTarget.scrollLeft,
+                    top: e.currentTarget.scrollTop,
+                    moved: false,
+                    right,
+                  };
+                  return;
+                }
                 const spot = cellAt(e);
                 if (mode === "Nebbia" && !e.button) {
                   if (!spot || busy || !board.fog) return;
@@ -580,11 +886,32 @@ export function Board({
                 const cell = spot?.cell ?? null;
                 if (cell?.x !== hover?.x || cell?.y !== hover?.y) aim(cell);
                 const pull = drag.current;
+                if (
+                  e.pointerType === "touch" &&
+                  Math.hypot(
+                    e.clientX - press.current.x,
+                    e.clientY - press.current.y,
+                  ) > 8
+                )
+                  clearTimeout(press.current.timer);
                 if (!pull || !e.buttons) return;
                 const dx = e.clientX - pull.x,
                   dy = e.clientY - pull.y;
                 if (!pull.moved) {
                   if (Math.hypot(dx, dy) < 6) return;
+                  // With the whole map in sight there is nothing to pull.
+                  const {
+                    scrollWidth,
+                    clientWidth,
+                    scrollHeight,
+                    clientHeight,
+                  } = e.currentTarget;
+                  if (
+                    pull.right &&
+                    scrollWidth <= clientWidth &&
+                    scrollHeight <= clientHeight
+                  )
+                    return;
                   pull.moved = true;
                   e.currentTarget.setPointerCapture(e.pointerId);
                   if (pull.piece) {
@@ -595,6 +922,18 @@ export function Board({
                 else e.currentTarget.scrollTo(pull.left - dx, pull.top - dy);
               }}
               onPointerUp={(e) => {
+                clearTimeout(press.current.timer);
+                if (drag.current?.right) {
+                  const { moved, menu } = drag.current;
+                  // On a Mac the press with Ctrl is followed by a click.
+                  if (e.button === 2) drag.current = null;
+                  else drag.current.moved = true;
+                  if (moved) quiet.current = Date.now();
+                  // Opened now, the menu would be closed by the request to come.
+                  else if (menu || !e.button)
+                    ask(e.clientX, e.clientY, e.target as Element);
+                  return;
+                }
                 if (corner) {
                   const end = cellAt(e)?.cell ?? hover ?? corner;
                   setCorner(null);
@@ -616,11 +955,29 @@ export function Board({
                 hold(null);
               }}
               onPointerCancel={() => {
+                clearTimeout(press.current.timer);
                 setCorner(null);
                 drag.current = null;
                 hold(null);
               }}
               onPointerLeave={() => aim(null)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                // With a mouse the menu waits for the release: a pull moves the map.
+                if (drag.current?.right) {
+                  drag.current.menu = true;
+                  return;
+                }
+                if (Date.now() - quiet.current < 700) return;
+                clearTimeout(press.current.timer);
+                drag.current = null;
+                ask(e.clientX, e.clientY, e.target as Element);
+              }}
+              tabIndex={0}
+              role="group"
+              aria-label="Mappa"
+              aria-keyshortcuts="Shift+F10"
               onClickCapture={(e) => {
                 // The end of a pull is not a click on the map.
                 if (drag.current?.moved) e.stopPropagation();
@@ -636,7 +993,8 @@ export function Board({
                 aria-label="Mappa tattica"
                 viewBox={"0 0 " + board.width + " " + board.height}
                 style={{
-                  width: zoom * 100 + "%",
+                  // At 100% the whole map is in sight.
+                  width: `calc(min(100cqw, 100cqh * ${board.width / board.height}) * ${zoom})`,
                   cursor:
                     mode === "Sposta"
                       ? "grab"
@@ -699,20 +1057,8 @@ export function Board({
                   plan={board}
                   quiet={!dm}
                   opened={board.opened}
-                  onDoor={
-                    dm &&
-                    mode === "Seleziona" &&
-                    !carried.length &&
-                    !busy &&
-                    !fight?.paused
-                      ? (door) =>
-                          void call("board_action", {
-                            expected: board.version,
-                            action: "door",
-                            door,
-                          })
-                      : undefined
-                  }
+                  onDoor={dm ? door : undefined}
+                  locked={mode !== "Seleziona" || carried.length > 0 || still}
                 />
                 {active?.position && (
                   <circle
@@ -806,87 +1152,142 @@ export function Board({
                 )}
               </svg>
             </div>
+            <div
+              className="context-bar"
+              data-idle={
+                (!token &&
+                  !carried.length &&
+                  ["Seleziona", "Sposta"].includes(mode)) ||
+                undefined
+              }
+            >
+              {carried.length > 0 ? (
+                <>
+                  <Icon name="put" />
+                  <p role="status">
+                    Clicca dove collocare{" "}
+                    {carried.length === 1
+                      ? (board.tokens.find((t) => t.id === carried[0])?.label ??
+                        "la pedina")
+                      : carried.length + " pedine"}
+                  </p>
+                  <IconButton
+                    icon="close"
+                    label="Annulla"
+                    shortcut="Esc"
+                    onClick={() => carry([])}
+                  />
+                </>
+              ) : mode === "Misura" ? (
+                <>
+                  <Icon name="measure" />
+                  <p aria-live="polite">
+                    {end
+                      ? "Distanza · " +
+                        feet(
+                          Math.max(
+                            Math.abs(end.x - start.x),
+                            Math.abs(end.y - start.y),
+                          ),
+                        )
+                      : start
+                        ? "Indica la seconda casella"
+                        : "Indica la prima casella"}
+                  </p>
+                </>
+              ) : mode === "Area" ? (
+                <>
+                  <div className="choices" role="group" aria-label="Forma">
+                    {(Object.keys(shapes) as Area["shape"][]).map((name) => (
+                      <IconButton
+                        key={name}
+                        icon={shapes[name]}
+                        label={name}
+                        aria-pressed={shape === name}
+                        onClick={() => {
+                          form(name);
+                          measure([]);
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <label>
+                    Misura
+                    <select
+                      value={length}
+                      onChange={(e) => extend(Number(e.target.value))}
+                    >
+                      {[1, 2, 3, 4, 6, 8, 10, 12, 18, 20].map((n) => (
+                        <option key={n} value={n}>
+                          {n * 5} ft
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {settled ? (
+                    <IconButton
+                      icon="target"
+                      badge={caught.length}
+                      className="lit"
+                      label={`Prendi di mira chi è dentro (${caught.length})`}
+                      tip="Prendi di mira chi è dentro"
+                      disabled={!caught.length}
+                      onClick={() => dice.aimAt(caught.map((t) => t.id))}
+                    />
+                  ) : (
+                    <p>{areas[shape]}</p>
+                  )}
+                </>
+              ) : mode === "Nebbia" ? (
+                <FogTools {...{ table, brush, tiles }} change={setBrush} />
+              ) : mode === "Indica" ? (
+                <>
+                  <Icon name="ping" />
+                  <p>Clicca un punto: lo vedranno tutti per qualche secondo.</p>
+                </>
+              ) : token ? (
+                <PieceBar
+                  key={token.id}
+                  token={token}
+                  hold={grip}
+                  open={open}
+                />
+              ) : (
+                <p className="hint">
+                  {nameless
+                    ? "Gli altri ti vedono senza nome. Sceglilo dal tuo account, in alto a destra."
+                    : "Tasto destro su una pedina, una porta o una casella per tutte le azioni. Trascinando con il tasto destro si sposta la mappa."}
+                </p>
+              )}
+            </div>
+            {message && (
+              <p className="toast" role="alert">
+                {message}
+                <IconButton
+                  icon="close"
+                  label="Chiudi avviso"
+                  onClick={() => warn("")}
+                />
+              </p>
+            )}
           </div>
         )}
-        <div className="portal board-panel" key={String(dm)}>
-          {board && (
-            <div className="turns" hidden={mobile && tab !== "Turni"}>
-              {message && <p role="alert">{message}</p>}
-              <Turns
-                table={table}
-                dice={dice}
-                sittings={sittings}
-                selected={selected}
-                point={point}
-                place={place}
-                pick={(id) => {
-                  select(id);
-                  tool("Seleziona");
-                  measure([]);
-                }}
-              />
-              {token && (
-                <PieceCard
-                  key={token.id}
-                  table={table}
-                  dice={dice}
-                  token={token}
-                  free={free}
-                  setFree={setFree}
-                  place={place}
-                  forget={() => pick("")}
-                  walk={(x, y) => void go({ x, y })}
-                />
-              )}
-              {dm &&
-                board.edges.map(
-                  (e, i) =>
-                    ["door", "secret"].includes(e.kind) && (
-                      <button
-                        disabled={busy || fight?.paused}
-                        key={i}
-                        onClick={() =>
-                          call("board_action", {
-                            expected: board.version,
-                            action: "door",
-                            door: i,
-                          })
-                        }
-                      >
-                        {board.opened.includes(i) ? "Chiudi" : "Apri"} porta{" "}
-                        {e.kind === "secret" ? "segreta " : ""}
-                        {i + 1}
-                      </button>
-                    ),
-                )}
-            </div>
-          )}
-          <div
-            className="board-switch"
-            role="group"
-            aria-label="Pannello di gioco"
-          >
-            {tabs.map((label) => (
-              <button
-                key={label}
-                aria-pressed={label === tab}
-                onClick={() => {
-                  show(label);
-                  if (label === "Scheda") reload();
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="board-book" hidden={tab === "Turni"}>
-            {message && (!board || mobile) && <p role="alert">{message}</p>}
+        <aside
+          className="portal board-panel"
+          key={String(dm)}
+          hidden={!tab}
+          aria-label={tab || undefined}
+        >
+          <div className="board-book">
+            {message && !board && <p role="alert">{message}</p>}
             <div hidden={tab !== "Chat"}>
               <Chat
                 db={db}
                 cid={cid}
                 uid={uid}
-                embedded={tab === "Chat"}
+                embedded
+                away={tab !== "Chat"}
+                onNews={(n) => tab !== "Chat" && count((now) => now + n)}
                 pulse={live.pulse}
                 actions={
                   dm
@@ -899,24 +1300,32 @@ export function Board({
             </div>
             {tab === "Scheda" && (
               <>
-                <DiceBar table={table} dice={dice} />
-                {token?.monster ? (
-                  <CreatureSheet
-                    key={token.id}
-                    table={table}
-                    dice={dice}
-                    token={token}
-                    place={place}
-                  />
+                {beast && token?.monster ? (
+                  <>
+                    <IconButton
+                      icon="back"
+                      label="Tutti i personaggi"
+                      onClick={() => showBeast(false)}
+                    />
+                    <DiceBar table={table} dice={dice} />
+                    <CreatureSheet
+                      key={token.id}
+                      table={table}
+                      dice={dice}
+                      token={token}
+                      place={place}
+                    />
+                  </>
                 ) : (
-                  <TableSheet
-                    table={table}
-                    dice={dice}
-                    sheets={sheets}
-                    failed={unread}
-                    chosen={sheet}
-                    choose={choose}
-                  />
+                  <>
+                    <Roster
+                      table={table}
+                      sheets={sheets}
+                      failed={unread}
+                      open={unfold}
+                    />
+                    <DiceBar table={table} dice={dice} />
+                  </>
                 )}
                 <FreeRoll
                   dice={dice}
@@ -927,15 +1336,10 @@ export function Board({
               </>
             )}
             {tab === "Pedine" && (
-              <>
-                {board && (
-                  <details className="table-scenes">
-                    <summary>Scene</summary>
-                    <Scenes db={db} cid={cid} onChange={live.refresh} />
-                  </details>
-                )}
-                <Muster table={table} sheets={sheets ?? []} place={place} />
-              </>
+              <Muster table={table} sheets={sheets ?? []} place={place} />
+            )}
+            {tab === "Scene" && (
+              <Scenes icons db={db} cid={cid} onChange={live.refresh} />
             )}
             {tab === "Bottino" && (
               <LootPanel
@@ -957,8 +1361,64 @@ export function Board({
               <SessionPanel table={table} sittings={sittings} />
             )}
           </div>
+        </aside>
+        <div
+          className="board-switch"
+          role="group"
+          aria-label="Pannello di gioco"
+          data-tips="left"
+        >
+          {tabs.map((label) => (
+            <IconButton
+              key={label}
+              icon={sections[label]}
+              label={label}
+              badge={label === "Chat" ? news : undefined}
+              aria-pressed={label === tab}
+              aria-expanded={label === tab}
+              onClick={() => {
+                // From a creature the button goes back to the characters.
+                const back = label === "Scheda" && beast && !!token?.monster;
+                show(label === tab && !back ? "" : label);
+                showBeast(false);
+                if (label === "Scheda") reload();
+                if (label === "Chat") count(0);
+              }}
+            />
+          ))}
         </div>
       </main>
+      {popup && (
+        <Flyout
+          popup={popup}
+          close={() => open(null)}
+          {...(popup.piece
+            ? {
+                title:
+                  (popup.only === "condition" ? "Condizioni · " : "") +
+                  (popped?.label ?? "Pedina"),
+                ...(popped &&
+                  (popup.only
+                    ? {
+                        panel: pieceItems(popped, grip).find(
+                          (item) => item.icon === popup.only,
+                        )?.panel,
+                      }
+                    : {
+                        items: pieceItems(popped, grip).filter(
+                          (item) => !item.only,
+                        ),
+                      })),
+              }
+            : {
+                title: popup.cell
+                  ? `Casella ${popup.cell.x + 1} · ${popup.cell.y + 1}`
+                  : "Mappa",
+                items: here(popup),
+              })}
+        />
+      )}
+      <Tips root={root} />
     </div>
   );
 }

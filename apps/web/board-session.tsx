@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { longRest, shortRest } from "../../packages/domain/play";
+import { IconButton } from "./board-icons";
 import { nameOf, type Table } from "./board-table";
 import { readSheets } from "./sheet-window";
 
@@ -222,20 +223,20 @@ export function SessionPanel({
       {dm && (
         <div className="piece-actions">
           {live ? (
-            <button
+            <IconButton
+              icon="pause"
+              label="Sospendi"
               disabled={busy}
               onClick={() => sittings.change(live, "paused")}
-            >
-              Sospendi
-            </button>
+            />
           ) : (
-            <button
+            <IconButton
               className="turn-primary"
+              icon="play"
+              label={paused ? "Riprendi la sessione" : "Inizia la sessione"}
               disabled={busy}
               onClick={sittings.start}
-            >
-              {paused ? "Riprendi la sessione" : "Inizia la sessione"}
-            </button>
+            />
           )}
         </div>
       )}
@@ -266,18 +267,18 @@ export function SessionPanel({
         <>
           <h3>Riposi del gruppo</h3>
           <div className="piece-actions">
-            <button
+            <IconButton
+              icon="camp"
+              label="Riposo breve"
               disabled={busy || fighting}
               onClick={() => void restAll(false)}
-            >
-              Riposo breve
-            </button>
-            <button
+            />
+            <IconButton
+              icon="moon"
+              label="Riposo lungo"
               disabled={busy || fighting}
               onClick={() => void restAll(true)}
-            >
-              Riposo lungo
-            </button>
+            />
           </div>
           {resting && <p role="status">{resting}</p>}
         </>
@@ -309,12 +310,12 @@ export function SessionPanel({
             <p key={row.id}>
               {when(row)}{" "}
               {dm && !live && (
-                <button
+                <IconButton
+                  icon="play"
+                  label="Avvia"
                   disabled={busy}
                   onClick={() => sittings.change(row, "active")}
-                >
-                  Avvia
-                </button>
+                />
               )}
             </p>
           ))}

@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+} from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Prepared } from "../../packages/domain/library-map";
+import { IconButton, type IconName } from "./board-icons";
 import { Walls } from "./board-map";
 import type { Plan } from "./editor";
 import { inline, picture } from "./library-picture";
@@ -31,6 +38,28 @@ type Stage = Plan & {
 };
 type Piece = { id: string; label: string; size: number; party: boolean };
 
+/** At the table a button is an icon, on the page of the campaign its words. */
+function Act({
+  icons,
+  icon,
+  words,
+  label,
+  ...rest
+}: {
+  icons?: boolean;
+  icon: IconName;
+  words: string;
+  label?: string;
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return icons ? (
+    <IconButton {...rest} icon={icon} label={label ?? words} tip={words} />
+  ) : (
+    <button type="button" {...rest} aria-label={label}>
+      {words}
+    </button>
+  );
+}
+
 /** Puts a scene on the table. Returns what went wrong, if anything. */
 export async function openScene(db: SupabaseClient, cid: string, sid: string) {
   const now = await db.rpc("scene_version", { cid });
@@ -52,9 +81,11 @@ function Arrange({
   scene,
   db,
   cid,
+  icons,
   onChange,
 }: {
   scene: Scene;
+  icons?: boolean;
   db: SupabaseClient;
   cid: string;
   onChange: () => void;
@@ -159,7 +190,7 @@ function Arrange({
       {pieces.length ? (
         <>
           <p>
-            Scegli una pedina, poi la sua casella. Tocca il numero di una porta
+            Scegli una pedina, poi la sua casella. Tocca il segno di una porta
             per aprirla o chiuderla. I giocatori non vedono nulla finché non
             porti la scena al tavolo.
           </p>
@@ -193,8 +224,10 @@ function Arrange({
           {place.shared
             ? "sarà visibile a chi ha scoperto la zona."
             : "resterà nascosta agli altri giocatori."}
-          <button
-            type="button"
+          <Act
+            icons={icons}
+            icon={place.shared ? "unseen" : "eye"}
+            words={place.shared ? "Nascondi" : "Mostra"}
             disabled={busy}
             onClick={() =>
               void save(
@@ -205,16 +238,14 @@ function Arrange({
                 opened,
               )
             }
-          >
-            {place.shared ? "Nascondi" : "Mostra"}
-          </button>
-          <button
-            type="button"
+          />
+          <Act
+            icons={icons}
+            icon="leave"
+            words="Togli dalla mappa"
             disabled={busy}
             onClick={() => void save(without(token.id), opened)}
-          >
-            Togli dalla mappa
-          </button>
+          />
         </p>
       )}
       {message && <p role="alert">{message}</p>}
@@ -294,11 +325,14 @@ export function Scenes({
   db,
   cid,
   version = 0,
+  icons,
   onChange,
 }: {
   db: SupabaseClient;
   cid: string;
   version?: number;
+  /** Buttons without words, for the panel of the table. */
+  icons?: boolean;
   /** The scene in play, or something about it, is no longer the same. */
   onChange?: () => void;
 }) {
@@ -422,11 +456,14 @@ export function Scenes({
             </small>
             <div>
               {scene.latest > scene.revision && (
-                <button
-                  type="button"
+                <Act
+                  icons={icons}
+                  icon="refresh"
+                  words="Usa l’ultima versione della mappa"
+
                   className="to-table"
                   disabled={busy}
-                  aria-label={"Aggiorna la mappa di " + scene.title}
+                  label={"Aggiorna la mappa di " + scene.title}
                   onClick={() =>
                     void run(async () => {
                       const { error } = await db.rpc("update_scene", {
@@ -441,33 +478,36 @@ export function Scenes({
                       if (scene.live) onChange?.();
                     })
                   }
-                >
-                  Usa l’ultima versione della mappa
-                </button>
+                />
               )}
               {!scene.live && (
-                <button
-                  type="button"
-                  aria-label={"Allestisci " + scene.title}
+                <Act
+                  icons={icons}
+                  icon="pawn"
+                  words="Allestisci"
+
+                  label={"Allestisci " + scene.title}
                   aria-pressed={open === scene.id}
                   onClick={() => arrange(open === scene.id ? "" : scene.id)}
-                >
-                  Allestisci
-                </button>
+                />
               )}
-              <button
-                type="button"
-                aria-label={"Rinomina " + scene.title}
+              <Act
+                icons={icons}
+                icon="write"
+                words="Rinomina"
+
+                label={"Rinomina " + scene.title}
                 onClick={() => rename(renaming === scene.id ? "" : scene.id)}
-              >
-                Rinomina
-              </button>
+              />
               {!scene.live && (
                 <>
-                  <button
-                    type="button"
+                  <Act
+                    icons={icons}
+                    icon="trash"
+                    words="Elimina"
+
                     disabled={busy}
-                    aria-label={"Elimina " + scene.title}
+                    label={"Elimina " + scene.title}
                     onClick={() => {
                       if (
                         !confirm(
@@ -485,14 +525,15 @@ export function Scenes({
                         if (error) return "Scena non eliminata. Riprova.";
                       });
                     }}
-                  >
-                    Elimina
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <Act
+                    icons={icons}
+                    icon="put"
+                    words="Porta al tavolo"
+
                     className="to-table"
                     disabled={busy}
-                    aria-label={"Porta al tavolo " + scene.title}
+                    label={"Porta al tavolo " + scene.title}
                     onClick={() =>
                       void run(async () => {
                         const problem = await openScene(db, cid, scene.id);
@@ -500,9 +541,7 @@ export function Scenes({
                         return problem;
                       })
                     }
-                  >
-                    Porta al tavolo
-                  </button>
+                  />
                 </>
               )}
             </div>
@@ -513,12 +552,15 @@ export function Scenes({
         {shown && (
           <section className="map-view" aria-label={shown.title}>
             <h4>{shown.title}</h4>
-            <button type="button" onClick={() => arrange("")}>
-              Chiudi allestimento
-            </button>
+            <Act
+              icons={icons}
+              icon="close"
+              words="Chiudi allestimento"
+              onClick={() => arrange("")}
+            />
             <Arrange
               key={shown.id + shown.revision}
-              {...{ db, cid }}
+              {...{ db, cid, icons }}
               scene={shown}
               onChange={reload}
             />

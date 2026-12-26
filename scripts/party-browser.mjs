@@ -147,7 +147,10 @@ export async function inspectParty({
       await expect(page.locator(".board-token")).toHaveCount(dm ? 3 : 2);
       if (!dm) {
         await button("Scheda").click();
-        const panel = page.locator(".field-sheet");
+        // On a phone the sheet opens over the table.
+        const opening = actor.mobile ? page : page.waitForEvent("popup");
+        await page.locator(".roster button").first().click();
+        const panel = (await opening).locator(".field-sheet");
         await panel.getByRole("tab", { name: "Magia" }).click();
         await expect(panel).toContainText(actor.saved.data.fields.Incantesimi);
         await expect(panel).toContainText(actor.spell.label);

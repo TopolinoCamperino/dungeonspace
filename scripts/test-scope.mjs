@@ -264,22 +264,20 @@ export async function verifyScope({
   const enter = (page) =>
     page.getByRole("button", { name: "Vai al tavolo" }).click();
   for (const page of [master, guest, other]) await enter(page);
-  const step = async (page, name) => {
-    const button = page.getByRole("button", { name, exact: true });
-    if (!(await button.isVisible()))
-      await page.getByText("Movimento", { exact: true }).click();
-    await button.click();
+  const row = (page, name) =>
+    page.locator(".board-token").filter({ hasText: name });
+  // The arrows move the piece that one has chosen.
+  const step = async (page, name, arrow) => {
+    await row(page, name).click();
+    await expect(page.getByLabel("Pedina " + name)).toBeVisible();
+    await row(page, name).press(arrow);
   };
-  await master
-    .locator(".board-token")
-    .filter({ hasText: "Esploratrice" })
-    .click();
-  await master.getByText("Movimento", { exact: true }).click();
+  await row(master, "Esploratrice").click({ button: "right" });
+  await master.getByRole("menuitem", { name: "Casella precisa" }).click();
   await master.getByLabel("Colonna").fill("3");
   await master.getByLabel("Riga", { exact: true }).fill("5");
   await master.getByRole("button", { name: "Colloca pedina" }).click();
-  const hero = (page) =>
-    page.locator(".board-token").filter({ hasText: "Esploratrice" });
+  const hero = (page) => row(page, "Esploratrice");
   await expect(hero(guest)).toContainText("3 · 5", { timeout: 12000 });
   // Cut by the page of the master, given in part by the bucket.
   await expect(guest.locator(".board-scroll image")).toHaveAttribute(
@@ -288,20 +286,18 @@ export async function verifyScope({
     { timeout: 20000 },
   );
   assert.ok([...files.keys()].some((name) => name.endsWith("/tiles")));
-  await hero(guest).click();
-  await step(guest, "Destra");
+  await step(guest, "Esploratrice", "ArrowRight");
   await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
   await guest.reload();
   await expect(hero(guest)).toContainText("4 · 5");
   // A client without network catches up by itself, and its commands still count.
   await guest.context().setOffline(true);
   await expect(guest.getByText("Vista non disponibile")).toBeVisible();
-  await step(master, "Sinistra");
+  await step(master, "Esploratrice", "ArrowLeft");
   await expect(hero(master)).toContainText("3 · 5", { timeout: 12000 });
   await guest.context().setOffline(false);
   await expect(hero(guest)).toContainText("3 · 5", { timeout: 12000 });
-  await hero(guest).click();
-  await step(guest, "Destra");
+  await step(guest, "Esploratrice", "ArrowRight");
   await expect(hero(master)).toContainText("4 · 5", { timeout: 12000 });
   console.log("Ripresa della mappa dopo rete assente verificata");
   const sid = await rpc("schedule_session", {
@@ -347,8 +343,7 @@ export async function verifyScope({
       rid: crypto.randomUUID(),
     });
   const wait = { timeout: 12000 };
-  const scoutRow = (page) =>
-    page.locator(".board-token").filter({ hasText: "Vedetta" });
+  const scoutRow = (page) => row(page, "Vedetta");
   await expect(
     master.getByRole("button", { name: "Inizia scontro" }),
   ).toBeVisible({ timeout: 12000 });
@@ -388,8 +383,7 @@ export async function verifyScope({
     master.getByRole("button", { name: "Chiudi porta 2" }),
   ).toBeEnabled();
   await guest.reload();
-  await hero(guest).click();
-  await step(guest, "Destra");
+  await step(guest, "Esploratrice", "ArrowRight");
   await expect(hero(other)).toContainText("5 · 5", wait);
   await expect(hero(master)).toContainText("5 · 5", wait);
   // Forward the real POST, drop its acknowledgement and replay the identical request.
@@ -427,8 +421,7 @@ export async function verifyScope({
     timeout: 12000,
   });
   await expect(other.getByText("Turno di Vedetta")).toBeVisible(wait);
-  await scoutRow(other).click();
-  await step(other, "Sinistra");
+  await step(other, "Vedetta", "ArrowLeft");
   await expect(scoutRow(guest)).toContainText("6 · 6", wait);
   await expect(scoutRow(master)).toContainText("6 · 6", wait);
   await change("active", "paused");
@@ -481,15 +474,19 @@ export async function verifyScope({
     console.log("Ripristino del secondo round, posizioni, scheda e origini verificato");
   }
   await panel(guest, "Scheda");
+  const opening = guest.waitForEvent("popup");
   await guest
-    .getByRole("combobox", { name: "Personaggio", exact: true })
-    .selectOption(model.sheet_id);
-  await expect(guest.locator(".field-sheet .hp strong")).toHaveText(
+    .getByRole("list", { name: "Personaggi" })
+    .getByRole("button", { name: "Esploratrice" })
+    .click();
+  const sheet = await opening;
+  await expect(sheet.locator(".field-sheet .hp strong")).toHaveText(
     String(left),
   );
+  await sheet.close();
   await panel(other, "Scheda");
   // The own character comes first, those of the others can only be read.
-  await expect(other.locator(".field-sheet option").first()).toHaveText(
+  await expect(other.locator(".roster button").first()).toContainText(
     "Vedetta",
   );
   await panel(guest, "Chat");

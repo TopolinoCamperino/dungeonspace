@@ -9,12 +9,12 @@ import {
   spend,
   spendSlot,
 } from "../../packages/domain/play";
+import { Icon, IconButton } from "./board-icons";
 import type { Table } from "./board-table";
-import type { Dice } from "./board-dice";
-import { SheetPreview } from "./sheet-preview";
+import { DiceBar, type Dice } from "./board-dice";
 import type { Play } from "./sheet-parts";
 import type { Sheet } from "./sheets";
-import { readSheets } from "./sheet-window";
+import { readSheets, type Seated } from "./sheet-window";
 import "./sheets.css";
 
 /** The sheets of the campaign, read again when the table changes. */
@@ -42,30 +42,25 @@ export function useSheets({ db, cid, pulse }: Table) {
   return { sheets, failed, reload };
 }
 
-export function TableSheet({
+/** Every character one may read, one's own first. */
+export function Roster({
   table,
-  dice,
   sheets,
   failed,
-  chosen,
-  choose,
+  open,
 }: {
   table: Table;
-  dice: Dice;
   sheets?: Sheet[];
   failed: boolean;
-  chosen: string;
-  choose: (id: string) => void;
+  open: (sheet: Sheet) => void;
 }) {
-  const { board, busy, call } = table;
   if (!sheets)
     return failed ? (
       <p role="alert">Schede non disponibili. Riprovo tra poco.</p>
     ) : (
       <p>Caricamento schede…</p>
     );
-  const sheet = sheets.find((row) => row.sheet_id === chosen) ?? sheets[0];
-  if (!sheet)
+  if (!sheets.length)
     return (
       <p>
         {table.dm
@@ -73,6 +68,88 @@ export function TableSheet({
           : "Non hai ancora un personaggio in questa campagna. Portane uno dalla sala dei Personaggi."}
       </p>
     );
+  return (
+    <ul className="roster" aria-label="Personaggi">
+      {sheets.map((sheet) => {
+        const { fields, origins } = sheet.data;
+        const token = table.board?.tokens.find(
+          (t) => t.sheet === sheet.sheet_id,
+        );
+        const hp = sheet.readOnly ? undefined : (token?.hp ?? fields.PF);
+        const portrait = fields.Ritratto?.startsWith("data:image/webp;base64,");
+        return (
+          <li key={sheet.sheet_id}>
+            <button
+              type="button"
+              data-tip={"Apri la scheda di " + fields.Nome}
+              onClick={() => open(sheet)}
+            >
+              <span className="counter" aria-hidden="true">
+                {portrait ? (
+                  <img src={fields.Ritratto} alt="" />
+                ) : (
+                  String(fields.Nome ?? "").slice(0, 1)
+                )}
+              </span>
+              <span>
+                <b>{fields.Nome}</b>{" "}
+                <small>
+                  {[
+                    [origins?.class?.label ?? fields.Classe, fields.Livello]
+                      .filter(Boolean)
+                      .join(" "),
+                    hp && hp + " PF",
+                    sheet.readOnly && "in lettura",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              </span>
+              <Icon name="detach" size={18} />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * What the table lends to a sheet open in its window: the commands, which reach
+ * everyone, and the bar above the pages.
+ */
+export function tableSheet({
+  table,
+  dice: shared,
+  message,
+  sheet,
+  last,
+  tell,
+}: {
+  table: Table;
+  dice: Dice;
+  /** What the table has to say about the last command. */
+  message: string;
+  sheet: Sheet;
+  /** The last roll: the chat may be under this window, or on another screen. */
+  last: string;
+  tell: (roll: string) => void;
+}): Seated {
+  const { board, busy, call } = table;
+  const dice: Dice = {
+    ...shared,
+    async roll(spec) {
+      const result = await shared.roll(spec);
+      if (result) tell(spec.label + " · " + result.total);
+      return result;
+    },
+    async attack(attack) {
+      const results = await shared.attack(attack);
+      const totals = results.map((result) => result.total);
+      if (totals.length) tell(attack.label + " · " + totals.join(", "));
+      return results;
+    },
+  };
   const fields = sheet.data.fields;
   const token = board?.tokens.find((t) => t.sheet === sheet.sheet_id);
   const piece = token?.position ? token.id : undefined;
@@ -192,50 +269,42 @@ export function TableSheet({
       );
     },
   };
-  return (
-    <div className="field-sheet">
-      {sheets.length > 1 && (
-        <label>
-          Personaggio
-          <select
-            value={sheet.sheet_id}
-            onChange={(e) => choose(e.target.value)}
-          >
-            {sheets.map((row) => (
-              <option key={row.sheet_id} value={row.sheet_id}>
-                {row.data.fields.Nome}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {sheet.readOnly && <p>Scheda di un compagno: la puoi solo leggere.</p>}
-      <SheetPreview
-        key={sheet.sheet_id}
-        {...sheet.data}
-        play={sheet.readOnly ? undefined : own}
-      />
-      {!sheet.readOnly && !fight?.round && (
-        <div className="piece-actions">
-          <button
-            disabled={busy}
-            onClick={() =>
-              write(shortRest(fields, className), "Riposo breve al tavolo")
-            }
-          >
-            Riposo breve
-          </button>
-          <button
-            disabled={busy}
-            onClick={() => {
-              if (confirm("Riposo lungo per " + fields.Nome + "?"))
-                void write(longRest(fields), "Riposo lungo al tavolo");
-            }}
-          >
-            Riposo lungo
-          </button>
-        </div>
-      )}
-    </div>
-  );
+  return {
+    sheet,
+    play: sheet.readOnly ? undefined : own,
+    head: sheet.readOnly ? (
+      <p>Scheda di un compagno: la puoi solo leggere.</p>
+    ) : (
+      <div className="board sheet-table">
+        <DiceBar table={table} dice={dice} />
+        {!fight?.round && (
+          <div className="piece-actions">
+            <IconButton
+              icon="camp"
+              label="Riposo breve"
+              disabled={busy}
+              onClick={() =>
+                write(shortRest(fields, className), "Riposo breve al tavolo")
+              }
+            />
+            <IconButton
+              icon="moon"
+              label="Riposo lungo"
+              disabled={busy}
+              onClick={(event) => {
+                // The question belongs to the window of the sheet.
+                const { defaultView } = event.currentTarget.ownerDocument;
+                if (
+                  defaultView?.confirm("Riposo lungo per " + fields.Nome + "?")
+                )
+                  void write(longRest(fields), "Riposo lungo al tavolo");
+              }}
+            />
+          </div>
+        )}
+        <output>{last}</output>
+        {message && <p role="alert">{message}</p>}
+      </div>
+    ),
+  };
 }

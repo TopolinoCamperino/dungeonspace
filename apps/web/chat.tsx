@@ -1,4 +1,5 @@
 import { Entry, show, styles, type Message } from "./rolls";
+import { IconButton } from "./board-icons";
 import { Relic } from "./relics";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -25,6 +26,8 @@ export function Chat({
   uid,
   pulse,
   actions,
+  away,
+  onNews,
 }: {
   db: SupabaseClient;
   cid: string;
@@ -35,6 +38,10 @@ export function Chat({
   pulse?: number;
   /** What a master can do with a roll. */
   actions?: (message: Message) => ReactNode;
+  /** Behind another panel: it still throws the dice, reading less often. */
+  away?: boolean;
+  /** How many messages have just arrived. */
+  onNews?: (count: number) => void;
 }) {
   const [active, toggle] = useState(embedded),
     [items, set] = useState<Message[]>(),
@@ -55,6 +62,8 @@ export function Chat({
     const known = seen.current;
     seen.current = new Set([...(known ?? []), ...items.map(key)]);
     if (!known) return;
+    const news = items.filter((m) => !known.has(key(m))).length;
+    if (news) onNews?.(news);
     const fresh = items
       .filter((m) => m.result && !known.has(key(m)))
       .sort((a, b) => a.sent.localeCompare(b.sent))
@@ -107,7 +116,7 @@ export function Chat({
   useEffect(() => {
     if (!active) return;
     let current = true;
-    const timer = setTimeout(() => reload((n) => n + 1), 3500);
+    const timer = setTimeout(() => reload((n) => n + 1), away ? 9000 : 3500);
     void db.rpc("messages", { cid }).then(({ data, error }) => {
       if (current) {
         set(Array.isArray(data) ? data : []);
@@ -118,7 +127,7 @@ export function Chat({
       current = false;
       clearTimeout(timer);
     };
-  }, [db, cid, active, version, pulse]);
+  }, [db, cid, active, version, pulse, away]);
   return (
     <details
       open={embedded}
@@ -171,7 +180,7 @@ export function Chat({
             Solo io e i master
           </label>
         </details>
-        <button disabled={busy}>Invia</button>
+        <IconButton type="submit" icon="send" label="Invia" disabled={busy} />
       </form>
       <div className="dice-tray" role="group" aria-label="Lancia un dado">
         {tray.map((sides) => (
