@@ -1,5 +1,4 @@
 import { useEffectEvent } from "react";
-import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import {
   names,
@@ -7,37 +6,20 @@ import {
   rows,
   gate,
   wall,
-  type Action as GameAction,
+  type Action,
   type Game,
   type Role,
 } from "../../packages/domain/game";
 import { draw } from "../../packages/renderer/scene";
-import { UserMenu } from "./user-menu";
 import "./style.css";
 
-type Action = GameAction | { type: "assign"; member: string };
 const localHeaders = () => ({
   Authorization: "Bearer " + location.hash.slice(1),
   "Content-Type": "application/json",
 });
-export type Remote = {
-  db: SupabaseClient;
-  cid: string;
-  user: User;
-  back: () => void;
-};
-export function Table({ remote }: { remote?: Remote }) {
-  const [players, setPlayers] = useState<string[]>([]);
-  const [pending, setPending] = useState(false);
-  const retry = useRef<null | {
-    action: Action;
-    revision: number;
-    request: string;
-  }>(null);
-  const refresh = useRef(() => {});
-  const [game, setGame] = useState<
-    Game & { online?: number; controller?: string }
-  >();
+/** The local demo: the campaigns play on the board. */
+export function Table() {
+  const [game, setGame] = useState<Game & { online?: number }>();
   const [role, setRole] = useState<Role>("player");
   const [live, setLive] = useState(false);
   const [flat, setFlat] = useState(!!location.hash);
@@ -47,85 +29,6 @@ export function Table({ remote }: { remote?: Remote }) {
   const [gpu, setGpu] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (remote) {
-      const { db, cid } = remote,
-        uid = remote.user.id;
-      let active = true,
-        seq = 0,
-        topic = "";
-      let channel: ReturnType<typeof db.channel> | undefined;
-      const sync = async () => {
-        const id = ++seq;
-        const { data: campaign, error } = await db
-          .from("campaigns")
-          .select("owner_id,channel_id")
-          .eq("id", cid)
-          .maybeSingle();
-        if (!active || id !== seq) return;
-        if (error) {
-          setLive(false);
-          warn("Connessione interrotta");
-          return;
-        }
-        if (!campaign) {
-          remote.back();
-          return;
-        }
-        if (topic !== campaign.channel_id) {
-          if (channel) void db.removeChannel(channel);
-          topic = campaign.channel_id;
-          channel = db
-            .channel("campaign:" + topic, { config: { private: true } })
-            .on("broadcast", { event: "changed" }, () => void sync())
-            .subscribe((status) => {
-              if (active && status === "SUBSCRIBED") void sync();
-            });
-        }
-        const [{ data: state, error: failure }, { data: members }] =
-          await Promise.all([
-            db.rpc("read_table", { cid }),
-            db
-              .from("memberships")
-              .select("user_id,role")
-              .eq("campaign_id", cid),
-          ]);
-        if (!active || id !== seq) return;
-        if (failure || !state || !members) {
-          setLive(false);
-          warn("Tavolo non disponibile");
-          return;
-        }
-        setPlayers(
-          members.filter((m) => m.role === "player").map((m) => m.user_id),
-        );
-        setRole(
-          campaign.owner_id === uid ||
-            members.some((m) => m.role === "dm" && m.user_id === uid)
-            ? "dm"
-            : "player",
-        );
-        setGame((old) => (old && old.revision >= state.revision ? old : state));
-        setLive(true);
-        warn((previous) =>
-          previous === "Connessione interrotta" ||
-          previous === "Tavolo non disponibile"
-            ? ""
-            : previous,
-        );
-      };
-      refresh.current = sync;
-      void sync();
-      const timer = setInterval(sync, 15000);
-      window.addEventListener("online", sync);
-      window.addEventListener("focus", sync);
-      return () => {
-        active = false;
-        clearInterval(timer);
-        window.removeEventListener("online", sync);
-        window.removeEventListener("focus", sync);
-        if (channel) void db.removeChannel(channel);
-      };
-    }
     const events = new EventSource("/table/events");
     events.onmessage = (e) => {
       setGame(JSON.parse(e.data));
@@ -141,44 +44,9 @@ export function Table({ remote }: { remote?: Remote }) {
     return () => events.close();
   }, []);
   const dm = role === "dm";
-  async function send(action: Action, again = false) {
+  async function send(action: Action) {
     if (!game || !live) return;
-    if (pending || (!again && retry.current)) return;
     warn("");
-    if (remote) {
-      const cmd = again
-        ? retry.current
-        : { action, revision: game.revision, request: crypto.randomUUID() };
-      if (!cmd) return;
-      setPending(true);
-      retry.current = cmd;
-      try {
-        const { error, data, status } = await remote.db.rpc("table_command", {
-          cid: remote.cid,
-          request: cmd.request,
-          expected: cmd.revision,
-          payload: cmd.action,
-        });
-        if (status === 0 || status >= 500) throw Error();
-        retry.current = null;
-        if (error)
-          warn(
-            status === 409
-              ? "Tavolo aggiornato. Riprova."
-              : status === 422
-                ? "Passaggio bloccato."
-                : "Azione non consentita.",
-          );
-        else
-          setGame((old) => (old && old.revision > data.revision ? old : data));
-      } catch {
-        warn("Conferma non ricevuta. Puoi riprovare.");
-      } finally {
-        setPending(false);
-        refresh.current();
-      }
-      return;
-    }
     try {
       const res = await fetch("/table/command", {
         method: "POST",
@@ -221,8 +89,6 @@ export function Table({ remote }: { remote?: Remote }) {
     return (
       <header>
         <p>{error || "Connessione al tavolo…"}</p>
-        {remote && <button onClick={remote.back}>Campagne</button>}
-        {remote && <UserMenu db={remote.db} user={remote.user} />}
       </header>
     );
   const t = game.tokens[game.turn];
@@ -231,16 +97,10 @@ export function Table({ remote }: { remote?: Remote }) {
       <header>
         <span className="sigil">◇</span>
         <h1>DungeonSpace</h1>
-        {remote && <button onClick={remote.back}>Campagne</button>}
         <span className="status">
-          {live
-            ? remote
-              ? "● Connesso"
-              : "●  " + game.online + " online"
-            : "Riconnessione…"}
+          {live ? "●  " + game.online + " online" : "Riconnessione…"}
         </span>
         <b>{dm ? "Master" : "Giocatore"}</b>
-        {remote && <UserMenu db={remote.db} user={remote.user} />}
       </header>
       <main>
         <section>
@@ -367,13 +227,7 @@ export function Table({ remote }: { remote?: Remote }) {
             <div className="pad">
               {["↑", "←", "↓", "→"].map((label, i) => (
                 <button
-                  disabled={
-                    !live ||
-                    pending ||
-                    (!dm &&
-                      (game.turn !== 0 ||
-                        (!!remote && game.controller !== remote.user.id)))
-                  }
+                  disabled={!live || (!dm && game.turn !== 0)}
                   key={label}
                   onClick={() =>
                     send({
@@ -387,15 +241,6 @@ export function Table({ remote }: { remote?: Remote }) {
                 </button>
               ))}
             </div>
-            {retry.current && !pending && (
-              <button
-                onClick={() =>
-                  retry.current && send(retry.current.action, true)
-                }
-              >
-                Riprova comando
-              </button>
-            )}
             <p role="status">
               {error ||
                 (!dm && game.turn === 1
@@ -417,31 +262,9 @@ export function Table({ remote }: { remote?: Remote }) {
                 >
                   Prossimo turno →
                 </button>
-                {remote ? (
-                  <label>
-                    Controllo di Lira
-                    <select
-                      disabled={pending}
-                      value={game.controller ?? ""}
-                      onChange={(e) =>
-                        send({ type: "assign", member: e.target.value })
-                      }
-                    >
-                      <option disabled value="">
-                        Assegna giocatore
-                      </option>
-                      {players.map((id) => (
-                        <option key={id} value={id}>
-                          {id}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <a href="/" target="_blank" rel="noopener">
-                    Apri vista giocatore ↗
-                  </a>
-                )}
+                <a href="/" target="_blank" rel="noopener">
+                  Apri vista giocatore ↗
+                </a>
                 <button
                   className="reset"
                   onClick={() =>

@@ -318,7 +318,7 @@ test("le mappe seguono i manuali della campagna e arrivano al tavolo", async ({
     .poll(() => calls.find(([name]) => name === "share_board")?.[1])
     .toMatchObject({ recipient: "lira", visible_zones: [0] });
 
-  await page.getByRole("button", { name: /^Mappa di campagna/ }).click();
+  await page.getByRole("button", { name: /^Vai al tavolo/ }).click();
   await expect(page.locator(".board-scroll image")).toHaveAttribute(
     "href",
     /^blob:/,
