@@ -147,7 +147,8 @@ export async function inspectParty({
       await expect(page.locator(".board-token")).toHaveCount(dm ? 3 : 2);
       if (!dm) {
         await button("Scheda").click();
-        const opening = page.waitForEvent("popup");
+        // On a phone the sheet opens over the table.
+        const opening = actor.mobile ? page : page.waitForEvent("popup");
         await page.locator(".roster button").first().click();
         const panel = (await opening).locator(".field-sheet");
         await panel.getByRole("tab", { name: "Magia" }).click();
