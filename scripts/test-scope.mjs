@@ -353,6 +353,8 @@ export async function verifyScope({
     master.getByRole("button", { name: "Inizia scontro" }),
   ).toBeVisible({ timeout: 12000 });
   await expect(scoutRow(master)).toContainText("7 · 6", wait);
+  // The last roll changes the table again: an earlier click is refused.
+  await expect(hero(master).locator("strong")).toHaveText("17", wait);
   await expect(
     master.getByRole("button", { name: "Inizia scontro" }),
   ).toBeEnabled(wait);
