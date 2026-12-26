@@ -31,6 +31,8 @@ import { Desk } from "./desk";
 import { Hall } from "./hall";
 import { Rooms, Selector, type Section } from "./home";
 import { Join } from "./join";
+import { CampaignManuals, NewCampaign } from "./manuals";
+import { LibraryMaps } from "./library-maps";
 import { UserMenu } from "./user-menu";
 import { Relic } from "./relics";
 import { places, View } from "./view";
@@ -425,6 +427,9 @@ function Lobby({
     }
   });
   const [creating, create] = useState(false);
+  // A new campaign waiting for its manuals.
+  const [naming, name] = useState("");
+  const [shelf, restock] = useState(0);
   const [section, turn] = useState<Section>("Campagne");
   const [moved, move] = useState(0);
   // An invitation waiting for its character.
@@ -733,14 +738,8 @@ function Lobby({
                       setMessage("Inserisci il nome della campagna.");
                       return;
                     }
-                    void perform(async () => {
-                      const { data, error } = await db.rpc("create_campaign", {
-                        title,
-                      });
-                      if (error || typeof data !== "string") throw error;
-                      choose(data);
-                      update((n) => n + 1);
-                    });
+                    setMessage("");
+                    name(title);
                   }}
                   onRedeem={async (code) => {
                     let entered: boolean | null = false;
@@ -790,6 +789,27 @@ function Lobby({
           }}
         />
       )}
+      {naming && (
+        <NewCampaign
+          title={naming}
+          close={() => name("")}
+          create={async (books) => {
+            try {
+              const { data, error } = await db.rpc("create_campaign", {
+                title: naming,
+                books,
+              });
+              if (error || typeof data !== "string") return false;
+              name("");
+              choose(data);
+              update((n) => n + 1);
+              return true;
+            } catch {
+              return false;
+            }
+          }}
+        />
+      )}
       {invitation && (
         <Join
           db={db}
@@ -826,7 +846,7 @@ function Lobby({
                   .filter((m) => m.campaign_id === c.id && m.role === "player")
                   .map((m) => m.user_id)}
               />
-              <Compendium db={db} cid={c.id} />
+              <Compendium key={"compendio" + shelf} db={db} cid={c.id} />
               <h3>Gruppo e sessioni</h3>
               <Chat db={db} cid={c.id} />
               <Journal
@@ -859,7 +879,10 @@ function Lobby({
                 dm={role === "owner" || role === "dm"}
               />
               {(role === "owner" || role === "dm") && (
-                <Maps db={db} cid={c.id} />
+                <>
+                  <LibraryMaps db={db} cid={c.id} version={shelf} />
+                  <Maps db={db} cid={c.id} />
+                </>
               )}
               <div className="demo-link">
                 <button onClick={() => open(c.id)}>
@@ -869,6 +892,13 @@ function Lobby({
                 </button>
               </div>
               {role !== "player" && <h3>Gestione e inviti</h3>}
+              {role !== "player" && (
+                <CampaignManuals
+                  db={db}
+                  cid={c.id}
+                  onChange={() => restock((n) => n + 1)}
+                />
+              )}
               {role === "owner" && (
                 <details>
                   <summary>

@@ -3,6 +3,7 @@ import { verifyIndex } from "../packages/domain/preview-index.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { digest } from "./srd-projection.mjs";
+import { mapIndex } from "./library-maps.mjs";
 
 export async function pack(index, file, resolveDetail) {
   const selected = new Map();
@@ -74,6 +75,9 @@ export async function pack(index, file, resolveDetail) {
     "dist/_routes.json",
     JSON.stringify({ version: 1, include: ["/catalog-data/*"], exclude: [] }),
   );
+  index.maps = mapIndex(openCopy().files, assets);
+  assert.equal(index.maps.length, 249);
+  assert.equal(index.maps.filter((map) => map.player).length, 235);
   index.mediaVersion = digest(Buffer.from(JSON.stringify(assets)));
   verifyIndex({ ...index, packs });
   writeFileSync("dist/catalog.json", JSON.stringify({ ...index, packs }));

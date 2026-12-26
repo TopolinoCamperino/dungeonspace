@@ -1,6 +1,8 @@
 import type { Source } from "../../packages/domain/guidance";
 import { sameEntry, type BookRef } from "../../packages/domain/sheet-library";
 import { verifyIndex } from "../../packages/domain/preview-index";
+import type { LibraryMap } from "../../packages/domain/library-map";
+import { included, type Books } from "../../packages/domain/manuals";
 import type { OptionRules } from "../../packages/domain/character-options";
 import type { Detail } from "./catalog-detail";
 import { groupResults } from "./catalog-groups";
@@ -37,6 +39,7 @@ type Catalog = {
   hashes: Record<string, string>;
   mediaVersion?: string;
   packs?: Record<string, string>;
+  maps?: LibraryMap[];
   rows: Row[];
 };
 let current: Promise<Catalog> | undefined;
@@ -56,6 +59,10 @@ function catalog() {
 
 export const hasLibrary =
   import.meta.env.MODE === "preview" || import.meta.env.VITE_LIBRARY === "r2";
+
+export async function libraryMaps() {
+  return (await catalog()).maps ?? [];
+}
 
 export async function sheetIndex() {
   const { rows, revision } = await catalog();
@@ -117,10 +124,13 @@ export async function searchCatalog(
     kind: string | null;
     query: string;
     page: number;
+    books?: Books;
   },
   download = false,
 ) {
-  const { rows, revision } = await catalog();
+  const { rows: all, revision } = await catalog();
+  const books = args.books ?? null;
+  const rows = books ? all.filter((r) => included(r.source, books)) : all;
   const query = args.query.toLowerCase();
   const found = rows.filter(
     (r) =>

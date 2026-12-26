@@ -365,7 +365,10 @@ test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
       });
     }
     if (url.pathname.endsWith("/create_campaign")) {
-      expect(request.postDataJSON()).toEqual({ title: "Le rovine" });
+      expect(request.postDataJSON()).toEqual({
+        title: "Le rovine",
+        books: ["XPHB", "XDMG", "XMM", "VEoR"],
+      });
       campaigns.push({ id: "ruins", name: "Le rovine", owner_id: owner });
       return route.fulfill({ json: "ruins" });
     }
@@ -385,7 +388,15 @@ test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
   await page.getByRole("button", { name: "Registrati" }).click();
   await page.getByRole("button", { name: "Nuova campagna" }).click();
   await page.getByLabel("Nome della campagna").fill(" Le rovine ");
-  await page.getByRole("button", { name: "Crea campagna" }).click();
+  await page.getByRole("button", { name: "Scegli i manuali" }).click();
+  const shelf = page.getByRole("dialog", { name: "Quali manuali porti con te?" });
+  await expect(shelf.getByLabel("Player’s Handbook")).toBeChecked();
+  await expect(shelf.getByLabel("Player’s Handbook")).toBeDisabled();
+  await expect(shelf.getByRole("checkbox", { checked: true })).toHaveCount(3);
+  await shelf.getByLabel("Vecna: Eve of Ruin").check();
+  await shelf.getByLabel("Dragon Delves").check();
+  await shelf.getByLabel("Dragon Delves").uncheck();
+  await shelf.getByRole("button", { name: "Crea campagna" }).click();
   await expect(page.locator("#scelta")).toHaveText("Le rovine");
   await expect(page.locator(".caption")).toContainText("Master");
   await expect(page.getByText("Gestisci campagna")).toBeVisible();

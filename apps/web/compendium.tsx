@@ -5,6 +5,8 @@ import { TokenPreview } from "./catalog-art";
 import { groupResults } from "./catalog-groups";
 import { reveal } from "./reveal";
 import { calm } from "./graphics";
+import { readBooks } from "./manuals";
+import { manuals } from "../../packages/domain/manuals";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import kinds from "../../packages/domain/catalog-kinds.json";
@@ -30,20 +32,6 @@ type Page = {
 };
 /** Without a campaign it reads the manuals alone. */
 type Props = { db: SupabaseClient; cid: string | null };
-const manuals: Record<string, string> = {
-  AU: "Arcana Unleashed",
-  RHW: "Ravenloft: The Horrors Within",
-  EFA: "Eberron: Forge of the Artificer",
-  FRHoF: "Forgotten Realms: Heroes of Faerûn",
-  FRAiF: "Forgotten Realms: Adventures in Faerûn",
-  AUD: "Arcana Unleashed: Deadfall",
-  DrDe: "Dragon Delves",
-  VEoR: "Vecna: Eve of Ruin",
-  IDRotF: "Icewind Dale: Rime of the Frostmaiden",
-  XPHB: "Player’s Handbook",
-  XDMG: "Dungeon Master’s Guide",
-  XMM: "Monster Manual",
-};
 const category = (id: string) =>
   Object.hasOwn(kinds, id) ? kinds[id as keyof typeof kinds] : id;
 // The ribbons that hang from the tome, for the categories used most.
@@ -139,6 +127,16 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
     );
   }, [result]);
   const { query, book: manual, kind, page } = filters;
+  // Inside a campaign the static manuals follow the choice of its master.
+  const chosen = useRef<ReturnType<typeof readBooks>>(undefined);
+  const search = async (whole = false) => {
+    if (cid && !chosen.current) {
+      chosen.current = readBooks(db, cid);
+      chosen.current.catch(() => (chosen.current = undefined));
+    }
+    const books = (await chosen.current) ?? null;
+    return searchCatalog({ ...args, books }, whole);
+  };
   const args = {
     cid,
     query: query.trim(),
@@ -159,7 +157,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       const { data, error } = local
-        ? await searchCatalog(args)
+        ? await search()
             .then((data) => ({ data, error: false }))
             .catch(() => ({ data: null, error: true }))
         : await db.rpc("compendium_page", args).abortSignal(controller.signal);
@@ -187,7 +185,7 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
     warn(false);
     try {
       const { data, error } = local
-        ? await searchCatalog(args, true)
+        ? await search(true)
             .then((data) => ({ data, error: false }))
             .catch(() => ({ data: null, error: true }))
         : await db
@@ -229,7 +227,11 @@ function Index({ db, cid, local }: Props & { local: boolean }) {
   return (
     <div className="catalog">
       {preview && (
-        <p>Manuali e avventure · Le schede usano questi stessi 12 volumi.</p>
+        <p>
+          {cid
+            ? "Manuali scelti per questa campagna. Le schede dei personaggi usano tutti i 12 volumi."
+            : "Manuali e avventure · Le schede usano questi stessi 12 volumi."}
+        </p>
       )}
       <div className="catalog-filters">
         <label>

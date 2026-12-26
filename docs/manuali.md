@@ -26,6 +26,10 @@ VITE_SUPABASE_URL=https://ds-test.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_p
 
 Il test e la pubblicazione verificano con lo stesso codice le rotte, il Worker, l’indice, gli hash dei pacchetti e degli archivi e gli intervalli delle singole risorse. Un errore interrompe il processo prima degli upload. Controllare 12 volumi, 4.849 voci, 30 pacchetti e 4.484 risorse. Aggiornare le attese in packages/domain/preview-index.ts solo dopo revisione delle fonti. La CI delle PR esegue la prova senza segreti di rilascio.
 
+## Indice delle mappe
+
+`scripts/library-maps.mjs` ricava dai testi l’elenco delle mappe e lo scrive in `catalog.json`: titolo, capitolo, versione giocatori, miniatura e griglia. Il rilascio si ferma se non trova 249 mappe e 235 versioni giocatori. Aggiornare le attese in `scripts/preview-r2.mjs` dopo la revisione delle fonti. Il database conserva solo i percorsi delle mappe preparate. Quando si aggiunge un volume, inserirlo anche in `packages/domain/manuals.ts`, da cui la creazione della campagna prende la scelta.
+
 ## Raccolta
 
 Ai tre manuali 2024 si aggiungono Arcana Unleashed, Ravenloft The Horrors Within, Eberron Forge of the Artificer, Heroes of Faerûn, Adventures in Faerûn, Deadfall, Dragon Delves (dieci avventure), Eve of Ruin e Rime of the Frostmaiden. Le schede ereditate incorporano solo i dati delle varianti richieste. I dati tecnici di Foundry sono esclusi. Le 4.484 risorse comprendono illustrazioni, mappe, miniature, segnalini, copertine e PDF. Il Worker usa intervalli di byte dei pacchetti R2 e consente solo percorsi indicizzati. Non abilitare la scrittura dal browser.
