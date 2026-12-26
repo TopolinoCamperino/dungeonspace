@@ -1,5 +1,4 @@
 import { Relic } from "./relics";
-import { reveal } from "./reveal";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 type Doc = {
@@ -114,11 +113,6 @@ function CampaignJournal({
         <Relic name="diario" />
         Diario e documenti
       </summary>
-      {embedded === undefined && (
-        <button type="button" onClick={() => reveal("chat")}>
-          Vai alla chat
-        </button>
-      )}
       {dm && (
         <label>
           Anteprima

@@ -855,6 +855,16 @@ begin
  insert into public.profiles(id,display_name) values(auth.uid(),name) on conflict(id) do update set display_name=excluded.display_name;
 end $$;
 
+-- Who shares a campaign reads the name of the others, and nothing more.
+create function ds_private.companion(other uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+ with seats as (select c.id,c.owner_id as person from public.campaigns c union all select campaign_id,user_id from public.memberships)
+ select exists(select from seats a join seats b using(id) where a.person=auth.uid() and b.person=other)
+$$;
+revoke all on function ds_private.companion from public,anon,authenticated;
+grant execute on function ds_private.companion to authenticated;
+create policy companion_profile on public.profiles for select to authenticated using (ds_private.companion(id));
+
 -- A finger on the map, seen by who is at the table and kept nowhere.
 create function public.board_ping(cid uuid,cx int,cy int) returns void
 language plpgsql security definer set search_path='' as $$
@@ -869,13 +879,13 @@ end $$;
 create function ds_private.signal_table() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
- perform realtime.send('{}'::jsonb,'changed','campaign:'||channel_id::text,true) from public.campaigns where id=new.campaign_id;
+ perform realtime.send('{}'::jsonb,'changed','campaign:'||channel_id::text,true) from public.campaigns where id=coalesce(new.campaign_id,old.campaign_id);
  return null;
 end $$;
 create trigger signal_board after insert or update on ds_private.published for each row execute function ds_private.signal_table();
 create trigger signal_chat after insert or update on ds_private.messages for each row execute function ds_private.signal_table();
 create trigger signal_sheet after insert on ds_private.sheets for each row when (new.campaign_id is not null) execute function ds_private.signal_table();
-create trigger signal_loot after insert or update on ds_private.loot for each row execute function ds_private.signal_table();
+create trigger signal_loot after insert or update or delete on ds_private.loot for each row execute function ds_private.signal_table();
 
 revoke all on function ds_private.whole,ds_private.fighters,ds_private.tokens,ds_private.wall_on_way,ds_private.standing,
  ds_private.die,ds_private.throw_dice,ds_private.tell,ds_private.mark,ds_private.strike,ds_private.advance,ds_private.signal_table

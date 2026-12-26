@@ -181,6 +181,13 @@ begin
  begin perform public.set_name('a@b.it');raise exception 'address';exception when invalid_parameter_value then null;end;
  if (select name from public.table_people(cid) x where x.id=p)<>'Mara Rossi' or not (select online from public.table_people(cid) x where x.id=p)
   or (select online from public.table_people(cid) x where x.id=other) then raise exception 'people';end if;
+ perform set_config('request.jwt.claim.sub',other::text,true);
+ set local role authenticated;
+ if not exists(select from public.profiles where id=p and display_name='Mara Rossi') then raise exception 'companion name';end if;
+ perform set_config('request.jwt.claim.sub',stranger::text,true);
+ if exists(select from public.profiles where id=p) then raise exception 'name outside';end if;
+ reset role;
+ perform set_config('request.jwt.claim.sub',p::text,true);
  perform public.board_ping(cid,1,1);
  perform set_config('request.jwt.claim.sub',stranger::text,true);
  begin perform public.table_people(cid);raise exception 'people outside';exception when insufficient_privilege then null;end;

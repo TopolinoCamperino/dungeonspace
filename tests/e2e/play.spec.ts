@@ -48,16 +48,20 @@ test("la pedina trascinata cammina attorno al muro e la porta si apre dalla mapp
           result: { dice: [20], bonus: 0, total: 20 },
         })),
       });
+    if (url.endsWith("/board_walk")) {
+      const { way } = route.request().postDataJSON();
+      version++;
+      for (const step of way.slice(1)) steps.push(String(step));
+      const [x, y] = way.at(-1);
+      at = { x, y };
+      return route.fulfill({ json: way.length - 1 });
+    }
     if (url.endsWith("/board_action")) {
       const d = route.request().postDataJSON();
       if (d.expected !== String(version))
         return route.fulfill({ status: 409, json: { code: "PT409" } });
       version++;
       if (d.action === "door") opened = [d.door];
-      else {
-        at = { x: d.cx, y: d.cy };
-        steps.push(d.cx + "," + d.cy);
-      }
       return route.fulfill({ status: 204 });
     }
     if (!url.endsWith("/read_board")) return route.fulfill({ json: [] });
@@ -182,11 +186,11 @@ test("le porte si aprono da tastiera e sul banco resta aperto un solo capitolo",
   await expect(page.locator("#scelta")).toHaveText("Bosco");
   const chapter = (name: string) =>
     page.locator(".desk > details > summary").filter({ hasText: name });
-  await chapter("Chat e dadi").click();
-  await expect(page.locator("#chat")).toHaveJSProperty("open", true);
+  await chapter("Diario e documenti").click();
+  await expect(page.locator("#diario")).toHaveJSProperty("open", true);
   await chapter("Compendio").click();
   await expect(page.locator("#catalogo")).toHaveJSProperty("open", true);
-  await expect(page.locator("#chat")).toHaveJSProperty("open", false);
+  await expect(page.locator("#diario")).toHaveJSProperty("open", false);
   await chapter("Compendio").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".desk > details[open]")).toHaveCount(0);

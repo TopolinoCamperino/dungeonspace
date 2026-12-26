@@ -1,6 +1,5 @@
 import { Entry, show, styles, type Message } from "./rolls";
 import { Relic } from "./relics";
-import { reveal } from "./reveal";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 const tray = [4, 6, 8, 10, 12, 20, 100];
@@ -29,14 +28,15 @@ export function Chat({
 }: {
   db: SupabaseClient;
   cid: string;
-  embedded?: boolean;
+  /** On screen. While hidden it does not read. */
+  embedded: boolean;
   uid?: string;
   /** Reads again as soon as the table changes. */
   pulse?: number;
   /** What a master can do with a roll. */
   actions?: (message: Message) => ReactNode;
 }) {
-  const [active, toggle] = useState(!!embedded),
+  const [active, toggle] = useState(embedded),
     [items, set] = useState<Message[]>(),
     [version, reload] = useState(0),
     [busy, wait] = useState(false),
@@ -107,10 +107,7 @@ export function Chat({
   useEffect(() => {
     if (!active) return;
     let current = true;
-    const timer = setTimeout(
-      () => reload((n) => n + 1),
-      embedded ? 3500 : 10000,
-    );
+    const timer = setTimeout(() => reload((n) => n + 1), 3500);
     void db.rpc("messages", { cid }).then(({ data, error }) => {
       if (current) {
         set(Array.isArray(data) ? data : []);
@@ -121,7 +118,7 @@ export function Chat({
       current = false;
       clearTimeout(timer);
     };
-  }, [db, cid, active, version, embedded, pulse]);
+  }, [db, cid, active, version, pulse]);
   return (
     <details
       open={embedded}
@@ -137,11 +134,6 @@ export function Chat({
         <Relic name="chat" />
         Chat e dadi
       </summary>
-      {embedded === undefined && (
-        <button type="button" onClick={() => reveal("schede")}>
-          Torna alle schede
-        </button>
-      )}
       <form
         className="chat-form"
         ref={form}
@@ -162,7 +154,7 @@ export function Chat({
             disabled={busy}
           />
         </label>
-        <details className="roll-options" open={embedded ? undefined : true}>
+        <details className="roll-options">
           <summary>Opzioni di tiro e visibilità</summary>
           <label>
             Modalità · vantaggio solo su 1d20

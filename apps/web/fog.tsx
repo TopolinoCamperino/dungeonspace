@@ -9,11 +9,13 @@ export function Fog({
   cid,
   dm,
   players,
+  names,
 }: {
   db: SupabaseClient;
   cid: string;
   dm: boolean;
   players: string[];
+  names: Record<string, string>;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [active, toggle] = useState(false),
@@ -137,7 +139,9 @@ export function Fog({
             <select value={recipient} onChange={(e) => select(e.target.value)}>
               <option value="">Seleziona</option>
               {players.map((p) => (
-                <option key={p}>{p}</option>
+                <option key={p} value={p}>
+                  {names[p] ?? p}
+                </option>
               ))}
             </select>
           </label>

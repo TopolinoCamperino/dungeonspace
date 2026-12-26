@@ -151,37 +151,6 @@ const drawings: Record<string, ReactNode> = {
       <path className="line" d={strokes(94, 49, 9, [4.2, 0], [0, -9])} />
     </>
   ),
-  // The pieces of the scenes.
-  pedine: (
-    <>
-      {[
-        [58, 12, 0.86],
-        [160, 12, 0.86],
-        [110, 0, 1.08],
-      ].map(([x, y, size], i) => (
-        <g key={i} transform={`translate(${x} ${y}) scale(${size})`}>
-          <g className={"pawn pawn-" + i}>
-            <path
-              className="body"
-              d="M-30 138q-2-14 12-18q10-28 8-46q-16-2-16-8q4-6 14-7q-10-8-10-20q2-20 22-26q20 6 22 26q0 12-10 20q10 1 14 7q0 6-16 8q-2 18 8 46q14 4 12 18Z"
-            />
-            <path
-              className="line"
-              d={
-                strokes(10, 80, 9, [1.4, 4.6], [-12, 3]) +
-                strokes(6, 22, 7, [2, 4], [-8, 2])
-              }
-            />
-            <path className="light" d="M-18 120q18 6 36 0M-12 62q12 5 24 0" />
-            <path
-              className={i === 2 ? "gold" : "ink"}
-              d="M0 26l5 9l-5 9l-5-9Z"
-            />
-          </g>
-        </g>
-      ))}
-    </>
-  ),
   // The master's private maps.
   mappe: (
     <>

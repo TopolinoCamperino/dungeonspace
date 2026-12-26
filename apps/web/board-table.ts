@@ -229,8 +229,10 @@ export function useTable(db: SupabaseClient, cid: string) {
     }
     void read();
     const timer = setInterval(read, 20000);
+    window.addEventListener("focus", read);
     return () => {
       active = false;
+      window.removeEventListener("focus", read);
       clearInterval(timer);
     };
   }, [db, cid]);

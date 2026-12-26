@@ -66,7 +66,7 @@ export function Board({
   const table: Table = { ...live, db, cid, uid, dm };
   const dice = useDice(table);
   const sittings = useSittings(table);
-  const { sheets, failed: unread } = useSheets(table);
+  const { sheets, failed: unread, reload } = useSheets(table);
   const [selected, pick] = useState("");
   const [sheet, choose] = useState("");
   const [zoom, scale] = useState(1);
@@ -797,7 +797,10 @@ export function Board({
               <button
                 key={label}
                 aria-pressed={label === tab}
-                onClick={() => show(label)}
+                onClick={() => {
+                  show(label);
+                  if (label === "Scheda") reload();
+                }}
               >
                 {label}
               </button>

@@ -151,7 +151,6 @@
 .relic .die,
 .relic .quill,
 .relic .glass,
-.relic .pawn,
 .relic .roll,
 .relic .sheet-map,
 .relic .flap,
@@ -241,15 +240,6 @@
   .letter {
     transform: translateY(-30px);
   }
-  .pawn-0 {
-    transform: translateY(-9px) rotate(-6deg);
-  }
-  .pawn-1 {
-    transform: translateY(-15px) rotate(6deg);
-  }
-  .pawn-2 {
-    transform: translateY(-22px);
-  }
 }
 
 /* Un capitolo aperto occupa il banco, gli altri oggetti si fanno da parte. */
@@ -270,10 +260,7 @@
   font: 18px/1.1 var(--testo);
   color: #c9bbd8;
 }
-.desk:has(> details[open])
-  > details:not([open])
-  :is(summary, button)
-  > .relic {
+.desk:has(> details[open]) > details:not([open]) :is(summary, button) > .relic {
   width: 58px;
   flex: none;
 }
@@ -376,7 +363,7 @@
 /* Si scrive a sinistra, si legge a destra. */
 .atlas
   .desk
-  > details:has(> summary :is(.relic-chat, .relic-diario, .relic-sessioni))
+  > details:has(> summary :is(.relic-diario, .relic-sessioni))
   > button {
   display: block;
   width: fit-content;
@@ -390,7 +377,6 @@
 .atlas .desk input[type="checkbox"] {
   accent-color: var(--lichen);
 }
-.atlas .desk > details .chat-log section,
 .atlas
   .desk
   > details:has(> summary :is(.relic-diario, .relic-sessioni))
@@ -404,21 +390,11 @@
     repeating-linear-gradient(1deg, transparent 0 5px, #2a213666 5px 6px),
     #1d1728;
 }
-.desk .chat-log p {
-  margin: 4px 0;
-  color: var(--paper);
-}
-.atlas .desk .chat-log strong {
-  color: #ffd98a;
-  font: 38px/1 var(--titolo);
-  vertical-align: -5px;
-}
 @media (min-width: 1100px) {
   .atlas
     .desk
     > details:has(> summary :is(.relic-diario, .relic-sessioni))
-    > form,
-  .atlas .desk > details > :is(.chat-form, .dice-tray) {
+    > form {
     float: left;
     clear: left;
     width: 40%;
@@ -426,31 +402,20 @@
   }
   .atlas
     .desk
-    > details:has(> summary :is(.relic-diario, .relic-sessioni, .relic-chat))
-    > :is(form, .dice-tray)
-    ~ :is(section, p, .chat-log) {
+    > details:has(> summary :is(.relic-diario, .relic-sessioni))
+    > form
+    ~ :is(section, p) {
     margin-left: 45%;
-  }
-  .atlas .desk .chat-log {
-    max-height: 66vh;
-    overflow: auto;
-    scrollbar-color: #4a3c5e transparent;
-  }
-  .atlas .desk .dice-tray svg {
-    width: 46px;
-    height: 46px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .atlas .desk > details .chat-log section,
   .atlas .desk > details > section {
     animation: lay 460ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     transition:
       transform 260ms,
       border-color 260ms;
   }
-  .atlas .desk > details > section:hover,
-  .atlas .desk > details .chat-log section:hover {
+  .atlas .desk > details > section:hover {
     transform: translateX(6px);
     border-color: var(--lichen);
   }
