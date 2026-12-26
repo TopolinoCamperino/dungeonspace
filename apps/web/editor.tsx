@@ -4,6 +4,7 @@ import {
   type MoveTarget,
 } from "../../packages/domain/registration";
 import { ImportPlan } from "./import-plan";
+import { openScene } from "./scenes";
 import { lazy, Suspense } from "react";
 const Preview = lazy(async () => ({
   default: (await import("./preview")).Preview,
@@ -31,13 +32,17 @@ export type Plan = { step: number; edges: Edge[] };
 export function Editor({
   cid,
   mid,
+  title,
   db,
   src,
+  onScene,
 }: {
   cid: string;
   mid: string;
+  title: string;
   db: SupabaseClient;
   src: string;
+  onScene?: () => void;
 }) {
   const [size, resize] = useState<Point>(),
     [past, undo] = useState<Plan[]>([]),
@@ -52,6 +57,23 @@ export function Editor({
     [busy, wait] = useState(false);
   const [three, view] = useState(false);
   const [snapshot, saved] = useState<Plan>();
+  const [scenes, list] = useState<{ id: string; title: string }[]>([]);
+  const [target, aim] = useState("");
+  const [changed, refresh] = useState(0);
+  useEffect(() => {
+    let current = true;
+    void db.rpc("scenes", { cid }).then(({ data }) => {
+      if (current)
+        list(
+          (
+            (data ?? []) as { id: string; title: string; map_id: string }[]
+          ).filter((scene) => scene.map_id === mid),
+        );
+    });
+    return () => {
+      current = false;
+    };
+  }, [db, cid, mid, changed]);
   const edge = plan.edges[index];
   const [moving, move] = useState<MoveTarget>();
   const [invalidMove, rejectMove] = useState(false);
@@ -82,6 +104,52 @@ export function Editor({
     redo([]);
     set(next);
     warn("Modifiche da salvare");
+  }
+  /** The revision saved, or undefined when the draft was refused. */
+  async function save() {
+    const { data, error } = await db.rpc("save_plan", {
+      cid,
+      mid,
+      expected: revision,
+      plan,
+    });
+    if (error) {
+      warn("Controlla la geometria e la versione della bozza.");
+      return;
+    }
+    rev(data);
+    saved(plan);
+    warn("Bozza salvata · v" + data);
+    return data as number;
+  }
+  async function stage(name: string, open: boolean) {
+    const version = snapshot === plan && revision ? revision : await save();
+    if (!version) return;
+    let sid = target;
+    const { data, error } = target
+      ? await db.rpc("update_scene", { cid, sid, version })
+      : await db.rpc("add_scene", { cid, mid, heading: name, version });
+    if (error) {
+      warn(
+        error.code === "PT409"
+          ? "Concludi lo scontro prima di cambiare la griglia della scena."
+          : error.code === "PT422"
+            ? "Hai raggiunto il limite di 200 scene."
+            : "Scena non preparata. Una mappa del vecchio archivio ha bisogno della versione giocatori: caricala di nuovo.",
+      );
+      return;
+    }
+    if (!target) sid = data;
+    refresh((n) => n + 1);
+    onScene?.();
+    aim(sid);
+    if (!open) {
+      warn(target ? "Scena aggiornata." : "Scena pronta: la trovi in Scene.");
+      return;
+    }
+    const problem = await openScene(db, cid, sid);
+    warn(problem ?? "Scena al tavolo.");
+    if (!problem) onScene?.();
   }
   function update(change: Partial<Edge>) {
     apply({
@@ -175,7 +243,9 @@ export function Editor({
       {moving && (
         <>
           {invalidMove && (
-            <p role="alert">Mantieni entrambi gli estremi sulla mappa e separati.</p>
+            <p role="alert">
+              Mantieni entrambi gli estremi sulla mappa e separati.
+            </p>
           )}
           <button onClick={() => move(undefined)}>Annulla spostamento</button>
         </>
@@ -414,19 +484,7 @@ export function Editor({
         onClick={async () => {
           wait(true);
           try {
-            const { data, error } = await db.rpc("save_plan", {
-              cid,
-              mid,
-              expected: revision,
-              plan,
-            });
-            if (error)
-              warn("Controlla la geometria e la versione della bozza.");
-            else {
-              rev(data);
-              saved(plan);
-              warn("Bozza salvata · v" + data);
-            }
+            await save();
           } finally {
             wait(false);
           }
@@ -450,58 +508,89 @@ export function Editor({
           <Preview src={src} plan={plan} />
         </Suspense>
       )}
-      {revision !== undefined && revision > 0 && (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const version = Number(
-              new FormData(e.currentTarget).get("version"),
-            );
-            if (
-              !confirm(
-                "Pubblicare la revisione salvata " +
-                  version +
-                  "? Verifica la variante giocatori. La nuova scena azzera posizioni, aperture e viste condivise. Le schede restano disponibili.",
-              )
-            )
-              return;
-            wait(true);
-            try {
-              const current = await db.rpc("scene_version", { cid });
-              if (current.error) {
-                warn("Versione non disponibile.");
-                return;
-              }
-              const { error } = await db.rpc("publish_plan", {
+      {revision !== undefined && revision > 1 && (
+        <details>
+          <summary>Riprendi una versione salvata</summary>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const version = Number(
+                new FormData(e.currentTarget).get("version"),
+              );
+              const { data } = await db.rpc("plan_version", {
                 cid,
                 mid,
                 version,
-                expected: current.data?.[0]?.generation ?? 0,
               });
-              warn(
-                error
-                  ? "Pubblicazione rifiutata. Verifica variante e revisione."
-                  : "Revisione pubblicata · v" + version,
-              );
+              if (!data) return warn("Versione non disponibile.");
+              pick(-1);
+              mark(undefined);
+              apply(data);
+              warn("Versione " + version + " ripresa: salvala per usarla.");
+            }}
+          >
+            <label>
+              Versione, da 1 a {revision}
+              <input
+                type="number"
+                name="version"
+                min={1}
+                max={revision}
+                required
+                defaultValue={revision - 1}
+                key={revision}
+              />
+            </label>
+            <button disabled={busy}>Riprendi</button>
+          </form>
+        </details>
+      )}
+      {revision !== undefined && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            wait(true);
+            try {
+              await stage(String(data.get("scene") ?? ""), data.has("open"));
+            } catch {
+              warn("Scena non preparata. Controlla la connessione.");
             } finally {
               wait(false);
             }
           }}
         >
+          <h4>Porta la mappa in una scena</h4>
+          {scenes.length > 0 && (
+            <label>
+              Scena
+              <select value={target} onChange={(e) => aim(e.target.value)}>
+                <option value="">Nuova scena</option>
+                {scenes.map((scene) => (
+                  <option key={scene.id} value={scene.id}>
+                    Aggiorna «{scene.title}»
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!target && (
+            <label>
+              Nome della scena
+              <input
+                name="scene"
+                required
+                maxLength={80}
+                defaultValue={title.slice(0, 80)}
+              />
+            </label>
+          )}
           <label>
-            Revisione salvata da pubblicare o ripristinare
-            <input
-              key={revision}
-              type="number"
-              name="version"
-              min={1}
-              max={revision}
-              required
-              defaultValue={revision}
-            />
+            <input type="checkbox" name="open" />
+            Mostrala subito al tavolo
           </label>
-          <button disabled={busy || snapshot !== plan}>
-            Pubblica revisione
+          <button disabled={busy}>
+            {target ? "Aggiorna la scena" : "Prepara la scena"}
           </button>
         </form>
       )}

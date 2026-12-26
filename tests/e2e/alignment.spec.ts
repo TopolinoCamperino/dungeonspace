@@ -18,17 +18,36 @@ async function verifyAlignment(page: Page, affine: boolean) {
       }),
     ),
   );
+  // WebKit does not show the body of a Blob to the test: read it in the page.
+  await page.addInitScript(() => {
+    const send = window.fetch;
+    window.fetch = async (input, init) => {
+      if (init?.body instanceof Blob && String(input).endsWith("/player")) {
+        const bytes = new Uint8Array(await init.body.arrayBuffer());
+        document.documentElement.dataset.stored = btoa(
+          Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""),
+        );
+      }
+      return send(input, init);
+    };
+  });
   await page.route("https://ds-test.supabase.co/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     return route.fulfill({
       json: path.endsWith("campaigns")
         ? [{ id: "room", name: "Sala", owner_id: "dm" }]
-        : [],
+        : path.endsWith("add_campaign_map")
+          ? "m1"
+          : [],
     });
   });
+  await page.route("**/campaign-maps/**", (route) =>
+    route.fulfill({ status: 204 }),
+  );
   await page.goto("/access");
   await page.locator(".adventures button").first().click();
-  await page.getByText("Mappe private · master", { exact: true }).click();
+  await page.getByText("Mappe", { exact: true }).click();
+  await page.getByRole("button", { name: "Le tue", exact: true }).click();
   const form = page
     .locator("form")
     .filter({ has: page.locator('[name="original"]') });
@@ -52,7 +71,7 @@ async function verifyAlignment(page: Page, affine: boolean) {
       buffer: Buffer.from(images[i], "base64"),
     });
   }
-  await form.getByText("Allinea la variante all’originale").click();
+  await form.getByText("Allinea la versione giocatori").click();
   await form.getByText("Allinea con punti comuni").click();
   const original = form.getByLabel("Originale", { exact: true }),
     variant = form.getByLabel("Variante", { exact: true });
@@ -98,17 +117,19 @@ async function verifyAlignment(page: Page, affine: boolean) {
   }
   await form.getByRole("slider").press("End");
   await form.getByLabel(/Confermo l’allineamento/).check();
-  await form.getByLabel(/Confermo i diritti/).check();
+  await form.getByLabel(/Posso usare questa mappa/).check();
   await form.locator('[name="title"]').fill("Sala");
   await form.locator('[name="rights"]').fill("Fixture");
   const pending = page.waitForRequest(
-    (r) => r.method() === "POST" && r.url().endsWith("/save_map"),
+    (r) =>
+      r.method() === "PUT" && r.url().endsWith("/campaign-maps/room/m1/player"),
   );
-  await form.getByText("Salva mappa privata").click();
-  const { player_png } = (await pending).postDataJSON();
+  await form.getByRole("button", { name: "Carica la mappa" }).click();
+  await pending;
+  const stored = (await page.locator("html").getAttribute("data-stored"))!;
   const pixels = await page.evaluate(async (png) => {
     const img = new Image();
-    img.src = "data:image/png;base64," + png;
+    img.src = "data:;base64," + png;
     await img.decode();
     const c = document.createElement("canvas");
     c.width = c.height = 400;
@@ -120,14 +141,14 @@ async function verifyAlignment(page: Page, affine: boolean) {
       ...ctx.getImageData(200, 100, 1, 1).data,
       ...ctx.getImageData(200, 170, 1, 1).data,
     ];
-  }, player_png);
+  }, stored);
   const covered = [16, 22, 30, 255],
     player = [0, 255, 0, 255];
-  expect(pixels).toEqual([
-    400,
-    ...covered,
-    ...player,
-    ...(affine ? covered : player),
-  ]);
-  await expect(form.getByText("Allinea con punti comuni")).toBeVisible();
+  expect(pixels[0]).toBe(400);
+  // The picture is compressed: colours may move a little.
+  [...covered, ...player, ...(affine ? covered : player)].forEach((value, i) =>
+    expect(Math.abs(pixels[i + 1] - value)).toBeLessThan(12),
+  );
+  // The form is ready for the next map.
+  await expect(form.locator('[name="title"]')).toHaveValue("");
 }

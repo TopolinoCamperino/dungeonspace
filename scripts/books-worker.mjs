@@ -1,7 +1,113 @@
+const limits = {
+  dm: 8 * 1024 ** 2,
+  player: 8 * 1024 ** 2,
+  thumb: 256 * 1024,
+  tiles: 16 * 1024 ** 2,
+};
+const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+const mapPath = new RegExp(
+  "^/campaign-maps/(" + uuid + ")/(" + uuid + ")/(dm|player|thumb|tiles)$",
+);
+const stored = (cid, mid, part) => ["campaign", cid, mid, part].join("/");
+
+/** The type written in the first bytes. Nothing else is stored as an image. */
+function imageType(bytes) {
+  const text = (from, to) => String.fromCharCode(...bytes.subarray(from, to));
+  if (text(0, 4) === "RIFF" && text(8, 12) === "WEBP") return "image/webp";
+  if (text(0, 3) === "\xff\xd8\xff") return "image/jpeg";
+  if (text(0, 8) === "\x89PNG\r\n\x1a\n") return "image/png";
+  return null;
+}
+
+/**
+ * The maps of the masters, in the same private bucket. The database decides
+ * who can read or write each one, with the session of who is asking.
+ */
+async function campaignMaps(request, env, { url, key }, send) {
+  const answer = (status, body = null, headers = {}) =>
+    new Response(body, {
+      status,
+      headers: {
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        ...headers,
+      },
+    });
+  const { pathname } = new URL(request.url);
+  const clean = pathname === "/campaign-maps/clean";
+  const found = pathname.match(mapPath);
+  if (!clean && !found) return answer(404);
+  if (!(clean ? ["POST"] : ["GET", "PUT"]).includes(request.method))
+    return answer(405);
+  const authorization = request.headers.get("Authorization");
+  if (!authorization?.startsWith("Bearer ")) return answer(401);
+  async function ask(name, body) {
+    const res = await send(url + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers: {
+        apikey: key,
+        authorization,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw res.status === 401 ? 401 : 503;
+    return res.status === 204 ? null : res.json();
+  }
+  try {
+    if (clean) {
+      const rows = await ask("discarded_maps", {});
+      if (rows.length) {
+        await env.BOOKS.delete(
+          rows.flatMap((row) =>
+            Object.keys(limits).map((part) =>
+              stored(row.campaign_id, row.map_id, part),
+            ),
+          ),
+        );
+        await ask("forget_maps", { ids: rows.map((row) => row.map_id) });
+      }
+      return answer(204);
+    }
+    const [, cid, mid, part] = found;
+    const writing = request.method === "PUT";
+    if (writing && Number(request.headers.get("Content-Length")) > limits[part])
+      return answer(413);
+    if (
+      (await ask("campaign_map_access", { cid, mid, part, writing })) !== true
+    )
+      return answer(writing ? 403 : 404);
+    if (!writing) {
+      const data = await env.BOOKS.get(stored(cid, mid, part));
+      return data
+        ? answer(200, data.body, {
+            "Content-Type":
+              data.httpMetadata?.contentType ?? "application/octet-stream",
+          })
+        : answer(404);
+    }
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.length > limits[part]) return answer(413);
+    const contentType =
+      part === "tiles" ? "application/octet-stream" : imageType(bytes);
+    if (!bytes.length || !contentType) return answer(415);
+    await env.BOOKS.put(stored(cid, mid, part), bytes, {
+      httpMetadata: { contentType },
+    });
+    return answer(204);
+  } catch (error) {
+    return answer(error === 401 ? 401 : 503);
+  }
+}
+
 export function books({ url, key, ids, assets = {} }, requestUser = fetch) {
   return {
     async fetch(request, env) {
       const path = new URL(request.url).pathname;
+      if (path.startsWith("/campaign-maps/"))
+        return campaignMaps(request, env, { url, key }, requestUser);
       if (!path.startsWith("/catalog-data/")) return env.ASSETS.fetch(request);
       const hash = path.slice("/catalog-data/".length);
       const fail = (status) =>

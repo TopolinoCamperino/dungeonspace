@@ -20,10 +20,57 @@ export type Frame = {
   height: number;
 };
 /** A map prepared for the table. Both images stay in the library. */
-export type Prepared = Frame & { dm: string; player: string };
+export type Prepared = Frame & { dm: string; player: string; thumb?: string };
+/** A map prepared for the table, as the database lists it. */
+export type MapRow = { id: string; title: string; library: Prepared };
+/** Maps of the master have their own place in the bucket. */
+export const uploaded = (row: MapRow) => row.library.dm.startsWith("campaign/");
 
 const side = 4096,
   area = 8388608;
+
+/** The size at which a picture is kept: as large as the table can show it. */
+export function reduced(width: number, height: number) {
+  const ratio = Math.min(
+    1,
+    side / width,
+    side / height,
+    Math.sqrt(area / (width * height)),
+  );
+  return {
+    width: Math.max(1, Math.floor(width * ratio)),
+    height: Math.max(1, Math.floor(height * ratio)),
+  };
+}
+
+/** Battle maps often say their squares in the name, like "Crypt 30x20". */
+export function guessSquares(name: string, width: number, height: number) {
+  for (const [, across, down] of name.matchAll(
+    /(?<!\d)(\d{1,3})\s*[x×]\s*(\d{1,3})(?!\d)/gi,
+  )) {
+    const [a, b] = [Number(across), Number(down)];
+    if (
+      a > 1 &&
+      a <= 200 &&
+      width / a >= 10 &&
+      b > 1 &&
+      Math.abs((width / height) * (b / a) - 1) < 0.03
+    )
+      return a;
+  }
+}
+
+/** Squares counted by eye: how many across, and where the first one starts. */
+export function squares(
+  width: number,
+  height: number,
+  across: number,
+  left: number,
+  top: number,
+) {
+  const size = width / across;
+  return frame(width, height, [size, left * size, top * size]);
+}
 
 /** The table counts squares from the corner: cut what comes before the first. */
 export function frame(

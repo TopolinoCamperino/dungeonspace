@@ -1,0 +1,295 @@
+import { useEffect, useRef, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { squares, type MapRow } from "../../packages/domain/library-map";
+import { Editor, type Plan } from "./editor";
+import { picture } from "./library-picture";
+import { Relic } from "./relics";
+import { loadArtwork } from "./static-catalog";
+
+/** Null when the image cannot be read. Those made here are freed on leaving. */
+export function useImage(
+  load: (() => Promise<string>) | undefined,
+  key: string,
+  own = true,
+) {
+  const [src, set] = useState<string | null>();
+  useEffect(() => {
+    if (!load) return;
+    let active = true,
+      made: string | undefined;
+    set(undefined);
+    load()
+      .then((url) => {
+        if (active) set((made = url));
+        else if (own) URL.revokeObjectURL(url);
+      })
+      .catch(() => active && set(null));
+    return () => {
+      active = false;
+      if (own && made) URL.revokeObjectURL(made);
+    };
+    // The key names the image that the function loads.
+  }, [key]);
+  return src;
+}
+export const original = (path: string) => async () =>
+  URL.createObjectURL(
+    new Blob([await loadArtwork(path)], { type: "image/webp" }),
+  );
+
+export function Thumb({ path }: { path?: string }) {
+  const place = useRef<HTMLSpanElement>(null);
+  const [near, come] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      come(true);
+      observer.disconnect();
+    });
+    if (place.current) observer.observe(place.current);
+    return () => observer.disconnect();
+  }, []);
+  const src = useImage(
+    near && path ? original(path) : undefined,
+    near ? (path ?? "") : "",
+  );
+  return (
+    <span ref={place} className="map-thumb" aria-hidden="true">
+      {src ? <img src={src} alt="" /> : <Relic name="mappe" />}
+    </span>
+  );
+}
+
+/** One picture as it is, to look at. */
+export function Picture({ path, label }: { path: string; label: string }) {
+  const src = useImage(original(path), path);
+  if (src === undefined) return <p role="status">Caricamento della mappa…</p>;
+  if (src === null)
+    return <p role="alert">Mappa non disponibile. Riaprila per riprovare.</p>;
+  return (
+    <a href={src} target="_blank" rel="noopener noreferrer">
+      <img alt={label} src={src} />
+    </a>
+  );
+}
+
+/** Lays the squares of the table over those drawn on the map. */
+function Grid({
+  row,
+  step,
+  cid,
+  db,
+  done,
+}: {
+  row: MapRow;
+  step: number;
+  cid: string;
+  db: SupabaseClient;
+  done: () => void;
+}) {
+  const { x, y, w, width } = row.library;
+  const side = (step * w) / width;
+  const src = useImage(original(row.library.dm), row.library.dm);
+  const [size, measure] = useState<{ w: number; h: number }>();
+  const [across, count] = useState("");
+  const [left, right] = useState(x / side);
+  const [top, down] = useState(y / side);
+  const [busy, wait] = useState(false);
+  const [message, warn] = useState("");
+  const n = Number(across.replace(",", "."));
+  const valid = size && n >= 1 && n <= 400 && size.w / n >= 1;
+  const square = valid ? size.w / n : 0;
+  if (src === null)
+    return <p role="alert">Mappa non disponibile. Riaprila per riprovare.</p>;
+  return (
+    <form
+      className="map-grid"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!valid || busy) return;
+        const { step, ...image } = squares(size.w, size.h, n, left, top);
+        wait(true);
+        warn("");
+        try {
+          const { error } = await db.rpc("align_map", {
+            cid,
+            mid: row.id,
+            image,
+            step,
+          });
+          if (!error) return done();
+          warn(
+            error.code === "PT409"
+              ? "Questa mappa ha già muri o scene: la griglia non si può più spostare. Caricala di nuovo per ripartire."
+              : "Griglia non salvata. Riprova.",
+          );
+        } catch {
+          warn("Griglia non salvata. Controlla la connessione.");
+        } finally {
+          wait(false);
+        }
+      }}
+    >
+      <p>
+        Fai coincidere le linee con le caselle disegnate. Se la mappa non ha una
+        griglia, scegli quante caselle deve avere.
+      </p>
+      <div className="map-filters">
+        <label>
+          Caselle in larghezza
+          <input
+            type="number"
+            min={1}
+            max={400}
+            step="any"
+            required
+            value={across}
+            onChange={(e) => count(e.target.value)}
+          />
+        </label>
+        <label>
+          Sposta le linee a destra
+          <input
+            type="range"
+            min={0}
+            max={0.99}
+            step={0.01}
+            value={left}
+            onChange={(e) => right(Number(e.target.value))}
+          />
+        </label>
+        <label>
+          Sposta le linee in basso
+          <input
+            type="range"
+            min={0}
+            max={0.99}
+            step={0.01}
+            value={top}
+            onChange={(e) => down(Number(e.target.value))}
+          />
+        </label>
+      </div>
+      {src === undefined && <p role="status">Caricamento della mappa…</p>}
+      {src && (
+        <div className="map-sheet">
+          <img
+            alt={"Griglia di " + row.title}
+            src={src}
+            onLoad={(e) => {
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+              measure({ w, h });
+              count(String(Number((w / side).toFixed(3))));
+            }}
+          />
+          {valid && (
+            <svg viewBox={`0 0 ${size.w} ${size.h}`} aria-hidden="true">
+              <defs>
+                <pattern
+                  id={"squares" + row.id}
+                  x={left * square}
+                  y={top * square}
+                  width={square}
+                  height={square}
+                  patternUnits="userSpaceOnUse"
+                >
+                  <path
+                    d={`M${square} 0H0V${square}`}
+                    fill="none"
+                    stroke="#ffb03b"
+                    strokeWidth={size.w / 500}
+                  />
+                </pattern>
+              </defs>
+              <rect
+                width="100%"
+                height="100%"
+                fill={`url(#squares${row.id})`}
+              />
+            </svg>
+          )}
+        </div>
+      )}
+      {message && <p role="alert">{message}</p>}
+      <button disabled={busy || !valid}>Usa questa griglia</button>
+    </form>
+  );
+}
+
+/** Everything a master does on a map before playing it. */
+export function Prepare({
+  row,
+  cid,
+  db,
+  fresh,
+  onAligned,
+  onScene,
+}: {
+  row: MapRow;
+  cid: string;
+  db: SupabaseClient;
+  /** The grid is still to be found. */
+  fresh?: boolean;
+  onAligned: () => void;
+  onScene?: () => void;
+}) {
+  const { x, y, w, h, dm } = row.library;
+  const [aligning, align] = useState(!!fresh);
+  const [step, find] = useState<number>();
+  const [version, refresh] = useState(0);
+  const [failed, fail] = useState(false);
+  const src = useImage(
+    () => picture(row.library, "dm"),
+    [dm, x, y, w, h].join(),
+    false,
+  );
+  useEffect(() => {
+    let active = true;
+    void db.rpc("plan_draft", { cid, mid: row.id }).then(({ data, error }) => {
+      if (!active) return;
+      fail(!!error);
+      find((data?.[0]?.data as Plan | undefined)?.step ?? 50);
+    });
+    return () => {
+      active = false;
+    };
+  }, [db, cid, row.id, version]);
+  if (src === null || failed)
+    return <p role="alert">Mappa non disponibile. Riaprila per riprovare.</p>;
+  if (src === undefined || step === undefined)
+    return <p role="status">Caricamento della mappa…</p>;
+  if (aligning)
+    return (
+      <>
+        <Grid
+          key={version}
+          {...{ row, step, cid, db }}
+          done={() => {
+            align(false);
+            find(undefined);
+            refresh((n) => n + 1);
+            onAligned();
+          }}
+        />
+        <button type="button" onClick={() => align(false)}>
+          Lascia la griglia com’è
+        </button>
+      </>
+    );
+  return (
+    <>
+      <button type="button" onClick={() => align(true)}>
+        Regola la griglia
+      </button>
+      <Editor
+        key={version + src}
+        cid={cid}
+        mid={row.id}
+        title={row.title}
+        src={src}
+        db={db}
+        onScene={onScene}
+      />
+    </>
+  );
+}
