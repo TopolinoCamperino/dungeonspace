@@ -106,7 +106,7 @@ create table ds_private.scenes(
  title text not null check(length(btrim(title)) between 1 and 80),
  map_id uuid not null,revision int not null,
  positions jsonb not null default '{}',opened integer[] not null default '{}',
- created timestamptz not null default clock_timestamp(),
+ number bigint generated always as identity,
  foreign key(map_id,revision) references ds_private.plans on delete cascade
 );
 create index scenes_campaign on ds_private.scenes(campaign_id);
@@ -162,7 +162,7 @@ language sql stable security definer set search_path='' as $$
   (select count(*)::int from jsonb_object_keys(ds_private.known_positions(cid,case when b.scene=s.id then b.positions else s.positions end)))
  from ds_private.scenes s join ds_private.maps m on m.id=s.map_id
  left join ds_private.published b on b.campaign_id=s.campaign_id
- where s.campaign_id=cid and ds_private.campaign_role(cid) in ('owner','dm') order by s.created,s.id
+ where s.campaign_id=cid and ds_private.campaign_role(cid) in ('owner','dm') order by s.number
 $$;
 
 create function public.read_scene(cid uuid,sid uuid) returns jsonb
