@@ -527,7 +527,7 @@ export function SceneChapter(props: {
   return (
     <details onToggle={(e) => toggle(e.currentTarget.open)}>
       <summary>
-        <Relic name="prova" />
+        <Relic name="scene" />
         Scene
       </summary>
       {open && <Scenes {...props} />}

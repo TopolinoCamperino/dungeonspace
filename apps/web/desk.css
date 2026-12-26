@@ -156,6 +156,7 @@
 .relic .sheet-map,
 .relic .flap,
 .relic .letter,
+.relic .gatehouse,
 .relic .flame,
 .relic .glow {
   transform-box: view-box;
@@ -249,6 +250,9 @@
   }
   .pawn-2 {
     transform: translateY(-22px);
+  }
+  .gatehouse {
+    transform: translateY(-14px);
   }
 }
 
