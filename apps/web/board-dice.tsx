@@ -34,7 +34,7 @@ export type Dice = {
   /** Reads the style once: advantage is not forgotten on the next roll. */
   take: () => Style;
   roll: (spec: Spec) => Promise<Message["result"] | undefined>;
-  attack: (attack: Attack) => Promise<void>;
+  attack: (attack: Attack) => Promise<NonNullable<Message["result"]>[]>;
 };
 
 export function useDice(table: Table): Dice {
@@ -85,8 +85,9 @@ export function useDice(table: Table): Dice {
     },
     async attack({ label, bonus, harm, type, piece, targets: on = targets }) {
       const now = take();
-      for (const target of on.length ? on : [null])
-        await send({
+      const results = [];
+      for (const target of on.length ? on : [null]) {
+        const { ok, data } = await send({
           label,
           formula: "1d20" + (bonus < 0 ? bonus : "+" + bonus),
           style: now,
@@ -96,6 +97,9 @@ export function useDice(table: Table): Dice {
           harm: harm || null,
           harm_type: type || null,
         });
+        if (ok && data) results.push(data as NonNullable<Message["result"]>);
+      }
+      return results;
     },
   };
 }

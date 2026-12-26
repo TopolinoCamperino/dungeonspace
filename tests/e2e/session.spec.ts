@@ -25,6 +25,16 @@ const tab = async (page: Page, name: string) => {
   if ((await choice.getAttribute("aria-pressed")) !== "true")
     await choice.click();
 };
+/** The sheet of a character, in its own window. */
+async function unfold(page: Page, name: string) {
+  await tab(page, "Scheda");
+  const opening = page.waitForEvent("popup");
+  await page
+    .getByRole("list", { name: "Personaggi" })
+    .getByRole("button", { name })
+    .click();
+  return opening;
+}
 const row = (page: Page, name: string) =>
   page.locator(".board-token").filter({ hasText: name });
 const log = (page: Page) => page.getByRole("log");
@@ -203,15 +213,19 @@ test("un master e due giocatori giocano una sessione intera", async ({
     weapon = second === "Lira" ? "Arco lungo" : "Ascia";
   await row(hero, "Scheletro 1").click();
   await button(hero, "Prendi di mira").click();
-  await tab(hero, "Scheda");
-  await expect(hero.locator(".dice-bar")).toContainText("Scheletro 1");
-  const swing = button(hero, "Attacca con " + weapon);
+  const own = { [second]: await unfold(hero, second) };
+  await expect(own[second].locator(".dice-bar")).toContainText("Scheletro 1");
+  const swing = button(own[second], "Attacca con " + weapon);
   const apply = button(master, /^Applica \d+ a Scheletro 1$/);
   // A natural 1 misses even an armour of 1.
   await expect(async () => {
     await swing.click();
     await expect(apply.first()).toBeVisible({ timeout: 1500 });
   }).toPass();
+  // The total is written in the window too.
+  await expect(own[second].locator("output")).toContainText(
+    new RegExp(weapon + " · \\d+"),
+  );
   await tab(hero, "Chat");
   await expect(log(hero)).toContainText(
     `${second} · ${weapon} contro Scheletro 1`,
@@ -224,12 +238,12 @@ test("un master e due giocatori giocano una sessione intera", async ({
   await expect(row(hero, "Scheletro 1")).not.toContainText("PF");
 
   // Resources and spell slots change on the sheet, for everyone who reads it.
-  await tab(mara, "Scheda");
-  await button(mara, "Usa Marchio").click();
-  await button(mara, "Usa slot di 1° livello").first().click();
-  await expect(mara.locator(".field-sheet .resources").last()).toContainText(
-    "2/3",
-  );
+  own.Lira ??= await unfold(mara, "Lira");
+  await button(own.Lira, "Usa Marchio").click();
+  await button(own.Lira, "Usa slot di 1° livello").first().click();
+  await expect(
+    own.Lira.locator(".field-sheet .resources").last(),
+  ).toContainText("2/3");
 
   // Concentration, then a fall and a roll against death.
   await row(mara, "Lira").click();
@@ -299,17 +313,16 @@ test("un master e due giocatori giocano una sessione intera", async ({
     .getByRole("button", { name: "Prendi" })
     .click();
   await expect(ivo.locator(".loot-row")).toHaveCount(1);
-  await tab(ivo, "Scheda");
-  await ivo.getByRole("tab", { name: "Equipaggiamento" }).click();
-  await expect(ivo.locator(".coins")).toContainText("15");
-  await expect(ivo.locator(".field-sheet")).toContainText("Anello opaco");
+  own.Borin ??= await unfold(ivo, "Borin");
+  await own.Borin.getByRole("tab", { name: "Equipaggiamento" }).click();
+  await expect(own.Borin.locator(".coins")).toContainText("15");
+  await expect(own.Borin.locator(".field-sheet")).toContainText("Anello opaco");
 
   // A hit die, then a long rest for everybody.
-  await tab(mara, "Scheda");
-  await button(mara, "Spendi un dado vita").click();
-  await expect(mara.locator(".field-sheet .resources").first()).toContainText(
-    "2/3",
-  );
+  await button(own.Lira, "Spendi un dado vita").click();
+  await expect(
+    own.Lira.locator(".field-sheet .resources").first(),
+  ).toContainText("2/3");
   await tab(master, "Sessione");
   await expect(master.locator(".people")).toContainText("Mara", {
     timeout: 25000,
@@ -317,9 +330,9 @@ test("un master e due giocatori giocano una sessione intera", async ({
   await button(master, "Riposo lungo").click();
   await expect(master.getByText("Riposo lungo completato.")).toBeVisible();
   await expect(row(mara, "Lira")).toContainText("24/24 PF");
-  await expect(mara.locator(".field-sheet .resources").first()).toContainText(
-    "3/3",
-  );
+  await expect(
+    own.Lira.locator(".field-sheet .resources").first(),
+  ).toContainText("3/3");
 
   // The end, with a summary for the group.
   await master.getByText("Registro della sessione").click();

@@ -13,13 +13,30 @@ import { createPortal } from "react-dom";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { inFeet } from "../../packages/domain/sheet";
 import { SheetPreview } from "./sheet-preview";
+import type { Play } from "./sheet-parts";
 import type { Sheet } from "./sheets";
 
-type Opened = { db: SupabaseClient; cid: string | null; sheet: Sheet };
+type Opened = {
+  db: SupabaseClient;
+  cid: string | null;
+  sheet: Sheet;
+  /** Its own window, or null when the browser has refused it. */
+  popup?: Window | null;
+};
+/** At the table of the campaign a sheet is played, not only read. */
+type Seat = {
+  cid: string;
+  play: (sheet: Sheet, last: string, tell: (roll: string) => void) => Seated;
+};
+export type Seated = { sheet: Sheet; play?: Play; head: ReactNode };
 /** Without a campaign it edits every sheet of the player. */
 type Editor = { cid?: string; edit: (sheet: Sheet) => void };
 type Windows = {
-  show: (opened: Opened) => void;
+  show: (opened: Omit<Opened, "popup">) => void;
+  /** Straight in a window of its own. To be called while a press is handled. */
+  detach: (opened: Omit<Opened, "popup">) => void;
+  /** The table says how its sheets are played, as long as it is open. */
+  sit: (seat: Seat | null) => void;
   close: (id: string) => void;
   clear: () => void;
   /** Newer versions read elsewhere reach the sheets already open. */
@@ -27,6 +44,27 @@ type Windows = {
   /** The campaign page lends its editor while it is free. */
   lend: (editor: Editor) => () => void;
 };
+
+/** An empty window dressed as the page, or null when popups are blocked. */
+function frameWindow() {
+  const opened = window.open(
+    "",
+    "_blank",
+    "popup=yes,width=1060,height=880,resizable=yes,scrollbars=yes",
+  );
+  if (!opened) return null;
+  const doc = opened.document;
+  const viewport = doc.createElement("meta");
+  viewport.name = "viewport";
+  viewport.content = "width=device-width, initial-scale=1";
+  doc.head.append(viewport);
+  document
+    .querySelectorAll('style, link[rel="stylesheet"]')
+    .forEach((node) => doc.head.append(node.cloneNode(true)));
+  doc.documentElement.lang = "it";
+  doc.body.className = "portal sheet-window";
+  return opened;
+}
 
 const Context = createContext<Windows | null>(null);
 export function useSheetWindows() {
@@ -68,17 +106,24 @@ export function SheetWindows({ children }: { children: ReactNode }) {
   const [list, set] = useState<Opened[]>([]);
   const [editor, borrow] = useState<Editor>();
   const popups = useRef(new Map<string, Window>());
-  const windows = useMemo<Windows>(
-    () => ({
-      show(opened) {
-        const id = opened.sheet.sheet_id;
-        popups.current.get(id)?.focus();
-        set((all) =>
-          all.some((o) => o.sheet.sheet_id === id)
-            ? all.map((o) => (o.sheet.sheet_id === id ? opened : o))
-            : [...all, opened],
-        );
+  const [seat, sit] = useState<Seat | null>(null);
+  const windows = useMemo<Windows>(() => {
+    const show = (opened: Opened) => {
+      const id = opened.sheet.sheet_id;
+      popups.current.get(id)?.focus();
+      set((all) =>
+        all.some((o) => o.sheet.sheet_id === id)
+          ? all.map((o) => (o.sheet.sheet_id === id ? opened : o))
+          : [...all, opened],
+      );
+    };
+    return {
+      show,
+      detach(opened) {
+        const there = popups.current.has(opened.sheet.sheet_id);
+        show(there ? opened : { ...opened, popup: frameWindow() });
       },
+      sit,
       close: (id) => set((all) => all.filter((o) => o.sheet.sheet_id !== id)),
       clear: () => set([]),
       refresh: (rows) =>
@@ -94,9 +139,8 @@ export function SheetWindows({ children }: { children: ReactNode }) {
         borrow(editor);
         return () => borrow((now) => (now === editor ? undefined : now));
       },
-    }),
-    [],
-  );
+    };
+  }, []);
   return (
     <Context.Provider value={windows}>
       {children}
@@ -106,6 +150,7 @@ export function SheetWindows({ children }: { children: ReactNode }) {
           {...opened}
           popups={popups.current}
           local={!!editor?.cid}
+          played={seat?.cid === opened.cid ? seat.play : undefined}
           edit={
             editor && (!editor.cid || editor.cid === opened.cid)
               ? editor.edit
@@ -121,19 +166,25 @@ function SheetWindow({
   db,
   cid,
   sheet,
+  popup: given,
   popups,
   local,
   edit,
+  played,
 }: Opened & {
   popups: Map<string, Window>;
   local: boolean;
   edit?: (sheet: Sheet) => void;
+  played?: Seat["play"];
 }) {
   const { close, refresh } = useSheetWindows();
-  const id = sheet.sheet_id,
-    name = String(sheet.data.fields.Nome);
-  const [popup, setPopup] = useState<Window | null>(null);
-  const [blocked, block] = useState(false);
+  const id = sheet.sheet_id;
+  const [popup, setPopup] = useState<Window | null>(given ?? null);
+  const [blocked, block] = useState(given === null);
+  const [last, tell] = useState("");
+  const table = played?.(sheet, last, tell);
+  const { data } = table?.sheet ?? sheet;
+  const name = String(data.fields.Nome);
   const frame = useRef<HTMLDialogElement>(null);
   const scroll = useRef(0);
   // The same element moves between the page and the window: what was unfolded
@@ -189,23 +240,9 @@ function SheetWindow({
   }, [db, cid, id, refresh, dismiss]);
 
   function detach() {
-    const opened = window.open(
-      "",
-      "_blank",
-      "popup=yes,width=1060,height=880,resizable=yes,scrollbars=yes",
-    );
+    const opened = frameWindow();
     block(!opened);
     if (!opened) return;
-    const doc = opened.document;
-    const viewport = doc.createElement("meta");
-    viewport.name = "viewport";
-    viewport.content = "width=device-width, initial-scale=1";
-    doc.head.append(viewport);
-    document
-      .querySelectorAll('style, link[rel="stylesheet"]')
-      .forEach((node) => doc.head.append(node.cloneNode(true)));
-    doc.documentElement.lang = "it";
-    doc.body.className = "portal sheet-window";
     scroll.current = host.scrollTop;
     setPopup(opened);
   }
@@ -263,7 +300,11 @@ function SheetWindow({
               </p>
             )}
           </div>
-          <SheetPreview {...sheet.data} playable />
+          {/* One tree in and out of the table, so the open chapters stay. */}
+          <div className={table && "field-sheet"}>
+            {table?.head}
+            <SheetPreview {...data} playable play={table?.play} />
+          </div>
         </>,
         host,
       )}

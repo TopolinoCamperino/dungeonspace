@@ -100,18 +100,20 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await page.getByText("Opzioni di tiro e visibilità").click();
   await page.getByLabel("Solo io e i master").check();
   await tab("Scheda").click();
-  const person = page.getByRole("combobox", {
-    name: "Personaggio",
-    exact: true,
+  const people = page.getByRole("list", { name: "Personaggi" });
+  await expect(people.getByRole("button")).toHaveCount(2);
+  // On a phone the sheet opens over the table, not in another window.
+  await people.getByRole("button", { name: "Ivo" }).click();
+  const sheet = page.getByRole("dialog", { name: "Ivo", exact: true });
+  await expect(sheet.locator(".field-sheet .hp")).toContainText("17");
+  // What changes at the table reaches the sheet already open.
+  sheets[1].data.fields.PF = "16";
+  await expect(sheet.locator(".field-sheet .hp")).toContainText("16", {
+    timeout: 15000,
   });
-  await person.selectOption("two");
-  await expect(page.locator(".field-sheet .hp")).toContainText("17");
+  await sheet.getByRole("button", { name: "Chiudi scheda" }).click();
   await tab("Diario").click();
   await expect(page.getByText("Registra voce")).toHaveCount(0);
-  sheets[1].data.fields.PF = "16";
-  await tab("Scheda").click();
-  await expect(person).toHaveValue("two");
-  await expect(page.locator(".field-sheet .hp")).toContainText("16");
   await tab("Chat").click();
   await expect(page.getByLabel("Solo io e i master")).toBeChecked();
   await expect(page.getByLabel("Messaggio o tiro")).toHaveValue(
@@ -119,8 +121,8 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   );
   sheets.pop();
   await tab("Scheda").click();
-  await expect(person).toHaveCount(0);
-  await expect(page.locator(".field-sheet .hp")).toContainText("11");
+  await expect(people.getByRole("button")).toHaveCount(1);
+  await expect(people).toContainText("11 PF");
   await tab("Scheda").click();
   await expect(page.locator(".board-panel")).toBeHidden();
   await tab("Griglia").click();
@@ -325,13 +327,27 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
   await expect(page.getByRole("status")).toHaveText("Turno di Custode");
   await expect(enemy).toContainText("8 PF");
   await page.getByRole("button", { name: "Scheda", exact: true }).click();
-  await page
-    .getByRole("combobox", { name: "Personaggio", exact: true })
-    .selectOption("enemy", { timeout: 5000 });
-  await expect(page.locator(".field-sheet .hp")).toContainText("8");
-  await expect(
-    page.locator(".field-sheet").getByRole("tab", { name: "Personaggio" }),
-  ).toBeVisible();
+  const names = page.getByRole("list", { name: "Personaggi" });
+  const unfold = async (name: string) => {
+    const opening = page.waitForEvent("popup");
+    await names.getByRole("button", { name }).click();
+    return opening;
+  };
+  const [first, second] = [await unfold("Custode"), await unfold("Lira")];
+  await expect(first.locator(".field-sheet .hp")).toContainText("8");
+  await expect(second.locator(".identity h3")).toHaveText("Lira");
+  // The same name again brings its window forward, without a third one.
+  await names.getByRole("button", { name: "Custode" }).click();
+  expect(page.context().pages()).toHaveLength(3);
+  // A refused window opens the sheet in the page.
+  await second.close();
+  await page.evaluate(() => {
+    window.open = () => null;
+  });
+  await names.getByRole("button", { name: "Lira" }).click();
+  const inside = page.getByRole("dialog", { name: "Lira", exact: true });
+  await expect(inside.getByRole("alert")).toContainText("Consenti i popup");
+  await inside.getByRole("button", { name: "Chiudi scheda" }).click();
   await page.getByRole("button", { name: "Diario", exact: true }).click();
   await page
     .getByRole("combobox", { name: "Visibilità", exact: true })
@@ -339,4 +355,8 @@ test("il master avanza il turno e applica il danno alla pedina scelta", async ({
   await expect(page.locator('#diario select[name="viewer"]')).toHaveValue(
     "player",
   );
+  // Out of the table the window stays, and is only read.
+  await page.getByRole("button", { name: "Campagne", exact: true }).click();
+  await expect(first.locator(".field-sheet")).toHaveCount(0);
+  await expect(first.locator(".identity h3")).toHaveText("Custode");
 });

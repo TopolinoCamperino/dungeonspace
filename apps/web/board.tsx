@@ -18,7 +18,7 @@ import {
   type Area,
   type Cell,
 } from "./board-map";
-import { useTable, type Table } from "./board-table";
+import { useTable, type Table, type Token } from "./board-table";
 import { Apply, DiceBar, FreeRoll, useDice } from "./board-dice";
 import { Turns } from "./board-turns";
 import { PieceBar, pieceItems, type Hold } from "./board-piece";
@@ -26,7 +26,9 @@ import { Flyout, lines, Tips, type Item, type Popup } from "./board-menu";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { Muster } from "./board-creatures";
 import { CreatureSheet } from "./board-creature-sheet";
-import { TableSheet, useSheets } from "./board-sheet";
+import { Roster, tableSheet, useSheets } from "./board-sheet";
+import { useSheetWindows } from "./sheet-window";
+import type { Sheet } from "./sheets";
 import { SessionPanel, useSittings } from "./board-session";
 import { LootPanel } from "./board-loot";
 import {
@@ -100,7 +102,9 @@ export function Board({
   const sittings = useSittings(table);
   const { sheets, failed: unread, reload } = useSheets(table);
   const [selected, pick] = useState("");
-  const [sheet, choose] = useState("");
+  const windows = useSheetWindows();
+  /** The panel shows the sheet of the chosen creature, not the characters. */
+  const [beast, showBeast] = useState(false);
   const [zoom, scale] = useState(1);
   const [grid, showGrid] = useState(true);
   const [mode, tool] = useState<Mode>("Seleziona");
@@ -170,8 +174,6 @@ export function Board({
   function select(id: string) {
     pick(id);
     warn("");
-    const next = board?.tokens.find((t) => t.id === id);
-    if (next?.sheet) choose(next.sheet);
   }
   function place(ids: string[]) {
     carry(ids);
@@ -346,11 +348,36 @@ export function Board({
     if (x > 0 && y > 0 && x < view.width && y < view.height) return;
     area.scrollBy({ left: x - view.width / 2, top: y - view.height / 2 });
   }
-  function read(piece: { id: string }) {
+  // On a phone the sheet covers the page: another window would hide the table.
+  const unfold = (sheet: Sheet) =>
+    windows[mobile ? "show" : "detach"]({ db, cid, sheet });
+  function read(piece: Token) {
     select(piece.id);
     reload();
+    const sheet = sheets?.find((s) => s.sheet_id === piece.sheet);
+    if (sheet) return unfold(sheet);
+    showBeast(true);
     show("Scheda");
   }
+  // The windows follow the table at every change, and stay when it is left.
+  const { sit } = windows;
+  const lend = (old: Sheet, last: string, tell: (roll: string) => void) =>
+    tableSheet({
+      table,
+      dice,
+      message,
+      sheet: sheets?.find((s) => s.sheet_id === old.sheet_id) ?? old,
+      last,
+      tell,
+    });
+  const lent = useRef(lend);
+  lent.current = lend;
+  const { style, hidden, targets } = dice;
+  const aimed = targets.join();
+  useLayoutEffect(() => {
+    sit({ cid, play: (...sheet) => lent.current(...sheet) });
+  }, [sit, cid, board, busy, message, sheets, people, style, hidden, aimed]);
+  useLayoutEffect(() => () => sit(null), [sit]);
   const attacker =
     [
       token,
@@ -1273,24 +1300,32 @@ export function Board({
             </div>
             {tab === "Scheda" && (
               <>
-                <DiceBar table={table} dice={dice} />
-                {token?.monster ? (
-                  <CreatureSheet
-                    key={token.id}
-                    table={table}
-                    dice={dice}
-                    token={token}
-                    place={place}
-                  />
+                {beast && token?.monster ? (
+                  <>
+                    <IconButton
+                      icon="back"
+                      label="Tutti i personaggi"
+                      onClick={() => showBeast(false)}
+                    />
+                    <DiceBar table={table} dice={dice} />
+                    <CreatureSheet
+                      key={token.id}
+                      table={table}
+                      dice={dice}
+                      token={token}
+                      place={place}
+                    />
+                  </>
                 ) : (
-                  <TableSheet
-                    table={table}
-                    dice={dice}
-                    sheets={sheets}
-                    failed={unread}
-                    chosen={sheet}
-                    choose={choose}
-                  />
+                  <>
+                    <Roster
+                      table={table}
+                      sheets={sheets}
+                      failed={unread}
+                      open={unfold}
+                    />
+                    <DiceBar table={table} dice={dice} />
+                  </>
                 )}
                 <FreeRoll
                   dice={dice}
@@ -1342,7 +1377,10 @@ export function Board({
               aria-pressed={label === tab}
               aria-expanded={label === tab}
               onClick={() => {
-                show(label === tab ? "" : label);
+                // From a creature the button goes back to the characters.
+                const back = label === "Scheda" && beast && !!token?.monster;
+                show(label === tab && !back ? "" : label);
+                showBeast(false);
                 if (label === "Scheda") reload();
                 if (label === "Chat") count(0);
               }}

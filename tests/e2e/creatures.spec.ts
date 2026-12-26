@@ -139,8 +139,12 @@ test("ogni creatura ha una scheda intera da giocare", async ({ browser }) => {
   };
 
   // From the manual.
+  const unfold = () => button("Apri la scheda").click();
   await row("Draco").click();
+  // The button lists the characters, a creature opens from its piece.
   await tab("Scheda");
+  await expect(page.getByRole("list", { name: "Personaggi" })).toBeVisible();
+  await unfold();
   await expect(
     sheet.getByRole("heading", { name: "Azioni", exact: true }),
   ).toBeVisible();
@@ -161,7 +165,7 @@ test("ogni creatura ha una scheda intera da giocare", async ({ browser }) => {
     "Prova di Forza",
   ])
     await expect(log).toContainText(text);
-  await tab("Scheda");
+  await unfold();
 
   // Uses run out and come back.
   await button("Breath (ricarica 5)").click();
@@ -176,7 +180,7 @@ test("ogni creatura ha una scheda intera da giocare", async ({ browser }) => {
   await expect(button("Fireball")).toBeDisabled();
   await tab("Chat");
   await expect(log).toContainText("Fireball · TS Destrezza CD 15");
-  await tab("Scheda");
+  await unfold();
   await button("Recupera tutti gli usi").click();
   await expect.poll(() => used(drakeId)).toEqual({});
 
@@ -189,7 +193,7 @@ test("ogni creatura ha una scheda intera da giocare", async ({ browser }) => {
   await button("Aggiungi e colloca").click();
   await expect(row("Bruto 2")).toBeVisible();
   await row("Bruto 1").click();
-  await tab("Scheda");
+  await unfold();
   await sheet.getByText("Compila la scheda").click();
   const form = sheet.locator("form");
   await form.getByLabel("Forza", { exact: true }).fill("18");
@@ -209,7 +213,7 @@ test("ogni creatura ha una scheda intera da giocare", async ({ browser }) => {
   await tab("Chat");
   await expect(log).toContainText("Mazza");
   await expect(log).toContainText("Atletica");
-  await tab("Scheda");
+  await unfold();
   await button("Aggiungi una copia").click();
   await expect(row("Bruto 3")).toBeVisible();
   await row("Bruto 3").click();

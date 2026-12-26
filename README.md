@@ -38,7 +38,7 @@ Il pannello cambia con il ruolo.
 | | Master | Giocatore |
 | --- | --- | --- |
 | **Chat** | messaggi e tiri, con i danni da applicare ai bersagli | messaggi e tiri, senza la CA delle creature |
-| **Scheda** | tutte le schede | la propria, da giocare, e quelle dei compagni in lettura |
+| **Scheda** | l’elenco di tutti i personaggi | il proprio, da giocare, e quelli dei compagni in lettura |
 | **Pedine** | gruppo, creature dei manuali e inventate | assente |
 | **Scene** | allestisce e porta al tavolo le scene | assente |
 | **Bottino** | aggiunge, toglie e divide le monete | prende per il proprio personaggio |
@@ -50,9 +50,11 @@ Chat, scheda, diario e sessione funzionano anche senza una mappa pubblicata. Ogn
 
 ### Tiri e risorse
 
+**Scheda** elenca i personaggi. Un nome apre la scheda completa in una finestra separata, da tenere anche su un altro schermo: se ne possono aprire più di una e i tiri arrivano al tavolo. Se il browser blocca la finestra, o sul telefono, la scheda si apre sopra il tavolo.
+
 Dalla scheda si tirano prove, salvezze e attacchi. Scegli **Vantaggio** o **Svantaggio** prima del tiro. Con **Prendi di mira** l’attacco viene confrontato con la CA del bersaglio, poi il master applica il danno intero, dimezzato o doppio. Slot, privilegi, dadi vita e PF si aggiornano sulla scheda. In chat puoi ancora scrivere `/r 1d20+3`.
 
-Anche ogni creatura ha la sua scheda, che apre solo il master. Quelle dei manuali tirano attacchi, danni successivi, tratti, salvezze, prove, abilità e incantesimi. Un’azione senza dadi viene annunciata in chat, solo ai master se la pedina è nascosta. Usi al giorno, ricariche e azioni leggendarie si contano per ogni pedina e le leggendarie tornano da sole all’inizio del suo turno. Per una creatura inventata apri **Scheda** e scegli **Compila la scheda**: vale anche per le sue copie.
+Anche ogni creatura ha la sua scheda, che apre solo il master con **Apri la scheda** sulla pedina. Quelle dei manuali tirano attacchi, danni successivi, tratti, salvezze, prove, abilità e incantesimi. Un’azione senza dadi viene annunciata in chat, solo ai master se la pedina è nascosta. Usi al giorno, ricariche e azioni leggendarie si contano per ogni pedina e le leggendarie tornano da sole all’inizio del suo turno. Per una creatura inventata apri la sua scheda e scegli **Compila la scheda**: vale anche per le sue copie.
 
 ### Combattimento
 

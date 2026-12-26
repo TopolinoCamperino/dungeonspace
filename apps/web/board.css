@@ -204,7 +204,7 @@
   border-color: var(--lichen);
   color: var(--lichen);
 }
-.board-token .counter {
+.board :is(.board-token, .roster) .counter {
   display: grid;
   place-items: center;
   flex: none;
@@ -225,7 +225,7 @@
 .board-panel .icon-button:not(.turn-primary, .marks *, [type="submit"]) {
   border-color: #806e96;
 }
-.board-token .counter img {
+.board :is(.board-token, .roster) .counter img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1693,6 +1693,106 @@
   border-radius: 20px;
   background: #0e0b13e6;
   color: #efb850;
+}
+
+/* L'elenco dei personaggi, e i comandi del tavolo nella finestra della scheda. */
+.board .roster {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.board .roster button {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+}
+.board .roster button:hover {
+  border-color: var(--lichen);
+}
+.board .roster b {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--paper);
+  font: 600 19px/1.3 var(--testo);
+}
+.board .roster small {
+  font-size: 15px;
+  font-weight: 400;
+  display: block;
+  color: var(--lavender);
+}
+.board.sheet-table {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  height: auto;
+  padding-bottom: 10px;
+  background: none;
+}
+.portal .board.sheet-table .icon-button {
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+}
+.portal .field-sheet .points {
+  display: grid;
+  grid-template-columns: 1.2fr repeat(3, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+.portal .field-sheet .points > * {
+  margin: 0;
+}
+.portal .field-sheet .points button {
+  padding-inline: 6px;
+}
+@media (max-width: 540px) {
+  .portal .field-sheet .points {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .portal .field-sheet .points label {
+    grid-column: 1 / -1;
+  }
+}
+.board.sheet-table .dice-bar {
+  justify-content: start;
+  margin: 0;
+}
+.board.sheet-table output {
+  margin-left: auto;
+  color: var(--lichen);
+  font-size: 20px;
+}
+.board.sheet-table [role="alert"] {
+  flex-basis: 100%;
+  margin: 0;
+  color: #ffb29a;
+}
+.board.sheet-table .icon-button[data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  max-width: 260px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  pointer-events: none;
 }
 
 .board .dice-bar {

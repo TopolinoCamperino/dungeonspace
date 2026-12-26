@@ -55,7 +55,7 @@ type Hands = {
   busy: boolean;
   left: (tally: Tally) => number;
   spend: (tally: Tally, by: number) => void;
-  act: (move: Move, roll?: Roll) => Promise<void>;
+  act: (move: Move, roll?: Roll) => Promise<unknown>;
   /** Rolls the die that gives back a power. */
   recharge: (move: Move) => Promise<void>;
 };

@@ -474,15 +474,19 @@ export async function verifyScope({
     console.log("Ripristino del secondo round, posizioni, scheda e origini verificato");
   }
   await panel(guest, "Scheda");
+  const opening = guest.waitForEvent("popup");
   await guest
-    .getByRole("combobox", { name: "Personaggio", exact: true })
-    .selectOption(model.sheet_id);
-  await expect(guest.locator(".field-sheet .hp strong")).toHaveText(
+    .getByRole("list", { name: "Personaggi" })
+    .getByRole("button", { name: "Esploratrice" })
+    .click();
+  const sheet = await opening;
+  await expect(sheet.locator(".field-sheet .hp strong")).toHaveText(
     String(left),
   );
+  await sheet.close();
   await panel(other, "Scheda");
   // The own character comes first, those of the others can only be read.
-  await expect(other.locator(".field-sheet option").first()).toHaveText(
+  await expect(other.locator(".roster button").first()).toContainText(
     "Vedetta",
   );
   await panel(guest, "Chat");
