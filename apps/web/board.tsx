@@ -3,6 +3,8 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Chat } from "./chat";
 import { FieldJournal, FieldSheets } from "./board-notes";
 import type { Plan } from "./editor";
+import type { Prepared } from "../../packages/domain/library-map";
+import { inline, picture } from "./library-picture";
 import { reach } from "../../packages/domain/path";
 import { Darkness, Pawn, Trail, useWounds, Walls, Wounds } from "./board-map";
 import { UserMenu } from "./user-menu";
@@ -28,7 +30,9 @@ type Snapshot = Plan & {
   generation: number;
   dm: boolean;
   image: string;
+  /** Address of the map, ready for the page. */
   png: string;
+  library?: Prepared;
   width: number;
   height: number;
   tokens: Token[];
@@ -114,6 +118,12 @@ export function Board({
     scale(1);
   }, [board?.image]);
   const cached = useRef<{ image: string; png: string } | null>(null);
+  // An image already here is not sent again.
+  async function address(data: Snapshot) {
+    if (data.png) return inline(data.png);
+    if (data.image === cached.current?.image) return cached.current.png;
+    return data.library ? picture(data.library, "dm") : "";
+  }
   const token = board?.tokens.find((t) => t.id === selected);
   const fight = board?.combat;
   const running = !!fight?.round;
@@ -177,10 +187,14 @@ export function Board({
         }
         if (
           error ||
-          (data && !data.png && data.image !== cached.current?.image)
+          (data &&
+            !data.png &&
+            !data.library &&
+            data.image !== cached.current?.image)
         )
           throw Error();
-        const png = data?.png || cached.current?.png;
+        const png = data && (await address(data));
+        if (!active) return;
         cached.current = data ? { image: data.image, png } : null;
         set(data ? { ...data, png } : null);
         fail(false);
@@ -333,7 +347,7 @@ export function Board({
             known_image: cached.current?.image ?? null,
           })
           .abortSignal(AbortSignal.timeout(10000));
-        const png = data?.png || cached.current?.png;
+        const png = data && (await address(data));
         if (!data || !png || data.image !== board.image) break;
         version = data.version;
         set({ ...data, png });
@@ -679,7 +693,7 @@ export function Board({
                 <image
                   width={board.width}
                   height={board.height}
-                  href={"data:image/png;base64," + board.png}
+                  href={board.png}
                 />
                 <defs>
                   <radialGradient id="lantern">

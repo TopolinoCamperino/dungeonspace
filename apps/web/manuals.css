@@ -1,0 +1,115 @@
+/* Lo scaffale dei manuali e le mappe che contengono. */
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px 28px;
+  margin-block: 18px;
+}
+.shelf fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.shelf legend {
+  padding: 0 0 8px;
+  color: #ffd98a;
+  font: 24px/1.1 var(--titolo);
+}
+.portal.atlas .shelf .volume {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  align-items: center;
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border: 1px solid #57496c;
+  border-left: 4px solid #57496c;
+  background: #1d1728;
+  cursor: pointer;
+}
+.portal.atlas .shelf .volume:has(:checked) {
+  border-color: #806e96;
+  border-left-color: #efb850;
+  background: #2a2136;
+}
+.portal.atlas .shelf .volume:has(:disabled) {
+  cursor: default;
+}
+.shelf .volume strong,
+.shelf .volume small {
+  display: block;
+  line-height: 1.2;
+}
+.shelf .volume small {
+  margin-top: 2px;
+  color: #c9bbd8;
+  font-size: 15px;
+}
+.map-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 20px;
+}
+.portal .map-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 22px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+}
+.map-cards li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #57496c;
+  background: #1d1728;
+}
+.map-cards strong {
+  font-size: 19px;
+  line-height: 1.15;
+}
+.map-cards small {
+  margin: 4px 0 10px;
+  color: #c9bbd8;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.map-cards li > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+.portal.atlas .map-cards button {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 16px;
+}
+.portal.atlas .map-cards .to-table {
+  flex-basis: 100%;
+}
+.map-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 10px;
+  overflow: hidden;
+  background: #0e0b13;
+}
+.map-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.map-thumb .relic {
+  width: 45%;
+  opacity: 0.5;
+}
+.map-view img {
+  max-width: 100%;
+}

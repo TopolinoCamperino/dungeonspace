@@ -276,7 +276,7 @@ export function Hall({
               onChange={(e) => carve(e.target.value)}
             />
           </label>
-          <button disabled={busy}>Crea campagna</button>
+          <button disabled={busy}>Scegli i manuali</button>
         </form>
       )}
       {doors.length > 0 && (

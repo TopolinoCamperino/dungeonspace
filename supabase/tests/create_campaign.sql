@@ -9,7 +9,7 @@ declare
   other_id uuid := '20000000-0000-0000-0000-000000000002';
   cid uuid;
 begin
-  assert not has_function_privilege('anon','public.create_campaign(text)','execute');
+  assert not has_function_privilege('anon','public.create_campaign(text,text[])','execute');
   perform set_config('request.jwt.claim.sub',first_id::text,true);
   cid := public.create_campaign('  La valle  ');
   assert (select owner_id = first_id and name = 'La valle' from public.campaigns where id=cid);

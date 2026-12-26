@@ -97,6 +97,15 @@ Dalla classe o dalla capacità di livello 3 si aprono le sottoclassi disponibili
 
 Verificare su telefono Mage Armor, Levitate, i potenziamenti di Eldritch Blast, i quattro patroni del Warlock, le 28 invocazioni del Warlock con i prerequisiti di Agonizing Blast, la lettura delle capacità di una sottoclasse, la riapertura dalla cache e la ricerca su XMM. Vedere [collaudo](docs/catalog-audit.md).
 
+## Manuali e mappe della campagna
+
+Alla creazione il master sceglie i manuali della campagna. Player’s Handbook, Dungeon Master’s Guide e Monster Manual sono sempre inclusi. Il proprietario o il master può cambiare la scelta in **Manuali della campagna**. Le campagne create prima della scelta conservano tutti i 12 volumi.
+
+- Il compendio dentro la campagna mostra solo i manuali scelti. Il compendio della home e la creazione dei personaggi usano tutti i volumi, perché un personaggio può essere libero.
+- **Mappe dei manuali** elenca per il master tutte le mappe dei manuali scelti, con la versione giocatori quando esiste. **Prepara per il tavolo** apre l’editor con la griglia del manuale già allineata. Poi si pubblica come una mappa caricata.
+- Le immagini restano nel bucket e non contano nel limite di 10 mappe caricate. Se manca una versione per i giocatori, questi vedono la stessa immagine nelle zone rivelate.
+- Togliere un manuale non elimina le mappe già preparate né la scena pubblicata.
+
 ## Compendio automatico
 
 Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1 verificata. Il master può usare il compendio subito, senza importare dati o richiedere un’attivazione. Le campagne esistenti mantengono le proprie assegnazioni.
@@ -122,7 +131,7 @@ La migrazione `20261220220000_default_compendium.sql` collega i manuali nella st
 1. Registrare due account di prova. Con il primo creare una campagna e invitare il secondo come giocatore.
 2. Verificare che il secondo non veda la campagna prima del riscatto. Accettare l’invito senza personaggi, annullare la creazione e controllare di non essere entrati. Riprovare creando il personaggio, poi creare una seconda campagna.
 3. Controllare i due ruoli nella stessa home. Passare da una campagna all’altra e verificare che schede, diario, inviti, mappe e permessi rimangano separati.
-4. Aprire il compendio nelle due campagne. Verificare che i 12 volumi siano disponibili in entrambe per ogni ruolo e che un visitatore senza accesso non possa leggerli.
+4. Aprire il compendio nelle due campagne. Verificare che ognuna mostri a ogni ruolo solo i manuali scelti e che un visitatore senza accesso non possa leggerli.
 5. Uscire e rientrare con password. Ripetere la navigazione da telefono e desktop.
 6. Da giocatore, creare una scheda di livello 1 nel popup. Consultare il compendio e tornare alla bozza, modificare un valore con “Indietro” e verificare riepilogo, PF iniziali e salvataggio. Ripetere a 360 px e verificare che una scheda annullata non appaia nell’elenco. Provare maestria, scudo, arma e incantesimo preparato, poi modificare un contatore da master e controllare la revisione del giocatore.
 7. Da telefono, passare dal compendio al diario. Come master, compilare una voce privata, selezionare un destinatario e aprire la sua anteprima. Tornando alla vista master, verificare che titolo, testo e destinatario restino invariati anche se il salvataggio fallisce. Se il destinatario lascia la campagna, scegliere di nuovo la visibilità prima di salvare. Passare alla chat e tornare alle schede.

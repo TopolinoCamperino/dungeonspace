@@ -1,3 +1,5 @@
+import type { Prepared } from "../../packages/domain/library-map";
+import { inline, picture, shareable } from "./library-picture";
 import { Relic } from "./relics";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
@@ -41,9 +43,17 @@ export function Fog({
           mid: scene.mid,
           preview: true,
         });
-        if (!variant.data) throw new Error();
         const image = new Image();
-        image.src = "data:image/png;base64," + variant.data;
+        if (variant.data) image.src = inline(variant.data);
+        else {
+          // The map stays in the library: only its address is in the database.
+          const { data: maps } = await db.rpc("library_maps", { cid });
+          const map = (
+            maps as { id: string; library: Prepared }[] | null
+          )?.find((m) => m.id === scene.mid);
+          if (!map) throw new Error();
+          image.src = await picture(map.library, "player");
+        }
         await image.decode();
         if (current) set({ image, generation: scene.generation });
         if (!recipient) return;
@@ -53,7 +63,7 @@ export function Fog({
         preview: dm ? recipient : null,
       });
       if (error) throw error;
-      if (current) show(data ? "data:image/png;base64," + data : "");
+      if (current) show(data ? inline(data) : "");
     }
     void load().catch(() => {
       if (current) warn("Vista non disponibile.");
@@ -97,9 +107,13 @@ export function Fog({
   }, [source, revealed]);
   async function share(hide: boolean) {
     if (!source || !canvas.current || !recipient) return;
-    const png = hide
-      ? null
-      : canvas.current.toDataURL("image/png").split(",")[1];
+    let png: string | null = null;
+    try {
+      if (!hide) png = shareable(canvas.current);
+    } catch {
+      warn("Immagine troppo grande da condividere.");
+      return;
+    }
     const { error } = await db.rpc("share_board", {
       cid,
       version: source.generation,
