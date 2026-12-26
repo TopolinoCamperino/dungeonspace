@@ -409,7 +409,7 @@ try {
     "OK anteprima, sottoclasse, cache, XMM e nessuna RPC del compendio",
   );
   if (packs) {
-    await page.getByText("Mappe dei manuali", { exact: true }).click();
+    await page.locator("summary").getByText("Mappe", { exact: true }).click();
     const maps = page.locator(".library-maps");
     await expect(maps.getByRole("status").first()).toHaveText("249 mappe");
     await maps.getByLabel("Manuale").selectOption("XDMG");
