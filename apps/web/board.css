@@ -2035,3 +2035,50 @@
     order: -1;
   }
 }
+/* L’ordine dei turni si trascina: una riga dice dove entra la pedina. */
+.board .board-token[data-gap="pulled"] {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+.board-token:is([data-gap="before"], [data-gap="after"])::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--lichen);
+}
+.board-token[data-gap="before"]::after {
+  left: -4px;
+}
+.board-token[data-gap="after"]::after {
+  right: -4px;
+}
+.board-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: auto;
+}
+@media (max-width: 780px) {
+  .board-steps {
+    flex-direction: row;
+    gap: 0;
+    margin: 0 auto 0 0;
+  }
+}
+/* Sul telefono stanno sulla mappa, di fronte allo zoom. */
+@media (max-width: 480px) {
+  .board .board-steps {
+    position: absolute;
+    z-index: 2;
+    left: 6px;
+    bottom: 54px;
+    border-radius: 22px;
+    background: #0e0b13e6;
+  }
+  .board-area:has(.context-bar:not([data-idle])) .board-steps {
+    bottom: 114px;
+  }
+}

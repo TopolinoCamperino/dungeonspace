@@ -39,9 +39,11 @@ I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una case
 
 **Più pedine insieme.** Il master tiene premuto `Maiusc` e clicca le pedine, oppure trascina un riquadro sulla mappa. Dal gruppo di copie in alto c’è **Seleziona tutte**. Sul telefono scegli una pedina, tieni premuta la seconda e usa **Aggiungi alla selezione**. Il gruppo si sposta mantenendo la formazione, anche con le frecce, e riceve insieme PF, condizioni e visibilità.
 
+**Annullare.** Il master riporta indietro l’ultima azione del tavolo, anche di un giocatore, con **Annulla** a sinistra o `Ctrl Z`. Il nome dell’azione compare fermandosi sul pulsante. **Ripeti** o `Ctrl Y` la rifà. Valgono spostamenti, PF, condizioni, porte, turni e scontro, fino a trenta azioni. Tiri, messaggi, nebbia e bottino restano. Cambiare scena, chiudere la sessione o eliminare una pedina azzera l’elenco. Se nel frattempo la scheda è cambiata, l’azione non si annulla.
+
 **Tasto destro.** Su una pedina apre tutte le sue azioni. Quelle rare, come casella precisa, ordine dei turni ed eliminazione, stanno in **Gestisci**. Su una porta la apre o la chiude. Su una casella sposta o colloca pedine, misura, disegna un’area, indica un punto e, per il master, gestisce la nebbia. Trascinando con il tasto destro si sposta la mappa. Mentre collochi una pedina, il tasto destro annulla. Sul telefono tieni premuto.
 
-**Tastiera.** `S` seleziona, `T` sposta, `M` misura, `A` area, `I` indica, `N` nebbia, `G` griglia, `+` `-` `0` zoom, frecce per muovere la pedina scelta, `Esc` per lasciare, `Maiusc F10` per il menù.
+**Tastiera.** `S` seleziona, `T` sposta, `M` misura, `A` area, `I` indica, `N` nebbia, `G` griglia, `+` `-` `0` zoom, frecce per muovere la pedina scelta, `Ctrl Z` annulla, `Esc` per lasciare, `Maiusc F10` per il menù.
 
 Il pannello cambia con il ruolo.
 
@@ -70,7 +72,7 @@ Anche ogni creatura ha la sua scheda, che apre solo il master con **Apri la sche
 
 ### Combattimento
 
-Ogni giocatore tira la propria iniziativa e il master quella delle creature. **Inizia scontro** fissa l’ordine. Il giocatore chiude il turno con **Fine del mio turno**, il master può sempre passare al successivo o tornare al precedente. Chi arriva dopo entra nell’ordine con il proprio tiro. Le creature a zero PF vengono saltate. Dopo **Fine scontro** servono nuovi tiri.
+Ogni giocatore tira la propria iniziativa e il master quella delle creature. **Inizia scontro** fissa l’ordine. Il giocatore chiude il turno con **Fine del mio turno**, il master può sempre passare al successivo o tornare al precedente. Chi arriva dopo entra nell’ordine con il proprio tiro. Durante lo scontro il master trascina una pedina nella riga in alto per cambiarle posto, oppure usa `Maiusc` e le frecce o **Gestisci**. Chi sta agendo continua il suo turno. Le creature a zero PF vengono saltate. Dopo **Fine scontro** servono nuovi tiri.
 
 Le condizioni possono avere una durata in turni. Un danno a chi è in concentrazione ricorda il tiro salvezza e la sua CD. A zero PF il personaggio cade privo di sensi e tira contro la morte. **Sospendi** conserva turno e round, chiudere la sessione conclude lo scontro.
 

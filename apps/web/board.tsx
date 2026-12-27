@@ -38,6 +38,7 @@ import {
   type Token,
 } from "./board-table";
 import { Apply, DiceBar, FreeRoll, useDice } from "./board-dice";
+import { stepName, Steps } from "./board-steps";
 import { kindOf, packs, Turns } from "./board-turns";
 import { PieceBar, pieceItems, type Hold } from "./board-piece";
 import { AreaResult, BlastPanel, rollSaves } from "./board-area";
@@ -748,6 +749,24 @@ export function Board({
       ],
     };
   }
+  /** The last action, of anyone at the table. */
+  async function revert(again: boolean) {
+    const step = again ? board?.redo : board?.undo;
+    if (!board || !step || still) return;
+    const text =
+      (again ? "Ripetuto: " : "Annullato: ") +
+      stepName(step, board.tokens) +
+      ".";
+    const { ok, data } = await call("step_back", { step: step.id, again });
+    if (!ok) return;
+    if (data === false)
+      return warn(
+        "Nel frattempo qualcosa è cambiato: questa azione non si può più " +
+          (again ? "ripetere." : "annullare."),
+      );
+    warn(text);
+    setTimeout(() => warn((now) => (now === text ? "" : now)), 4000);
+  }
   /** Pressed in the row above the map. */
   function choose(id: string, more = false) {
     find(id);
@@ -891,6 +910,29 @@ export function Board({
     // A pressed button may lose the focus, and the menu would not hear the key.
     if (popup && event.key === "Escape" && !event.defaultPrevented)
       return open(null);
+    const letter = event.key.toLowerCase();
+    // After a damage the empty field of the hit points still has the focus.
+    const writing =
+      target.closest?.("input, textarea, select, [contenteditable], dialog") &&
+      !(
+        target instanceof HTMLInputElement &&
+        target.type === "number" &&
+        !target.value
+      );
+    if (
+      dm &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.defaultPrevented &&
+      !popup &&
+      !writing &&
+      (letter === "z" || (letter === "y" && !event.shiftKey)) &&
+      !document.querySelector("dialog[open]")
+    ) {
+      event.preventDefault();
+      if (!event.repeat) void revert(letter === "y" || event.shiftKey);
+      return;
+    }
     if (
       event.defaultPrevented ||
       event.ctrlKey ||
@@ -1159,6 +1201,7 @@ export function Board({
                   onClick={() => showGrid(!grid)}
                 />
               </div>
+              {dm && <Steps board={board} disabled={still} back={revert} />}
               <div className="board-tools" role="group" aria-label="Zoom">
                 <IconButton
                   icon="minus"

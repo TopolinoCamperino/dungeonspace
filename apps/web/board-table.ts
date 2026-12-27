@@ -65,7 +65,11 @@ export type Fog = FogGrid & {
 export type Sketch = Omit<Area, "shape"> & { shape: Area["shape"] | "Misura" };
 /** Fixed on the scene by someone, until it is taken away. */
 export type Mark = Sketch & { id: string; by: string };
+/** An action of the table that a master may take back, with its pieces. */
+export type Step = { id: string; what: string; pieces: string[] };
 export type Snapshot = Plan & {
+  undo?: Step;
+  redo?: Step;
   marks?: Mark[];
   combat?: Fight;
   version: string;

@@ -488,6 +488,13 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
       piece: token.id,
       ...more,
     });
+  const turn = (spot: number) =>
+    void call("set_turn", {
+      sid: fight?.sid,
+      expected: board.version,
+      piece: token.id,
+      spot,
+    });
   const act = (action: string) =>
     void call("board_action", {
       expected: board.version,
@@ -675,7 +682,16 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
             label: "Anticipa nell’ordine",
             icon: "up",
             disabled: busy || !rank,
-            run: () => combat("up"),
+            run: () => turn(rank - 1),
+          },
+        playing &&
+          !!pos &&
+          running &&
+          ranked && {
+            label: "Posticipa nell’ordine",
+            icon: "later",
+            disabled: busy || rank === fight.order.length - 1,
+            run: () => turn(rank + 1),
           },
         playing &&
           !!pos &&
