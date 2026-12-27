@@ -2082,3 +2082,87 @@
     bottom: 114px;
   }
 }
+/* I layer del tavolo: la barra dice su quale si lavora, quando non è quello delle pedine. */
+.shroud.solid {
+  fill-opacity: 1;
+}
+.pawn-piece.faded {
+  opacity: 0.6;
+}
+.map-rail [data-layers]:not([data-layers="pieces"]) {
+  color: var(--lichen);
+}
+.prop.words text {
+  fill: #fff4dc;
+  font-family: var(--testo);
+}
+.prop.words .plate {
+  fill: #0e0b13d9;
+  stroke: #806e96;
+  stroke-width: 0.03;
+}
+.prop .frame {
+  fill: none;
+  stroke: var(--lichen);
+  stroke-width: 0.07;
+  stroke-dasharray: 0.2 0.12;
+}
+.private .drawn .area {
+  fill: #b9a5d622;
+  stroke: #b3a2c6;
+}
+.layers {
+  width: 320px;
+  max-width: 100%;
+}
+.board .layers ul {
+  display: grid;
+  gap: 2px;
+  margin: 0 -8px 6px;
+  padding: 0;
+  list-style: none;
+}
+.board .layers li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.board .layers .layer {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--paper);
+  background: none;
+  font-size: 17px;
+  text-align: left;
+}
+.board .layers .layer > span {
+  flex: 1;
+}
+.board .layers .layer small {
+  display: block;
+  color: var(--lavender);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.board .layers .layer[aria-pressed="true"] {
+  background: #2f2540;
+  box-shadow: inset 2px 0 var(--lichen);
+}
+.board .layers .layer[aria-pressed="true"] .icon {
+  color: var(--lichen);
+}
+.board .layers .strike {
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+}

@@ -37,13 +37,24 @@ I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una case
 
 **Misure e aree.** Gli altri le vedono mentre le disegni, con il tuo nome. Nella barra sotto la mappa puoi tenerle per te, fissarle sulla scena o togliere quelle fissate. Ognuno toglie le proprie, il master tutte.
 
+**Layer.** Il master lavora su quattro livelli, scelti dal pulsante **Layer** a sinistra o con `L`.
+
+| Layer | Che cosa contiene | Chi lo vede |
+| --- | --- | --- |
+| **Sopra** | tetti e coperture, sopra le pedine | tutti, nelle zone scoperte. Diventa trasparente per chi ha sotto la propria pedina |
+| **Master** | pedine nascoste, note, immagini e disegni privati | solo i master |
+| **Pedine** | le pedine mostrate, le aree e le misure fissate | tutti. Le pedine solo nelle zone scoperte |
+| **Mappa** | testi e immagini sotto le pedine | tutti, nelle zone scoperte |
+
+**Mostra agli altri** e **Nascondi agli altri** spostano una pedina tra **Pedine** e **Master**. Si scelgono sulla mappa da entrambi. Testi e immagini si aggiungono dalla barra sotto la mappa quando si lavora su **Mappa**, **Master** o **Sopra**, oppure con il tasto destro e **Aggiungi qui**. Si prendono solo dal proprio layer: si trascinano, si spostano con le frecce, si ingrandiscono e cambiano layer dalla barra. Un disegno fissato nasce sul layer in uso e cambia con **Layer dei disegni qui**. Sul layer **Master** nessuno vede ciò che disegni. L’occhio accanto a un layer lo toglie solo dal tuo schermo. **Guarda come il gruppo** mostra la mappa come la vedono i giocatori. Ogni scena accetta sessanta contenuti e conserva i propri. Muri, porte e nebbia restano nei loro strumenti.
+
 **Più pedine insieme.** Il master tiene premuto `Maiusc` e clicca le pedine, oppure trascina un riquadro sulla mappa. Dal gruppo di copie in alto c’è **Seleziona tutte**. Sul telefono scegli una pedina, tieni premuta la seconda e usa **Aggiungi alla selezione**. Il gruppo si sposta mantenendo la formazione, anche con le frecce, e riceve insieme PF, condizioni e visibilità.
 
-**Annullare.** Il master riporta indietro l’ultima azione del tavolo, anche di un giocatore, con **Annulla** a sinistra o `Ctrl Z`. Il nome dell’azione compare fermandosi sul pulsante. **Ripeti** o `Ctrl Y` la rifà. Valgono spostamenti, PF, condizioni, porte, turni e scontro, fino a trenta azioni. Tiri, messaggi, nebbia e bottino restano. Cambiare scena, chiudere la sessione o eliminare una pedina azzera l’elenco. Se nel frattempo la scheda è cambiata, l’azione non si annulla.
+**Annullare.** Il master riporta indietro l’ultima azione del tavolo, anche di un giocatore, con **Annulla** a sinistra o `Ctrl Z`. Il nome dell’azione compare fermandosi sul pulsante. **Ripeti** o `Ctrl Y` la rifà. Valgono spostamenti, PF, condizioni, porte, turni e scontro, fino a trenta azioni. Tiri, messaggi, nebbia, bottino e contenuti dei layer restano. Cambiare scena, chiudere la sessione o eliminare una pedina azzera l’elenco. Se nel frattempo la scheda è cambiata, l’azione non si annulla.
 
 **Tasto destro.** Su una pedina apre tutte le sue azioni. Quelle rare, come casella precisa, ordine dei turni ed eliminazione, stanno in **Gestisci**. Su una porta la apre o la chiude. Su una casella sposta o colloca pedine, misura, disegna un’area, indica un punto e, per il master, gestisce la nebbia. Trascinando con il tasto destro si sposta la mappa. Mentre collochi una pedina, il tasto destro annulla. Sul telefono tieni premuto.
 
-**Tastiera.** `S` seleziona, `T` sposta, `M` misura, `A` area, `I` indica, `N` nebbia, `G` griglia, `+` `-` `0` zoom, frecce per muovere la pedina scelta, `Ctrl Z` annulla, `Esc` per lasciare, `Maiusc F10` per il menù.
+**Tastiera.** `S` seleziona, `T` sposta, `M` misura, `A` area, `I` indica, `N` nebbia, `L` layer, `G` griglia, `+` `-` `0` zoom, frecce per muovere la pedina scelta, `Ctrl Z` annulla, `Esc` per lasciare, `Maiusc F10` per il menù.
 
 Il pannello cambia con il ruolo.
 

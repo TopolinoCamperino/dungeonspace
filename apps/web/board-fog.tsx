@@ -211,20 +211,38 @@ export function useDiscovered(board: Snapshot | null | undefined, cid: string) {
 }
 
 /** What the players do not see, dark on the map of the master. */
-export function Shroud({ board, who }: { board: Snapshot; who: string }) {
+export function Shroud({
+  board,
+  who,
+  solid,
+}: {
+  board: Snapshot;
+  who: string;
+  /** Night, as for the players. */
+  solid?: boolean;
+}) {
+  return (
+    <path
+      className={solid ? "shroud solid" : "shroud"}
+      d={useTilesPath(board, who, false)}
+    />
+  );
+}
+
+/** The outline of the discovered tiles, or of the others. */
+export function useTilesPath(board: Snapshot, who: string, lit: boolean) {
   const { fog, step, width, height } = board;
   const mask = fog && (fog.each?.[who] ?? fog.seen ?? "");
-  const path = useMemo(() => {
+  return useMemo(() => {
     if (!fog) return "";
     let d = "";
     for (let i = 0; i < fog.cols * fog.rows; i++) {
-      if (has(mask!, i)) continue;
+      if (!!has(mask!, i) !== lit) continue;
       const { x, y, w, h } = place(fog, i, step, width, height);
       d += `M${x} ${y}h${w}v${h}h${-w}Z`;
     }
     return d;
-  }, [mask, fog?.key, step, width, height]);
-  return <path className="shroud" d={path} />;
+  }, [mask, fog?.key, step, width, height, lit]);
 }
 
 export type Brush = { who: string; shown: boolean };

@@ -38,6 +38,8 @@ export type Popup = {
   above?: boolean;
   /** A piece. */
   piece?: string;
+  /** A text or a picture on the map. */
+  prop?: string;
   /** Only the form of this line. */
   only?: IconName;
   /** Without what the bar under the map already shows. */
@@ -47,7 +49,15 @@ export type Popup = {
   spot?: { x: number; y: number };
   door?: number;
   /** A list opened from the top of the table. */
-  list?: "scenes" | "waiting" | "group" | "blast" | { copies: string };
+  list?:
+    | "scenes"
+    | "waiting"
+    | "group"
+    | "blast"
+    | "layers"
+    | "text"
+    | "image"
+    | { copies: string };
 };
 
 /** Joins the lines that apply, dropping the others. */

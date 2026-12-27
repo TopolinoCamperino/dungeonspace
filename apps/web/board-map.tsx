@@ -251,6 +251,7 @@ export function Pawn({
   aimed,
   held,
   hurt,
+  faded,
 }: {
   piece: Piece;
   /** The portrait written on its sheet. */
@@ -262,6 +263,8 @@ export function Pawn({
   aimed: boolean;
   held?: Cell | null;
   hurt?: number;
+  /** On a layer that is not the one in hand. */
+  faded?: boolean;
 }) {
   const at = piece.position!;
   const size = piece.size ?? 1;
@@ -285,7 +288,8 @@ export function Pawn({
         (aimed ? " aimed" : "") +
         (piece.party ? " party" : "") +
         (piece.state ? " " + piece.state : "") +
-        (at.shared || piece.party ? "" : " unseen-piece")
+        (at.shared ? "" : " unseen-piece") +
+        (faded ? " faded" : "")
       }
       style={{ transform: `translate(${x}px, ${y}px) scale(${step * size})` }}
     >

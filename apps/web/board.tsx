@@ -33,6 +33,8 @@ import {
   nameOf,
   useSketch,
   useTable,
+  type Layer,
+  type Prop,
   type Sketch,
   type Table,
   type Token,
@@ -43,6 +45,20 @@ import { kindOf, packs, Turns } from "./board-turns";
 import { PieceBar, pieceItems, type Hold } from "./board-piece";
 import { AreaResult, BlastPanel, rollSaves } from "./board-area";
 import { GroupBar, groupItems } from "./board-group";
+import {
+  inSight,
+  layerOf,
+  LayerPanel,
+  layerNames,
+  layers,
+  Lit,
+  propAt,
+  PropBar,
+  PropForm,
+  propItems,
+  propName,
+  Props,
+} from "./board-layers";
 import {
   Flyout,
   lines,
@@ -153,6 +169,15 @@ export function Board({
   const [blast, charge] = useState<{ blast: Blast; tally?: Tally }>();
   /** Measures and areas are shown to everyone while they are drawn. */
   const [shared, share] = useState(true);
+  /** Where the master works: what is added goes there, what is pressed is there. */
+  const [layer, setLayer] = useState<Layer>("pieces");
+  /** Layers taken off this screen. */
+  const [veiled, veil] = useState<Layer[]>([]);
+  /** The master looks at the map as the group does. */
+  const [glance, look] = useState(false);
+  /** The chosen text or picture. */
+  const [held, grab] = useState("");
+  const [slide, setSlide] = useState<{ id: string; x: number; y: number }>();
   const [scenes, list] = useState<Scene[]>([]);
   // A pull moves the map, or the piece it started from.
   const drag = useRef<{
@@ -161,6 +186,8 @@ export function Board({
     left: number;
     top: number;
     piece?: string;
+    /** A text or a picture, and where it was taken. */
+    prop?: { id: string; dx: number; dy: number };
     moved: boolean;
     /** Held with the right button, which opens a menu if it does not move. */
     right?: boolean;
@@ -204,8 +231,28 @@ export function Board({
     charge(undefined);
     tool("Seleziona");
     scale(1);
+    setLayer("pieces");
+    veil([]);
+    look(false);
+    grab("");
   }, [board?.image]);
   const token = board?.tokens.find((t) => t.id === selected);
+  // Who chooses a piece goes back among the pieces. The layer of the masters stays
+  // a choice: a drawing is never hidden, nor shown, by surprise.
+  useEffect(() => {
+    if (selected)
+      setLayer((now) => (now === "map" || now === "over" ? "pieces" : now));
+  }, [selected]);
+  const prop = dm ? board?.props?.find((one) => one.id === held) : undefined;
+  /** Pieces are pressed from both of their layers. */
+  const among = !dm || layer === "pieces" || layer === "master";
+  /** What is on this screen: a layer may be off, or the view that of the group. */
+  const onScreen = (t: Token) =>
+    glance
+      ? inSight(board!, t)
+      : !dm || t.id === selected || !veiled.includes(layerOf(t));
+  const drawnOn = (one: Layer = "pieces") =>
+    glance ? one !== "master" : !dm || !veiled.includes(one);
   const fight = board?.combat;
   const running = !!fight?.round;
   const active = board?.tokens.find((t) => t.id === fight?.current);
@@ -238,6 +285,7 @@ export function Board({
   /** Chooses these pieces together, or the only one. */
   function together(ids: string[]) {
     arm("");
+    grab("");
     warn("");
     pick(ids.at(-1) ?? "");
     gather(ids.length > 1 ? ids : []);
@@ -253,6 +301,7 @@ export function Board({
   }
   function select(id: string) {
     pick(id);
+    grab("");
     gather([]);
     arm("");
     warn("");
@@ -395,7 +444,9 @@ export function Board({
       : mode === "Area" && start
         ? area
         : null;
-  useSketch(table, shared ? sketch : null);
+  // What is drawn on the layer of the masters is shown to nobody.
+  const secret = dm && layer === "master";
+  useSketch(table, shared && !secret ? sketch : null);
   const finished = mode === "Misura" ? !!end : settled;
   const own = (board?.marks ?? []).filter((mark) => dm || mark.by === uid);
   const unpin = (marks: string[]) => void call("unpin_sketches", { marks });
@@ -416,13 +467,32 @@ export function Board({
     board?.tokens.find(
       (t) =>
         t.position &&
+        onScreen(t) &&
         cell.x >= t.position.x &&
         cell.x < t.position.x + (t.size ?? 1) &&
         cell.y >= t.position.y &&
         cell.y < t.position.y + (t.size ?? 1),
     );
+  /** A text or a picture of the layer in hand. */
+  const thingAt = (exact?: Cell) =>
+    dm && board && exact && !glance && !veiled.includes(layer)
+      ? propAt(board.props, layer, {
+          x: exact.x / board.step,
+          y: exact.y / board.step,
+        })
+      : undefined;
+  function seize(id: string) {
+    select("");
+    grab(id);
+  }
+  function work(next: Layer) {
+    setLayer(next);
+    veil(veiled.filter((one) => one !== next));
+    if (prop && prop.layer !== next) grab("");
+    if (next === "map" || next === "over") select("");
+  }
   function click(cell: Cell, exact: Cell) {
-    if (!board || mode === "Sposta" || mode === "Nebbia") return;
+    if (!board || glance || mode === "Sposta" || mode === "Nebbia") return;
     if (mode === "Misura")
       return measure([...(points.length === 1 ? points : []), cell]);
     if (mode === "Area") {
@@ -439,10 +509,14 @@ export function Board({
       );
     if (carried.length) return void drop(cell);
     const hit = pieceAt(cell);
+    const thing = striking ? undefined : thingAt(exact);
+    if (thing) return seize(thing.id);
+    if (!among) return grab("");
     if (striking) return hit && hit.id !== selected ? lash(hit.id) : undefined;
     if (hit) {
       select(hit.id);
-    } else if (canMove && pos) void go(cell);
+    } else if (prop) grab("");
+    else if (canMove && pos) void go(cell);
     else if (token && !pos && dm) void settle([token.id], cell);
   }
   const door = (index: number) =>
@@ -454,6 +528,7 @@ export function Board({
   const still = busy || !!fight?.paused;
   function take(next: Mode) {
     tool(next);
+    if (next !== "Sposta") look(false);
     charge(undefined);
     measure([]);
     carry([]);
@@ -539,7 +614,15 @@ export function Board({
       scroll.current?.contains(target ?? null)
     )
       return void release();
+    if (glance && scroll.current?.contains(target ?? null)) return;
     const spot = cellAt({ clientX: x, clientY: y });
+    const thing = scroll.current?.contains(target ?? null)
+      ? thingAt(spot?.exact)
+      : undefined;
+    if (thing) {
+      seize(thing.id);
+      return open({ x, y, prop: thing.id });
+    }
     const near = target?.closest("[data-door]")?.getAttribute("data-door");
     const piece =
       target?.closest("[data-piece]")?.getAttribute("data-piece") ??
@@ -637,6 +720,35 @@ export function Board({
         : line(pieces[0]),
     );
   };
+  /** The middle of the part of the map on screen, in squares. */
+  function inView(): Cell {
+    const area = scroll.current?.getBoundingClientRect();
+    const map = scroll.current?.querySelector("svg")?.getBoundingClientRect();
+    if (!area || !map || !board) return { x: 1, y: 1 };
+    const k = board.width / map.width / board.step;
+    const mid = (a: number, b: number, c: number, d: number) =>
+      (Math.max(a, c) + Math.min(b, d)) / 2;
+    return {
+      x: (mid(area.left, area.right, map.left, map.right) - map.left) * k,
+      y: (mid(area.top, area.bottom, map.top, map.bottom) - map.top) * k,
+    };
+  }
+  const adding = (kind: "text" | "image", at: Cell, close: () => void) => (
+    <PropForm
+      table={table}
+      kind={kind}
+      layer={layer}
+      at={at}
+      done={(id, on) => {
+        close();
+        if (!id || !on) return;
+        take("Seleziona");
+        seize(id);
+        setLayer(on);
+        veil((now) => now.filter((one) => one !== on));
+      }}
+    />
+  );
   /** The lists that open from the top of the table. */
   function listed(what: NonNullable<Popup["list"]>) {
     if (what === "waiting") {
@@ -701,6 +813,36 @@ export function Board({
           : { items: grouped ? (popup?.rest ? others(items) : items) : [] }),
       };
     }
+    if (what === "layers")
+      return {
+        title: "Layer",
+        panel: (close: () => void) =>
+          board && (
+            <LayerPanel
+              board={board}
+              layer={layer}
+              choose={work}
+              veiled={veiled}
+              veil={veil}
+              pick={({ id }) => {
+                take("Seleziona");
+                seize(id);
+                close();
+              }}
+              glance={() => {
+                take("Seleziona");
+                select("");
+                look(true);
+                close();
+              }}
+            />
+          ),
+      };
+    if (what === "text" || what === "image")
+      return {
+        title: what === "text" ? "Aggiungi testo" : "Aggiungi immagine",
+        panel: (close: () => void) => adding(what, inView(), close),
+      };
     if (what === "blast")
       return {
         title: blast ? blast.blast.label : "Attacco ad area",
@@ -810,12 +952,14 @@ export function Board({
     const away = board.tokens.filter((t) => !t.position && dm);
     const group = away.filter((t) => t.party);
     const drawnHere = own.filter(({ shape, ...rest }) =>
-      shape === "Misura"
-        ? [rest.from, rest.to].some(
-            (p) =>
-              p && Math.floor(p.x) === cell.x && Math.floor(p.y) === cell.y,
-          )
-        : covers({ ...rest, shape }, { position: cell }),
+      !drawnOn(rest.layer)
+        ? false
+        : shape === "Misura"
+          ? [rest.from, rest.to].some(
+              (p) =>
+                p && Math.floor(p.x) === cell.x && Math.floor(p.y) === cell.y,
+            )
+          : covers({ ...rest, shape }, { position: cell }),
     );
     return lines(
       dm &&
@@ -882,6 +1026,36 @@ export function Board({
           },
         })),
       },
+      dm &&
+        !!board.props && {
+          label: "Aggiungi qui",
+          icon: "layers",
+          items: (["text", "image"] as const).map((kind) => ({
+            label: kind === "text" ? "Testo" : "Immagine",
+            icon: kind,
+            panel: (close) => adding(kind, centre(cell), close),
+          })),
+        },
+      dm &&
+        !!board.props &&
+        drawnHere.length > 0 && {
+          label: "Layer dei disegni qui",
+          icon: "area",
+          items: layerNames.map((name) => ({
+            label: layers[name][0],
+            icon: layers[name][1],
+            hint: name === "master" ? "solo tu" : "tutti",
+            checked: drawnHere.every(
+              (mark) => (mark.layer ?? "pieces") === name,
+            ),
+            disabled: busy,
+            run: () =>
+              void call("move_sketches", {
+                marks: drawnHere.map((mark) => mark.id),
+                layer: name,
+              }),
+          })),
+        },
       drawnHere.length > 0 && {
         label: "Togli i disegni qui",
         icon: "erase",
@@ -951,13 +1125,11 @@ export function Board({
       (event.key === "F10" && event.shiftKey)
     ) {
       const named = target.closest("[data-piece], [data-door]");
+      const mark = prop
+        ? `[data-prop="${CSS.escape(prop.id)}"]`
+        : token?.position && `[data-pawn="${CSS.escape(token.id)}"]`;
       const spot =
-        named ??
-        (onMap && token?.position
-          ? scroll.current?.querySelector(
-              `[data-pawn="${CSS.escape(token.id)}"]`,
-            )
-          : null);
+        named ?? (onMap && mark ? scroll.current?.querySelector(mark) : null);
       if (!spot && !onMap) return;
       event.preventDefault();
       const box = (spot ?? scroll.current!).getBoundingClientRect();
@@ -971,7 +1143,8 @@ export function Board({
     if (event.key === "Escape") {
       if (release()) return;
       if (mode !== "Seleziona") take("Seleziona");
-      else if (selected) select("");
+      else if (glance) look(false);
+      else if (selected || held) select("");
       return;
     }
     const turn = {
@@ -980,6 +1153,10 @@ export function Board({
       ArrowDown: [0, 1],
       ArrowRight: [1, 0],
     }[event.key];
+    if (turn && prop && onMap) {
+      event.preventDefault();
+      return void shift(prop, prop.x + turn[0] / 2, prop.y + turn[1] / 2);
+    }
     if (turn) {
       if (!pos || !canMove || !(onMap || target.closest("[data-piece]")))
         return;
@@ -992,7 +1169,12 @@ export function Board({
       (name) => modes[name][1] === key && (dm || name !== "Nebbia"),
     );
     if (next) take(next);
-    else if (key === "G") showGrid(!grid);
+    else if (key === "L" && dm && board.props) {
+      const box = root.current
+        ?.querySelector("[data-layers]")
+        ?.getBoundingClientRect();
+      if (box) open({ x: box.right, y: box.top, list: "layers" });
+    } else if (key === "G") showGrid(!grid);
     else if (key === "+") scale(Math.min(6, zoom + 0.5));
     else if (key === "-") scale(Math.max(1, zoom - 0.5));
     else if (key === "0") scale(1);
@@ -1016,6 +1198,20 @@ export function Board({
     const box = event.currentTarget.getBoundingClientRect();
     return { x: box.left + box.width / 2, y: box.top, above: true };
   };
+  /** Moves a text or a picture, to the nearest half of a square. */
+  function shift({ id, w, h }: Prop, x: number, y: number) {
+    if (!board || busy) return;
+    const near = (n: number, size: number, most: number) =>
+      Math.min(
+        Math.floor(most / board.step) - 0.5,
+        Math.max(0.5 - Math.floor(size), Math.round(n * 2) / 2),
+      );
+    return call("edit_prop", {
+      prop: id,
+      x: near(x, w, board.width),
+      y: near(y, h, board.height),
+    });
+  }
   /** While one of the group is pulled, the others follow it. */
   function heldAt(t: Token) {
     if (!hand || !board || !token?.position || !t.position) return null;
@@ -1032,21 +1228,36 @@ export function Board({
   const drawing = (
     <div className="choices" role="group" aria-label="Disegni">
       <IconButton
-        icon={shared ? "eye" : "unseen"}
+        icon={shared && !secret ? "eye" : "unseen"}
         label="Visibile a tutti"
-        tip={shared ? "Tutti vedono ciò che disegni" : "Lo vedi solo tu"}
-        aria-pressed={shared}
+        tip={
+          secret
+            ? "Lo vedi solo tu: sei sul layer Master"
+            : shared
+              ? "Tutti vedono ciò che disegni"
+              : "Lo vedi solo tu"
+        }
+        disabled={secret}
+        aria-pressed={shared && !secret}
         onClick={() => share(!shared)}
       />
       <IconButton
         icon="pin"
         label="Fissa sulla mappa"
-        tip="Fissa sulla mappa, per tutti"
+        tip={
+          secret
+            ? "Fissa sul layer Master, solo per te"
+            : layer === "pieces"
+              ? "Fissa sulla mappa, per tutti"
+              : `Fissa sul layer ${layers[layer][0]}, per tutti`
+        }
         disabled={!finished || busy}
         onClick={() =>
-          void call("pin_sketch", { sketch }).then(
-            ({ ok }) => ok && measure([]),
-          )
+          void (
+            dm && board?.props && layer !== "pieces"
+              ? call("pin_on_layer", { sketch, layer })
+              : call("pin_sketch", { sketch })
+          ).then(({ ok }) => ok && measure([]))
         }
       />
       {own.length > 0 && (
@@ -1061,6 +1272,53 @@ export function Board({
       )}
     </div>
   );
+  const follow = (next?: Layer) => (next ? setLayer(next) : grab(""));
+  function propPopup(prop: Prop, { only, rest }: Popup) {
+    const items = propItems(table, prop, follow);
+    if (only) return { panel: items.find((item) => item.icon === only)?.panel };
+    return { items: rest ? others(items) : items };
+  }
+  /** Players, and who looks like them, see only what is discovered. */
+  const cut = !!board?.fog && (!dm || glance);
+  const laid = (one: Layer) =>
+    board && (
+      <Props
+        table={table}
+        board={board}
+        layer={one}
+        selected={held}
+        moved={slide}
+        clip={cut}
+        opacity={({ x, y, w, h }) => {
+          if (one === "map" || glance) return 1;
+          if (dm) return one === layer ? 1 : one === "over" ? 0.45 : 0.6;
+          // Who is under a roof still sees its own piece.
+          return board.tokens.some((t) => {
+            const at = t.control && t.position && middle(t);
+            return at && at.x >= x && at.y >= y && at.x < x + w && at.y < y + h;
+          })
+            ? 0.35
+            : 1;
+        }}
+      />
+    );
+  const pinned = (one: Layer) =>
+    board?.marks
+      ?.filter((mark) => (mark.layer ?? "pieces") === one)
+      .map((mark) => (
+        <g key={mark.id} className={one === "master" ? "private" : undefined}>
+          <Drawn sketch={mark} step={board.step} fixed />
+        </g>
+      ));
+  /** A closed secret door is a wall for the group. */
+  const disguised = board && {
+    ...board,
+    edges: board.edges.map((edge, i) =>
+      edge.kind === "secret" && !board.opened.includes(i)
+        ? { ...edge, kind: "wall" as const }
+        : edge,
+    ),
+  };
   const nameless = people.some((p) => p.id === uid && !p.name);
   // The wheel brings the point under the pointer closer.
   const present = !!board;
@@ -1193,6 +1451,24 @@ export function Board({
                       onClick={() => take(label)}
                     />
                   ))}
+                {dm && board.props && (
+                  <IconButton
+                    icon="layers"
+                    label={"Layer: " + layers[layer][0]}
+                    shortcut="L"
+                    data-layers={layer}
+                    aria-haspopup="dialog"
+                    onClick={(e) => {
+                      const box = e.currentTarget.getBoundingClientRect();
+                      open({
+                        x: mobile ? box.left : box.right,
+                        y: box.top,
+                        above: mobile,
+                        list: "layers",
+                      });
+                    }}
+                  />
+                )}
                 <IconButton
                   icon="grid"
                   label="Griglia"
@@ -1254,6 +1530,7 @@ export function Board({
                   const { scrollLeft: left, scrollTop: top } = e.currentTarget;
                   const timer = window.setTimeout(() => {
                     setCorner(null);
+                    setSlide(undefined);
                     hold(null);
                     // Lifting the finger is not a press on the map.
                     drag.current = { x, y, left, top, moved: true };
@@ -1287,6 +1564,8 @@ export function Board({
                 }
                 if (
                   dm &&
+                  !glance &&
+                  among &&
                   e.shiftKey &&
                   !e.button &&
                   mode === "Seleziona" &&
@@ -1299,11 +1578,21 @@ export function Board({
                   e.currentTarget.setPointerCapture(e.pointerId);
                   return;
                 }
+                const idle =
+                  mode === "Seleziona" &&
+                  !e.button &&
+                  !carried.length &&
+                  !glance;
+                const thing =
+                  idle && !striking ? thingAt(spot?.exact) : undefined;
                 const hit =
-                  mode === "Seleziona" && !e.button && !carried.length
-                    ? pieceAt(spot?.cell)
-                    : undefined;
-                if (mode !== "Sposta" && e.pointerType === "touch" && !hit)
+                  idle && !thing && among ? pieceAt(spot?.cell) : undefined;
+                if (
+                  mode !== "Sposta" &&
+                  e.pointerType === "touch" &&
+                  !hit &&
+                  !thing
+                )
                   return;
                 drag.current = {
                   x: e.clientX,
@@ -1311,6 +1600,14 @@ export function Board({
                   left: e.currentTarget.scrollLeft,
                   top: e.currentTarget.scrollTop,
                   piece: movable(hit?.id) ? hit?.id : undefined,
+                  prop:
+                    thing && spot && !busy
+                      ? {
+                          id: thing.id,
+                          dx: thing.x - spot.exact.x / board.step,
+                          dy: thing.y - spot.exact.y / board.step,
+                        }
+                      : undefined,
                   moved: false,
                 };
               }}
@@ -1352,7 +1649,15 @@ export function Board({
                     else select(pull.piece);
                   }
                 }
-                if (pull.piece) hold(spot?.exact ?? null);
+                if (pull.prop) {
+                  if (held !== pull.prop.id) seize(pull.prop.id);
+                  if (spot)
+                    setSlide({
+                      id: pull.prop.id,
+                      x: spot.exact.x / board.step + pull.prop.dx,
+                      y: spot.exact.y / board.step + pull.prop.dy,
+                    });
+                } else if (pull.piece) hold(spot?.exact ?? null);
                 else e.currentTarget.scrollTo(pull.left - dx, pull.top - dy);
               }}
               onPointerUp={(e) => {
@@ -1394,6 +1699,7 @@ export function Board({
                       .filter(
                         ({ position: at, size = 1 }) =>
                           at &&
+                          !veiled.includes(at.shared ? "pieces" : "master") &&
                           at.x <= right &&
                           at.x + size > left &&
                           at.y <= bottom &&
@@ -1404,7 +1710,13 @@ export function Board({
                 }
                 const pull = drag.current;
                 if (!pull?.moved) drag.current = null;
-                else if (pull.piece) {
+                else if (pull.prop) {
+                  const thing = board.props?.find(
+                    (one) => one.id === pull.prop!.id,
+                  );
+                  if (thing && slide) void shift(thing, slide.x, slide.y);
+                  setSlide(undefined);
+                } else if (pull.piece) {
                   const goal = cellAt(e)?.cell;
                   if (goal && (goal.x !== pos?.x || goal.y !== pos?.y))
                     void go(goal);
@@ -1415,6 +1727,7 @@ export function Board({
                 clearTimeout(press.current.timer);
                 setCorner(null);
                 cast(null);
+                setSlide(undefined);
                 drag.current = null;
                 hold(null);
               }}
@@ -1473,13 +1786,16 @@ export function Board({
                     (board.fog && !dm ? discovered : board.png) || undefined
                   }
                 />
+                {drawnOn("map") && laid("map")}
                 {dm && board.fog && (
                   <Shroud
                     board={board}
                     who={mode === "Nebbia" ? brush.who : ""}
+                    solid={glance}
                   />
                 )}
                 <defs>
+                  {board.fog && <Lit board={board} />}
                   <radialGradient id="lantern">
                     <stop offset=".3" stopColor="#efb850" stopOpacity=".55" />
                     <stop offset="1" stopColor="#efb850" stopOpacity="0" />
@@ -1501,24 +1817,35 @@ export function Board({
                     <circle r=".43" />
                   </clipPath>
                 </defs>
+                {drawnOn("map") && pinned("map")}
                 {grid && <rect width="100%" height="100%" fill="url(#cells)" />}
                 {running && (
                   <Darkness
                     width={board.width}
                     height={board.height}
                     step={board.step}
-                    pieces={board.tokens}
+                    pieces={
+                      glance ? board.tokens.filter(onScreen) : board.tokens
+                    }
                     current={fight?.current}
                   />
                 )}
-                <Walls
-                  plan={board}
-                  quiet={!dm}
-                  opened={board.opened}
-                  onDoor={dm ? door : undefined}
-                  locked={mode !== "Seleziona" || carried.length > 0 || still}
-                />
-                {active?.position && (
+                <g clipPath={cut ? "url(#lit)" : undefined}>
+                  <Walls
+                    plan={glance ? disguised! : board}
+                    quiet={!dm || glance}
+                    opened={board.opened}
+                    onDoor={dm && !glance ? door : undefined}
+                    locked={
+                      mode !== "Seleziona" ||
+                      carried.length > 0 ||
+                      still ||
+                      !!prop ||
+                      !among
+                    }
+                  />
+                </g>
+                {active?.position && onScreen(active) && (
                   <circle
                     className="turn-light"
                     r="1"
@@ -1549,9 +1876,7 @@ export function Board({
                     strokeWidth={board.step * 0.06}
                   />
                 )}
-                {board.marks?.map((mark) => (
-                  <Drawn key={mark.id} sketch={mark} step={board.step} fixed />
-                ))}
+                {drawnOn("pieces") && pinned("pieces")}
                 {live.sketches
                   .filter((one) => one.by !== uid)
                   .map((one) => (
@@ -1584,7 +1909,8 @@ export function Board({
                   )}
                 {board.tokens.map(
                   (t) =>
-                    t.position && (
+                    t.position &&
+                    onScreen(t) && (
                       <Pawn
                         key={t.id}
                         piece={t}
@@ -1598,9 +1924,20 @@ export function Board({
                         aimed={dice.targets.includes(t.id)}
                         held={heldAt(t)}
                         hurt={floats.find((f) => f.piece === t.id)?.amount}
+                        faded={
+                          dm &&
+                          t.id !== selected &&
+                          !group.includes(t.id) &&
+                          layerOf(t) === "master" &&
+                          layer !== "master"
+                        }
                       />
                     ),
                 )}
+                {drawnOn("over") && laid("over")}
+                {drawnOn("over") && pinned("over")}
+                {drawnOn("master") && laid("master")}
+                {drawnOn("master") && pinned("master")}
                 {sketch?.shape === "Misura" && (
                   <Drawn sketch={sketch} step={board.step} />
                 )}
@@ -1623,11 +1960,28 @@ export function Board({
               data-idle={
                 (!token &&
                   !carried.length &&
+                  !prop &&
+                  !glance &&
+                  layer === "pieces" &&
                   ["Seleziona", "Sposta"].includes(mode)) ||
                 undefined
               }
             >
-              {carried.length > 0 ? (
+              {glance ? (
+                <>
+                  <Icon name="group" />
+                  <p role="status">
+                    Vedi ciò che vede il gruppo. Solo la nebbia di un singolo
+                    giocatore può essere diversa.
+                  </p>
+                  <IconButton
+                    icon="close"
+                    label="Torna alla vista del master"
+                    shortcut="Esc"
+                    onClick={() => take("Seleziona")}
+                  />
+                </>
+              ) : carried.length > 0 ? (
                 <>
                   <Icon name="put" />
                   <p role="status">
@@ -1740,6 +2094,14 @@ export function Board({
                   <Icon name="ping" />
                   <p>Clicca un punto: lo vedranno tutti per qualche secondo.</p>
                 </>
+              ) : prop ? (
+                <PropBar
+                  key={prop.id}
+                  prop={prop}
+                  items={propItems(table, prop, follow)}
+                  open={open}
+                  forget={() => grab("")}
+                />
               ) : grouped ? (
                 <GroupBar group={many} open={open} />
               ) : token ? (
@@ -1749,6 +2111,30 @@ export function Board({
                   hold={grip}
                   open={open}
                 />
+              ) : dm && layer !== "pieces" ? (
+                <>
+                  <Icon name={layers[layer][1]} />
+                  <p>
+                    Layer {layers[layer][0]} · {layers[layer][2].toLowerCase()}
+                  </p>
+                  {(["text", "image"] as const).map((kind) => (
+                    <IconButton
+                      key={kind}
+                      icon={kind}
+                      label={
+                        kind === "text" ? "Aggiungi testo" : "Aggiungi immagine"
+                      }
+                      aria-haspopup="dialog"
+                      disabled={busy}
+                      onClick={(e) => open({ ...over(e), list: kind })}
+                    />
+                  ))}
+                  <IconButton
+                    icon="close"
+                    label="Torna alle pedine"
+                    onClick={() => work("pieces")}
+                  />
+                </>
               ) : (
                 <p className="hint">
                   {nameless
@@ -1904,37 +2290,42 @@ export function Board({
         <Flyout
           popup={popup}
           close={() => open(null)}
-          {...(popup.piece
+          {...(popup.prop
             ? {
-                title:
-                  (popup.only === "condition"
-                    ? "Condizioni · "
-                    : popup.only === "swords"
-                      ? "Attacco contro "
-                      : "") + (popped?.label ?? "Pedina"),
-                ...(popped &&
-                  (popup.only
-                    ? {
-                        panel: pieceItems(popped, grip).find(
-                          (item) => item.icon === popup.only,
-                        )?.panel,
-                      }
-                    : {
-                        items: popup.rest
-                          ? others(pieceItems(popped, grip))
-                          : pieceItems(popped, grip).filter(
-                              (item) => !item.only,
-                            ),
-                      })),
+                title: prop ? propName(prop) : "Contenuto",
+                ...(prop && propPopup(prop, popup)),
               }
-            : popup.list
-              ? listed(popup.list)
-              : {
-                  title: popup.cell
-                    ? `Casella ${popup.cell.x + 1} · ${popup.cell.y + 1}`
-                    : "Mappa",
-                  items: here(popup),
-                })}
+            : popup.piece
+              ? {
+                  title:
+                    (popup.only === "condition"
+                      ? "Condizioni · "
+                      : popup.only === "swords"
+                        ? "Attacco contro "
+                        : "") + (popped?.label ?? "Pedina"),
+                  ...(popped &&
+                    (popup.only
+                      ? {
+                          panel: pieceItems(popped, grip).find(
+                            (item) => item.icon === popup.only,
+                          )?.panel,
+                        }
+                      : {
+                          items: popup.rest
+                            ? others(pieceItems(popped, grip))
+                            : pieceItems(popped, grip).filter(
+                                (item) => !item.only,
+                              ),
+                        })),
+                }
+              : popup.list
+                ? listed(popup.list)
+                : {
+                    title: popup.cell
+                      ? `Casella ${popup.cell.x + 1} · ${popup.cell.y + 1}`
+                      : "Mappa",
+                    items: here(popup),
+                  })}
         />
       )}
       <Tips root={root} />
