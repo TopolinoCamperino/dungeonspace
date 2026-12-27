@@ -28,7 +28,8 @@ begin
  open_mark:=public.pin_on_layer(cid,circle,'map');
  b:=public.read_board(cid);
  if jsonb_array_length(b->'props')<>3 or jsonb_array_length(b->'marks')<>2 then raise exception 'master %',b;end if;
- if b->'props'->1->>'body'<>'Tetto' or b->'props'->1->>'image'<>'true' or b->'props'->2->>'image'<>'false' or b::text like '%base64%' then raise exception 'shape %',b->'props';end if;
+ -- Found by name: two contents of the same millisecond have no order.
+ if not b->'props' @> '[{"body":"Tetto","image":true},{"body":"Trappola: CD 15","image":false}]' or b::text like '%base64%' then raise exception 'shape %',b->'props';end if;
  -- A player receives neither the layer of the masters nor its pictures.
  perform set_config('request.jwt.claim.sub',near::text,true);
  b:=public.read_board(cid);
