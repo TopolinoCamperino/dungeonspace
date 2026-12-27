@@ -50,7 +50,7 @@ export function useCreature(entry?: string) {
 }
 
 /** How many uses are left of something, for the piece at the table. */
-type Tally = { name: string; uses: number };
+export type Tally = { name: string; uses: number };
 type Hands = {
   busy: boolean;
   left: (tally: Tally) => number;

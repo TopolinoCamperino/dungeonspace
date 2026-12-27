@@ -33,7 +33,11 @@ I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una case
 
 **Attaccare.** Dalla pedina che attacca scegli **Attacca…**, clicca il bersaglio e poi l’arma. Oppure premi con il tasto destro sul bersaglio e scegli **Attacca con**, che usa la pedina scelta o il tuo personaggio.
 
+**Attacco ad area.** Dalla pedina scegli **Attacca…** e poi **Attacco ad area**: scegli il soffio, il trucchetto o l’incantesimo, disegna l’area e premi **Attacca chi è dentro**. Forma e misura arrivano dalla scheda quando sono scritte. Puoi togliere un bersaglio, cambiare danni, salvezza e CD, oppure partire direttamente dallo strumento **Area**.
+
 **Misure e aree.** Gli altri le vedono mentre le disegni, con il tuo nome. Nella barra sotto la mappa puoi tenerle per te, fissarle sulla scena o togliere quelle fissate. Ognuno toglie le proprie, il master tutte.
+
+**Più pedine insieme.** Il master tiene premuto `Maiusc` e clicca le pedine, oppure trascina un riquadro sulla mappa. Dal gruppo di copie in alto c’è **Seleziona tutte**. Sul telefono scegli una pedina, tieni premuta la seconda e usa **Aggiungi alla selezione**. Il gruppo si sposta mantenendo la formazione, anche con le frecce, e riceve insieme PF, condizioni e visibilità.
 
 **Tasto destro.** Su una pedina apre tutte le sue azioni. Quelle rare, come casella precisa, ordine dei turni ed eliminazione, stanno in **Gestisci**. Su una porta la apre o la chiude. Su una casella sposta o colloca pedine, misura, disegna un’area, indica un punto e, per il master, gestisce la nebbia. Trascinando con il tasto destro si sposta la mappa. Mentre collochi una pedina, il tasto destro annulla. Sul telefono tieni premuto.
 
@@ -59,6 +63,8 @@ Chat, scheda, diario e sessione funzionano anche senza una mappa pubblicata. Ogn
 **Scheda** elenca i personaggi. Un nome apre la scheda completa in una finestra separata, da tenere anche su un altro schermo: se ne possono aprire più di una e i tiri arrivano al tavolo. Se il browser blocca la finestra, o sul telefono, la scheda si apre sopra il tavolo.
 
 Dalla scheda si tirano prove, salvezze e attacchi. Scegli **Vantaggio**, **Svantaggio** o **Segreto** prima del tiro: la barra dei dadi è una sola e vale per chat, schede e attacchi. Vantaggio e svantaggio valgono per un tiro, **Segreto** resta finché non lo togli. Con **Prendi di mira** l’attacco viene confrontato con la CA del bersaglio, poi il master applica il danno intero, dimezzato o doppio. Slot, privilegi, dadi vita e PF si aggiornano sulla scheda. Il master cambia i PF dalla pedina anche senza una sessione in corso. In chat puoi ancora scrivere `/r 1d20+3`.
+
+Un attacco ad area tira i danni una volta sola. Ogni giocatore tira la salvezza del proprio personaggio dalla chat, il master quella delle creature o di chi manca. Il danno di ciascuno è già intero, dimezzato o nullo secondo l’esito: il master può cambiarlo prima di **Applica i danni**. I giocatori non vedono i bersagli nascosti né i bonus delle creature.
 
 Anche ogni creatura ha la sua scheda, che apre solo il master con **Apri la scheda** sulla pedina. Quelle dei manuali tirano attacchi, danni successivi, tratti, salvezze, prove, abilità e incantesimi. Un’azione senza dadi viene annunciata in chat, solo ai master se la pedina è nascosta. Usi al giorno, ricariche e azioni leggendarie si contano per ogni pedina e le leggendarie tornano da sole all’inizio del suo turno. Per una creatura inventata apri la sua scheda e scegli **Compila la scheda**: vale anche per le sue copie.
 

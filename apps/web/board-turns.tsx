@@ -56,8 +56,9 @@ export function Turns({
   table: Table;
   dice: Dice;
   sittings: Sittings;
-  selected: string;
-  pick: (id: string) => void;
+  selected: string[];
+  /** With Shift the piece joins those already chosen. */
+  pick: (id: string, more: boolean) => void;
   point: (ids: string[]) => void;
   /** Puts pieces on the map with the next click. */
   place: (ids: string[]) => void;
@@ -303,7 +304,7 @@ export function Turns({
                 className="board-token pack"
                 key={"pack " + name}
                 aria-haspopup="menu"
-                aria-pressed={ids.includes(selected)}
+                aria-pressed={ids.some((id) => selected.includes(id))}
                 data-state={down === pieces.length ? "down" : undefined}
                 data-tip={[name, ...details].join(" · ")}
                 onPointerEnter={() => point(ids)}
@@ -343,11 +344,11 @@ export function Turns({
               data-state={t.state ?? undefined}
               data-party={t.party || undefined}
               data-tip={[t.label, ...details].join(" · ")}
-              aria-pressed={t.id === selected}
+              aria-pressed={selected.includes(t.id)}
               aria-current={t.id === fight?.current ? "step" : undefined}
               onPointerEnter={() => point([t.id])}
               onPointerLeave={() => point([])}
-              onClick={() => pick(t.id)}
+              onClick={(e) => pick(t.id, e.shiftKey)}
             >
               {ranks.has(t.id) && (
                 <strong className="board-rank" aria-label="Iniziativa">

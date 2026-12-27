@@ -1408,6 +1408,11 @@
   fill: #ffb29a;
   stroke: none;
 }
+.net {
+  fill: #efb85022;
+  stroke: var(--lichen);
+  stroke-dasharray: 6 4;
+}
 .drawn .ruler {
   fill: #0e0b13;
   stroke: #ffd98a;
@@ -1502,7 +1507,8 @@
 .board .free-roll select,
 .board .muster input,
 .board .muster select,
-.board .loot select {
+.board .loot select,
+.board .blast select {
   width: 100%;
   min-width: 0;
 }
@@ -1872,4 +1878,87 @@
 }
 .board .scenes .map-thumb {
   aspect-ratio: 3 / 1;
+}
+
+.board .names {
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.board .menu-panel:has(.blast) {
+  width: min(330px, calc(100vw - 40px));
+}
+.blast .strike[aria-pressed="true"] {
+  color: var(--lichen);
+}
+.board .blast select {
+  min-height: 44px;
+  padding: 0 11px;
+}
+.board .blast .chips {
+  grid-column: 1 / -1;
+}
+.board .menu-panel .blast .launch {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+.board .menu-panel .blast .tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.board .menu-panel .blast .tick input {
+  width: 20px;
+  min-height: 20px;
+}
+.area-result {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.area-result ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.area-result li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 10px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+.area-result li span {
+  grid-area: 2 / 1;
+  color: var(--lavender);
+  font-size: 15px;
+}
+.area-result li[data-ok="false"] span {
+  color: #ffb29a;
+}
+.board .area-result li > :is(button, small) {
+  grid-area: 1 / 2 / 3 / 3;
+  min-width: 48px;
+  margin: 0;
+  text-align: center;
+}
+.board .area-result > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+  padding: 6px 14px;
+}
+/* On a phone the bar scrolls: the attack must not wait at its end. */
+@media (max-width: 780px) {
+  .board .context-bar .burst {
+    order: -1;
+  }
 }

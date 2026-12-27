@@ -2,16 +2,24 @@ import { useState, type FormEvent } from "react";
 import {
   blockOf,
   creature,
+  blastOf,
   invented,
   legendaryKey,
+  type Blast,
   type Creature,
 } from "../../packages/domain/creature";
 import { conditions, harm } from "../../packages/domain/play";
-import { useCreature, useHands } from "./board-creature-sheet";
+import { blastsOf } from "./board-area";
+import { useCreature, useHands, type Tally } from "./board-creature-sheet";
 import { RollMode, type Dice } from "./board-dice";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { lines, type Item, type Popup } from "./board-menu";
-import { sessionOf, type Table, type Token } from "./board-table";
+import {
+  sessionOf,
+  type Condition,
+  type Table,
+  type Token,
+} from "./board-table";
 import { rows, signed } from "./sheet-details";
 import type { Sheet } from "./sheets";
 
@@ -23,23 +31,23 @@ export const stateOf = (piece: Token) =>
   piece.state ? (states[piece.state] ?? "") : "";
 
 /** Hit points written by hand. */
-function Points({ table, token }: { table: Table; token: Token }) {
-  const { board, busy, dm, call } = table;
+export function Points({
+  dm,
+  busy,
+  write,
+}: {
+  dm: boolean;
+  busy: boolean;
+  write: (kind: string, points: number) => Promise<{ ok: boolean }>;
+}) {
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const button = (event.nativeEvent as SubmitEvent)
       .submitter as HTMLButtonElement | null;
-    void call(
-      "table_points",
-      {
-        sid: sessionOf(board),
-        piece: token.id,
-        rid: crypto.randomUUID(),
-        kind: button?.value || "damage",
-        points: Number(new FormData(form).get("points")),
-      },
-      { refused: "Controlla il valore e i PF scritti sulla scheda." },
+    void write(
+      button?.value || "damage",
+      Number(new FormData(form).get("points")),
     ).then(({ ok }) => {
       if (ok) form.reset();
     });
@@ -77,16 +85,36 @@ function Points({ table, token }: { table: Table; token: Token }) {
   );
 }
 
+const wounds =
+  ({ board, call }: Table, piece: string) =>
+  (kind: string, points: number) =>
+    call(
+      "table_points",
+      { sid: sessionOf(board), piece, rid: crypto.randomUUID(), kind, points },
+      { refused: "Controlla il valore e i PF scritti sulla scheda." },
+    );
+
+export type Marking = {
+  name: string;
+  present: boolean;
+  note: string | null;
+  turns: number | null;
+};
 /** One press adds a condition, another takes it away. */
-function Conditions({ table, token }: { table: Table; token: Token }) {
-  const { busy, call } = table;
+export function Conditions({
+  busy,
+  present,
+  mark,
+}: {
+  busy: boolean;
+  present: Condition[];
+  mark: (marking: Marking) => Promise<{ ok: boolean }>;
+}) {
   const [note, write] = useState("");
   const [turns, last] = useState("");
   const [other, name] = useState("");
-  const present = token.conditions ?? [];
   const change = (name: string, on: boolean) =>
-    call("board_condition", {
-      piece: token.id,
+    mark({
       name,
       present: on,
       note: (on && note.trim()) || null,
@@ -181,12 +209,21 @@ const weaponry = ({ fields }: Sheet["data"]) =>
 
 type Strike = {
   table: Table;
+  /** Everyone aimed at makes a save. */
+  burst: (blast: Blast, tally?: Tally) => void;
   dice: Dice;
   attacker: Token;
   close: () => void;
 };
-function Weapons({ dice, attacker, sheet, close }: Strike & { sheet: Sheet }) {
+function Weapons({
+  dice,
+  attacker,
+  sheet,
+  close,
+  burst,
+}: Strike & { sheet: Sheet }) {
   const list = weaponry(sheet.data);
+  const blasts = blastsOf(sheet.data.fields);
   return (
     <>
       {list.map(({ name, bonus, damage, read }, i) => (
@@ -214,12 +251,32 @@ function Weapons({ dice, attacker, sheet, close }: Strike & { sheet: Sheet }) {
           </small>
         </button>
       ))}
-      {!list.length && <p>La scheda non ha attacchi da tirare.</p>}
+      {blasts.map((blast, i) => (
+        <button
+          key={"blast" + i}
+          type="button"
+          className="strike"
+          aria-label={"Attacca con " + blast.label}
+          onClick={() => {
+            close();
+            burst(blast);
+          }}
+        >
+          <Icon name="blast" size={20} />
+          <span>{blast.label}</span>
+          <small>
+            TS {blast.ability} CD {blast.dc} · {blast.formula}
+          </small>
+        </button>
+      ))}
+      {!list.length && !blasts.length && (
+        <p>La scheda non ha attacchi da tirare.</p>
+      )}
     </>
   );
 }
 
-function Moves({ table, dice, attacker, close }: Strike) {
+function Moves({ table, dice, attacker, close, burst }: Strike) {
   const { monster } = attacker;
   const known = useCreature(monster?.entry);
   const hands = useHands(table, dice, attacker);
@@ -251,6 +308,8 @@ function Moves({ table, dice, attacker, close }: Strike) {
             aria-label={"Attacca con " + move.name}
             onClick={() => {
               close();
+              const blast = blastOf(move);
+              if (blast) return burst(blast, tally);
               void hands.act(move).then(() => tally && hands.spend(tally, 1));
             }}
           >
@@ -397,6 +456,10 @@ export type Hold = {
   place: (ids: string[]) => void;
   /** The next piece pressed is the one to strike. */
   strike: (token: Token) => void;
+  /** Rolls the damage and asks the targets for a save. */
+  burst: (blast: Blast, targets: string[], tally?: Tally) => void;
+  /** Adds a piece to those already chosen. */
+  join?: (token: Token) => void;
   /** Opens the sheet of the piece in the panel. */
   read: (token: Token) => void;
   forget: () => void;
@@ -471,7 +534,14 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
               return dice.attack({ ...attack, targets: against });
             },
           };
-          const blow = { table, attacker: striker, close, dice: aimedDice };
+          const blow = {
+            table,
+            attacker: striker,
+            close,
+            dice: aimedDice,
+            burst: (blast: Blast, tally?: Tally) =>
+              hold.burst(blast, against, tally),
+          };
           return (
             <div className="strikes">
               {weapons ? (
@@ -491,6 +561,13 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
         checked: aimed,
         quick: true,
         run: () => dice.aim(token.id),
+      },
+    dm &&
+      !!pos &&
+      !!hold.join && {
+        label: "Aggiungi alla selezione",
+        icon: "group",
+        run: () => hold.join?.(token),
       },
     token.control &&
       token.state === "down" &&
@@ -532,7 +609,9 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
           token.hp != null
             ? token.hp + (token.maximum ? "/" + token.maximum : "")
             : undefined,
-        panel: () => <Points table={table} token={token} />,
+        panel: () => (
+          <Points dm={dm} busy={busy} write={wounds(table, token.id)} />
+        ),
       },
     token.control && {
       label: "Condizioni",
@@ -541,7 +620,15 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
       hint: token.conditions?.length
         ? String(token.conditions.length)
         : undefined,
-      panel: () => <Conditions table={table} token={token} />,
+      panel: () => (
+        <Conditions
+          busy={busy}
+          present={token.conditions ?? []}
+          mark={(marking) =>
+            call("board_condition", { piece: token.id, ...marking })
+          }
+        />
+      ),
     },
     legible && {
       label: "Apri la scheda",
@@ -723,7 +810,12 @@ export function PieceBar({
         </small>
       </div>
       {token.control && (playing || dm) && (
-        <Points key={token.id} table={table} token={token} />
+        <Points
+          key={token.id}
+          dm={dm}
+          busy={busy}
+          write={wounds(table, token.id)}
+        />
       )}
       <div className="piece-actions">
         {items

@@ -503,3 +503,60 @@ export function invented(
       : 0,
   };
 }
+
+/** What a target has to do to escape a move, and what it risks. */
+export type Blast = {
+  label: string;
+  formula: string;
+  type?: string;
+  ability: string;
+  dc: number;
+  /** Who succeeds takes half the damage. */
+  half: boolean;
+  shape?: "Raggio" | "Cubo" | "Cono" | "Linea";
+  /** In squares. */
+  length?: number;
+};
+const forms = {
+  sphere: "Raggio",
+  emanation: "Raggio",
+  cylinder: "Raggio",
+  radius: "Raggio",
+  sfera: "Raggio",
+  raggio: "Raggio",
+  cone: "Cono",
+  cono: "Cono",
+  cube: "Cubo",
+  cubo: "Cubo",
+  line: "Linea",
+  linea: "Linea",
+} as const;
+/** "a 60-foot Cone", "cono di 60 ft". */
+export function areaOf(text: string): Pick<Blast, "shape" | "length"> {
+  const found =
+    /(?<feet>\d+)-(?:foot|feet|ft)[^.]{0,40}?\b(?<form>sphere|emanation|cylinder|radius|cone|cube|line)\b/i.exec(
+      text,
+    ) ??
+    /\b(?<form>cono|cubo|linea|raggio|sfera)\b\D{0,20}(?<feet>\d+)/i.exec(text);
+  const feet = Number(found?.groups?.feet);
+  if (!found || !(feet >= 5 && feet <= 500)) return {};
+  return {
+    shape: forms[found.groups!.form.toLowerCase() as keyof typeof forms],
+    length: Math.round(feet / 5),
+  };
+}
+/** The damage of a move that asks for a save, if it is one. */
+export function blastOf({ name, save, hit, rolls, text }: Move): Blast | null {
+  const damage = rolls.filter((roll) => !roll.kind);
+  const roll = damage.find((one) => one.save) ?? damage[0];
+  if (!save || !roll || hit !== undefined) return null;
+  const words = sentences(text ?? "").join(" ");
+  return {
+    label: name,
+    formula: roll.formula,
+    ...(roll.type ? { type: roll.type } : {}),
+    ...save,
+    half: !words || /\bhalf\b|metà|dimezza/i.test(words),
+    ...areaOf(words),
+  };
+}
