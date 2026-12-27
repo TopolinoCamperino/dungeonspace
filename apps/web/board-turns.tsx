@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { drawing, Icon, IconButton, type IconName } from "./board-icons";
 import type { Popup } from "./board-menu";
 import { stateOf } from "./board-piece";
@@ -77,6 +77,20 @@ export function Turns({
       row.scrollLeft =
         token.offsetLeft - (row.clientWidth - token.offsetWidth) / 2;
   }, [now]);
+  // The piece pulled along the order, and the place where it would go.
+  const [pull, drag] = useState<{ id: string; spot: number }>();
+  const pressed = useRef<{ id: string; x: number } | null>(null);
+  const dropped = useRef(false);
+  // Moving in the page takes the focus away from a piece moved with the keys.
+  const held = useRef("");
+  const places = board?.combat?.order.map((row) => row.id).join();
+  useEffect(() => {
+    if (!held.current) return;
+    order.current
+      ?.querySelector<HTMLElement>(`[data-piece="${CSS.escape(held.current)}"]`)
+      ?.focus();
+    held.current = "";
+  }, [places]);
   if (!board) return null;
   const fight = board.combat;
   const running = !!fight?.round;
@@ -123,6 +137,51 @@ export function Turns({
       style: dice.take(),
     });
   const playing = !!fight && !fight.paused;
+  const sortable = dm && playing && running && ranks.size > 1;
+  const seat = (id: string, spot: number) =>
+    call("set_turn", {
+      sid: fight?.sid,
+      expected: board.version,
+      piece: id,
+      spot,
+    });
+  /** The place under the pointer, among the others in the order. */
+  function under(x: number, id: string) {
+    const others = [
+      ...order.current!.querySelectorAll<HTMLElement>("[data-ranked]"),
+    ].filter((one) => one.dataset.piece !== id);
+    return others.filter((one) => {
+      const box = one.getBoundingClientRect();
+      return x > box.left + box.width / 2;
+    }).length;
+  }
+  function pulled(e: PointerEvent<HTMLButtonElement>) {
+    const from = pressed.current;
+    if (!from || (!pull && Math.abs(e.clientX - from.x) < 6)) return;
+    if (!pull) e.currentTarget.setPointerCapture(e.pointerId);
+    const row = order.current!.getBoundingClientRect();
+    if (e.clientX < row.left + 30) order.current!.scrollLeft -= 12;
+    else if (e.clientX > row.right - 30) order.current!.scrollLeft += 12;
+    drag({ id: from.id, spot: under(e.clientX, from.id) });
+  }
+  function released(settle: boolean) {
+    pressed.current = null;
+    if (!pull) return;
+    dropped.current = true;
+    drag(undefined);
+    if (settle && pull.spot !== ranks.get(pull.id)?.i)
+      void seat(pull.id, pull.spot);
+  }
+  /** On which side of a piece the one pulled would enter. */
+  function gap(id: string) {
+    const from = pull && ranks.get(pull.id)?.i;
+    const i = ranks.get(id)?.i;
+    if (!pull || from === undefined || i === undefined) return undefined;
+    if (id === pull.id) return "pulled";
+    if (pull.spot === from) return undefined;
+    if (pull.spot === i) return pull.spot < from ? "before" : "after";
+    return undefined;
+  }
   return (
     <>
       <div className="board-turn">
@@ -344,11 +403,48 @@ export function Turns({
               data-state={t.state ?? undefined}
               data-party={t.party || undefined}
               data-tip={[t.label, ...details].join(" · ")}
+              data-ranked={ranks.has(t.id) || undefined}
+              data-gap={gap(t.id)}
               aria-pressed={selected.includes(t.id)}
               aria-current={t.id === fight?.current ? "step" : undefined}
+              aria-keyshortcuts={
+                sortable && ranks.has(t.id)
+                  ? "Shift+ArrowLeft Shift+ArrowRight"
+                  : undefined
+              }
+              onPointerDown={(e) => {
+                dropped.current = false;
+                // A finger scrolls the row: there the menu moves the piece.
+                if (
+                  sortable &&
+                  !busy &&
+                  ranks.has(t.id) &&
+                  e.button === 0 &&
+                  e.pointerType !== "touch"
+                )
+                  pressed.current = { id: t.id, x: e.clientX };
+              }}
+              onPointerMove={pulled}
+              onPointerUp={() => released(true)}
+              onPointerCancel={() => released(false)}
+              onKeyDown={(e) => {
+                const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+                const spot = (ranks.get(t.id)?.i ?? NaN) + (way ?? 0);
+                if (!way || !e.shiftKey || !sortable || !ranks.has(t.id))
+                  return;
+                e.preventDefault();
+                if (busy || spot < 0 || spot >= ranks.size) return;
+                held.current = t.id;
+                void seat(t.id, spot).then(({ ok }) => {
+                  if (!ok) held.current = "";
+                });
+              }}
               onPointerEnter={() => point([t.id])}
               onPointerLeave={() => point([])}
-              onClick={(e) => pick(t.id, e.shiftKey)}
+              onClick={(e) => {
+                if (!dropped.current) pick(t.id, e.shiftKey);
+                dropped.current = false;
+              }}
             >
               {ranks.has(t.id) && (
                 <strong className="board-rank" aria-label="Iniziativa">

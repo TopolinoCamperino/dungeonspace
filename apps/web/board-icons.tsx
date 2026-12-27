@@ -65,6 +65,9 @@ const drawings = {
   pin: "M9 3h6l-1 7 4 4H6l4-4ZM12 14v7",
   trash: "M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14M10.500 11v6M13.500 11v6",
   up: "M12 20V5M6 11l6-6 6 6",
+  later: "M12 4v15M6 13l6 6 6-6",
+  undo: "M4 9h10a5.500 5.500 0 0 1 0 11h-4M8 5 4 9l4 4",
+  redo: "M20 9H10a5.500 5.500 0 0 0 0 11h4M16 5l4 4-4 4",
   copy: "M8 8h12v12H8ZM16 8V4H4v12h4",
   group:
     "M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M2.500 20c0-8 11-8 11 0ZM16 6a2.500 2.500 0 1 1 0 5M16.500 14c3 0 5 2 5 6h-4",
@@ -137,7 +140,7 @@ export function IconButton({
       {...rest}
       className={("icon-button " + className).trim()}
       aria-label={label}
-      aria-keyshortcuts={shortcut}
+      aria-keyshortcuts={shortcut?.replace("Ctrl", "Control")}
       data-tip={(tip ?? label) + (shortcut ? "  ·  " + shortcut : "")}
     >
       <Icon name={icon} />
