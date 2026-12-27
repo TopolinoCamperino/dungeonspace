@@ -141,6 +141,8 @@ test("più pedine insieme e un attacco ad area con le salvezze", async ({
       [7, 6],
     ]);
   await expect(bar).toContainText("3 pedine");
+  // The database knows before the page does: a key waits for the answer.
+  await expect(button(master, "Mostra agli altri")).toBeEnabled();
   await master.keyboard.press("ArrowDown");
   await expect.poll(async () => (await pieces())["Lupo 3"].position!.y).toBe(7);
 
