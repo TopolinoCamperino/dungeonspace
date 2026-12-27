@@ -91,11 +91,10 @@ test("atlante delle campagne, selezione, diario e invito da tastiera", async ({
   await page.keyboard.press("Enter");
   await expect(page.locator("#scelta")).toBeFocused();
   await expect(page.locator("#scelta")).toHaveText("Il bosco delle ceneri");
-  await page.getByRole("button", { name: "Diario", exact: true }).click();
+  await page.getByText("Diario e documenti", { exact: true }).click();
   await expect(page.locator("#diario")).toHaveJSProperty("open", true);
   await page.getByText("Le mie campagne").click();
-  await page.getByRole("button", { name: /Unisciti con codice/ }).click();
-  await expect(page.getByLabel("Codice di invito")).toBeFocused();
+  await expect(page.getByLabel("Codice di invito")).toBeVisible();
   failed = true;
   await page.reload();
   await expect(page.getByRole("alert")).toContainText("Impossibile caricare");
@@ -254,7 +253,7 @@ test("riscatto, aggiornamento campagne e uscita", async ({ page }) => {
   await expect(page.getByText("La cripta")).toBeVisible();
   await expect(page.getByText(/Non hai ancora campagne/)).toHaveCount(0);
   await expect(page.getByText("Invita un partecipante")).toHaveCount(0);
-  await expect(page.getByText(/Sessioni · .*2099/)).toBeVisible();
+  await expect(page.locator(".caption")).toContainText("2099");
   await page.getByRole("button", { name: "Vai al tavolo" }).click();
   await expect(page.getByText("In attesa della mappa")).toBeVisible();
   await page.reload();
@@ -312,11 +311,6 @@ test("la creazione guidata non apre il compendio", async ({ page }) => {
   await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).click();
   await page.getByText("Nuova scheda", { exact: true }).click();
-  await expect(
-    page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Consulta il compendio" }),
-  ).toHaveCount(0);
   await expect(
     page.getByRole("dialog").getByLabel("Modalità scheda"),
   ).toHaveCount(0);
@@ -376,7 +370,9 @@ test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
   await page.getByRole("button", { name: "Nuova campagna" }).click();
   await page.getByLabel("Nome della campagna").fill(" Le rovine ");
   await page.getByRole("button", { name: "Scegli i manuali" }).click();
-  const shelf = page.getByRole("dialog", { name: "Quali manuali porti con te?" });
+  const shelf = page.getByRole("dialog", {
+    name: "Quali manuali porti con te?",
+  });
   await expect(shelf.getByLabel("Player’s Handbook")).toBeChecked();
   await expect(shelf.getByLabel("Player’s Handbook")).toBeDisabled();
   await expect(shelf.getByRole("checkbox", { checked: true })).toHaveCount(3);
@@ -387,7 +383,9 @@ test("registrazione, prima campagna e ritorno alla home", async ({ page }) => {
   await expect(page.locator("#scelta")).toHaveText("Le rovine");
   await expect(page.locator(".caption")).toContainText("Master");
   await page.getByText("Le mie campagne").click();
-  await expect(page.getByRole("button", { name: "Impostazioni" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Impostazioni" }),
+  ).toBeVisible();
   await expect(page.locator(".campaign")).toHaveCount(0);
   await expect(page.locator(".adventures")).toContainText("Le rovine");
   const account = page.getByRole("button", { name: "Il tuo account" });

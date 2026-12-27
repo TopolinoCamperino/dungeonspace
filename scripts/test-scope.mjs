@@ -61,10 +61,7 @@ export async function verifyScope({
     },
   );
   for (const page of [master, guest]) {
-    await page
-      .getByRole("navigation")
-      .getByRole("button", { name: "Compendio" })
-      .click();
+    await page.locator("#catalogo > summary").click();
     await page.getByLabel("Cerca per nome").fill("Lume");
     await expect(page.getByText("Aggiornato", { exact: true })).toBeVisible();
     await expect(page.getByText("Archivio", { exact: true })).toHaveCount(0);
@@ -99,7 +96,7 @@ export async function verifyScope({
   assert.ok(records.every((r) => r.category === "skill" && r.source === "XPHB"));
   console.log("Esportazione autenticata di 1020 voci verificata");
   await guest.getByText("Schede personaggio", { exact: true }).click();
-  await guest.getByRole("button",{name:"Modifica Esploratrice · v2"}).click();
+  await guest.getByRole("button",{name:"Modifica Esploratrice"}).click();
   const slots = { Classe: "class", Specie: "race", Background: "background", Talento: "feat" };
   const fixture = (kind) => kind === "feat" ? "Alert" : kind === "background" ? "Soldier" : "Prova " + kind;
   for (const [name, kind] of Object.entries(slots)) {
@@ -112,7 +109,7 @@ export async function verifyScope({
   await guest.getByRole("checkbox", { name: "Prova spell" }).check();
   await guest.getByLabel("Motivo della modifica").fill("Origini e incantesimi 2024");
   await guest.getByRole("button", { name: "Salva scheda" }).click();
-  await expect(guest.getByText("Esploratrice · v3")).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Esploratrice", exact: true })).toBeVisible();
   const [saved] = await rpc("sheets", {}, player);
   assert.deepEqual(saved.data.spellbook, { "1": { spell: "Prova spell" } });
   assert.equal(saved.data.fields["Incantesimi appresi"], "Prova spell");
@@ -276,8 +273,7 @@ export async function verifyScope({
   await master.getByRole("button", { name: /da collocare/ }).click();
   await master.getByRole("menuitem", { name: "Esploratrice" }).click();
   await master.getByRole("button", { name: "Annulla", exact: true }).click();
-  await master.getByRole("button", { name: "Tutte le azioni" }).click();
-  await master.getByRole("menuitem", { name: "Gestisci" }).click();
+  await master.getByRole("button", { name: "Altre azioni" }).click();
   await master.getByRole("menuitem", { name: "Casella precisa" }).click();
   await master.getByLabel("Colonna").fill("3");
   await master.getByLabel("Riga", { exact: true }).fill("5");

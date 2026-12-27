@@ -47,8 +47,15 @@
 .portal form,
 .portal label {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   margin: 14px 0;
+}
+.portal label {
+  gap: 6px;
+}
+/* The form alone sets the space between its fields. */
+.portal form > :is(label, p, fieldset, button) {
+  margin: 0;
 }
 .portal input,
 .portal select {
@@ -142,6 +149,7 @@
 .portal label:has(input[type="checkbox"]) {
   grid-template-columns: 24px 1fr;
   align-items: center;
+  gap: 12px;
 }
 .portal button {
   min-height: 44px;

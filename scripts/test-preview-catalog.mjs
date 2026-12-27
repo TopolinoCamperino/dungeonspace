@@ -681,7 +681,7 @@ try {
     await next();
     await dialog.getByRole("button", { name: "Salva scheda" }).click();
     await page.getByRole("button", { name: "Chiudi scheda" }).click();
-    await page.getByRole("button",{name:"Modifica Olmo · v1"}).click();
+    await page.getByRole("button",{name:"Modifica Olmo"}).click();
     expect(legacyPickers).toEqual([]);
     expect(saved.data.library).toHaveLength(14);
     expect(saved.data.fields.Sottoclasse).toBeUndefined();
@@ -704,6 +704,7 @@ try {
     expect(saved.data.fields["Incantesimo preparato · righe"]).toBeUndefined();
     await page.locator("details > summary").getByText("Magia e slot",{exact:true}).filter({visible:true}).last().click();
     await page.getByLabel("Prepara dal grimorio").selectOption({label:"Magic Missile"});
+    await page.getByText("Anteprima della scheda", { exact: true }).click();
     const leaves = page.locator(".sheet-preview");
     await leaves.getByRole("tab", { name: "Magia" }).click();
     await expect(

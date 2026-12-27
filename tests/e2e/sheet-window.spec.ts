@@ -136,7 +136,7 @@ test("la finestra sganciata si modifica, si chiude e segnala i popup bloccati", 
   const detach = viewer.getByRole("button", {
     name: "Sgancia in una finestra",
   });
-  const card = page.getByRole("button", { name: "Olmo · v1", exact: true });
+  const card = page.getByRole("button", { name: "Olmo", exact: true });
   await page.evaluate(() => {
     const open = window.open;
     window.open = () => {
@@ -187,7 +187,7 @@ test("le quattro pagine raccolgono la scheda e restano aperte da sganciate", asy
     "Incantesimo preparato 1 · Tempo di lancio": "Reazione",
     Ideali: "La montagna ricorda",
   });
-  await page.getByRole("button", { name: "Olmo · v1", exact: true }).click();
+  await page.getByRole("button", { name: "Olmo", exact: true }).click();
   const viewer = page.getByRole("dialog", { name: "Olmo", exact: true });
   const tab = (name: string) => viewer.getByRole("tab", { name });
   const panel = (name: string) => viewer.getByRole("region", { name });

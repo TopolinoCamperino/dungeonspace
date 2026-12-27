@@ -512,10 +512,8 @@ export function Drawn({
   fixed?: boolean;
 }) {
   const { shape, from, to } = sketch;
-  const words = [
-    who,
-    shape === "Misura" && to && feet(distance(from, to)),
-  ].filter(Boolean);
+  const long = shape === "Misura" && to ? distance(from, to) : 0;
+  const words = [who, long > 0 && feet(long)].filter(Boolean);
   const at =
     shape === "Misura" && to
       ? { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }

@@ -80,7 +80,6 @@ import {
   inFeet,
   measure,
   adjustments,
-  rest,
   proficiency,
 } from "../../packages/domain/sheet";
 type Fields = Record<string, string>;
@@ -1145,9 +1144,7 @@ export function Sheets({
           num <= max &&
           (score ? (
             <small>
-              {creating
-                ? "Modificatore " + (num >= 10 ? "+" : "") + explain(num).base
-                : "Base ⌊(" + num + " − 10) / 2⌋ = " + explain(num).base}
+              {"Modificatore " + (num >= 10 ? "+" : "") + explain(num).base}
               {mods && mods.length > 0 && (
                 <>
                   {" "}
@@ -1162,14 +1159,12 @@ export function Sheets({
                         ")",
                     )
                     .join("")}{" "}
-                  · Modificatore {explain(num, mods).total}
+                  · Totale {explain(num, mods).total}
                 </>
               )}
             </small>
           ) : name === "Livello" ? (
-            <small>
-              Competenza +{proficiency(num)} · 2 + ⌊({num} − 1) / 4⌋
-            </small>
+            <small>Competenza +{proficiency(num)}</small>
           ) : null)}
       </label>
     );
@@ -1541,18 +1536,20 @@ export function Sheets({
       {!sheet && error && <p role="alert">{error}</p>}
       {!sheet && !forge && (
         <>
-          <button type="button" className="sheet-primary" onClick={start}>
-            {desk ? "Nuova scheda" : "Nuovo personaggio"}
-          </button>
-          {hasLibrary && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void randomize()}
-            >
-              {drawing ? "Generazione in corso…" : "Personaggio casuale"}
+          <div className="new-character">
+            <button type="button" className="sheet-primary" onClick={start}>
+              {desk ? "Nuova scheda" : "Nuovo personaggio"}
             </button>
-          )}
+            {hasLibrary && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void randomize()}
+              >
+                {drawing ? "Generazione in corso…" : "Personaggio casuale"}
+              </button>
+            )}
+          </div>
           {!desk && known && !list.length && (
             <p>
               Non hai ancora personaggi. Creane uno adesso, oppure quando entri
@@ -1577,7 +1574,7 @@ export function Sheets({
                       windows.show({ db, cid: place(s), sheet: s })
                     }
                   >
-                    {String(s.data.fields.Nome)} · v{s.revision}
+                    {String(s.data.fields.Nome)}
                   </button>
                   <small>
                     {[
@@ -1618,9 +1615,7 @@ export function Sheets({
                       )}
                       <button
                         type="button"
-                        aria-label={
-                          "Modifica " + s.data.fields.Nome + " · v" + s.revision
-                        }
+                        aria-label={"Modifica " + s.data.fields.Nome}
                         onClick={() => startEditing(s)}
                       >
                         Modifica
@@ -1814,7 +1809,7 @@ export function Sheets({
             <fieldset key={step} disabled={busy} className="wizard-step">
               {step === 0 && (
                 <>
-                  {hasLibrary && !visited.length && (
+                  {hasLibrary && forge && !visited.length && (
                     <div className="draw-character">
                       <button type="button" onClick={() => void randomize()}>
                         {drawing ? "Generazione in corso…" : "Genera a caso"}
@@ -2320,62 +2315,52 @@ export function Sheets({
             void save(sheet, new FormData(event.currentTarget).get("reason"));
           }}
         >
-          <SheetPreview {...sheet.data} playable />
-          <small>Manuale v1 · revisione {sheet.revision}</small>
-          <fieldset>
-            <legend>In partita</legend>
-            <div className="score-grid">
-              {["PF", "PF massimi", "PF temporanei"].map((name) => field(name))}
-            </div>
-            {details("play")}
-          </fieldset>
-          {field("Nome")}
-          {hasLibrary && modeControl}
+          <Chapter title="Anteprima della scheda">
+            <SheetPreview {...sheet.data} playable />
+          </Chapter>
+          <div className="origin-grid">
+            {field("Nome")}
+            {hasLibrary && <div>{modeControl}</div>}
+            {canAssign && !settled && assignment}
+          </div>
           {libraryPicker("identity")}
-          {[1, 2, 3, 4].includes(Number(fields.Livello)) && (
-            <button
-              type="button"
-              onClick={() =>
-                change({
-                  ...fields,
-                  Livello: String(Number(fields.Livello) + 1),
-                  Scelte: [
-                    fields.Scelte,
-                    "Livello " +
-                      (Number(fields.Livello) + 1) +
-                      " · verifica PF, capacità e risorse.",
-                  ]
-                    .filter(Boolean)
-                    .join("\n"),
-                })
-              }
-            >
-              Avanza al livello {Number(fields.Livello) + 1}
-            </button>
-          )}
-          <label>
-            Scelte pendenti
-            <textarea
-              maxLength={3000}
-              value={String(fields.Scelte ?? "")}
-              onChange={(e) => change({ ...fields, Scelte: e.target.value })}
-            />
-          </label>
-          {canAssign && !settled && assignment}
-          <Chapter title="Identità, storia e capacità">
-            {details("identity")}
-          </Chapter>
-          <Chapter title="Abilità e tiri salvezza">{details("checks")}</Chapter>
-          <Chapter title="Armi, armature, monete e sintonia">
-            {libraryPicker("gear")}
-            {details("gear")}
-          </Chapter>
-          <Chapter title="Magia e slot">
-            {magicControls}
-            {libraryPicker("magic")}
-            <AutomaticMagic fields={fields} spells={spells} guide={guide} />
-            {details("magic")}
-          </Chapter>
+          <fieldset>
+            <legend>Livello e combattimento</legend>
+            <div className="origin-grid">
+              {values
+                .filter((name) => !name.startsWith("PF"))
+                .map((name) => field(name))}
+            </div>
+            {[1, 2, 3, 4].includes(Number(fields.Livello)) && (
+              <button
+                type="button"
+                onClick={() =>
+                  change({
+                    ...fields,
+                    Livello: String(Number(fields.Livello) + 1),
+                    Scelte: [
+                      fields.Scelte,
+                      "Livello " +
+                        (Number(fields.Livello) + 1) +
+                        " · verifica PF, capacità e risorse.",
+                    ]
+                      .filter(Boolean)
+                      .join("\n"),
+                  })
+                }
+              >
+                Avanza al livello {Number(fields.Livello) + 1}
+              </button>
+            )}
+            <label>
+              Scelte pendenti
+              <textarea
+                maxLength={3000}
+                value={String(fields.Scelte ?? "")}
+                onChange={(e) => change({ ...fields, Scelte: e.target.value })}
+              />
+            </label>
+          </fieldset>
           <fieldset>
             <legend>Caratteristiche</legend>
             {!canAssign && (
@@ -2387,7 +2372,7 @@ export function Sheets({
             <div className="score-grid">{stats.map((name) => field(name))}</div>
           </fieldset>
           <details open={stats.some((name) => !modifiers(name)) || undefined}>
-            <summary>Bonus e malus · v1</summary>
+            <summary>Bonus e malus</summary>
             <p>
               Una fonte per riga, ad esempio “Stanchezza -1”. Ogni fonte conta
               una volta per caratteristica. Le condizioni e la loro scadenza si
@@ -2416,16 +2401,28 @@ export function Sheets({
             ))}
           </details>
           <fieldset>
-            <legend>Livello e combattimento</legend>
+            <legend>In partita</legend>
             <div className="score-grid">
-              {values
-                .filter((name) => !name.startsWith("PF"))
-                .map((name) => field(name))}
+              {["PF", "PF massimi", "PF temporanei"].map((name) => field(name))}
             </div>
+            {details("play")}
           </fieldset>
+          <Chapter title="Identità, storia e capacità">
+            {details("identity")}
+          </Chapter>
+          <Chapter title="Abilità e tiri salvezza">{details("checks")}</Chapter>
+          <Chapter title="Armi, armature, monete e sintonia">
+            {libraryPicker("gear")}
+            {details("gear")}
+          </Chapter>
+          <Chapter title="Magia e slot">
+            {magicControls}
+            {libraryPicker("magic")}
+            <AutomaticMagic fields={fields} spells={spells} guide={guide} />
+            {details("magic")}
+          </Chapter>
           {spellPicker}
-          <fieldset>
-            <legend>Abilità e risorse</legend>
+          <Chapter title="Note su abilità, attacchi e risorse">
             <div className="origin-grid">
               {manual
                 .filter(
@@ -2439,48 +2436,43 @@ export function Sheets({
               × 2 · Zaino”. Nelle risorse indica gli usi rimasti e massimi, ad
               esempio “Ira 2/3 · riposo lungo”.
             </p>
-          </fieldset>
-          <button
-            type="button"
-            disabled={!fields["PF massimi"]}
-            onClick={() => change(rest(fields))}
-          >
-            Riposo lungo · recupera PF, dadi vita e slot
-          </button>
+          </Chapter>
           <label>
             Motivo della modifica
             <input name="reason" required maxLength={300} />
           </label>
           {error && <p role="alert">{error}</p>}
-          <button className="sheet-primary" disabled={busy}>
-            Salva scheda
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              edit(undefined);
-              warn("");
-              history([]);
-              update((n) => n + 1);
-            }}
-          >
-            Annulla
-          </button>
-          {sheet.revision > 0 && (
+          <div className="editor-actions">
+            <button className="sheet-primary" disabled={busy}>
+              Salva scheda
+            </button>
             <button
               type="button"
-              onClick={async () => {
-                const { data } = await db.rpc("sheets", {
-                  cid,
-                  history: sheet.sheet_id,
-                });
-                history(data ?? []);
+              disabled={busy}
+              onClick={() => {
+                edit(undefined);
+                warn("");
+                history([]);
+                update((n) => n + 1);
               }}
             >
-              Cronologia
+              Annulla
             </button>
-          )}
+            {sheet.revision > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const { data } = await db.rpc("sheets", {
+                    cid,
+                    history: sheet.sheet_id,
+                  });
+                  history(data ?? []);
+                }}
+              >
+                Cronologia
+              </button>
+            )}
+          </div>
           {versions
             .filter((s) => s.sheet_id === sheet.sheet_id)
             .map((s) => (
@@ -2517,13 +2509,6 @@ export function Sheets({
         <Relic name="schede" />
         Schede personaggio
       </summary>
-      <button
-        type="button"
-        hidden={creating}
-        onClick={() => reveal("catalogo")}
-      >
-        Consulta il compendio
-      </button>
       {content}
     </details>
   );

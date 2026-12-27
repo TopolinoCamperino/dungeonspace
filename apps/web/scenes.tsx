@@ -456,6 +456,24 @@ export function Scenes({
                 : scene.placed + " pedine in campo"}
             </small>
             <div>
+              {!scene.live && (
+                <Act
+                  icons={icons}
+                  icon="put"
+                  words="Porta al tavolo"
+
+                  className="to-table"
+                  disabled={busy}
+                  label={"Porta al tavolo " + scene.title}
+                  onClick={() =>
+                    void run(async () => {
+                      const problem = await openScene(db, cid, scene.id);
+                      if (!problem) onChange?.();
+                      return problem;
+                    })
+                  }
+                />
+              )}
               {scene.latest > scene.revision && (
                 <Act
                   icons={icons}
@@ -527,22 +545,6 @@ export function Scenes({
                       });
                     }}
                   />
-                  <Act
-                    icons={icons}
-                    icon="put"
-                    words="Porta al tavolo"
-
-                    className="to-table"
-                    disabled={busy}
-                    label={"Porta al tavolo " + scene.title}
-                    onClick={() =>
-                      void run(async () => {
-                        const problem = await openScene(db, cid, scene.id);
-                        if (!problem) onChange?.();
-                        return problem;
-                      })
-                    }
-                  />
                 </>
               )}
             </div>
@@ -552,13 +554,15 @@ export function Scenes({
       <div ref={viewer}>
         {shown && (
           <section className="map-view" aria-label={shown.title}>
-            <h4>{shown.title}</h4>
-            <Act
-              icons={icons}
-              icon="close"
-              words="Chiudi allestimento"
-              onClick={() => arrange("")}
-            />
+            <div className="view-title">
+              <h4>{shown.title}</h4>
+              <Act
+                icons={icons}
+                icon="close"
+                words="Chiudi allestimento"
+                onClick={() => arrange("")}
+              />
+            </div>
             <Arrange
               key={shown.id + shown.revision}
               {...{ db, cid, icons }}

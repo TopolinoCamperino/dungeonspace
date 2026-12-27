@@ -1,6 +1,6 @@
 import type { Dice } from "./board-dice";
 import { IconButton } from "./board-icons";
-import { lines, type Item, type Popup } from "./board-menu";
+import { lines, type Item, type Popup, others } from "./board-menu";
 import { Conditions, Points } from "./board-piece";
 import { sessionOf, type Table, type Token } from "./board-table";
 import { packs } from "./board-turns";
@@ -146,6 +146,7 @@ export function GroupBar({
   open: (popup: Popup) => void;
 }) {
   const { pieces, table, forget } = group;
+  const items = groupItems(group);
   const above = (event: { currentTarget: Element }): Popup => {
     const box = event.currentTarget.getBoundingClientRect();
     return {
@@ -171,7 +172,7 @@ export function GroupBar({
       </div>
       <Points dm busy={table.busy} write={wounds(group)} />
       <div className="piece-actions">
-        {groupItems(group)
+        {items
           .filter((item) => item.quick)
           .map((item) => (
             <IconButton
@@ -188,13 +189,14 @@ export function GroupBar({
               }
             />
           ))}
-        <IconButton
-          icon="more"
-          label="Tutte le azioni"
-          tip="Tutte le azioni, anche con il tasto destro"
-          aria-haspopup="menu"
-          onClick={(event) => open(above(event))}
-        />
+        {others(items).length > 0 && (
+          <IconButton
+            icon="more"
+            label="Altre azioni"
+            aria-haspopup="menu"
+            onClick={(event) => open({ ...above(event), rest: true })}
+          />
+        )}
       </div>
       <IconButton
         className="dismiss"

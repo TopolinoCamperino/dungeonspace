@@ -1,4 +1,3 @@
-import { reveal } from "./reveal";
 import { Maps } from "./maps";
 import { Sheets } from "./sheets";
 import { SheetWindows, useSheetWindows } from "./sheet-window";
@@ -624,8 +623,6 @@ function Lobby({
             >
               Le mie campagne
             </button>
-            <button onClick={() => reveal("catalogo")}>Compendio</button>
-            <button onClick={() => reveal("diario")}>Diario</button>
           </nav>
         )}
         {!current && !loading && <Selector at={section} go={visit} />}
@@ -664,11 +661,6 @@ function Lobby({
                   ).length
                 }
               </p>
-            )}
-            {roleOf(current) !== "player" && (
-              <button className="invite-link" onClick={() => reveal("inviti")}>
-                Invita al tavolo
-              </button>
             )}
             <button
               className="resume"
@@ -828,7 +820,6 @@ function Lobby({
           const role = roleOf(c);
           return (
             <Desk key={c.id}>
-              <small>{roleLabel(c)}</small>
               <h3>Personaggi e regole</h3>
               <Sheets
                 db={db}

@@ -16,7 +16,7 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
     await button("Salva scheda").click();
     // A new character opens its sheet over the page.
     if (revision === 1) await button("Chiudi scheda").click();
-    await expect(button("Olmo · v" + revision)).toBeVisible();
+    await expect(button("Olmo")).toBeVisible();
   };
   await sheets.click();
   await button("Nuova scheda").click();
@@ -36,16 +36,17 @@ export async function verifyMobileSave({ guest, player, second, cid, call, expec
   await name.fill("Olmo");
   await button("Continua").click();
   await save("Creazione", 1);
-  await button("Modifica Olmo · v1").click();
+  await button("Modifica Olmo").click();
   await expect(guest.locator(".character-editor .score-grid").getByRole("spinbutton", { name: /^Forza/ })).toHaveJSProperty("readOnly", true);
   await expect(guest.getByLabel("Modificatori per forza", { exact: true })).toHaveJSProperty("readOnly", true);
   await guest.getByLabel("Cerca incantesimo").fill("Prova spell");
   await spell.check();
+  await guest.getByText("Note su abilità, attacchi e risorse", { exact: true }).click();
   await notes.fill("Nota manuale");
   await save("Apprendimento", 2);
   await guest.reload();
   await sheets.click();
-  await button("Modifica Olmo · v2").click();
+  await button("Modifica Olmo").click();
   await expect(name).toHaveValue("Olmo");
   await expect(notes).toHaveValue("Nota manuale");
   await expect(picker.locator("option:checked")).toHaveText("Prova class");

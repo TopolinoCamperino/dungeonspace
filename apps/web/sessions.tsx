@@ -1,15 +1,14 @@
 import { Relic } from "./relics";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { when } from "./schedule";
 type Row = {
   id: string;
   starts: string;
-  zone: string;
   link: string | null;
   notes: string | null;
   status: "planned" | "active" | "paused" | "closed";
   summary: string | null;
-  rules: string;
   sources: { source: string; version: string }[];
 };
 const labels = {
@@ -70,17 +69,12 @@ export function Sessions({
       reload((n) => n + 1);
     }
   }
-  const next = rows.find(
-    (r) => r.status === "planned" && Date.parse(r.starts) >= Date.now(),
-  );
   return (
     <details>
       <summary>
         <Relic name="sessioni" />
         Sessioni
-        {next ? " · " + new Date(next.starts).toLocaleString("it-IT") : ""}
       </summary>
-      <button onClick={() => reload((n) => n + 1)}>Aggiorna calendario</button>
       {error && <p role="alert">{error}</p>}
       {dm && <p>Al tavolo la avvii, la metti in pausa e la concludi.</p>}
       {dm && (
@@ -107,28 +101,28 @@ export function Sessions({
             );
           }}
         >
-          <fieldset>
-            <legend>Regole dnd-2024 · fonti abilitate</legend>
-            {sources.length === 0 && (
-              <p>Sessione manuale senza fonti aggiuntive.</p>
-            )}
-            {sources.map((s, i) => (
-              <label key={JSON.stringify(s)}>
-                <input type="checkbox" name="sources" value={i} />
-                {s.source} · v{s.version}
-              </label>
-            ))}
-          </fieldset>
+          {sources.length > 0 && (
+            <fieldset>
+              <legend>Fonti della sessione</legend>
+              {sources.map((s, i) => (
+                <label key={JSON.stringify(s)}>
+                  <input type="checkbox" name="sources" value={i} />
+                  {s.source} · v{s.version}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <label>
-            Inizio · {tz}
+            Inizio
             <input required type="datetime-local" name="starts" />
           </label>
           <label>
-            Chiamata HTTPS
+            Link della chiamata
             <input
               type="url"
               pattern="https://.+"
               name="meeting"
+              placeholder="https://"
               maxLength={500}
             />
           </label>
@@ -143,13 +137,13 @@ export function Sessions({
         return (
           <section key={r.id}>
             <h3>
-              {labels[r.status]} · {new Date(r.starts).toLocaleString("it-IT")}{" "}
-              ({tz})
+              {labels[r.status]} · {when(r.starts)}
             </h3>
-            <small>
-              {r.rules} · {r.zone}{" "}
-              {r.sources.map((s) => s.source + " v" + s.version).join(", ")}
-            </small>
+            {r.sources.length > 0 && (
+              <small>
+                {r.sources.map((s) => s.source + " v" + s.version).join(", ")}
+              </small>
+            )}
             {r.link && r.link.startsWith("https://") && (
               <p>
                 <a href={r.link} target="_blank" rel="noopener noreferrer">

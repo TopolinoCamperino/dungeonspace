@@ -13,7 +13,7 @@ import { blastsOf } from "./board-area";
 import { useCreature, useHands, type Tally } from "./board-creature-sheet";
 import { RollMode, type Dice } from "./board-dice";
 import { Icon, IconButton, type IconName } from "./board-icons";
-import { lines, type Item, type Popup } from "./board-menu";
+import { lines, type Item, type Popup, others } from "./board-menu";
 import {
   sessionOf,
   type Condition,
@@ -836,13 +836,14 @@ export function PieceBar({
               }
             />
           ))}
-        <IconButton
-          icon="more"
-          label="Tutte le azioni"
-          tip="Tutte le azioni, anche con il tasto destro"
-          aria-haspopup="menu"
-          onClick={(event) => open(above(event))}
-        />
+        {others(items).length > 0 && (
+          <IconButton
+            icon="more"
+            label="Altre azioni"
+            aria-haspopup="menu"
+            onClick={(event) => open({ ...above(event), rest: true })}
+          />
+        )}
       </div>
       {!!token.conditions?.length && (
         <ul className="marks">

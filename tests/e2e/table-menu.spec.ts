@@ -179,6 +179,16 @@ test("il tasto destro apre le azioni di pedine, porte e caselle", async ({
   await line(player, "Sposta qui Lira").click();
   await expect(row(player, "Lira")).toContainText("5 · 11");
 
+  // The bar ends with what it does not show already, if there is any.
+  await expect(player.getByLabel("Pedina Lira")).toBeVisible();
+  await expect(button(player, "Altre azioni")).toHaveCount(0);
+  await row(master, "Bruto").click();
+  await button(master, "Altre azioni").click();
+  await expect(line(master, "Casella precisa")).toBeVisible();
+  await expect(line(master, "Condizioni")).toHaveCount(0);
+  await master.keyboard.press("Escape");
+  await expect(master.getByRole("menu")).toHaveCount(0);
+
   // The master: the strike of a creature, hit points, conditions and the door.
   await row(master, "Bruto").click();
   await row(master, "Lira").click({ button: "right" });
@@ -197,6 +207,9 @@ test("il tasto destro apre le azioni di pedine, porte e caselle", async ({
   await master.mouse.click(...(await at(master, 9.5, 6.5)), {
     button: "right",
   });
+  // The menu of a square holds only what regards that square.
+  await expect(line(master, "Scopri qui")).toBeVisible();
+  await expect(line(master, "Mappa intera")).toHaveCount(0);
   await line(master, "Apri porta 2").click();
   await expect(button(master, "Chiudi porta 2")).toBeVisible();
 

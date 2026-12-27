@@ -230,7 +230,7 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
   await expect(viewer.getByText("25 ft")).toBeVisible();
   await viewer.getByRole("button", { name: "Chiudi scheda" }).click();
   await expect(dialog).toHaveCount(0);
-  await page.getByText("Olmo · v1").click();
+  await page.getByRole("button", { name: "Olmo", exact: true }).click();
   await viewer.getByRole("button", { name: "Modifica nella campagna" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator(".character-editor")).toBeVisible();
@@ -255,6 +255,7 @@ test("le origini sopravvivono al passaggio di livello e al ritiro dal catalogo",
     Età: "25",
     "Competenza · Percezione": "1",
   });
+  await page.getByText("Anteprima della scheda", { exact: true }).click();
   const preview = page.locator(".sheet-preview");
   await preview.getByRole("button", { name: /Percezione/ }).click();
   await expect(preview.locator("output")).toContainText(

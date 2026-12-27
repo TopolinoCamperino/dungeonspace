@@ -337,34 +337,53 @@ export function Editor({
           </svg>
         )}
       </div>
-      <button
-        disabled={!past.length}
-        onClick={() => {
-          redo([plan, ...future]);
-          move(undefined);
-          set(past[past.length - 1]);
-          undo(past.slice(0, -1));
-          mark(undefined);
-          warn("Modifiche da salvare");
-        }}
-      >
-        Annulla tratto
-      </button>
-      <button
-        disabled={!future.length}
-        onClick={() => {
-          undo([...past, plan]);
-          set(future[0]);
-          move(undefined);
-          redo(future.slice(1));
-          mark(undefined);
-          warn("Modifiche da salvare");
-        }}
-      >
-        Ripeti
-      </button>
+      <div className="plan-tools">
+        <button
+          disabled={!past.length}
+          onClick={() => {
+            redo([plan, ...future]);
+            move(undefined);
+            set(past[past.length - 1]);
+            undo(past.slice(0, -1));
+            mark(undefined);
+            warn("Modifiche da salvare");
+          }}
+        >
+          Annulla tratto
+        </button>
+        <button
+          disabled={!future.length}
+          onClick={() => {
+            undo([...past, plan]);
+            set(future[0]);
+            move(undefined);
+            redo(future.slice(1));
+            mark(undefined);
+            warn("Modifiche da salvare");
+          }}
+        >
+          Ripeti
+        </button>
+        <button
+          disabled={busy || revision === undefined}
+          onClick={async () => {
+            wait(true);
+            try {
+              await save();
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          Salva bozza
+        </button>
+        <button onClick={() => view(!three)}>
+          {three ? "Chiudi anteprima" : "Anteprima 3D"}
+        </button>
+      </div>
       {edge && (
-        <>
+        <fieldset className="edge-tools">
+          <legend>Tratto scelto</legend>
           {(["segment", "a", "b"] as const).map((target) => (
             <button
               key={target}
@@ -477,21 +496,8 @@ export function Editor({
           >
             Elimina tratto
           </button>
-        </>
+        </fieldset>
       )}
-      <button
-        disabled={busy || revision === undefined}
-        onClick={async () => {
-          wait(true);
-          try {
-            await save();
-          } finally {
-            wait(false);
-          }
-        }}
-      >
-        Salva bozza
-      </button>
       <ImportPlan
         step={plan.step}
         apply={(next) => {
@@ -500,9 +506,6 @@ export function Editor({
           mark(undefined);
         }}
       />
-      <button onClick={() => view(!three)}>
-        {three ? "Chiudi anteprima" : "Anteprima 3D"}
-      </button>
       {three && (
         <Suspense fallback={<p>Caricamento…</p>}>
           <Preview src={src} plan={plan} />

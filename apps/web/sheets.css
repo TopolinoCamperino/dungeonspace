@@ -16,6 +16,15 @@
   margin: 0;
   background: #191422;
 }
+.character-editor:not(.sheet-wizard) > fieldset {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.portal .character-editor > fieldset > button {
+  justify-self: start;
+  margin: 0;
+}
 .character-editor legend {
   color: #e6dccb;
   font:
@@ -201,7 +210,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  overflow-wrap:anywhere;
+  overflow-wrap: normal;
   gap: 5px;
   list-style: none;
 }
@@ -254,6 +263,16 @@
   gap: 8px;
   border-top: 1px solid #4a3c5e;
   padding-top: 12px;
+}
+.new-character,
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.portal .character-sheets :is(.new-character, .editor-actions) button {
+  margin: 0;
+  padding-inline: 24px;
 }
 .draw-character {
   display: flex;
@@ -364,7 +383,15 @@
 }
 .portal .sheet-entries label:has(input[type="checkbox"]),
 .portal .origin-grid label:has(input[type="checkbox"]) {
-  grid-template-columns: 1fr 30px;
+  grid-template-columns: 30px 1fr;
+  align-self: end;
+  min-height: 44px;
+}
+.portal
+  :is(.sheet-entries, .origin-grid)
+  label:has(input[type="checkbox"])
+  input {
+  order: -1;
 }
 .portal .review-links {
   display: grid;
@@ -673,6 +700,14 @@ body.portal.sheet-window {
   .sheet-dialog-header ol {
     grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
     grid-auto-flow: column;
+    gap: 2px;
+  }
+  .portal .sheet-dialog-header li {
+    font-size: clamp(11px, 1.15cqi, 14px);
+  }
+  .portal .sheet-dialog-header li button {
+    padding-inline: 0;
+    overflow-wrap: normal;
   }
   .wizard-figure {
     display: grid;

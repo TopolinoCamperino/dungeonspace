@@ -92,7 +92,7 @@ export async function inspectParty({
       await page.goto(origin + "/access");
       await page.locator(".adventures button").first().click();
       const button = (name) => page.getByRole("button", { name, exact: true });
-      await button("Compendio").click();
+      await page.locator("#catalogo > summary").click();
       const catalog = page.locator(".catalog");
       await expect(catalog.getByRole("status")).toContainText(
         (dm ? all.total : allowed.length) + " voci",
@@ -132,13 +132,13 @@ export async function inspectParty({
         const second = cards.filter({ hasText: "Seconda prova" });
         await expect(second).toContainText("Master");
         await enter(second);
-        await button("Compendio").click();
+        await page.locator("#catalogo > summary").click();
         await expect(books.locator("option")).toHaveCount(4);
         await books.selectOption("XMM");
         await expect(catalog.locator("li strong").first()).toBeVisible();
         await home.click();
         await enter(cards.filter({ hasText: "Prova privata" }));
-        await button("Compendio").click();
+        await page.locator("#catalogo > summary").click();
         await expect(books.locator("option")).toHaveCount(2);
         await expect(catalog.getByRole("status")).toContainText(allowed.length + " voci");
       }

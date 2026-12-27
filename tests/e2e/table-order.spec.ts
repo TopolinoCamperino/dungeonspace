@@ -170,14 +170,14 @@ test("la barra in alto, i disegni condivisi e i PF senza sessione", async ({
   }
   await expect(friend.locator(".scene-name")).toHaveCount(0);
 
-  // One bar for the dice: what is chosen in the chat holds on the sheets.
+  // One choice for the dice: it holds while one looks at another panel.
   await button(player, "Vantaggio").click();
   await button(player, "Scheda").click();
+  await button(player, "Chat").click();
   await expect(button(player, "Vantaggio")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await button(player, "Chat").click();
   await button(player, "d8").click();
   await expect(player.getByRole("log")).toContainText("/r 1d8");
   await expect(button(player, "Vantaggio")).toHaveAttribute(

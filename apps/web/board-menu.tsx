@@ -40,6 +40,8 @@ export type Popup = {
   piece?: string;
   /** Only the form of this line. */
   only?: IconName;
+  /** Without what the bar under the map already shows. */
+  rest?: boolean;
   /** A square of the map, and the corner of it nearest to the pointer. */
   cell?: { x: number; y: number };
   spot?: { x: number; y: number };
@@ -51,6 +53,16 @@ export type Popup = {
 /** Joins the lines that apply, dropping the others. */
 export const lines = (...list: (Item | false | undefined | null | "")[]) =>
   list.filter((item): item is Item => !!item);
+
+/** Hit points have their field in the bar, initiative its button at the top. */
+const elsewhere = ["hurt", "d20"];
+/** What the bar of a piece leaves to its last button. */
+export const others = (items: Item[]) =>
+  items
+    .filter(
+      (item) => !item.quick && !item.only && !elsewhere.includes(item.icon),
+    )
+    .flatMap((item) => item.items ?? item);
 
 const inside = (element: EventTarget | null) =>
   element instanceof HTMLElement &&

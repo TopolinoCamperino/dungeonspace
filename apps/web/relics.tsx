@@ -60,6 +60,22 @@ const drawings: Record<string, ReactNode> = {
       <path className="gold" d="M78 118h8v6h-8ZM140 118h8v6h-8Z" />
     </>
   ),
+  // The manuals of a campaign: tomes on a shelf, one leaning.
+  manuali: (
+    <>
+      <path className="body" d="M44 30h30v104H44ZM76 44h24v90H76Z" />
+      <path className="line" d="M49 44h20M49 118h20M80 56h16M80 122h16" />
+      <path className="line" d={strokes(48, 112, 6, [4.2, 0], [0, -34])} />
+      <path className="gold" d="M59 58l6 9l-6 9l-6-9ZM88 72l4 6l-4 6l-4-6Z" />
+      <g className="lid">
+        <path className="body" d="M106 134l22-96l30 7l-22 96Z" />
+        <path className="line" d="M126 58l20 5M112 116l20 5" />
+        <path className="line" d={strokes(116, 112, 5, [4, 1], [8, -34])} />
+        <path className="light" d="M128 38l30 7" />
+      </g>
+      <path className="ink" d="M30 136h160v9H30Z" />
+    </>
+  ),
   // Two dice.
   chat: (
     <>

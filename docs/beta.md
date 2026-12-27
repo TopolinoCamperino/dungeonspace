@@ -59,10 +59,10 @@ Dopo il caricamento su Pages, `release-check.mjs --live` confronta con la build 
 
 Nel [sito](https://dungeonspace.pages.dev/access) ogni partecipante crea il proprio account con email e password. Chi organizza la partita sceglie **Nuova campagna** dalla home. Il portale genera i codici della campagna. Non invia email.
 
-1. Seleziona la campagna e premi **Invita al tavolo**. Inserisci l’email usata dal giocatore per accedere. Se sei proprietario, lascia il ruolo **Giocatore**.
+1. Apri la campagna e scegli **Invita un partecipante** fra gli strumenti. Inserisci l’email usata dal giocatore per accedere. Se sei proprietario, lascia il ruolo **Giocatore**.
 2. Premi **Genera codice**, poi **Copia codice** e condividilo in privato con quel giocatore. Il codice dura 24 ore ed è monouso. Con **Nuovo invito** ripeti la procedura per il secondo giocatore.
-3. Ogni giocatore accede con la propria email, inserisce il proprio codice in **Unisciti con codice** e sceglie con quale personaggio entrare. Se non ne ha uno libero lo crea in quel momento. Dopo il riscatto, aggiorna l’elenco delle campagne per vedere i nuovi membri.
-4. Se la connessione cade, riapri **Invita al tavolo** e usa **Aggiorna inviti**. Il proprietario vede tutti gli inviti attivi. Un master vede quelli generati da lui per i giocatori. L’elenco mostra destinatario, ruolo e scadenza nell’ora locale.
+3. Ogni giocatore accede con la propria email, inserisce il proprio codice in **Hai un codice?**, fra le campagne, e sceglie con quale personaggio entrare. Se non ne ha uno libero lo crea in quel momento. Dopo il riscatto, aggiorna l’elenco delle campagne per vedere i nuovi membri.
+4. Se la connessione cade, premi **Riprova**: l’elenco si rilegge anche riaprendo **Invita un partecipante**. Il proprietario vede tutti gli inviti attivi. Un master vede quelli generati da lui per i giocatori. L’elenco mostra destinatario, ruolo e scadenza nell’ora locale.
 5. Se hai perso il codice o sbagliato indirizzo, scegli **Revoca** e **Conferma revoca**, poi genera un nuovo codice. Dopo la chiusura del pannello il codice precedente non è recuperabile. Se il giocatore è già entrato, il proprietario può rimuoverlo da **Impostazioni**, sulla porta della campagna nella home.
 
 ## Caricare una mappa

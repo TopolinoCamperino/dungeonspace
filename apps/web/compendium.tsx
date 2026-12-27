@@ -3,7 +3,6 @@ import { hasLibrary as preview, searchCatalog } from "./static-catalog";
 import { CatalogDetail } from "./catalog-detail";
 import { TokenPreview } from "./catalog-art";
 import { groupResults } from "./catalog-groups";
-import { reveal } from "./reveal";
 import { calm } from "./graphics";
 import { readBooks } from "./manuals";
 import { manuals } from "../../packages/domain/manuals";
@@ -85,12 +84,6 @@ export function Compendium({ db, cid, player }: Props) {
         <Relic name="catalogo" />
         Compendio
       </summary>
-      <button type="button" onClick={() => reveal("schede")}>
-        Vai alle schede
-      </button>
-      <button type="button" onClick={() => reveal("diario")}>
-        Vai al diario
-      </button>
       {active && (
         <Index key={cid} db={db} cid={cid} player={player} local={preview} />
       )}
@@ -238,13 +231,11 @@ function Index({ db, cid, player, local }: Props & { local: boolean }) {
     grouped && result ? groupResults(result.rows, result.counts) : [];
   return (
     <div className="catalog">
-      {preview && (
+      {preview && cid && (
         <p>
-          {cid
-            ? player
-              ? "Regole, magie e oggetti dei manuali di questa campagna. Creature e avventure restano al master."
-              : "Manuali scelti per questa campagna. Le schede dei personaggi usano tutti i 12 volumi."
-            : "Manuali e avventure · Le schede usano questi stessi 12 volumi."}
+          {player
+            ? "Regole, magie e oggetti dei manuali di questa campagna. Creature e avventure restano al master."
+            : "Manuali scelti per questa campagna. Le schede dei personaggi usano tutti i 12 volumi."}
         </p>
       )}
       <div className="catalog-filters">
@@ -356,11 +347,7 @@ function Index({ db, cid, player, local }: Props & { local: boolean }) {
           </div>
         )}
         {!!result?.total && (
-          <button
-            className="catalog-export"
-            disabled={pending || exporting}
-            onClick={download}
-          >
+          <button disabled={pending || exporting} onClick={download}>
             {exporting
               ? "Preparazione…"
               : "Esporta risultati (" + result.total + ")"}

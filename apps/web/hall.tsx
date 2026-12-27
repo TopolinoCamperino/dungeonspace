@@ -253,7 +253,6 @@ export function Hall({
           <button className="resume" aria-expanded={creating} onClick={begin}>
             Nuova campagna
           </button>
-          <button onClick={() => show("codice")}>Unisciti con codice</button>
         </div>
       </div>
       {creating && (

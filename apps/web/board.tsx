@@ -42,7 +42,14 @@ import { kindOf, packs, Turns } from "./board-turns";
 import { PieceBar, pieceItems, type Hold } from "./board-piece";
 import { AreaResult, BlastPanel, rollSaves } from "./board-area";
 import { GroupBar, groupItems } from "./board-group";
-import { Flyout, lines, Tips, type Item, type Popup } from "./board-menu";
+import {
+  Flyout,
+  lines,
+  Tips,
+  type Item,
+  type Popup,
+  others,
+} from "./board-menu";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { Muster } from "./board-creatures";
 import { CreatureSheet, type Tally } from "./board-creature-sheet";
@@ -631,17 +638,26 @@ export function Board({
   };
   /** The lists that open from the top of the table. */
   function listed(what: NonNullable<Popup["list"]>) {
-    if (what === "waiting")
+    if (what === "waiting") {
+      const away = board?.tokens.filter((t) => !t.position) ?? [];
+      const group = away.filter((t) => t.party);
       return {
         title: "Da collocare",
-        items: waiting(
-          board?.tokens.filter((t) => !t.position) ?? [],
-          (piece) => {
+        items: lines(
+          group.length > 1 && {
+            label: "Tutto il gruppo",
+            icon: "group",
+            hint: String(group.length),
+            disabled: busy,
+            run: () => place(group.map((t) => t.id)),
+          },
+          ...waiting(away, (piece) => {
             place([piece.id]);
             select(piece.id);
-          },
+          }),
         ),
       };
+    }
     if (what === "scenes")
       return {
         title: "Scene",
@@ -679,7 +695,9 @@ export function Board({
       const only = items.find((item) => item.icon === popup?.only);
       return {
         title: only?.label ?? chosen.length + " pedine",
-        ...(only ? { panel: only.panel } : { items: grouped ? items : [] }),
+        ...(only
+          ? { panel: only.panel }
+          : { items: grouped ? (popup?.rest ? others(items) : items) : [] }),
       };
     }
     if (what === "blast")
@@ -744,41 +762,30 @@ export function Board({
   function here(at: Popup): Item[] {
     if (!board) return [];
     const { cell, spot } = at;
-    const whole: Item[] = lines(
-      dm && {
-        label: "Aggiungi pedine",
-        icon: "pawn",
-        run: () => show("Pedine"),
-      },
-      dm && {
-        label: "Cambia scena",
-        icon: "scene",
-        run: () => show("Scene"),
-      },
-      {
-        label: "Griglia",
-        icon: "grid",
-        apart: true,
-        checked: grid,
-        run: () => showGrid(!grid),
-      },
-      {
-        label: "Mappa intera",
-        icon: "fit",
-        disabled: zoom === 1,
-        run: () => scale(1),
-      },
-    );
     // Beside the map there are only the things that regard all of it.
-    if (!cell) return whole;
+    if (!cell)
+      return [
+        {
+          label: "Griglia",
+          icon: "grid",
+          checked: grid,
+          run: () => showGrid(!grid),
+        },
+        {
+          label: "Mappa intera",
+          icon: "fit",
+          disabled: zoom === 1,
+          run: () => scale(1),
+        },
+      ];
     const fog = dm ? board.fog : undefined;
     const steps =
       pos && canMove && !loose ? (way?.(cell)?.length ?? 0) : undefined;
-    const uncover = (shown: boolean, all = false) =>
+    const uncover = (shown: boolean) =>
       void call("reveal", {
         scene: board.generation,
         who: brush.who || null,
-        spots: all ? null : within(fog!, cell, cell),
+        spots: within(fog!, cell, cell),
         shown,
       });
     const away = board.tokens.filter((t) => !t.position && dm);
@@ -863,43 +870,18 @@ export function Board({
         run: () => unpin(drawnHere.map((mark) => mark.id)),
       },
       !!fog && {
-        label: "Nebbia",
-        icon: "fog",
-        items: [
-          {
-            label: "Scopri qui",
-            icon: "eye",
-            disabled: busy,
-            run: () => uncover(true),
-          },
-          {
-            label: "Copri qui",
-            icon: "unseen",
-            disabled: busy,
-            run: () => uncover(false),
-          },
-          {
-            label: "Scopri tutto",
-            icon: "sun",
-            apart: true,
-            disabled: busy,
-            run: () => uncover(true, true),
-          },
-          {
-            label: "Copri tutto",
-            icon: "dark",
-            disabled: busy,
-            run: () => uncover(false, true),
-          },
-          {
-            label: "Scopri trascinando",
-            icon: "fog",
-            apart: true,
-            run: () => take("Nebbia"),
-          },
-        ],
+        label: "Scopri qui",
+        icon: "eye",
+        apart: true,
+        disabled: busy,
+        run: () => uncover(true),
       },
-      ...whole,
+      !!fog && {
+        label: "Copri qui",
+        icon: "unseen",
+        disabled: busy,
+        run: () => uncover(false),
+      },
     );
   }
   // The keys of the table, silent while someone writes or a window is open.
@@ -1116,7 +1098,6 @@ export function Board({
             sittings={sittings}
             selected={grouped ? chosen.map((t) => t.id) : [selected]}
             point={point}
-            place={place}
             pick={choose}
             open={open}
             faces={faces}
@@ -1752,8 +1733,23 @@ export function Board({
           aria-label={tab || undefined}
         >
           <div className="board-book">
+            <div className="panel-title">
+              {tab === "Scheda" && beast && token?.monster && (
+                <IconButton
+                  icon="back"
+                  label="Tutti i personaggi"
+                  onClick={() => showBeast(false)}
+                />
+              )}
+              <h2>{tab}</h2>
+            </div>
             {message && !board && <p role="alert">{message}</p>}
-            <div hidden={tab !== "Chat" && tab !== "Scheda"}>
+            {/* The sheet of a character has its own, in its window. */}
+            <div
+              hidden={
+                tab !== "Chat" && !(tab === "Scheda" && beast && token?.monster)
+              }
+            >
               <DiceBar table={table} dice={dice} />
             </div>
             <div hidden={tab !== "Chat"}>
@@ -1766,6 +1762,14 @@ export function Board({
                 away={tab !== "Chat"}
                 onNews={(n) => tab !== "Chat" && count((now) => now + n)}
                 pulse={live.pulse}
+                more={
+                  <FreeRoll
+                    dice={dice}
+                    piece={
+                      token?.control && token.position ? token.id : undefined
+                    }
+                  />
+                }
                 actions={(roll) =>
                   roll.detail?.area ? (
                     <AreaResult
@@ -1783,20 +1787,13 @@ export function Board({
             {tab === "Scheda" && (
               <>
                 {beast && token?.monster ? (
-                  <>
-                    <IconButton
-                      icon="back"
-                      label="Tutti i personaggi"
-                      onClick={() => showBeast(false)}
-                    />
-                    <CreatureSheet
-                      key={token.id}
-                      table={table}
-                      dice={dice}
-                      token={token}
-                      place={place}
-                    />
-                  </>
+                  <CreatureSheet
+                    key={token.id}
+                    table={table}
+                    dice={dice}
+                    token={token}
+                    place={place}
+                  />
                 ) : (
                   <Roster
                     table={table}
@@ -1805,12 +1802,6 @@ export function Board({
                     open={unfold}
                   />
                 )}
-                <FreeRoll
-                  dice={dice}
-                  piece={
-                    token?.control && token.position ? token.id : undefined
-                  }
-                />
               </>
             )}
             {tab === "Pedine" && (
@@ -1886,9 +1877,11 @@ export function Board({
                         )?.panel,
                       }
                     : {
-                        items: pieceItems(popped, grip).filter(
-                          (item) => !item.only,
-                        ),
+                        items: popup.rest
+                          ? others(pieceItems(popped, grip))
+                          : pieceItems(popped, grip).filter(
+                              (item) => !item.only,
+                            ),
                       })),
               }
             : popup.list

@@ -277,10 +277,12 @@ function OwnMaps({
             aria-label={(row ?? past)!.title}
             key={shown.id + shown.view}
           >
-            <h4>{(row ?? past)!.title}</h4>
-            <button type="button" onClick={() => view(undefined)}>
-              Chiudi mappa
-            </button>
+            <div className="view-title">
+              <h4>{(row ?? past)!.title}</h4>
+              <button type="button" onClick={() => view(undefined)}>
+                Chiudi mappa
+              </button>
+            </div>
             {row && shown.view !== "table" && (
               <Picture
                 path={row.library[shown.view]}
@@ -320,6 +322,14 @@ function OwnMaps({
             <div>
               <button
                 type="button"
+                className="to-table"
+                aria-label={"Prepara " + map.title}
+                onClick={() => view({ id: map.id, view: "table" })}
+              >
+                Prepara per il tavolo
+              </button>
+              <button
+                type="button"
                 aria-label={"Vedi " + map.title}
                 onClick={() => view({ id: map.id, view: "dm" })}
               >
@@ -341,14 +351,6 @@ function OwnMaps({
               >
                 Elimina
               </button>
-              <button
-                type="button"
-                className="to-table"
-                aria-label={"Prepara " + map.title}
-                onClick={() => view({ id: map.id, view: "table" })}
-              >
-                Prepara per il tavolo
-              </button>
             </div>
           </li>
         ))}
@@ -360,18 +362,18 @@ function OwnMaps({
             <div>
               <button
                 type="button"
-                aria-label={"Elimina " + map.title}
-                onClick={() => void remove(map)}
-              >
-                Elimina
-              </button>
-              <button
-                type="button"
                 className="to-table"
                 aria-label={"Prepara " + map.title}
                 onClick={() => view({ id: map.id, view: "table" })}
               >
                 Prepara per il tavolo
+              </button>
+              <button
+                type="button"
+                aria-label={"Elimina " + map.title}
+                onClick={() => void remove(map)}
+              >
+                Elimina
               </button>
             </div>
           </li>

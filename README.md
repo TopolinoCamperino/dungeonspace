@@ -29,7 +29,7 @@ La registrazione è libera. Per entrare in una campagna esistente serve l’invi
 
 I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una casella vale 5 piedi, anche in diagonale.
 
-**Pedine fuori scena.** In fondo alla riga in alto il master trova quelle **da collocare**: scegline una e clicca la casella. I personaggi mostrano il ritratto della loro scheda.
+**Pedine fuori scena.** In fondo alla riga in alto il master trova quelle **da collocare**: scegline una, o **Tutto il gruppo**, e clicca la casella. I personaggi mostrano il ritratto della loro scheda.
 
 **Attaccare.** Dalla pedina che attacca scegli **Attacca…**, clicca il bersaglio e poi l’arma. Oppure premi con il tasto destro sul bersaglio e scegli **Attacca con**, che usa la pedina scelta o il tuo personaggio.
 
@@ -62,7 +62,7 @@ Chat, scheda, diario e sessione funzionano anche senza una mappa pubblicata. Ogn
 
 **Scheda** elenca i personaggi. Un nome apre la scheda completa in una finestra separata, da tenere anche su un altro schermo: se ne possono aprire più di una e i tiri arrivano al tavolo. Se il browser blocca la finestra, o sul telefono, la scheda si apre sopra il tavolo.
 
-Dalla scheda si tirano prove, salvezze e attacchi. Scegli **Vantaggio**, **Svantaggio** o **Segreto** prima del tiro: la barra dei dadi è una sola e vale per chat, schede e attacchi. Vantaggio e svantaggio valgono per un tiro, **Segreto** resta finché non lo togli. Con **Prendi di mira** l’attacco viene confrontato con la CA del bersaglio, poi il master applica il danno intero, dimezzato o doppio. Slot, privilegi, dadi vita e PF si aggiornano sulla scheda. Il master cambia i PF dalla pedina anche senza una sessione in corso. In chat puoi ancora scrivere `/r 1d20+3`.
+Dalla scheda si tirano prove, salvezze e attacchi. Scegli **Vantaggio**, **Svantaggio** o **Segreto** prima del tiro: la barra dei dadi è una sola e vale per chat, schede e attacchi. Vantaggio e svantaggio valgono per un tiro, **Segreto** resta finché non lo togli. Con **Prendi di mira** l’attacco viene confrontato con la CA del bersaglio, poi il master applica il danno intero, dimezzato o doppio. Slot, privilegi, dadi vita e PF si aggiornano sulla scheda. Il master cambia i PF dalla pedina anche senza una sessione in corso. In chat scrivi `/r 1d20+3`, oppure apri **Tiro libero, danni e cure** per i dadi che non sono sulla scheda.
 
 Un attacco ad area tira i danni una volta sola. Ogni giocatore tira la salvezza del proprio personaggio dalla chat, il master quella delle creature o di chi manca. Il danno di ciascuno è già intero, dimezzato o nullo secondo l’esito: il master può cambiarlo prima di **Applica i danni**. I giocatori non vedono i bersagli nascosti né i bonus delle creature.
 
