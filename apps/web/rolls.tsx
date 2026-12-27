@@ -21,6 +21,15 @@ export type Detail = {
   type?: string;
   damage?: Outcome & { formula: string };
   applied?: Record<string, number>;
+  /** Everyone inside an area makes a save against the same damage. */
+  area?: {
+    ability: string;
+    dc: number;
+    half: boolean;
+    targets: string[];
+    /** Players read the die and the total only of their own piece. */
+    saves: Record<string, { ok: boolean; die?: number; total?: number }>;
+  };
 };
 export type Message = {
   sender: string;
@@ -112,6 +121,12 @@ export function Entry({
       {d.damage && (
         <p>
           Danni · <Dice roll={d.damage} /> {d.type}
+        </p>
+      )}
+      {d.area && (
+        <p>
+          TS {d.area.ability} CD {d.area.dc}
+          {d.area.half && " · metà se riesce"}
         </p>
       )}
       {children}

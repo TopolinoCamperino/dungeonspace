@@ -9,6 +9,7 @@ import {
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Chat } from "./chat";
 import { FieldJournal } from "./board-notes";
+import type { Blast } from "../../packages/domain/creature";
 import { reach } from "../../packages/domain/path";
 import {
   areas,
@@ -39,10 +40,12 @@ import {
 import { Apply, DiceBar, FreeRoll, useDice } from "./board-dice";
 import { kindOf, packs, Turns } from "./board-turns";
 import { PieceBar, pieceItems, type Hold } from "./board-piece";
+import { AreaResult, BlastPanel, rollSaves } from "./board-area";
+import { GroupBar, groupItems } from "./board-group";
 import { Flyout, lines, Tips, type Item, type Popup } from "./board-menu";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { Muster } from "./board-creatures";
-import { CreatureSheet } from "./board-creature-sheet";
+import { CreatureSheet, type Tally } from "./board-creature-sheet";
 import { portraitOf, Roster, tableSheet, useSheets } from "./board-sheet";
 import { useSheetWindows } from "./sheet-window";
 import type { Sheet } from "./sheets";
@@ -134,6 +137,12 @@ export function Board({
   const [carried, carry] = useState<string[]>([]);
   /** The piece that strikes the next one pressed, while it is the chosen one. */
   const [striker, arm] = useState("");
+  /** More pieces chosen together by a master, the last one included. */
+  const [group, gather] = useState<string[]>([]);
+  /** The first square of the rectangle that chooses pieces. */
+  const [net, cast] = useState<Cell | null>(null);
+  /** An attack that waits for its place on the map. */
+  const [blast, charge] = useState<{ blast: Blast; tally?: Tally }>();
   /** Measures and areas are shown to everyone while they are drawn. */
   const [shared, share] = useState(true);
   const [scenes, list] = useState<Scene[]>([]);
@@ -183,6 +192,8 @@ export function Board({
     pick("");
     carry([]);
     arm("");
+    gather([]);
+    charge(undefined);
     tool("Seleziona");
     scale(1);
   }, [board?.image]);
@@ -213,8 +224,28 @@ export function Board({
     live.refresh();
     void survey();
   };
+  const chosen =
+    board?.tokens.filter((t) => t.position && group.includes(t.id)) ?? [];
+  const grouped = dm && chosen.length > 1;
+  /** Chooses these pieces together, or the only one. */
+  function together(ids: string[]) {
+    arm("");
+    warn("");
+    pick(ids.at(-1) ?? "");
+    gather(ids.length > 1 ? ids : []);
+  }
+  function join(id: string) {
+    if (!dm) return select(id);
+    const now = grouped
+      ? chosen.map((t) => t.id)
+      : token?.position
+        ? [token.id]
+        : [];
+    together(now.includes(id) ? now.filter((one) => one !== id) : [...now, id]);
+  }
   function select(id: string) {
     pick(id);
+    gather([]);
     arm("");
     warn("");
   }
@@ -255,6 +286,20 @@ export function Board({
   const loose = free && dm;
   async function go(goal: Cell) {
     if (!board || !token || !pos) return;
+    if (grouped) {
+      await call(
+        "group_pieces",
+        {
+          scene: board.generation,
+          pieces: chosen.map((t) => t.id),
+          action: "move",
+          dx: goal.x - pos.x,
+          dy: goal.y - pos.y,
+        },
+        { refused: "Il gruppo non si può spostare adesso." },
+      );
+      return;
+    }
     if (loose) {
       await call("board_place", {
         scene: board.generation,
@@ -300,6 +345,8 @@ export function Board({
     mode === "Seleziona" &&
     !carried.length &&
     !striking &&
+    !grouped &&
+    !net &&
     canMove &&
     pos &&
     hover
@@ -399,6 +446,7 @@ export function Board({
   const still = busy || !!fight?.paused;
   function take(next: Mode) {
     tool(next);
+    charge(undefined);
     measure([]);
     carry([]);
     arm("");
@@ -466,13 +514,15 @@ export function Board({
     free,
     setFree,
     place,
+    burst: (blast, targets, tally) => void launch(blast, targets, tally),
+    join: dm && token?.position ? (piece) => join(piece.id) : undefined,
     strike(piece) {
       take("Seleziona");
       select(piece.id);
       arm(piece.id);
     },
     read,
-    forget: () => pick(""),
+    forget: () => select(""),
   };
   function ask(x: number, y: number, target?: Element | null) {
     // With pieces in hand the right button puts them back, as everywhere.
@@ -488,6 +538,8 @@ export function Board({
       (spot && scroll.current?.contains(target ?? null)
         ? pieceAt(spot.cell)?.id
         : undefined);
+    if (piece && grouped && group.includes(piece))
+      return open({ x, y, list: "group" });
     open({
       x,
       y,
@@ -497,10 +549,61 @@ export function Board({
       door: near ? Number(near) : undefined,
     });
   }
+  /** The attack is known, its place on the map is not yet. */
+  function lay(blast: Blast, tally?: Tally) {
+    take("Area");
+    charge({ blast, tally });
+    if (blast.shape) form(blast.shape);
+    if (blast.length) extend(blast.length);
+  }
+  async function launch(blast: Blast, targets: string[], tally?: Tally) {
+    const rid = crypto.randomUUID();
+    const { label, formula, type, ability, dc, half } = blast;
+    const { ok } = await call(
+      "area_roll",
+      {
+        rid,
+        label,
+        formula,
+        ability,
+        dc,
+        half,
+        targets,
+        harm_type: type || null,
+        piece: attacker?.id ?? null,
+        hidden: dice.hidden,
+      },
+      { quiet: true, refused: "Attacco non riuscito. Controlla i bersagli." },
+    );
+    if (!ok) return;
+    take("Seleziona");
+    if (!mobile) show("Chat");
+    if (tally && attacker)
+      void call("use_creature", {
+        piece: attacker.id,
+        name: tally.name,
+        spent: Math.min(
+          tally.uses,
+          (attacker.monster?.used?.[tally.name] ?? 0) + 1,
+        ),
+      });
+    // Characters roll for themselves, creatures at once.
+    const foes = board?.tokens.filter(
+      (t) => targets.includes(t.id) && !t.party,
+    );
+    if (dm && foes?.length)
+      await rollSaves(
+        table,
+        { sender: uid, request: rid, ability },
+        foes,
+        sheets,
+      );
+  }
   /** Lets go of what is in hand. */
   function release() {
     if (carried.length) carry([]);
     else if (corner) setCorner(null);
+    else if (net) cast(null);
     else if (striking) arm("");
     else if (points.length) measure([]);
     else return false;
@@ -571,11 +674,50 @@ export function Board({
           } satisfies Item,
         ],
       };
+    if (what === "group") {
+      const items = groupItems(many);
+      const only = items.find((item) => item.icon === popup?.only);
+      return {
+        title: only?.label ?? chosen.length + " pedine",
+        ...(only ? { panel: only.panel } : { items: grouped ? items : [] }),
+      };
+    }
+    if (what === "blast")
+      return {
+        title: blast ? blast.blast.label : "Attacco ad area",
+        panel: (close: () => void) => (
+          <BlastPanel
+            attacker={attacker}
+            sheets={sheets}
+            caught={settled ? caught : undefined}
+            ready={blast?.blast}
+            busy={busy}
+            go={(made, targets, tally) => {
+              close();
+              if (settled) void launch(made, targets, tally ?? blast?.tally);
+              else lay(made, tally);
+            }}
+          />
+        ),
+      };
+    const copies = (board?.tokens ?? []).filter(
+      (t) => t.position && kindOf(t) === what.copies,
+    );
     return {
       title: what.copies,
-      items: (board?.tokens ?? [])
-        .filter((t) => t.position && kindOf(t) === what.copies)
-        .map((t): Item => ({
+      items: [
+        ...lines(
+          dm && {
+            label: "Seleziona tutte",
+            icon: "group",
+            hint: "×" + copies.length,
+            run: () => {
+              take("Seleziona");
+              together(copies.map((t) => t.id));
+            },
+          },
+        ),
+        ...copies.map((t): Item => ({
           label: t.label,
           icon: t.state === "down" ? "skull" : "pawn",
           checked: t.id === selected,
@@ -585,11 +727,16 @@ export function Board({
               : undefined,
           run: () => choose(t.id),
         })),
+      ],
     };
   }
   /** Pressed in the row above the map. */
-  function choose(id: string) {
+  function choose(id: string, more = false) {
     find(id);
+    if (more && dm) {
+      take("Seleziona");
+      return join(id);
+    }
     if (striking && id !== selected) return lash(id);
     select(id);
     take("Seleziona");
@@ -656,10 +803,11 @@ export function Board({
       !!token &&
         !!pos &&
         canMove && {
-          label: "Sposta qui " + token.label,
+          label: "Sposta qui " + (grouped ? "il gruppo" : token.label),
           icon: "walk",
-          hint: loose ? undefined : steps ? steps * 5 + " ft" : "chiuso",
-          disabled: !loose && !steps,
+          hint:
+            loose || grouped ? undefined : steps ? steps * 5 + " ft" : "chiuso",
+          disabled: !loose && !grouped && !steps,
           run: () => void go(cell),
         },
       away.length > 0 && {
@@ -799,7 +947,7 @@ export function Board({
     if (event.key === "Escape") {
       if (release()) return;
       if (mode !== "Seleziona") take("Seleziona");
-      else if (selected) pick("");
+      else if (selected) select("");
       return;
     }
     const turn = {
@@ -835,6 +983,27 @@ export function Board({
       clearTimeout(press.current.timer);
     };
   }, []);
+  const many = { table, dice, pieces: chosen, forget: () => select("") };
+  /** The usual sizes, and the one of the attack in hand. */
+  const sizes = [...new Set([1, 2, 3, 4, 6, 8, 10, 12, 18, 20, length])].sort(
+    (a, b) => a - b,
+  );
+  const over = (event: { currentTarget: Element }) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top, above: true };
+  };
+  /** While one of the group is pulled, the others follow it. */
+  function heldAt(t: Token) {
+    if (!hand || !board || !token?.position || !t.position) return null;
+    if (t.id === selected) return hand;
+    if (!grouped || !group.includes(t.id)) return null;
+    const from = middle(token),
+      to = middle(t);
+    return {
+      x: hand.x + (to.x - from.x) * board.step,
+      y: hand.y + (to.y - from.y) * board.step,
+    };
+  }
   /** At the end of the bar of measures and areas: who sees them, and how long. */
   const drawing = (
     <div className="choices" role="group" aria-label="Disegni">
@@ -945,7 +1114,7 @@ export function Board({
             table={table}
             dice={dice}
             sittings={sittings}
-            selected={selected}
+            selected={grouped ? chosen.map((t) => t.id) : [selected]}
             point={point}
             place={place}
             pick={choose}
@@ -1092,6 +1261,20 @@ export function Board({
                   e.currentTarget.setPointerCapture(e.pointerId);
                   return;
                 }
+                if (
+                  dm &&
+                  e.shiftKey &&
+                  !e.button &&
+                  mode === "Seleziona" &&
+                  !carried.length &&
+                  !striking &&
+                  spot
+                ) {
+                  cast(spot.cell);
+                  aim(spot.cell);
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  return;
+                }
                 const hit =
                   mode === "Seleziona" && !e.button && !carried.length
                     ? pieceAt(spot?.cell)
@@ -1141,7 +1324,8 @@ export function Board({
                   pull.moved = true;
                   e.currentTarget.setPointerCapture(e.pointerId);
                   if (pull.piece) {
-                    select(pull.piece);
+                    if (grouped && group.includes(pull.piece)) pick(pull.piece);
+                    else select(pull.piece);
                   }
                 }
                 if (pull.piece) hold(spot?.exact ?? null);
@@ -1171,6 +1355,29 @@ export function Board({
                   });
                   return;
                 }
+                if (net) {
+                  const end = cellAt(e)?.cell ?? hover ?? net;
+                  cast(null);
+                  // The click that follows is not one on the map.
+                  drag.current = { x: 0, y: 0, left: 0, top: 0, moved: true };
+                  const hit = pieceAt(end);
+                  if (end.x === net.x && end.y === net.y)
+                    return void (hit && join(hit.id));
+                  const [left, right] = [net.x, end.x].sort((a, b) => a - b),
+                    [top, bottom] = [net.y, end.y].sort((a, b) => a - b);
+                  return together(
+                    board.tokens
+                      .filter(
+                        ({ position: at, size = 1 }) =>
+                          at &&
+                          at.x <= right &&
+                          at.x + size > left &&
+                          at.y <= bottom &&
+                          at.y + size > top,
+                      )
+                      .map((t) => t.id),
+                  );
+                }
                 const pull = drag.current;
                 if (!pull?.moved) drag.current = null;
                 else if (pull.piece) {
@@ -1183,6 +1390,7 @@ export function Board({
               onPointerCancel={() => {
                 clearTimeout(press.current.timer);
                 setCorner(null);
+                cast(null);
                 drag.current = null;
                 hold(null);
               }}
@@ -1307,6 +1515,16 @@ export function Board({
                     strokeWidth={board.step * 0.06}
                   />
                 )}
+                {net && hover && (
+                  <rect
+                    className="net"
+                    x={Math.min(net.x, hover.x) * board.step}
+                    y={Math.min(net.y, hover.y) * board.step}
+                    width={(Math.abs(net.x - hover.x) + 1) * board.step}
+                    height={(Math.abs(net.y - hover.y) + 1) * board.step}
+                    strokeWidth={board.step * 0.06}
+                  />
+                )}
                 {board.marks?.map((mark) => (
                   <Drawn key={mark.id} sketch={mark} step={board.step} fixed />
                 ))}
@@ -1348,11 +1566,13 @@ export function Board({
                         piece={t}
                         face={faces.get(t.sheet ?? "")}
                         step={board.step}
-                        selected={t.id === selected}
+                        selected={
+                          grouped ? group.includes(t.id) : t.id === selected
+                        }
                         current={t.id === fight?.current}
                         pointed={pointed.includes(t.id)}
                         aimed={dice.targets.includes(t.id)}
-                        held={t.id === selected ? hand : null}
+                        held={heldAt(t)}
                         hurt={floats.find((f) => f.piece === t.id)?.amount}
                       />
                     ),
@@ -1405,6 +1625,12 @@ export function Board({
                   <Icon name="swords" />
                   <p role="status">Scegli chi attacca {token.label}</p>
                   <IconButton
+                    icon="blast"
+                    label="Attacco ad area"
+                    aria-haspopup="dialog"
+                    onClick={(e) => open({ ...over(e), list: "blast" })}
+                  />
+                  <IconButton
                     icon="close"
                     label="Annulla"
                     shortcut="Esc"
@@ -1445,18 +1671,34 @@ export function Board({
                       value={length}
                       onChange={(e) => extend(Number(e.target.value))}
                     >
-                      {[1, 2, 3, 4, 6, 8, 10, 12, 18, 20].map((n) => (
+                      {sizes.map((n) => (
                         <option key={n} value={n}>
                           {n * 5} ft
                         </option>
                       ))}
                     </select>
                   </label>
+                  {blast && (
+                    <p>
+                      {blast.blast.label} · TS {blast.blast.ability} CD{" "}
+                      {blast.blast.dc}
+                    </p>
+                  )}
+                  {settled && (
+                    <IconButton
+                      icon="blast"
+                      badge={caught.length}
+                      className="lit burst"
+                      label={`Attacca chi è dentro (${caught.length})`}
+                      tip="Attacca chi è dentro"
+                      aria-haspopup="dialog"
+                      disabled={!caught.length}
+                      onClick={(e) => open({ ...over(e), list: "blast" })}
+                    />
+                  )}
                   {settled ? (
                     <IconButton
                       icon="target"
-                      badge={caught.length}
-                      className="lit"
                       label={`Prendi di mira chi è dentro (${caught.length})`}
                       tip="Prendi di mira chi è dentro"
                       disabled={!caught.length}
@@ -1474,6 +1716,8 @@ export function Board({
                   <Icon name="ping" />
                   <p>Clicca un punto: lo vedranno tutti per qualche secondo.</p>
                 </>
+              ) : grouped ? (
+                <GroupBar group={many} open={open} />
               ) : token ? (
                 <PieceBar
                   key={token.id}
@@ -1522,12 +1766,17 @@ export function Board({
                 away={tab !== "Chat"}
                 onNews={(n) => tab !== "Chat" && count((now) => now + n)}
                 pulse={live.pulse}
-                actions={
-                  dm
-                    ? (roll) => (
-                        <Apply table={table} dice={dice} message={roll} />
-                      )
-                    : undefined
+                actions={(roll) =>
+                  roll.detail?.area ? (
+                    <AreaResult
+                      table={table}
+                      dice={dice}
+                      sheets={sheets}
+                      message={roll}
+                    />
+                  ) : (
+                    dm && <Apply table={table} dice={dice} message={roll} />
+                  )
                 }
               />
             </div>

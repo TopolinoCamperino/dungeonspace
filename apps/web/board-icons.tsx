@@ -38,6 +38,8 @@ const drawings = {
   cone: "M4 12 19 5v14Z",
   line: "M4 17 17 4l3 3L7 20Z",
 
+  blast:
+    "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
   target: "M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M12 2v5M12 17v5M2 12h5M17 12h5",
   attack: "M20 4 9 15M20 4h-4M20 4v4M6 12l6 6M8.500 15.500 4 20",
   swords:

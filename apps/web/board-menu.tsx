@@ -45,7 +45,7 @@ export type Popup = {
   spot?: { x: number; y: number };
   door?: number;
   /** A list opened from the top of the table. */
-  list?: "scenes" | "waiting" | { copies: string };
+  list?: "scenes" | "waiting" | "group" | "blast" | { copies: string };
 };
 
 /** Joins the lines that apply, dropping the others. */
