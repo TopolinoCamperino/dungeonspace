@@ -122,9 +122,35 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.board-name span {
+.board-name > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--lavender);
   font-size: 15px;
+}
+.board .scene-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 24ch;
+  min-height: 26px;
+  margin: 0;
+  padding: 0 6px 0 8px;
+  border-color: var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--paper);
+  font-size: 15px;
+}
+.scene-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scene-name .icon {
+  flex: none;
 }
 .board header .user-menu {
   grid-column: -2;
@@ -230,8 +256,31 @@
   height: 100%;
   object-fit: cover;
 }
-.board-token[data-away] .counter {
-  border-style: dashed;
+/* Copie della stessa creatura: un mucchio di pedine. */
+.pack .counter {
+  box-shadow:
+    3px 0 0 -1px var(--ink),
+    4px 0 0 0 var(--paper),
+    7px 0 0 -1px var(--ink),
+    8px 0 0 0 var(--paper);
+}
+.board .pack {
+  gap: 15px;
+}
+.board .board-waiting {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin: 0;
+  padding: 3px 12px;
+  border: 1px dashed #806e96;
+  border-radius: 10px;
+  background: none;
+  color: var(--lavender);
+  font-size: 15px;
+  white-space: nowrap;
 }
 .board-token[data-state="down"] :is(.counter, b) {
   opacity: 0.6;
@@ -584,12 +633,6 @@
 .board-book #chat > summary {
   display: none;
 }
-.board-book .roll-options {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 .board-book .chat-form {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
@@ -598,14 +641,6 @@
   grid-area: 1 / 2;
   height: 50px;
   width: 50px;
-}
-.board-book .chat-form .roll-options:has(input:checked) summary::after {
-  content: " · Riservato";
-  color: var(--lichen);
-}
-.board-book .roll-options summary {
-  padding: 4px;
-  font-size: 15px;
 }
 .board :is(.board-panel, .context-bar, .flyout) :is(input, textarea, select) {
   border: 1px solid #806e96;
@@ -928,7 +963,7 @@
     max-width: 100%;
     font-size: 21px;
   }
-  .board-name span {
+  .board-name > span {
     font-size: 14px;
   }
   .board .user-seal em {
@@ -1372,6 +1407,32 @@
 .area .origin {
   fill: #ffb29a;
   stroke: none;
+}
+.drawn .ruler {
+  fill: #0e0b13;
+  stroke: #ffd98a;
+  stroke-width: 0.065;
+}
+.drawn .ruler line {
+  stroke-dasharray: 0.12 0.08;
+}
+.drawn text {
+  fill: #fff4dc;
+  stroke: #0e0b13;
+  stroke-width: 0.14;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-weight: 600;
+}
+.drawn.theirs .area {
+  fill: #b9a5d633;
+  stroke: #d9c9f0;
+}
+.drawn.theirs .ruler {
+  stroke: #d9c9f0;
+}
+.drawn.fixed .area {
+  stroke-dasharray: 0.3 0.16;
 }
 .ping {
   opacity: 0;

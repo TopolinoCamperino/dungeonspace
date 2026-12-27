@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Chat } from "./chat";
 import { FieldJournal } from "./board-notes";
@@ -7,7 +14,10 @@ import {
   areas,
   covers,
   Darkness,
+  distance,
   doorName,
+  Drawn,
+  feet,
   middle,
   Pawn,
   Template,
@@ -18,15 +28,22 @@ import {
   type Area,
   type Cell,
 } from "./board-map";
-import { useTable, type Table, type Token } from "./board-table";
+import {
+  nameOf,
+  useSketch,
+  useTable,
+  type Sketch,
+  type Table,
+  type Token,
+} from "./board-table";
 import { Apply, DiceBar, FreeRoll, useDice } from "./board-dice";
-import { Turns } from "./board-turns";
+import { kindOf, packs, Turns } from "./board-turns";
 import { PieceBar, pieceItems, type Hold } from "./board-piece";
 import { Flyout, lines, Tips, type Item, type Popup } from "./board-menu";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { Muster } from "./board-creatures";
 import { CreatureSheet } from "./board-creature-sheet";
-import { Roster, tableSheet, useSheets } from "./board-sheet";
+import { portraitOf, Roster, tableSheet, useSheets } from "./board-sheet";
 import { useSheetWindows } from "./sheet-window";
 import type { Sheet } from "./sheets";
 import { SessionPanel, useSittings } from "./board-session";
@@ -39,7 +56,7 @@ import {
   type Brush,
 } from "./board-fog";
 import { within } from "../../packages/domain/tiles";
-import { Scenes } from "./scenes";
+import { openScene, Scenes, type Scene } from "./scenes";
 import { Shelf } from "./compendium";
 import { UserMenu } from "./user-menu";
 import "./board.css";
@@ -75,11 +92,7 @@ const crossing = ({ x, y }: Cell, step: number): Cell => ({
   x: Math.round((x / step) * 2) / 2,
   y: Math.round((y / step) * 2) / 2,
 });
-const feet = (squares: number) =>
-  (squares === 1 ? "1 casella" : squares + " caselle") +
-  " · " +
-  squares * 5 +
-  " ft";
+const centre = ({ x, y }: Cell): Cell => ({ x: x + 0.5, y: y + 0.5 });
 
 export function Board({
   user,
@@ -119,6 +132,11 @@ export function Board({
   const [corner, setCorner] = useState<Cell | null>(null);
   /** The pieces that the next click puts on the map. */
   const [carried, carry] = useState<string[]>([]);
+  /** The piece that strikes the next one pressed, while it is the chosen one. */
+  const [striker, arm] = useState("");
+  /** Measures and areas are shown to everyone while they are drawn. */
+  const [shared, share] = useState(true);
+  const [scenes, list] = useState<Scene[]>([]);
   // A pull moves the map, or the piece it started from.
   const drag = useRef<{
     x: number;
@@ -141,7 +159,7 @@ export function Board({
   const [news, count] = useState(0);
   const [hand, hold] = useState<Cell | null>(null);
   const [hover, aim] = useState<Cell | null>(null);
-  const [pointed, point] = useState("");
+  const [pointed, point] = useState<string[]>([]);
   const scroll = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ x: number; y: number; u: number; v: number }>(null);
   const [media] = useState(() => matchMedia("(max-width: 780px)"));
@@ -164,6 +182,7 @@ export function Board({
     measure([]);
     pick("");
     carry([]);
+    arm("");
     tool("Seleziona");
     scale(1);
   }, [board?.image]);
@@ -171,12 +190,37 @@ export function Board({
   const fight = board?.combat;
   const running = !!fight?.round;
   const active = board?.tokens.find((t) => t.id === fight?.current);
+  const striking = !!token && striker === token.id;
+  const faces = useMemo(
+    () =>
+      new Map(
+        sheets?.flatMap((sheet) => {
+          const face = portraitOf(sheet);
+          return face ? [[sheet.sheet_id, face] as const] : [];
+        }),
+      ),
+    [sheets],
+  );
+  const survey = useCallback(async () => {
+    const { data, error } = await db.rpc("scenes", { cid });
+    if (!error && Array.isArray(data)) list(data);
+  }, [db, cid]);
+  useEffect(() => {
+    if (dm) void survey();
+  }, [dm, survey, board?.generation]);
+  const scene = scenes.find((one) => one.live);
+  const changed = () => {
+    live.refresh();
+    void survey();
+  };
   function select(id: string) {
     pick(id);
+    arm("");
     warn("");
   }
   function place(ids: string[]) {
     carry(ids);
+    arm("");
     tool("Seleziona");
     if (mobile) show("");
   }
@@ -253,7 +297,12 @@ export function Board({
   const { floats, drop: forget } = useWounds(board?.tokens);
   const speed = token?.speed;
   const guided =
-    mode === "Seleziona" && !carried.length && canMove && pos && hover
+    mode === "Seleziona" &&
+    !carried.length &&
+    !striking &&
+    canMove &&
+    pos &&
+    hover
       ? loose
         ? null
         : way
@@ -279,6 +328,22 @@ export function Board({
     settled && area
       ? (board?.tokens.filter((t) => t.position && covers(area, t)) ?? [])
       : [];
+  const last = end ?? hover;
+  const sketch: Sketch | null =
+    mode === "Misura" && start
+      ? {
+          shape: "Misura",
+          length: 0,
+          from: centre(start),
+          to: last ? centre(last) : undefined,
+        }
+      : mode === "Area" && start
+        ? area
+        : null;
+  useSketch(table, shared ? sketch : null);
+  const finished = mode === "Misura" ? !!end : settled;
+  const own = (board?.marks ?? []).filter((mark) => dm || mark.by === uid);
+  const unpin = (marks: string[]) => void call("unpin_sketches", { marks });
   function cellAt(event: { clientX: number; clientY: number }) {
     const map = scroll.current?.querySelector("svg");
     if (!map || !board) return null;
@@ -319,6 +384,7 @@ export function Board({
       );
     if (carried.length) return void drop(cell);
     const hit = pieceAt(cell);
+    if (striking) return hit && hit.id !== selected ? lash(hit.id) : undefined;
     if (hit) {
       select(hit.id);
     } else if (canMove && pos) void go(cell);
@@ -335,6 +401,7 @@ export function Board({
     tool(next);
     measure([]);
     carry([]);
+    arm("");
   }
   /** Brings a piece on screen, when it is out of it. */
   function find(id: string) {
@@ -347,6 +414,14 @@ export function Board({
       y = box.top + box.height / 2 - view.top;
     if (x > 0 && y > 0 && x < view.width && y < view.height) return;
     area.scrollBy({ left: x - view.width / 2, top: y - view.height / 2 });
+  }
+  /** The weapons, next to the piece to strike. */
+  function lash(id: string) {
+    const box = scroll.current
+      ?.querySelector(`[data-pawn="${CSS.escape(id)}"]`)
+      ?.getBoundingClientRect();
+    arm("");
+    if (box) open({ x: box.right, y: box.top, piece: id, only: "swords" });
   }
   // On a phone the sheet covers the page: another window would hide the table.
   const unfold = (sheet: Sheet) =>
@@ -391,12 +466,20 @@ export function Board({
     free,
     setFree,
     place,
+    strike(piece) {
+      take("Seleziona");
+      select(piece.id);
+      arm(piece.id);
+    },
     read,
     forget: () => pick(""),
   };
   function ask(x: number, y: number, target?: Element | null) {
     // With pieces in hand the right button puts them back, as everywhere.
-    if ((carried.length || corner) && scroll.current?.contains(target ?? null))
+    if (
+      (carried.length || corner || striking) &&
+      scroll.current?.contains(target ?? null)
+    )
       return void release();
     const spot = cellAt({ clientX: x, clientY: y });
     const near = target?.closest("[data-door]")?.getAttribute("data-door");
@@ -418,11 +501,99 @@ export function Board({
   function release() {
     if (carried.length) carry([]);
     else if (corner) setCorner(null);
+    else if (striking) arm("");
     else if (points.length) measure([]);
     else return false;
     return true;
   }
   const popped = board?.tokens.find((t) => t.id === popup?.piece);
+  /** The pieces to put on the map, copies together. */
+  const waiting = (pieces: Token[], run: (piece: Token) => void) => {
+    const line = (t: Token): Item => ({
+      label: t.label,
+      icon: "pawn",
+      disabled: busy,
+      run: () => run(t),
+    });
+    return packs(pieces).map(({ name, pieces }): Item =>
+      pieces.length > 1
+        ? {
+            label: name,
+            icon: "group",
+            hint: "×" + pieces.length,
+            items: pieces.map(line),
+          }
+        : line(pieces[0]),
+    );
+  };
+  /** The lists that open from the top of the table. */
+  function listed(what: NonNullable<Popup["list"]>) {
+    if (what === "waiting")
+      return {
+        title: "Da collocare",
+        items: waiting(
+          board?.tokens.filter((t) => !t.position) ?? [],
+          (piece) => {
+            place([piece.id]);
+            select(piece.id);
+          },
+        ),
+      };
+    if (what === "scenes")
+      return {
+        title: "Scene",
+        items: [
+          ...scenes.map((one, i): Item => ({
+            // Two scenes may bear the same name.
+            label:
+              one.title +
+              (scenes.findIndex((s) => s.title === one.title) < i
+                ? " · " + (i + 1)
+                : ""),
+            icon: "scene",
+            checked: one.live,
+            hint: one.placed ? String(one.placed) : undefined,
+            run: () =>
+              void (
+                one.live
+                  ? Promise.resolve(undefined)
+                  : openScene(db, cid, one.id)
+              ).then((problem) => {
+                if (problem) warn(problem);
+                changed();
+              }),
+          })),
+          {
+            label: "Allestisci le scene",
+            icon: "manage",
+            apart: true,
+            run: () => show("Scene"),
+          } satisfies Item,
+        ],
+      };
+    return {
+      title: what.copies,
+      items: (board?.tokens ?? [])
+        .filter((t) => t.position && kindOf(t) === what.copies)
+        .map((t): Item => ({
+          label: t.label,
+          icon: t.state === "down" ? "skull" : "pawn",
+          checked: t.id === selected,
+          hint:
+            t.hp != null
+              ? t.hp + (t.maximum ? "/" + t.maximum : "")
+              : undefined,
+          run: () => choose(t.id),
+        })),
+    };
+  }
+  /** Pressed in the row above the map. */
+  function choose(id: string) {
+    find(id);
+    if (striking && id !== selected) return lash(id);
+    select(id);
+    take("Seleziona");
+  }
   function here(at: Popup): Item[] {
     if (!board) return [];
     const { cell, spot } = at;
@@ -465,6 +636,14 @@ export function Board({
       });
     const away = board.tokens.filter((t) => !t.position && dm);
     const group = away.filter((t) => t.party);
+    const drawnHere = own.filter(({ shape, ...rest }) =>
+      shape === "Misura"
+        ? [rest.from, rest.to].some(
+            (p) =>
+              p && Math.floor(p.x) === cell.x && Math.floor(p.y) === cell.y,
+          )
+        : covers({ ...rest, shape }, { position: cell }),
+    );
     return lines(
       dm &&
         at.door !== undefined &&
@@ -498,12 +677,7 @@ export function Board({
                 cell,
               ),
           },
-          ...away.map((t): Item => ({
-            label: t.label,
-            icon: "pawn",
-            disabled: busy,
-            run: () => void settle([t.id], cell),
-          })),
+          ...waiting(away, (t) => void settle([t.id], cell)),
         ),
       },
       {
@@ -533,6 +707,12 @@ export function Board({
             if (spot) measure([spot]);
           },
         })),
+      },
+      drawnHere.length > 0 && {
+        label: "Togli i disegni qui",
+        icon: "erase",
+        disabled: busy,
+        run: () => unpin(drawnHere.map((mark) => mark.id)),
       },
       !!fog && {
         label: "Nebbia",
@@ -655,6 +835,39 @@ export function Board({
       clearTimeout(press.current.timer);
     };
   }, []);
+  /** At the end of the bar of measures and areas: who sees them, and how long. */
+  const drawing = (
+    <div className="choices" role="group" aria-label="Disegni">
+      <IconButton
+        icon={shared ? "eye" : "unseen"}
+        label="Visibile a tutti"
+        tip={shared ? "Tutti vedono ciò che disegni" : "Lo vedi solo tu"}
+        aria-pressed={shared}
+        onClick={() => share(!shared)}
+      />
+      <IconButton
+        icon="pin"
+        label="Fissa sulla mappa"
+        tip="Fissa sulla mappa, per tutti"
+        disabled={!finished || busy}
+        onClick={() =>
+          void call("pin_sketch", { sketch }).then(
+            ({ ok }) => ok && measure([]),
+          )
+        }
+      />
+      {own.length > 0 && (
+        <IconButton
+          icon="erase"
+          badge={own.length}
+          label={`Togli i disegni fissati (${own.length})`}
+          tip={dm ? "Togli i disegni fissati" : "Togli i tuoi disegni"}
+          disabled={busy}
+          onClick={() => unpin(own.map((mark) => mark.id))}
+        />
+      )}
+    </div>
+  );
   const nameless = people.some((p) => p.id === uid && !p.name);
   // The wheel brings the point under the pointer closer.
   const present = !!board;
@@ -708,7 +921,22 @@ export function Board({
           {(board || role) && (
             <span>
               {dm ? "Master" : "Giocatore"}
-              {board && " · Scena " + board.generation}
+              {dm && board && (
+                <button
+                  className="scene-name"
+                  aria-haspopup="menu"
+                  aria-label={"Scena al tavolo: " + (scene?.title ?? "mappa")}
+                  data-tip="Cambia scena"
+                  onClick={(e) => {
+                    const box = e.currentTarget.getBoundingClientRect();
+                    void survey();
+                    open({ x: box.left, y: box.bottom, list: "scenes" });
+                  }}
+                >
+                  <span>{scene?.title ?? "Scene"}</span>
+                  <Icon name="down" size={15} />
+                </button>
+              )}
             </span>
           )}
         </div>
@@ -720,11 +948,9 @@ export function Board({
             selected={selected}
             point={point}
             place={place}
-            pick={(id) => {
-              select(id);
-              take("Seleziona");
-              find(id);
-            }}
+            pick={choose}
+            open={open}
+            faces={faces}
           />
         )}
         <UserMenu db={db} user={user} />
@@ -752,7 +978,7 @@ export function Board({
               onClick={live.refresh}
             />
             {dm && board === null && !failed && tab !== "Scene" && (
-              <Scenes icons db={db} cid={cid} onChange={live.refresh} />
+              <Scenes icons db={db} cid={cid} onChange={changed} />
             )}
           </div>
         ) : (
@@ -1081,6 +1307,19 @@ export function Board({
                     strokeWidth={board.step * 0.06}
                   />
                 )}
+                {board.marks?.map((mark) => (
+                  <Drawn key={mark.id} sketch={mark} step={board.step} fixed />
+                ))}
+                {live.sketches
+                  .filter((one) => one.by !== uid)
+                  .map((one) => (
+                    <Drawn
+                      key={one.by}
+                      sketch={one}
+                      step={board.step}
+                      who={nameOf(people.find((p) => p.id === one.by))}
+                    />
+                  ))}
                 {area && <Template area={area} step={board.step} />}
                 {guided &&
                   pos &&
@@ -1107,15 +1346,19 @@ export function Board({
                       <Pawn
                         key={t.id}
                         piece={t}
+                        face={faces.get(t.sheet ?? "")}
                         step={board.step}
                         selected={t.id === selected}
                         current={t.id === fight?.current}
-                        pointed={t.id === pointed}
+                        pointed={pointed.includes(t.id)}
                         aimed={dice.targets.includes(t.id)}
                         held={t.id === selected ? hand : null}
                         hurt={floats.find((f) => f.piece === t.id)?.amount}
                       />
                     ),
+                )}
+                {sketch?.shape === "Misura" && (
+                  <Drawn sketch={sketch} step={board.step} />
                 )}
                 <Wounds floats={floats} step={board.step} drop={forget} />
                 {ping && (
@@ -1127,27 +1370,6 @@ export function Board({
                   >
                     <circle r="1.200" />
                     <circle r=".5" />
-                  </g>
-                )}
-                {start && mode === "Misura" && (
-                  <g
-                    transform={"scale(" + board.step + ")"}
-                    stroke="#ffd98a"
-                    fill="#0e0b13"
-                    strokeWidth=".065"
-                  >
-                    {end && (
-                      <line
-                        x1={start.x + 0.5}
-                        y1={start.y + 0.5}
-                        x2={end.x + 0.5}
-                        y2={end.y + 0.5}
-                        strokeDasharray=".12 .08"
-                      />
-                    )}
-                    {points.map((p, i) => (
-                      <circle key={i} cx={p.x + 0.5} cy={p.y + 0.5} r=".14" />
-                    ))}
                   </g>
                 )}
               </svg>
@@ -1178,22 +1400,28 @@ export function Board({
                     onClick={() => carry([])}
                   />
                 </>
+              ) : striking && token ? (
+                <>
+                  <Icon name="swords" />
+                  <p role="status">Scegli chi attacca {token.label}</p>
+                  <IconButton
+                    icon="close"
+                    label="Annulla"
+                    shortcut="Esc"
+                    onClick={() => arm("")}
+                  />
+                </>
               ) : mode === "Misura" ? (
                 <>
                   <Icon name="measure" />
                   <p aria-live="polite">
                     {end
-                      ? "Distanza · " +
-                        feet(
-                          Math.max(
-                            Math.abs(end.x - start.x),
-                            Math.abs(end.y - start.y),
-                          ),
-                        )
+                      ? "Distanza · " + feet(distance(start, end))
                       : start
                         ? "Indica la seconda casella"
                         : "Indica la prima casella"}
                   </p>
+                  {drawing}
                 </>
               ) : mode === "Area" ? (
                 <>
@@ -1237,6 +1465,7 @@ export function Board({
                   ) : (
                     <p>{areas[shape]}</p>
                   )}
+                  {drawing}
                 </>
               ) : mode === "Nebbia" ? (
                 <FogTools {...{ table, brush, tiles }} change={setBrush} />
@@ -1280,8 +1509,12 @@ export function Board({
         >
           <div className="board-book">
             {message && !board && <p role="alert">{message}</p>}
+            <div hidden={tab !== "Chat" && tab !== "Scheda"}>
+              <DiceBar table={table} dice={dice} />
+            </div>
             <div hidden={tab !== "Chat"}>
               <Chat
+                dice={dice}
                 db={db}
                 cid={cid}
                 uid={uid}
@@ -1307,7 +1540,6 @@ export function Board({
                       label="Tutti i personaggi"
                       onClick={() => showBeast(false)}
                     />
-                    <DiceBar table={table} dice={dice} />
                     <CreatureSheet
                       key={token.id}
                       table={table}
@@ -1317,15 +1549,12 @@ export function Board({
                     />
                   </>
                 ) : (
-                  <>
-                    <Roster
-                      table={table}
-                      sheets={sheets}
-                      failed={unread}
-                      open={unfold}
-                    />
-                    <DiceBar table={table} dice={dice} />
-                  </>
+                  <Roster
+                    table={table}
+                    sheets={sheets}
+                    failed={unread}
+                    open={unfold}
+                  />
                 )}
                 <FreeRoll
                   dice={dice}
@@ -1339,7 +1568,7 @@ export function Board({
               <Muster table={table} sheets={sheets ?? []} place={place} />
             )}
             {tab === "Scene" && (
-              <Scenes icons db={db} cid={cid} onChange={live.refresh} />
+              <Scenes icons db={db} cid={cid} onChange={changed} />
             )}
             {tab === "Bottino" && (
               <LootPanel
@@ -1395,8 +1624,11 @@ export function Board({
           {...(popup.piece
             ? {
                 title:
-                  (popup.only === "condition" ? "Condizioni · " : "") +
-                  (popped?.label ?? "Pedina"),
+                  (popup.only === "condition"
+                    ? "Condizioni · "
+                    : popup.only === "swords"
+                      ? "Attacco contro "
+                      : "") + (popped?.label ?? "Pedina"),
                 ...(popped &&
                   (popup.only
                     ? {
@@ -1410,12 +1642,14 @@ export function Board({
                         ),
                       })),
               }
-            : {
-                title: popup.cell
-                  ? `Casella ${popup.cell.x + 1} · ${popup.cell.y + 1}`
-                  : "Mappa",
-                items: here(popup),
-              })}
+            : popup.list
+              ? listed(popup.list)
+              : {
+                  title: popup.cell
+                    ? `Casella ${popup.cell.x + 1} · ${popup.cell.y + 1}`
+                    : "Mappa",
+                  items: here(popup),
+                })}
         />
       )}
       <Tips root={root} />

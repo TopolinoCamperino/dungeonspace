@@ -22,14 +22,20 @@ La registrazione è libera. Per entrare in una campagna esistente serve l’invi
 
 | Dove | Che cosa trovi |
 | --- | --- |
-| **In alto** | round, turno, comandi dello scontro e tutte le pedine, in ordine di iniziativa |
+| **In alto** | per il master la scena al tavolo, da cui passare a un’altra. Poi round, turno, comandi dello scontro e le pedine della scena in ordine di iniziativa. Fuori dall’ordine tre o più copie uguali occupano un posto solo |
 | **A sinistra** | **Seleziona**, **Sposta**, **Misura**, **Area** per coni, sfere, cubi e linee, **Indica** per mostrare un punto a tutti, **Nebbia** per il master, **Griglia** e zoom |
 | **Sotto la mappa** | le azioni della pedina scelta, oppure le opzioni dello strumento in uso |
 | **A destra** | un pannello per volta. Premi di nuovo la sua icona per chiuderlo e dare spazio alla mappa |
 
 I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una casella vale 5 piedi, anche in diagonale.
 
-**Tasto destro.** Su una pedina apre tutte le sue azioni, compreso **Attacca con** usando la pedina scelta o il tuo personaggio. Su una porta la apre o la chiude. Su una casella sposta o colloca pedine, misura, disegna un’area, indica un punto e, per il master, gestisce la nebbia. Trascinando con il tasto destro si sposta la mappa. Mentre collochi una pedina, il tasto destro annulla. Sul telefono tieni premuto.
+**Pedine fuori scena.** In fondo alla riga in alto il master trova quelle **da collocare**: scegline una e clicca la casella. I personaggi mostrano il ritratto della loro scheda.
+
+**Attaccare.** Dalla pedina che attacca scegli **Attacca…**, clicca il bersaglio e poi l’arma. Oppure premi con il tasto destro sul bersaglio e scegli **Attacca con**, che usa la pedina scelta o il tuo personaggio.
+
+**Misure e aree.** Gli altri le vedono mentre le disegni, con il tuo nome. Nella barra sotto la mappa puoi tenerle per te, fissarle sulla scena o togliere quelle fissate. Ognuno toglie le proprie, il master tutte.
+
+**Tasto destro.** Su una pedina apre tutte le sue azioni. Quelle rare, come casella precisa, ordine dei turni ed eliminazione, stanno in **Gestisci**. Su una porta la apre o la chiude. Su una casella sposta o colloca pedine, misura, disegna un’area, indica un punto e, per il master, gestisce la nebbia. Trascinando con il tasto destro si sposta la mappa. Mentre collochi una pedina, il tasto destro annulla. Sul telefono tieni premuto.
 
 **Tastiera.** `S` seleziona, `T` sposta, `M` misura, `A` area, `I` indica, `N` nebbia, `G` griglia, `+` `-` `0` zoom, frecce per muovere la pedina scelta, `Esc` per lasciare, `Maiusc F10` per il menù.
 
@@ -52,7 +58,7 @@ Chat, scheda, diario e sessione funzionano anche senza una mappa pubblicata. Ogn
 
 **Scheda** elenca i personaggi. Un nome apre la scheda completa in una finestra separata, da tenere anche su un altro schermo: se ne possono aprire più di una e i tiri arrivano al tavolo. Se il browser blocca la finestra, o sul telefono, la scheda si apre sopra il tavolo.
 
-Dalla scheda si tirano prove, salvezze e attacchi. Scegli **Vantaggio** o **Svantaggio** prima del tiro. Con **Prendi di mira** l’attacco viene confrontato con la CA del bersaglio, poi il master applica il danno intero, dimezzato o doppio. Slot, privilegi, dadi vita e PF si aggiornano sulla scheda. In chat puoi ancora scrivere `/r 1d20+3`.
+Dalla scheda si tirano prove, salvezze e attacchi. Scegli **Vantaggio**, **Svantaggio** o **Segreto** prima del tiro: la barra dei dadi è una sola e vale per chat, schede e attacchi. Vantaggio e svantaggio valgono per un tiro, **Segreto** resta finché non lo togli. Con **Prendi di mira** l’attacco viene confrontato con la CA del bersaglio, poi il master applica il danno intero, dimezzato o doppio. Slot, privilegi, dadi vita e PF si aggiornano sulla scheda. Il master cambia i PF dalla pedina anche senza una sessione in corso. In chat puoi ancora scrivere `/r 1d20+3`.
 
 Anche ogni creatura ha la sua scheda, che apre solo il master con **Apri la scheda** sulla pedina. Quelle dei manuali tirano attacchi, danni successivi, tratti, salvezze, prove, abilità e incantesimi. Un’azione senza dadi viene annunciata in chat, solo ai master se la pedina è nascosta. Usi al giorno, ricariche e azioni leggendarie si contano per ogni pedina e le leggendarie tornano da sole all’inizio del suo turno. Per una creatura inventata apri la sua scheda e scegli **Compila la scheda**: vale anche per le sue copie.
 

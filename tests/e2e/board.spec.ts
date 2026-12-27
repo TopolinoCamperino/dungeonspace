@@ -97,8 +97,7 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await tab("Chat").click();
   await expect(hero).toBeVisible();
   await page.getByLabel("Messaggio o tiro").fill("Appunto in corso");
-  await page.getByText("Opzioni di tiro e visibilità").click();
-  await page.getByLabel("Solo io e i master").check();
+  await tab("Segreto").click();
   await tab("Scheda").click();
   const people = page.getByRole("list", { name: "Personaggi" });
   await expect(people.getByRole("button")).toHaveCount(2);
@@ -115,7 +114,7 @@ test("la mappa riprende la posizione, riusa la vista e la nasconde alla revoca",
   await tab("Diario").click();
   await expect(page.getByText("Registra voce")).toHaveCount(0);
   await tab("Chat").click();
-  await expect(page.getByLabel("Solo io e i master")).toBeChecked();
+  await expect(tab("Segreto")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Messaggio o tiro")).toHaveValue(
     "Appunto in corso",
   );

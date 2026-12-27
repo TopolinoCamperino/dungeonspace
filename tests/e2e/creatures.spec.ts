@@ -140,6 +140,19 @@ test("ogni creatura ha una scheda intera da giocare", async ({ browser }) => {
 
   // From the manual.
   const unfold = () => button("Apri la scheda").click();
+  const cell = async (x: number, y: number) => {
+    const map = page.getByLabel("Mappa tattica");
+    const box = (await map.boundingBox())!;
+    await map.click({
+      position: {
+        x: (box.width * (x + 0.5)) / 20,
+        y: (box.height * (y + 0.5)) / 15,
+      },
+    });
+  };
+  await button("1 da collocare").click();
+  await page.getByRole("menuitem", { name: "Draco" }).click();
+  await cell(3, 3);
   await row("Draco").click();
   // The button lists the characters, a creature opens from its piece.
   await tab("Scheda");
@@ -191,6 +204,8 @@ test("ogni creatura ha una scheda intera da giocare", async ({ browser }) => {
   await invent.getByLabel("Quante").fill("2");
   await invent.getByLabel("PF", { exact: true }).fill("20");
   await button("Aggiungi e colloca").click();
+  await expect(page.getByText("Clicca dove collocare")).toBeVisible();
+  await cell(6, 3);
   await expect(row("Bruto 2")).toBeVisible();
   await row("Bruto 1").click();
   await unfold();
@@ -215,8 +230,12 @@ test("ogni creatura ha una scheda intera da giocare", async ({ browser }) => {
   await expect(log).toContainText("Atletica");
   await unfold();
   await button("Aggiungi una copia").click();
-  await expect(row("Bruto 3")).toBeVisible();
-  await row("Bruto 3").click();
+  await expect(page.getByText("Clicca dove collocare")).toBeVisible();
+  await cell(6, 6);
+  // Three copies take one place in the row.
+  await expect(row("Bruto")).toHaveCount(1);
+  await row("Bruto").click();
+  await page.getByRole("menuitemcheckbox", { name: "Bruto 3" }).click();
   await expect(button("Mazza")).toBeVisible();
   expect(errors).toEqual([]);
 });

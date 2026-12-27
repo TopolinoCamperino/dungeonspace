@@ -30,6 +30,7 @@ const drawings = {
   grid: "M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
+  down: "M5 9l7 7 7-7",
   fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
 
   circle: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 12h8",
@@ -58,6 +59,8 @@ const drawings = {
   walk: "M7 4c2 0 2.500 2 2 4.500S7.500 12 6 11.500 4 4 7 4ZM5.500 14l3 .5c.5 3-3.500 3-3 -.5ZM17 9c2.500 0 2 7 .5 7.500s-3-1-3-3.500S15 9 17 9ZM15 19l3-.5c.5 3.500-3 3.500-3 .5Z",
   put: "M12 3v11M8 10l4 4 4-4M4 16c0 6 16 6 16 0",
   leave: "M12 14V3M8 7l4-4 4 4M4 16c0 6 16 6 16 0",
+  manage: "M4 7h9M19 7h1M4 17h1M11 17h9M16 4v6M8 14v6",
+  pin: "M9 3h6l-1 7 4 4H6l4-4ZM12 14v7",
   trash: "M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14M10.500 11v6M13.500 11v6",
   up: "M12 20V5M6 11l6-6 6 6",
   copy: "M8 8h12v12H8ZM16 8V4H4v12h4",

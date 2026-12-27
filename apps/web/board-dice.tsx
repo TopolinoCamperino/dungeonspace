@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { harm, isFormula } from "../../packages/domain/play";
 import { Icon, IconButton } from "./board-icons";
-import type { Table } from "./board-table";
+import { sessionOf, type Table } from "./board-table";
 import { styles, type Message } from "./rolls";
 
 type Style = keyof typeof styles;
@@ -136,7 +136,7 @@ export function RollMode({ dm, dice }: { dm: boolean; dice: Dice }) {
   );
 }
 
-/** Above the sheet: the way to roll and the targets of an attack. */
+/** Above chat and sheets: the way to roll and the targets of an attack. */
 export function DiceBar({ table, dice }: { table: Table; dice: Dice }) {
   return (
     <div className="dice-bar">
@@ -227,8 +227,7 @@ export function Apply({
 }): ReactNode {
   const { board, call, busy } = table;
   const detail = message.detail;
-  const fight = board?.combat;
-  if (!detail || !fight || fight.paused) return null;
+  if (!detail || !board) return null;
   const healing = detail.kind === "heal";
   const amount =
     detail.damage?.total ??
@@ -245,7 +244,7 @@ export function Apply({
   async function apply(share: string) {
     for (const piece of on) {
       const { ok } = await call("apply_roll", {
-        sid: fight!.sid,
+        sid: sessionOf(board),
         author: message.sender,
         request: message.request,
         piece,

@@ -11,7 +11,7 @@ import { useCreature, useHands } from "./board-creature-sheet";
 import { RollMode, type Dice } from "./board-dice";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { lines, type Item, type Popup } from "./board-menu";
-import type { Table, Token } from "./board-table";
+import { sessionOf, type Table, type Token } from "./board-table";
 import { rows, signed } from "./sheet-details";
 import type { Sheet } from "./sheets";
 
@@ -33,7 +33,7 @@ function Points({ table, token }: { table: Table; token: Token }) {
     void call(
       "table_points",
       {
-        sid: board?.combat?.sid,
+        sid: sessionOf(board),
         piece: token.id,
         rid: crypto.randomUUID(),
         kind: button?.value || "damage",
@@ -163,7 +163,7 @@ function Conditions({ table, token }: { table: Table; token: Token }) {
 }
 
 /** What a character has in hand, as written on its sheet. */
-const armed = ({ fields }: Sheet["data"]) =>
+const weaponry = ({ fields }: Sheet["data"]) =>
   rows(fields, "Arma o trucchetto").flatMap((row) => {
     const hit = fields[row + " · Bonus o CD"] ?? "";
     const damage = fields[row + " · Danno e tipo"] ?? "";
@@ -186,7 +186,7 @@ type Strike = {
   close: () => void;
 };
 function Weapons({ dice, attacker, sheet, close }: Strike & { sheet: Sheet }) {
-  const list = armed(sheet.data);
+  const list = weaponry(sheet.data);
   return (
     <>
       {list.map(({ name, bonus, damage, read }, i) => (
@@ -395,6 +395,8 @@ export type Hold = {
   free: boolean;
   setFree: (free: boolean) => void;
   place: (ids: string[]) => void;
+  /** The next piece pressed is the one to strike. */
+  strike: (token: Token) => void;
   /** Opens the sheet of the piece in the panel. */
   read: (token: Token) => void;
   forget: () => void;
@@ -402,8 +404,8 @@ export type Hold = {
 
 /** Everything that can be done with a piece: the same in the menu and the bar. */
 export function pieceItems(token: Token, hold: Hold): Item[] {
-  const { table, dice, sheets, attacker, free, setFree, place, read, forget } =
-    hold;
+  const { table, dice, sheets, attacker, free, setFree } = hold;
+  const { place, strike, read, forget } = hold;
   const { board, dm, busy, call } = table;
   if (!board) return [];
   const fight = board.combat;
@@ -441,14 +443,25 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
     striker.sheet && sheets?.find((s) => s.sheet_id === striker.sheet);
   const legible =
     (creature && dm) || !!sheets?.some((s) => s.sheet_id === token.sheet);
-  return lines(
+  const armed =
     !!pos &&
-      striker.control &&
-      !!striker.position &&
-      (striker.id !== token.id || against.length > 0) &&
-      (striker.monster ? dm : !!weapons && !weapons.readOnly) && {
+    striker.control &&
+    !!striker.position &&
+    (striker.monster ? dm : !!weapons && !weapons.readOnly);
+  const pointed = striker.id !== token.id || against.length > 0;
+  return lines(
+    armed &&
+      !pointed && {
+        label: "Attacca…",
+        icon: "swords",
+        quick: true,
+        run: () => strike(token),
+      },
+    armed &&
+      pointed && {
         label: "Attacca con " + striker.label,
         icon: "swords",
+        quick: true,
         panel: (close) => {
           const aimedDice: Dice = {
             ...dice,
@@ -458,13 +471,13 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
               return dice.attack({ ...attack, targets: against });
             },
           };
-          const strike = { table, attacker: striker, close, dice: aimedDice };
+          const blow = { table, attacker: striker, close, dice: aimedDice };
           return (
             <div className="strikes">
               {weapons ? (
-                <Weapons {...strike} sheet={weapons} />
+                <Weapons {...blow} sheet={weapons} />
               ) : (
-                <Moves {...strike} />
+                <Moves {...blow} />
               )}
               <RollMode dm={dm} dice={dice} />
             </div>
@@ -511,7 +524,7 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
           }),
       },
     token.control &&
-      playing && {
+      (playing || dm) && {
         label: "Punti ferita",
         icon: "hurt",
         apart: true,
@@ -564,29 +577,33 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
         disabled: busy,
         run: () => place([token.id]),
       },
-    dm &&
-      playing &&
-      !!pos && {
-        label: "Ordine dei turni",
-        icon: "order",
-        items: lines(
+    dm && {
+      label: "Gestisci",
+      icon: "manage",
+      items: lines(
+        playing &&
+          !!pos &&
           running &&
-            ranked && {
-              label: "Anticipa nell’ordine",
-              icon: "up",
-              disabled: busy || !rank,
-              run: () => combat("up"),
-            },
+          ranked && {
+            label: "Anticipa nell’ordine",
+            icon: "up",
+            disabled: busy || !rank,
+            run: () => combat("up"),
+          },
+        playing &&
+          !!pos &&
           running &&
-            ranked && {
-              label: "Togli dallo scontro",
-              icon: "leave",
-              disabled: busy,
-              run: () => combat("leave"),
-            },
+          ranked && {
+            label: "Togli dallo scontro",
+            icon: "flag",
+            disabled: busy,
+            run: () => combat("leave"),
+          },
+        playing &&
+          !!pos &&
           !running && {
             label: "Iniziativa a mano",
-            icon: "write",
+            icon: "order",
             panel: (close) => (
               <form
                 onSubmit={(e) => {
@@ -617,46 +634,51 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
               </form>
             ),
           },
-        ),
-      },
-    dm && {
-      label: "Casella precisa",
-      icon: "grid",
-      panel: (close) => <Square table={table} token={token} close={close} />,
+        {
+          label: "Casella precisa",
+          icon: "grid",
+          panel: (close) => (
+            <Square table={table} token={token} close={close} />
+          ),
+        },
+        creature && {
+          label: "Modifica creatura",
+          icon: "write",
+          panel: (close) => (
+            <Retouch table={table} token={token} close={close} />
+          ),
+        },
+        !!pos && {
+          label: "Ritira dalla mappa",
+          icon: "leave",
+          apart: true,
+          disabled: busy || (running && ranked),
+          run: () => act("remove"),
+        },
+        {
+          label: "Elimina pedina",
+          icon: "trash",
+          danger: true,
+          apart: !pos,
+          disabled: busy || (running && ranked),
+          run: () => {
+            if (
+              confirm(
+                creature
+                  ? "Eliminare " + token.label + " dalla campagna?"
+                  : "Togliere la pedina di " +
+                      token.label +
+                      "? La scheda resta.",
+              )
+            )
+              void call("remove_piece", { piece: token.id }).then(
+                ({ ok }) => ok && forget(),
+              );
+          },
+        },
+      ),
     },
-    dm &&
-      creature && {
-        label: "Modifica creatura",
-        icon: "write",
-        panel: (close) => <Retouch table={table} token={token} close={close} />,
-      },
-    dm &&
-      !!pos && {
-        label: "Ritira dalla mappa",
-        icon: "leave",
-        apart: true,
-        disabled: busy || (running && ranked),
-        run: () => act("remove"),
-      },
-    dm && {
-      label: "Elimina pedina",
-      icon: "trash",
-      danger: true,
-      disabled: busy || (running && ranked),
-      run: () => {
-        if (
-          confirm(
-            creature
-              ? "Eliminare " + token.label + " dalla campagna?"
-              : "Togliere la pedina di " + token.label + "? La scheda resta.",
-          )
-        )
-          void call("remove_piece", { piece: token.id }).then(
-            ({ ok }) => ok && forget(),
-          );
-      },
-    },
-  ).filter((item) => !item.items || item.items.length > 0);
+  );
 }
 
 /** The chosen piece, under the map: what is needed most is one press away. */
@@ -670,7 +692,7 @@ export function PieceBar({
   open: (popup: Popup) => void;
 }) {
   const { table, forget } = hold;
-  const { busy, call, board } = table;
+  const { busy, call, board, dm } = table;
   const items = pieceItems(token, hold);
   const playing = !!board?.combat && !board.combat.paused;
   const above = (event: { currentTarget: Element }) => {
@@ -700,7 +722,7 @@ export function PieceBar({
             .join(" · ")}
         </small>
       </div>
-      {token.control && playing && (
+      {token.control && (playing || dm) && (
         <Points key={token.id} table={table} token={token} />
       )}
       <div className="piece-actions">

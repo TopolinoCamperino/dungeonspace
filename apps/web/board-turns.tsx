@@ -1,16 +1,31 @@
 import { useEffect, useRef } from "react";
-import { drawing, IconButton, type IconName } from "./board-icons";
+import { drawing, Icon, IconButton, type IconName } from "./board-icons";
+import type { Popup } from "./board-menu";
 import { stateOf } from "./board-piece";
 import type { Table, Token } from "./board-table";
 import type { Dice } from "./board-dice";
 import type { Sittings } from "./board-session";
 import { useArtwork } from "./catalog-art";
 
-const coords = (p: Token["position"]) =>
-  p ? p.x + 1 + " · " + (p.y + 1) : "Da collocare";
+const coords = (p: Token["position"]) => p && p.x + 1 + " · " + (p.y + 1);
 
-function Coin({ piece }: { piece: Token }) {
-  const url = useArtwork(piece.art ?? "", !!piece.art);
+/** Copies of one creature, told apart by the number after the name. */
+export const kindOf = (piece: Token) =>
+  piece.party || piece.mine ? "" : piece.label.replace(/ \d+$/, "");
+/** Three copies or more take one place, the others their own. */
+export function packs(pieces: Token[]) {
+  const all: { name: string; pieces: Token[] }[] = [];
+  for (const piece of pieces) {
+    const kind = kindOf(piece);
+    const same = kind ? pieces.filter((t) => kindOf(t) === kind) : [];
+    if (same.length < 3) all.push({ name: piece.label, pieces: [piece] });
+    else if (same[0] === piece) all.push({ name: kind, pieces: same });
+  }
+  return all;
+}
+
+function Coin({ piece, face }: { piece: Token; face?: string }) {
+  const url = useArtwork(piece.art ?? "", !face && !!piece.art) ?? face;
   return (
     <span className="counter" aria-hidden="true">
       {url ? <img src={url} alt="" /> : piece.label.slice(0, 1)}
@@ -35,15 +50,20 @@ export function Turns({
   pick,
   point,
   place,
+  open,
+  faces,
 }: {
   table: Table;
   dice: Dice;
   sittings: Sittings;
   selected: string;
   pick: (id: string) => void;
-  point: (id: string) => void;
+  point: (ids: string[]) => void;
   /** Puts pieces on the map with the next click. */
   place: (ids: string[]) => void;
+  open: (popup: Popup) => void;
+  /** The portraits, by sheet. */
+  faces: Map<string, string>;
 }) {
   const { board, dm, busy, call } = table;
   const order = useRef<HTMLDivElement>(null);
@@ -61,18 +81,32 @@ export function Turns({
   const running = !!fight?.round;
   const active = board.tokens.find((t) => t.id === fight?.current);
   const ranks = new Map(fight?.order.map((row, i) => [row.id, { ...row, i }]));
-  const ordered = [...board.tokens].sort(
-    (a, b) =>
-      (ranks.get(a.id)?.i ?? Infinity) - (ranks.get(b.id)?.i ?? Infinity) ||
-      Number(!!b.party) - Number(!!a.party) ||
-      a.label.localeCompare(b.label, "it", { numeric: true }),
-  );
+  const ordered = board.tokens
+    .filter((t) => t.position)
+    .sort(
+      (a, b) =>
+        (ranks.get(a.id)?.i ?? Infinity) - (ranks.get(b.id)?.i ?? Infinity) ||
+        Number(!!b.party) - Number(!!a.party) ||
+        a.label.localeCompare(b.label, "it", { numeric: true }),
+    );
   const placed = board.tokens.filter((t) => t.position);
   const waiting = placed.filter((t) => !ranks.has(t.id) && t.state !== "down");
   const foes = waiting.filter((t) => !t.party);
   const own = waiting.filter((t) => t.mine && !dm);
   const missing = waiting.filter((t) => t.party).map((t) => t.label);
-  const group = board.tokens.filter((t) => t.party && !t.position);
+  const away = dm ? board.tokens.filter((t) => !t.position) : [];
+  const group = away.filter((t) => t.party);
+  // In a fight everyone in the order has a place, copies too.
+  const row = [
+    ...ordered
+      .filter((t) => ranks.has(t.id))
+      .map((t) => ({ name: t.label, pieces: [t] })),
+    ...packs(ordered.filter((t) => !ranks.has(t.id))),
+  ];
+  const below = (element: Element, list: Popup["list"]) => {
+    const box = element.getBoundingClientRect();
+    open({ x: box.left, y: box.bottom, list });
+  };
   const combat = (action: string) =>
     call("board_combat", {
       sid: fight?.sid,
@@ -246,14 +280,47 @@ export function Turns({
           if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY;
         }}
       >
-        {!board.tokens.length && (
+        {!row.length && (
           <p>
             {dm
-              ? "Apri Pedine per portare qui personaggi e creature."
+              ? away.length
+                ? "Nessuna pedina su questa scena."
+                : "Apri Pedine per portare qui personaggi e creature."
               : "Nessuna pedina visibile nelle zone rivelate."}
           </p>
         )}
-        {ordered.map((t) => {
+        {row.map(({ name, pieces }) => {
+          const [t] = pieces;
+          if (pieces.length > 1) {
+            const down = pieces.filter((one) => one.state === "down").length;
+            const ids = pieces.map((one) => one.id);
+            const details = [
+              pieces.length + " pedine",
+              down && down + " a terra",
+            ].filter(Boolean);
+            return (
+              <button
+                className="board-token pack"
+                key={"pack " + name}
+                aria-haspopup="menu"
+                aria-pressed={ids.includes(selected)}
+                data-state={down === pieces.length ? "down" : undefined}
+                data-tip={[name, ...details].join(" · ")}
+                onPointerEnter={() => point(ids)}
+                onPointerLeave={() => point([])}
+                onClick={(e) => below(e.currentTarget, { copies: name })}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  below(e.currentTarget, { copies: name });
+                }}
+              >
+                <Coin piece={t} />
+                <span className="participant">
+                  <b>{name}</b> <span>{details.join(" · ")}</span>
+                </span>
+              </button>
+            );
+          }
           const share =
             t.hp != null && t.maximum
               ? Math.min(1, Math.max(0, Number(t.hp) / t.maximum))
@@ -274,13 +341,12 @@ export function Turns({
               key={t.id}
               data-piece={t.id}
               data-state={t.state ?? undefined}
-              data-away={!t.position || undefined}
               data-party={t.party || undefined}
               data-tip={[t.label, ...details].join(" · ")}
               aria-pressed={t.id === selected}
               aria-current={t.id === fight?.current ? "step" : undefined}
-              onPointerEnter={() => point(t.id)}
-              onPointerLeave={() => point("")}
+              onPointerEnter={() => point([t.id])}
+              onPointerLeave={() => point([])}
               onClick={() => pick(t.id)}
             >
               {ranks.has(t.id) && (
@@ -288,7 +354,7 @@ export function Turns({
                   {ranks.get(t.id)?.score}
                 </strong>
               )}
-              <Coin piece={t} />
+              <Coin piece={t} face={faces.get(t.sheet ?? "")} />
               <span className="participant">
                 {/* Without the space "1" and "3/13" would be read as "13/13". */}
                 <b>{t.label}</b>{" "}
@@ -305,13 +371,23 @@ export function Turns({
               </span>
               <span className="signs" aria-hidden="true">
                 {unseen && <Mark name="unseen" />}
-                {!t.position && <Mark name="put" />}
                 {t.state === "down" && <Mark name="skull" />}
                 {!!t.conditions?.length && <Mark name="condition" />}
               </span>
             </button>
           );
         })}
+        {away.length > 0 && (
+          <button
+            className="board-waiting"
+            aria-haspopup="menu"
+            data-tip="Pedine della campagna che non sono su questa scena"
+            onClick={(e) => below(e.currentTarget, "waiting")}
+          >
+            <Icon name="put" size={20} />
+            {away.length} da collocare
+          </button>
+        )}
       </div>
     </>
   );

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { drawing } from "./board-icons";
 import { calm } from "./graphics";
 import type { Plan } from "./editor";
-import type { Token as Piece } from "./board-table";
+import type { Sketch, Token as Piece } from "./board-table";
 import { useArtwork } from "./catalog-art";
 
 export type Cell = { x: number; y: number };
@@ -226,8 +226,8 @@ export function Darkness({
   );
 }
 
-function Likeness({ piece }: { piece: Piece }) {
-  const url = useArtwork(piece.art!, true);
+function Likeness({ piece, face }: { piece: Piece; face?: string }) {
+  const url = useArtwork(piece.art ?? "", !face && !!piece.art) ?? face;
   return url ? (
     <image
       href={url}
@@ -243,6 +243,7 @@ function Likeness({ piece }: { piece: Piece }) {
 
 export function Pawn({
   piece,
+  face,
   step,
   selected,
   current,
@@ -252,6 +253,8 @@ export function Pawn({
   hurt,
 }: {
   piece: Piece;
+  /** The portrait written on its sheet. */
+  face?: string;
   step: number;
   selected: boolean;
   current: boolean;
@@ -301,8 +304,8 @@ export function Pawn({
           <text textAnchor="middle" y=".15" fontSize=".46">
             {piece.label.slice(0, 1)}
           </text>
-          {piece.art && <Likeness piece={piece} />}
-          <circle className="rim" r={piece.art ? ".43" : ".35"} />
+          {(face || piece.art) && <Likeness piece={piece} face={face} />}
+          <circle className="rim" r={face || piece.art ? ".43" : ".35"} />
           {piece.state === "down" && (
             <path className="fallen" d="M-.28 -.28 .28 .28M.28 -.28-.28 .28" />
           )}
@@ -458,7 +461,10 @@ export type Area = {
 };
 
 /** True for a piece with at least one cell inside the area. */
-export function covers({ shape, length, from, to }: Area, piece: Piece) {
+export function covers(
+  { shape, length, from, to }: Area,
+  piece: { position: Cell | null; size?: number },
+) {
   const size = piece.size ?? 1;
   const angle = to && Math.atan2(to.y - from.y, to.x - from.x);
   for (let i = 0; i < size * size; i++) {
@@ -482,6 +488,63 @@ export function covers({ shape, length, from, to }: Area, piece: Piece) {
       return true;
   }
   return false;
+}
+
+export const feet = (squares: number) =>
+  (squares === 1 ? "1 casella" : squares + " caselle") +
+  " · " +
+  squares * 5 +
+  " ft";
+/** Steps between two squares: a diagonal counts as one. */
+export const distance = (a: Cell, b: Cell) =>
+  Math.round(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)));
+
+/** What someone has drawn on the map: an area, or a distance. */
+export function Drawn({
+  sketch,
+  step,
+  who,
+  fixed,
+}: {
+  sketch: Sketch;
+  step: number;
+  who?: string;
+  fixed?: boolean;
+}) {
+  const { shape, from, to } = sketch;
+  const words = [
+    who,
+    shape === "Misura" && to && feet(distance(from, to)),
+  ].filter(Boolean);
+  const at =
+    shape === "Misura" && to
+      ? { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+      : from;
+  return (
+    <g
+      className={"drawn" + (fixed ? " fixed" : "") + (who ? " theirs" : "")}
+      pointerEvents="none"
+    >
+      {shape === "Misura" ? (
+        <g className="ruler" transform={`scale(${step})`}>
+          {to && <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} />}
+          <circle cx={from.x} cy={from.y} r=".14" />
+          {to && <circle cx={to.x} cy={to.y} r=".14" />}
+        </g>
+      ) : (
+        <Template area={{ ...sketch, shape }} step={step} />
+      )}
+      {words.length > 0 && (
+        <text
+          transform={`scale(${step}) translate(${at.x} ${at.y - 0.35})`}
+          textAnchor="middle"
+          fontSize=".5"
+        >
+          {words.join(" · ")}
+        </text>
+      )}
+    </g>
+  );
 }
 
 export function Template({ area, step }: { area: Area; step: number }) {
