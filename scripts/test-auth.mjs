@@ -281,7 +281,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
         if (await choose.count()) await choose.click();
         await card.getByRole("button", { name: "Apri la campagna" }).click();
         await expect(page.locator("#scelta")).toHaveText(name);
-        await expect(page.locator(".campaign > small")).toHaveText(role);
+        await expect(page.locator(".caption > span").first()).toHaveText(role);
         await click("Le mie campagne");
       }
       await click("Il tuo account");
