@@ -202,12 +202,11 @@ export function SessionPanel({
 
   return (
     <div className="session-panel">
-      <h3>
-        {now ? "Sessione " + labels[now.status].toLowerCase() : "Sessione"}
-      </h3>
       {now ? (
         <>
-          <p>{when(now)}</p>
+          <p>
+            {labels[now.status]} · {when(now)}
+          </p>
           {now.link?.startsWith("https://") && (
             <p>
               <a href={now.link} target="_blank" rel="noopener noreferrer">

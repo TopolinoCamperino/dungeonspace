@@ -194,11 +194,11 @@ export function FreeRoll({ dice, piece }: { dice: Dice; piece?: string }) {
       }}
     >
       <label>
-        Tiro libero
+        Dadi
         <input name="formula" required maxLength={60} placeholder="8d6 fuoco" />
       </label>
       <label>
-        Nome
+        Nome del tiro
         <input name="label" maxLength={80} placeholder="Palla di fuoco" />
       </label>
       <label>

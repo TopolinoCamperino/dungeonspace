@@ -137,8 +137,8 @@ function InviteForm({ cid, db, owner }: Props) {
         <h3>Codice monouso</h3>
         <p>
           Usa l’email dell’account del destinatario. Condividi il codice in
-          privato. Vale 24 ore e si inserisce nella home, in “Unisciti con
-          codice”.
+          privato. Vale 24 ore e si inserisce fra le campagne, in “Hai un
+          codice?”.
         </p>
         {ticket ? (
           <div className="issued-code">
@@ -222,21 +222,21 @@ function InviteForm({ cid, db, owner }: Props) {
       <div>
         <div className="invite-heading">
           <h3>{owner ? "Inviti in attesa" : "I tuoi inviti in attesa"}</h3>
-          <button
-            disabled={busy || (!pending && !failed)}
-            onClick={() => {
-              confirmId(undefined);
-              tell("");
-              warn("");
-              reload();
-            }}
-          >
-            Aggiorna inviti
-          </button>
         </div>
         {failed ? (
           <p role="alert">
-            Non posso verificare gli inviti. Riprova con “Aggiorna inviti”.
+            Non posso verificare gli inviti.{" "}
+            <button
+              disabled={busy}
+              onClick={() => {
+                confirmId(undefined);
+                tell("");
+                warn("");
+                reload();
+              }}
+            >
+              Riprova
+            </button>
           </p>
         ) : !pending ? (
           <p>Caricamento…</p>

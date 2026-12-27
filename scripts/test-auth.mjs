@@ -138,7 +138,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
       return page;
     }
     const desk = await open(owner);
-    const invitations = desk.getByRole("button", { name: "Invita al tavolo" });
+    const invitations = desk.locator("#inviti > summary");
     await invitations.click();
     const recipient = "waiting@example.test";
     await desk.getByLabel("Email del destinatario").fill(recipient);
@@ -194,14 +194,14 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
     await master.getByRole("button", { name: "Continua", exact: true }).click();
     await master.getByRole("button", { name: "Salva scheda" }).click();
     await master.getByRole("button", { name: "Chiudi scheda" }).click();
-    await expect(master.getByText("Esploratrice · v1")).toBeVisible();
+    await expect(master.getByRole("button", { name: "Esploratrice", exact: true })).toBeVisible();
     await guest.getByText("Schede personaggio", { exact: true }).click();
-    await guest.getByRole("button",{name:"Modifica Esploratrice · v1"}).click();
+    await guest.getByRole("button",{name:"Modifica Esploratrice"}).click();
     await guest.getByText("Avanza al livello 2").click();
     await expect(guest.getByLabel("Scelte pendenti")).toHaveValue(/Livello 2/);
     await guest.getByLabel("Motivo della modifica").fill("Livello 2");
     await guest.getByRole("button", { name: "Salva scheda" }).click();
-    await expect(guest.getByText("Esploratrice · v2")).toBeVisible();
+    await expect(guest.getByRole("button", { name: "Esploratrice", exact: true })).toBeVisible();
     await guest.getByText("Diario e documenti", { exact: true }).click();
     await expect(guest.getByText("Segno", { exact: true })).toBeVisible();
     await verifyScope({
@@ -281,7 +281,7 @@ if (process.env.DS_BROWSER_RECOVERY === "1") {
         if (await choose.count()) await choose.click();
         await card.getByRole("button", { name: "Apri la campagna" }).click();
         await expect(page.locator("#scelta")).toHaveText(name);
-        await expect(page.locator(".campaign > small")).toHaveText(role);
+        await expect(page.locator(".caption > span").first()).toHaveText(role);
         await click("Le mie campagne");
       }
       await click("Il tuo account");

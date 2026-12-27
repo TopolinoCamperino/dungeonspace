@@ -43,7 +43,6 @@ export function LootPanel({
   const taker = sheets.find((s) => s.sheet_id === hero) ?? sheets[0];
   return (
     <div className="loot">
-      <h3>Bottino del gruppo</h3>
       {failed && <p role="alert">Bottino non disponibile. Riprovo tra poco.</p>}
       {rows?.length === 0 && (
         <p>

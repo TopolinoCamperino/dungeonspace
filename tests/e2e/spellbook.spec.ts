@@ -82,7 +82,7 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
   await page.goto("/access");
   await page.locator(".adventures button").first().click();
   await page.getByText("Schede personaggio", { exact: true }).click();
-  await page.getByRole("button",{name:"Modifica Lira · v1"}).click();
+  await page.getByRole("button",{name:"Modifica Lira"}).click();
   const panel = page.locator(".spell-picker");
   await expect(panel.getByRole("alert")).toBeVisible();
   fail = false;
@@ -126,7 +126,7 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
   } finally {
     release();
   }
-  await page.getByRole("button",{name:"Modifica Lira · v2"}).click();
+  await page.getByRole("button",{name:"Modifica Lira"}).click();
   expect(data.fields["Modalità magia"]).toBe("Libera");
   expect(data.fields["Incantesimo preparato 1 · Livello"]).toBeUndefined();
   expect(data.fields["Magie automatiche"]).toContain("Luce 009");
@@ -139,6 +139,6 @@ test("ricerca, selezione multipla e recupero degli incantesimi sulla scheda", as
   await panel.getByLabel(/Vèlo della sera/).press("Space");
   await expect(panel.getByRole("checkbox")).toHaveCount(1);
   await save();
-  await expect(page.getByText("Lira · v3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lira", exact: true })).toBeVisible();
   expect(data.spellbook).toEqual({ [version]: { s9: "Luce 009" } });
 });

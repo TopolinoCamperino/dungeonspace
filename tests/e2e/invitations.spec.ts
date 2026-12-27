@@ -52,9 +52,13 @@ test("due inviti, codice temporaneo e revoca dopo la ricarica", async ({
   await page.locator(".adventures button").first().click();
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await button("Invita al tavolo").press("Enter");
+  await page
+    .getByText("Invita un partecipante", { exact: true })
+    .press("Enter");
   const panel = page.locator("#inviti");
-  await expect(panel).toContainText("Usa l’email dell’account del destinatario");
+  await expect(panel).toContainText(
+    "Usa l’email dell’account del destinatario",
+  );
   const email = panel.getByLabel("Email del destinatario");
   const first = "elena@example.test",
     second = "riccardo@example.test";
@@ -72,7 +76,7 @@ test("due inviti, codice temporaneo e revoca dopo la ricarica", async ({
   await expect(panel.getByLabel("Codice per " + second)).toHaveValue("test-1");
   await expect(panel.locator("li")).toHaveCount(2);
   await page.reload();
-  await button("Invita al tavolo").click();
+  await page.getByText("Invita un partecipante", { exact: true }).click();
   await expect(panel.locator("li")).toHaveCount(2);
   await expect(panel.getByLabel(/Codice per/)).toHaveCount(0);
   await expect(panel.locator("li").last()).toContainText("Master");
@@ -90,10 +94,12 @@ test("due inviti, codice temporaneo e revoca dopo la ricarica", async ({
   await expect(panel.locator("li")).toHaveCount(1);
   await expect(panel.locator("li")).toContainText(second);
   offline = true;
-  await button("Aggiorna inviti").click();
+  const chapter = panel.locator(":scope > summary");
+  await chapter.click();
+  await chapter.click();
   await expect(panel.getByRole("alert")).toBeVisible();
   await expect(panel.locator("li")).toHaveCount(0);
   offline = false;
-  await button("Aggiorna inviti").click();
+  await button("Riprova").click();
   await expect(panel.locator("li")).toHaveCount(1);
 });

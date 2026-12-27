@@ -562,7 +562,6 @@ export function SheetDetails({
     case "play":
       return (
         <div className="origin-grid">
-          {input("Ispirazione eroica", { check: true })}
           {input("Dado vita", { choices: ["d6", "d8", "d10", "d12"] })}
           {counters.map((name) =>
             input(name, {
@@ -575,6 +574,7 @@ export function SheetDetails({
             }),
           )}
           {defences.map((name) => input(name))}
+          {input("Ispirazione eroica", { check: true })}
           {["Azioni bonus", "Reazioni"].map((name) =>
             input(name, { large: true, hint: "Una per riga" }),
           )}

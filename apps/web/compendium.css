@@ -28,6 +28,12 @@
   font: inherit;
   font-size: 16px;
 }
+.catalog-filters :is(button, input, select) {
+  height: 46px;
+}
+.portal .catalog > p:first-child {
+  margin: 0 0 16px;
+}
 .catalog-bar,
 .catalog-bar [role="group"] {
   display: flex;
@@ -41,11 +47,6 @@
 .catalog-bar [role="status"] {
   margin-right: auto;
   color: #efb850;
-}
-.portal .catalog .catalog-export {
-  background: #efb850;
-  color: #0e0b13;
-  font-weight: 650;
 }
 .catalog ul {
   list-style: none;

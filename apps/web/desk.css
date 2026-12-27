@@ -27,8 +27,7 @@
     repeating-linear-gradient(#0a0710 0 3px, #241c30 3px 5px, #1b1524 5px 128px);
   mask: linear-gradient(#000 80%, transparent);
 }
-.desk > h3,
-.desk > small {
+.desk > h3 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -301,6 +300,7 @@
 .desk > details[open] > summary::after {
   content: "Riponi";
   content: "Riponi" / "";
+  flex: none;
   margin-left: auto;
   color: #c9bbd8;
   font: 17px var(--testo);
@@ -315,6 +315,9 @@
 .board-book .relic,
 .board .relic {
   display: none;
+}
+.board .map-thumb .relic {
+  display: block;
 }
 @media (prefers-reduced-motion: no-preference) {
   .relic,
@@ -362,16 +365,29 @@
   .desk > details[open] > summary > .relic {
     width: 64px;
   }
+  .atlas .desk > details[open] > summary {
+    gap: 10px;
+    font-size: 28px;
+  }
+  .desk:has(> details[open])
+    > details:not([open])
+    :is(summary, button)
+    > .relic {
+    width: 44px;
+  }
 }
 
 /* Si scrive a sinistra, si legge a destra. */
-.atlas
-  .desk
-  > details:has(> summary :is(.relic-diario, .relic-sessioni))
-  > button {
-  display: block;
-  width: fit-content;
-  margin-bottom: 12px;
+.atlas .desk form > button {
+  justify-self: start;
+  padding-inline: 28px;
+}
+.atlas .desk > details > section a {
+  display: inline;
+  margin: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .desk > details[open]::after {
   content: "";

@@ -49,7 +49,6 @@ export function Turns({
   selected,
   pick,
   point,
-  place,
   open,
   faces,
 }: {
@@ -60,8 +59,6 @@ export function Turns({
   /** With Shift the piece joins those already chosen. */
   pick: (id: string, more: boolean) => void;
   point: (ids: string[]) => void;
-  /** Puts pieces on the map with the next click. */
-  place: (ids: string[]) => void;
   open: (popup: Popup) => void;
   /** The portraits, by sheet. */
   faces: Map<string, string>;
@@ -110,7 +107,6 @@ export function Turns({
   const own = waiting.filter((t) => t.mine && !dm);
   const missing = waiting.filter((t) => t.party).map((t) => t.label);
   const away = dm ? board.tokens.filter((t) => !t.position) : [];
-  const group = away.filter((t) => t.party);
   // In a fight everyone in the order has a place, copies too.
   const row = [
     ...ordered
@@ -319,161 +315,156 @@ export function Turns({
               }}
             />
           )}
-          {dm && group.length > 0 && (
-            <IconButton
-              icon="group"
-              badge={group.length}
-              label={`Colloca il gruppo (${group.length})`}
-              tip="Colloca il gruppo sulla mappa"
-              disabled={busy}
-              onClick={() => place(group.map((t) => t.id))}
-            />
-          )}
         </div>
       </div>
-      <div
-        className="order"
-        ref={order}
-        role="group"
-        aria-label="Pedine"
-        onWheel={(e) => {
-          if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY;
-        }}
-      >
-        {!row.length && (
-          <p>
-            {dm
-              ? away.length
-                ? "Nessuna pedina su questa scena."
-                : "Apri Pedine per portare qui personaggi e creature."
-              : "Nessuna pedina visibile nelle zone rivelate."}
-          </p>
-        )}
-        {row.map(({ name, pieces }) => {
-          const [t] = pieces;
-          if (pieces.length > 1) {
-            const down = pieces.filter((one) => one.state === "down").length;
-            const ids = pieces.map((one) => one.id);
+      <div className="order-row">
+        <div
+          className="order"
+          ref={order}
+          role="group"
+          aria-label="Pedine"
+          onWheel={(e) => {
+            if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY;
+          }}
+        >
+          {!row.length && (
+            <p>
+              {dm
+                ? away.length
+                  ? "Nessuna pedina su questa scena."
+                  : "Apri Pedine per portare qui personaggi e creature."
+                : "Nessuna pedina visibile nelle zone rivelate."}
+            </p>
+          )}
+          {row.map(({ name, pieces }) => {
+            const [t] = pieces;
+            if (pieces.length > 1) {
+              const down = pieces.filter((one) => one.state === "down").length;
+              const ids = pieces.map((one) => one.id);
+              const details = [
+                pieces.length + " pedine",
+                down && down + " a terra",
+              ].filter(Boolean);
+              return (
+                <button
+                  className="board-token pack"
+                  key={"pack " + name}
+                  aria-haspopup="menu"
+                  aria-pressed={ids.some((id) => selected.includes(id))}
+                  data-state={down === pieces.length ? "down" : undefined}
+                  data-tip={[name, ...details].join(" · ")}
+                  onPointerEnter={() => point(ids)}
+                  onPointerLeave={() => point([])}
+                  onClick={(e) => below(e.currentTarget, { copies: name })}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    below(e.currentTarget, { copies: name });
+                  }}
+                >
+                  <Coin piece={t} />
+                  <span className="participant">
+                    <b>{name}</b> <span>{details.join(" · ")}</span>
+                  </span>
+                </button>
+              );
+            }
+            const share =
+              t.hp != null && t.maximum
+                ? Math.min(1, Math.max(0, Number(t.hp) / t.maximum))
+                : null;
+            const unseen = dm && !!t.position && !t.position.shared;
             const details = [
-              pieces.length + " pedine",
-              down && down + " a terra",
+              !dm && t.control && "La tua pedina",
+              stateOf(t),
+              unseen && "Nascosta ai giocatori",
+              ...(t.conditions ?? []).map(
+                (c) => c.name + (c.left ? " (" + c.left + ")" : ""),
+              ),
+              coords(t.position),
             ].filter(Boolean);
             return (
               <button
-                className="board-token pack"
-                key={"pack " + name}
-                aria-haspopup="menu"
-                aria-pressed={ids.some((id) => selected.includes(id))}
-                data-state={down === pieces.length ? "down" : undefined}
-                data-tip={[name, ...details].join(" · ")}
-                onPointerEnter={() => point(ids)}
-                onPointerLeave={() => point([])}
-                onClick={(e) => below(e.currentTarget, { copies: name })}
-                onContextMenu={(e) => {
+                className="board-token"
+                key={t.id}
+                data-piece={t.id}
+                data-state={t.state ?? undefined}
+                data-party={t.party || undefined}
+                data-tip={[t.label, ...details].join(" · ")}
+                data-ranked={ranks.has(t.id) || undefined}
+                data-gap={gap(t.id)}
+                aria-pressed={selected.includes(t.id)}
+                aria-current={t.id === fight?.current ? "step" : undefined}
+                aria-keyshortcuts={
+                  sortable && ranks.has(t.id)
+                    ? "Shift+ArrowLeft Shift+ArrowRight"
+                    : undefined
+                }
+                onPointerDown={(e) => {
+                  dropped.current = false;
+                  // A finger scrolls the row: there the menu moves the piece.
+                  if (
+                    sortable &&
+                    !busy &&
+                    ranks.has(t.id) &&
+                    e.button === 0 &&
+                    e.pointerType !== "touch"
+                  )
+                    pressed.current = { id: t.id, x: e.clientX };
+                }}
+                onPointerMove={pulled}
+                onPointerUp={() => released(true)}
+                onPointerCancel={() => released(false)}
+                onKeyDown={(e) => {
+                  const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+                  const spot = (ranks.get(t.id)?.i ?? NaN) + (way ?? 0);
+                  if (!way || !e.shiftKey || !sortable || !ranks.has(t.id))
+                    return;
                   e.preventDefault();
-                  below(e.currentTarget, { copies: name });
+                  if (busy || spot < 0 || spot >= ranks.size) return;
+                  held.current = t.id;
+                  void seat(t.id, spot).then(({ ok }) => {
+                    if (!ok) held.current = "";
+                  });
+                }}
+                onPointerEnter={() => point([t.id])}
+                onPointerLeave={() => point([])}
+                onClick={(e) => {
+                  if (!dropped.current) pick(t.id, e.shiftKey);
+                  dropped.current = false;
                 }}
               >
-                <Coin piece={t} />
+                {ranks.has(t.id) && (
+                  <strong className="board-rank" aria-label="Iniziativa">
+                    {ranks.get(t.id)?.score}
+                  </strong>
+                )}
+                <Coin piece={t} face={faces.get(t.sheet ?? "")} />
                 <span className="participant">
-                  <b>{name}</b> <span>{details.join(" · ")}</span>
+                  {/* Without the space "1" and "3/13" would be read as "13/13". */}
+                  <b>{t.label}</b>{" "}
+                  {t.hp != null && (
+                    <span>
+                      {t.hp + (t.maximum ? "/" + t.maximum : "") + " PF"}
+                      {t.temp ? " (+" + t.temp + ")" : ""}
+                    </span>
+                  )}
+                  {share !== null && (
+                    <i
+                      style={{ width: share * 100 + "%" }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <small className="spoken">{details.join(" · ")}</small>
+                </span>
+                <span className="signs" aria-hidden="true">
+                  {unseen && <Mark name="unseen" />}
+                  {t.state === "down" && <Mark name="skull" />}
+                  {!!t.conditions?.length && <Mark name="condition" />}
                 </span>
               </button>
             );
-          }
-          const share =
-            t.hp != null && t.maximum
-              ? Math.min(1, Math.max(0, Number(t.hp) / t.maximum))
-              : null;
-          const unseen = dm && !!t.position && !t.position.shared;
-          const details = [
-            !dm && t.control && "La tua pedina",
-            stateOf(t),
-            unseen && "Nascosta ai giocatori",
-            ...(t.conditions ?? []).map(
-              (c) => c.name + (c.left ? " (" + c.left + ")" : ""),
-            ),
-            coords(t.position),
-          ].filter(Boolean);
-          return (
-            <button
-              className="board-token"
-              key={t.id}
-              data-piece={t.id}
-              data-state={t.state ?? undefined}
-              data-party={t.party || undefined}
-              data-tip={[t.label, ...details].join(" · ")}
-              data-ranked={ranks.has(t.id) || undefined}
-              data-gap={gap(t.id)}
-              aria-pressed={selected.includes(t.id)}
-              aria-current={t.id === fight?.current ? "step" : undefined}
-              aria-keyshortcuts={
-                sortable && ranks.has(t.id)
-                  ? "Shift+ArrowLeft Shift+ArrowRight"
-                  : undefined
-              }
-              onPointerDown={(e) => {
-                dropped.current = false;
-                // A finger scrolls the row: there the menu moves the piece.
-                if (
-                  sortable &&
-                  !busy &&
-                  ranks.has(t.id) &&
-                  e.button === 0 &&
-                  e.pointerType !== "touch"
-                )
-                  pressed.current = { id: t.id, x: e.clientX };
-              }}
-              onPointerMove={pulled}
-              onPointerUp={() => released(true)}
-              onPointerCancel={() => released(false)}
-              onKeyDown={(e) => {
-                const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-                const spot = (ranks.get(t.id)?.i ?? NaN) + (way ?? 0);
-                if (!way || !e.shiftKey || !sortable || !ranks.has(t.id))
-                  return;
-                e.preventDefault();
-                if (busy || spot < 0 || spot >= ranks.size) return;
-                held.current = t.id;
-                void seat(t.id, spot).then(({ ok }) => {
-                  if (!ok) held.current = "";
-                });
-              }}
-              onPointerEnter={() => point([t.id])}
-              onPointerLeave={() => point([])}
-              onClick={(e) => {
-                if (!dropped.current) pick(t.id, e.shiftKey);
-                dropped.current = false;
-              }}
-            >
-              {ranks.has(t.id) && (
-                <strong className="board-rank" aria-label="Iniziativa">
-                  {ranks.get(t.id)?.score}
-                </strong>
-              )}
-              <Coin piece={t} face={faces.get(t.sheet ?? "")} />
-              <span className="participant">
-                {/* Without the space "1" and "3/13" would be read as "13/13". */}
-                <b>{t.label}</b>{" "}
-                {t.hp != null && (
-                  <span>
-                    {t.hp + (t.maximum ? "/" + t.maximum : "") + " PF"}
-                    {t.temp ? " (+" + t.temp + ")" : ""}
-                  </span>
-                )}
-                {share !== null && (
-                  <i style={{ width: share * 100 + "%" }} aria-hidden="true" />
-                )}
-                <small className="spoken">{details.join(" · ")}</small>
-              </span>
-              <span className="signs" aria-hidden="true">
-                {unseen && <Mark name="unseen" />}
-                {t.state === "down" && <Mark name="skull" />}
-                {!!t.conditions?.length && <Mark name="condition" />}
-              </span>
-            </button>
-          );
-        })}
+          })}
+        </div>
         {away.length > 0 && (
           <button
             className="board-waiting"
@@ -482,7 +473,10 @@ export function Turns({
             onClick={(e) => below(e.currentTarget, "waiting")}
           >
             <Icon name="put" size={20} />
-            {away.length} da collocare
+            <span>
+              {away.length}
+              <span> da collocare</span>
+            </span>
           </button>
         )}
       </div>

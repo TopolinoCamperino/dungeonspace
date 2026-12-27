@@ -52,11 +52,6 @@ test("il giocatore seleziona la classe dal catalogo su telefono", async ({
   const picker = page.getByRole("combobox", { name: "Classe", exact: true });
   await picker.selectOption({ label: "Custode" });
   await expect(
-    page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Consulta il compendio" }),
-  ).toHaveCount(0);
-  await expect(
     page.getByRole("dialog").getByLabel("Modalità scheda"),
   ).toHaveCount(0);
 });
@@ -81,8 +76,7 @@ test("il master conserva la bozza e il destinatario dopo l’anteprima", async (
   });
   await page.goto("/access");
   await page.locator(".adventures button").first().tap();
-  await page.getByRole("button", { name: "Compendio", exact: true }).tap();
-  await page.getByRole("button", { name: "Vai al diario" }).tap();
+  await page.getByText("Diario e documenti", { exact: true }).tap();
   const panel = page.locator("#diario");
   const title = panel.getByLabel("Titolo");
   const body = panel.getByLabel("Testo");
@@ -103,7 +97,9 @@ test("il master conserva la bozza e il destinatario dopo l’anteprima", async (
   );
   await expect(body).toHaveValue("La chiave è nel pozzo.");
   await expect(target).toHaveValue(recipient);
-  await page.getByRole("button", { name: "Compendio", exact: true }).tap();
-  await page.getByRole("button", { name: "Vai alle schede" }).tap();
-  await expect(page.locator("#schede")).toBeFocused();
+  // Another chapter of the desk takes its place, and the draft stays.
+  await page.getByText("Schede personaggio", { exact: true }).tap();
+  await expect(panel).toHaveJSProperty("open", false);
+  await page.getByText("Diario e documenti", { exact: true }).tap();
+  await expect(body).toHaveValue("La chiave è nel pozzo.");
 });

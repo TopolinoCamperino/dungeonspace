@@ -245,7 +245,7 @@ test("in campagna si consultano le schede degli altri senza modificarle", async 
   const cards = page.locator(".character-card");
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText("Brina");
-  await expect(button(page, "Modifica Brina · v1")).toBeVisible();
+  await expect(button(page, "Modifica Brina")).toBeVisible();
   const other = cards.last();
   await expect(other).toContainText("Di un altro giocatore");
   // Only the name, which opens the sheet.

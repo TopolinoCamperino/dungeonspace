@@ -190,10 +190,17 @@
   display: flex;
   gap: 2px;
 }
+.order-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 .order {
   position: relative;
   display: flex;
   gap: 4px;
+  flex: 0 1 auto;
   min-width: 0;
   padding: 3px;
   overflow-x: auto;
@@ -518,8 +525,12 @@
   margin: 0;
   padding: 8px 16px;
 }
+/* It stays in sight even when the bar is longer than the map. */
 .board .piece-card .dismiss {
+  position: sticky;
+  right: -10px;
   margin-left: auto;
+  background: var(--ink);
 }
 .board .points {
   display: flex;
@@ -663,8 +674,26 @@
   letter-spacing: 0.02em;
   text-transform: none;
 }
-.board .board-panel h3 {
-  line-height: 1.2;
+/* One title for every panel, the same words as its button. */
+.board .panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 8px;
+}
+.board .panel-title h2 {
+  margin: 0;
+  color: var(--lichen);
+  font: 30px/1.1 var(--titolo);
+}
+.board-book #diario {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.board-book #diario > summary {
+  display: none;
 }
 .board-book > * > :is(h3, p, label):first-child,
 .board-book .muster > :first-child,
@@ -677,10 +706,24 @@
 .board .board-panel summary::marker {
   color: var(--lichen);
 }
-.board-book .chat-log section {
+.board-book .chat-log section,
+.board-book #diario > section {
   margin: 0;
   padding: 10px 0;
   border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.board-book .chat-log section:first-child {
+  border-top: 0;
+}
+.board-book #diario > section h3 {
+  margin: 4px 0;
+}
+.board-book #diario > form {
+  margin: 14px 0 20px;
+}
+.board .loot > .icon-button {
+  margin-top: 10px;
 }
 .board-book .chat-log p {
   margin: 4px 0;
@@ -714,6 +757,10 @@
 .board .board-panel form .icon-button[type="submit"] {
   background: var(--lichen);
   color: var(--ink);
+}
+.board .board-panel form .icon-button:not([type="submit"]) {
+  background: none;
+  color: var(--paper);
 }
 .board .board-panel p {
   color: var(--lavender);
@@ -936,7 +983,7 @@
     grid-area: 2 / 1 / 3 / 3;
     padding-left: 8px;
   }
-  .order {
+  .order-row {
     grid-area: 3 / 1 / 4 / -1;
   }
 }
@@ -950,7 +997,7 @@
   .board-turn {
     grid-area: 1 / 3;
   }
-  .order {
+  .order-row {
     grid-row: 2;
   }
 }
@@ -968,6 +1015,14 @@
   }
   .board .user-seal em {
     display: none;
+  }
+  /* The row of pieces needs the space: here the icon and the number are enough. */
+  .board-waiting span > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .board-turn {
     grid-column: 1 / -1;
@@ -1493,9 +1548,16 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  margin: 0 0 8px;
+}
+.board .dice-tray {
+  gap: 0;
+}
+.board .dice-tray button {
+  min-width: 40px;
+}
+.board .more-dice {
+  margin: 0 0 10px;
 }
 .board .free-roll button {
   align-self: end;
@@ -1527,6 +1589,10 @@
   margin-top: 6px;
 }
 .board .apply button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   margin: 0;
   padding: 4px 12px;
   min-height: 36px;
@@ -1895,6 +1961,12 @@
   min-height: 44px;
   padding: 0 11px;
 }
+.board .menu-panel .blast form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.board .menu-panel .blast form > .half {
+  grid-column: auto;
+}
 .board .blast .chips {
   grid-column: 1 / -1;
 }
@@ -1908,6 +1980,7 @@
 }
 .board .menu-panel .blast .tick {
   display: flex;
+  grid-column: 1 / -1;
   align-items: center;
   gap: 8px;
 }

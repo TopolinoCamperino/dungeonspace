@@ -168,10 +168,12 @@ export function LibraryMaps({
       <div ref={viewer}>
         {shown && (
           <section className="map-view" aria-label={shown.map.title}>
-            <h4>{shown.map.title}</h4>
-            <button type="button" onClick={() => view(undefined)}>
-              Chiudi mappa
-            </button>
+            <div className="view-title">
+              <h4>{shown.map.title}</h4>
+              <button type="button" onClick={() => view(undefined)}>
+                Chiudi mappa
+              </button>
+            </div>
             {shown.version === "table" && (
               <p>
                 {shown.map.grid
@@ -224,6 +226,15 @@ export function LibraryMaps({
             <div>
               <button
                 type="button"
+                className="to-table"
+                aria-label={(ready(map) ? "Riprendi " : "Prepara ") + map.title}
+                disabled={busy}
+                onClick={() => void prepare(map)}
+              >
+                {ready(map) ? "Riprendi" : "Prepara per il tavolo"}
+              </button>
+              <button
+                type="button"
                 aria-label={"Vedi " + map.title}
                 onClick={() => view({ map, version: "dm" })}
               >
@@ -238,15 +249,6 @@ export function LibraryMaps({
                   Giocatori
                 </button>
               )}
-              <button
-                type="button"
-                className="to-table"
-                aria-label={(ready(map) ? "Riprendi " : "Prepara ") + map.title}
-                disabled={busy}
-                onClick={() => void prepare(map)}
-              >
-                {ready(map) ? "Riprendi" : "Prepara per il tavolo"}
-              </button>
             </div>
           </li>
         ))}

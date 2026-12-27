@@ -182,7 +182,7 @@ export function CampaignManuals({
   return (
     <details onToggle={(e) => toggle(e.currentTarget.open)}>
       <summary>
-        <Relic name="catalogo" />
+        <Relic name="manuali" />
         Manuali della campagna
       </summary>
       <p>

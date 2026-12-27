@@ -133,6 +133,10 @@ test("un master e due giocatori giocano una sessione intera", async ({
   // The group enters together, the creatures stay hidden.
   await tab(master, "Pedine");
   await button(master, "Porta tutto il gruppo (2)").click();
+  // Left for later, the group is still there to be placed together.
+  await button(master, "Annulla").click();
+  await button(master, "2 da collocare").click();
+  await master.getByRole("menuitem", { name: "Tutto il gruppo" }).click();
   await expect(master.getByText("Clicca dove collocare")).toBeVisible();
   await cell(master, 2, 6);
   await expect(row(mara, "Lira")).toContainText("La tua pedina");

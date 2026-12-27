@@ -106,6 +106,8 @@
   width: min(620px, 60%);
   margin-left: max(clamp(16px, 3vw, 52px), 50vw - 648px);
   padding: 0 0 26px;
+  display: grid;
+  justify-items: start;
   text-shadow:
     0 2px 6px #000,
     0 0 16px #000;
@@ -125,7 +127,7 @@
   letter-spacing: normal;
 }
 .atlas .caption p {
-  margin: 14px 0 0;
+  margin: 4px 0 0;
 }
 .atlas .resume,
 .atlas form button,
@@ -260,10 +262,6 @@
     width: 100%;
   }
 }
-.atlas .invite-link {
-  margin-right: 12px;
-  padding: 12px 18px;
-}
 .atlas .invitation-desk {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -331,16 +329,6 @@
     width: auto;
   }
 }
-@media (max-width: 680px) {
-  .atlas .invite-link {
-    width: 100%;
-    margin: 12px 0 0;
-  }
-  .atlas .caption .invite-link + .resume {
-    margin-top: 10px;
-  }
-}
-
 .atlas .campaign > h3 {
   color: var(--lichen);
   margin: 28px 0 6px;

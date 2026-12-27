@@ -30,6 +30,7 @@ export function Chat({
   actions,
   away,
   onNews,
+  more,
 }: {
   db: SupabaseClient;
   cid: string;
@@ -46,6 +47,8 @@ export function Chat({
   away?: boolean;
   /** How many messages have just arrived. */
   onNews?: (count: number) => void;
+  /** Rolls that are more than one die, or a damage. */
+  more?: ReactNode;
 }) {
   const [active, toggle] = useState(embedded),
     [items, set] = useState<Message[]>(),
@@ -181,6 +184,12 @@ export function Chat({
           </button>
         ))}
       </div>
+      {more && (
+        <details className="more-dice">
+          <summary>Tiro libero, danni e cure</summary>
+          {more}
+        </details>
+      )}
       {error && <p role="alert">{error}</p>}
       {readError ? (
         <p role="alert">Chat non disponibile. Riprova tra poco.</p>
@@ -197,8 +206,8 @@ export function Chat({
                 hour: "2-digit",
                 minute: "2-digit",
               })}{" "}
-              · {m.sender === uid ? "Tu" : (m.name ?? "Al tavolo")} ·{" "}
-              {m.whispered ? "Riservato" : "Campagna"}
+              · {m.sender === uid ? "Tu" : (m.name ?? "Al tavolo")}
+              {m.whispered && " · Riservato"}
             </small>
             <Entry message={m}>{actions?.(m)}</Entry>
           </section>
