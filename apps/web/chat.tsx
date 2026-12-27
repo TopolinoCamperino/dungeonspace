@@ -1,4 +1,5 @@
-import { Entry, show, styles, type Message } from "./rolls";
+import { Entry, show, type Message } from "./rolls";
+import type { Dice } from "./board-dice";
 import { IconButton } from "./board-icons";
 import { Relic } from "./relics";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -24,6 +25,7 @@ export function Chat({
   cid,
   embedded,
   uid,
+  dice,
   pulse,
   actions,
   away,
@@ -34,6 +36,8 @@ export function Chat({
   /** On screen. While hidden it does not read. */
   embedded: boolean;
   uid?: string;
+  /** How the next roll is made, chosen once for the whole table. */
+  dice: Dice;
   /** Reads again as soon as the table changes. */
   pulse?: number;
   /** What a master can do with a roll. */
@@ -50,7 +54,6 @@ export function Chat({
     [readError, fail] = useState(false),
     [error, warn] = useState("");
   const attempt = useRef({ key: "", id: "" });
-  const form = useRef<HTMLFormElement>(null);
   // Rolls already on the table when the chat opens are not thrown again.
   const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -81,10 +84,10 @@ export function Chat({
     );
   }, [items]);
   async function send(body: string) {
-    if (busy || !body || !form.current) return;
-    const d = new FormData(form.current),
-      style = d.get("style"),
-      hidden = d.has("hidden"),
+    if (busy || !body) return;
+    // Advantage exists only on the d20.
+    const style = /^\/r 1d20([+-]\d{1,2})?$/.test(body) ? dice.style : "normal",
+      { hidden } = dice,
       key = JSON.stringify([body, style, hidden]);
     if (attempt.current.key !== key)
       attempt.current = { key, id: crypto.randomUUID() };
@@ -107,6 +110,7 @@ export function Chat({
         return;
       }
       attempt.current = { key: "", id: "" };
+      if (style !== "normal") dice.setStyle("normal");
       reload((n) => n + 1);
       return true;
     } finally {
@@ -145,7 +149,6 @@ export function Chat({
       </summary>
       <form
         className="chat-form"
-        ref={form}
         onSubmit={async (e) => {
           e.preventDefault();
           const form = e.currentTarget;
@@ -158,28 +161,11 @@ export function Chat({
           <input
             required
             name="body"
-            placeholder="/r 1d20+3"
+            placeholder={dice.hidden ? "Riservato ai master" : "/r 1d20+3"}
             maxLength={500}
             disabled={busy}
           />
         </label>
-        <details className="roll-options">
-          <summary>Opzioni di tiro e visibilità</summary>
-          <label>
-            Modalità · vantaggio solo su 1d20
-            <select name="style" disabled={busy}>
-              {Object.entries(styles).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <input type="checkbox" name="hidden" disabled={busy} />
-            Solo io e i master
-          </label>
-        </details>
         <IconButton type="submit" icon="send" label="Invia" disabled={busy} />
       </form>
       <div className="dice-tray" role="group" aria-label="Lancia un dado">
@@ -189,13 +175,7 @@ export function Chat({
             type="button"
             disabled={busy}
             title={"Lancia 1d" + sides}
-            onClick={async () => {
-              // Advantage exists only on the d20.
-              const style = form.current?.elements.namedItem("style");
-              if (sides !== 20 && style instanceof HTMLSelectElement)
-                style.value = "normal";
-              await send("/r 1d" + sides);
-            }}
+            onClick={() => void send("/r 1d" + sides)}
           >
             <DieShape sides={sides} />d{sides}
           </button>

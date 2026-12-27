@@ -42,6 +42,12 @@ export function useSheets({ db, cid, pulse }: Table) {
   return { sheets, failed, reload };
 }
 
+/** The picture of a character, when its sheet has one. */
+export const portraitOf = ({ data }: Sheet) =>
+  data.fields.Ritratto?.startsWith("data:image/webp;base64,")
+    ? data.fields.Ritratto
+    : undefined;
+
 /** Every character one may read, one's own first. */
 export function Roster({
   table,
@@ -76,7 +82,7 @@ export function Roster({
           (t) => t.sheet === sheet.sheet_id,
         );
         const hp = sheet.readOnly ? undefined : (token?.hp ?? fields.PF);
-        const portrait = fields.Ritratto?.startsWith("data:image/webp;base64,");
+        const portrait = portraitOf(sheet);
         return (
           <li key={sheet.sheet_id}>
             <button
@@ -86,7 +92,7 @@ export function Roster({
             >
               <span className="counter" aria-hidden="true">
                 {portrait ? (
-                  <img src={fields.Ritratto} alt="" />
+                  <img src={portrait} alt="" />
                 ) : (
                   String(fields.Nome ?? "").slice(0, 1)
                 )}

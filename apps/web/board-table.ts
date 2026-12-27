@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Prepared } from "../../packages/domain/library-map";
 import type { FogGrid } from "../../packages/domain/tiles";
 import type { Plan } from "./editor";
+import type { Area } from "./board-map";
 import { inline, picture } from "./library-picture";
 
 export type Condition = { name: string; note?: string; left?: number };
@@ -60,7 +61,12 @@ export type Fog = FogGrid & {
   /** Players who know something different from the group. */
   each?: Record<string, string>;
 };
+/** A measure or an area, in squares. */
+export type Sketch = Omit<Area, "shape"> & { shape: Area["shape"] | "Misura" };
+/** Fixed on the scene by someone, until it is taken away. */
+export type Mark = Sketch & { id: string; by: string };
 export type Snapshot = Plan & {
+  marks?: Mark[];
   combat?: Fight;
   version: string;
   generation: number;
@@ -84,6 +90,10 @@ export type Person = {
 export const nameOf = (person?: Person) =>
   person?.name ??
   (person ? (person.role === "player" ? "Giocatore" : "Master") : "Al tavolo");
+
+/** The session in play. Without one a master still writes the hit points. */
+export const sessionOf = (board?: Snapshot | null) =>
+  board?.combat && !board.combat.paused ? board.combat.sid : null;
 
 type Answer = { ok: boolean; data?: unknown };
 type Options = {
@@ -129,6 +139,7 @@ export function useTable(db: SupabaseClient, cid: string) {
   const [people, seat] = useState<Person[]>([]);
   const [pulse, beat] = useState(0);
   const [ping, point] = useState<{ x: number; y: number; n: number }>();
+  const [sketches, draw] = useState<(Sketch & { by: string })[]>([]);
   const [tick, again] = useState(0);
   const refresh = useCallback(() => again((n) => n + 1), []);
   const cached = useRef<{ image: string; png: string } | null>(null);
@@ -212,6 +223,7 @@ export function useTable(db: SupabaseClient, cid: string) {
   useEffect(() => {
     let active = true;
     let timer: number | undefined;
+    const fading = new Map<string, number>();
     let channel: ReturnType<typeof db.channel> | undefined;
     void db
       .from("campaigns")
@@ -237,6 +249,20 @@ export function useTable(db: SupabaseClient, cid: string) {
             if (Number.isInteger(x) && Number.isInteger(y))
               point((old) => ({ x, y, n: (old?.n ?? 0) + 1 }));
           })
+          .on("broadcast", { event: "sketch" }, ({ payload }) => {
+            const { by, sketch } = payload ?? {};
+            if (typeof by !== "string") return;
+            const without = () =>
+              draw((all) => all.filter((one) => one.by !== by));
+            clearTimeout(fading.get(by));
+            if (!sketch) return without();
+            draw((all) => [
+              ...all.filter((one) => one.by !== by),
+              { ...sketch, by },
+            ]);
+            // Who draws says it again now and then: silence means gone.
+            fading.set(by, window.setTimeout(without, 25000));
+          })
           .subscribe((status) => {
             live.current = active && status === "SUBSCRIBED";
           });
@@ -245,6 +271,8 @@ export function useTable(db: SupabaseClient, cid: string) {
       active = false;
       live.current = false;
       clearTimeout(timer);
+      fading.forEach((one) => clearTimeout(one));
+      draw([]);
       if (channel) void db.removeChannel(channel);
     };
   }, [db, cid, refresh]);
@@ -317,7 +345,44 @@ export function useTable(db: SupabaseClient, cid: string) {
     people,
     pulse,
     ping,
+    sketches,
     refresh,
     call,
   };
+}
+
+/** Shows the others what is being measured, a few times a second at most. */
+export function useSketch(
+  { db, cid }: Pick<Table, "db" | "cid">,
+  sketch: Sketch | null,
+) {
+  const text = JSON.stringify(sketch);
+  const last = useRef({ text: "null", at: 0 });
+  useEffect(() => {
+    if (text === "null" && last.current.text === "null") return;
+    const send = () => {
+      last.current = { text, at: Date.now() };
+      // One that does not arrive is replaced by the next.
+      void db
+        .rpc("board_sketch", { cid, sketch: JSON.parse(text) })
+        .then(() => {});
+    };
+    const timer = window.setTimeout(
+      send,
+      Math.max(0, last.current.at + 300 - Date.now()),
+    );
+    const again = text === "null" ? undefined : window.setInterval(send, 10000);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(again);
+    };
+  }, [db, cid, text]);
+  useEffect(
+    () => () => {
+      if (last.current.text === "null") return;
+      last.current = { text: "null", at: 0 };
+      void db.rpc("board_sketch", { cid, sketch: null }).then(() => {});
+    },
+    [db, cid],
+  );
 }

@@ -272,7 +272,12 @@ export async function verifyScope({
     await expect(page.getByLabel("Pedina " + name)).toBeVisible();
     await row(page, name).press(arrow);
   };
-  await row(master, "Esploratrice").click({ button: "right" });
+  // A piece that is not on the scene waits at the end of the row.
+  await master.getByRole("button", { name: /da collocare/ }).click();
+  await master.getByRole("menuitem", { name: "Esploratrice" }).click();
+  await master.getByRole("button", { name: "Annulla", exact: true }).click();
+  await master.getByRole("button", { name: "Tutte le azioni" }).click();
+  await master.getByRole("menuitem", { name: "Gestisci" }).click();
   await master.getByRole("menuitem", { name: "Casella precisa" }).click();
   await master.getByLabel("Colonna").fill("3");
   await master.getByLabel("Riga", { exact: true }).fill("5");
@@ -508,8 +513,7 @@ export async function verifyScope({
   assert.ok(Number(total) >= 4 && Number(total) <= 23);
   for (const client of [other, master])
     await expect(roll(client)).toHaveText(total, wait);
-  await guest.getByText("Opzioni di tiro e visibilità").click();
-  await guest.getByLabel("Solo io e i master").check();
+  await panel(guest, "Segreto");
   await send("Messaggio privato della Vedetta");
   await expect(master.getByRole("log")).toContainText(
     "Messaggio privato della Vedetta",

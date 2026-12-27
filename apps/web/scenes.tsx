@@ -16,7 +16,7 @@ import { Relic } from "./relics";
 import { libraryMaps } from "./static-catalog";
 import "./manuals.css";
 
-type Scene = {
+export type Scene = {
   id: string;
   title: string;
   map_title: string;
@@ -429,6 +429,7 @@ export function Scenes({
                     });
                     if (error) return "Nome non salvato. Riprova.";
                     rename("");
+                    if (scene.live) onChange?.();
                   });
                 }}
               >
