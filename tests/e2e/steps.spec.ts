@@ -107,7 +107,7 @@ test("il master annulla, ripete e trascina l’ordine dei turni", async ({
   const names = { [lira]: "L", [goblins[0]]: "1", [goblins[1]]: "2" };
   const order = async () =>
     (await read()).combat?.order.map((row) => names[row.id]).join("");
-  const undo = button(master, "Annulla");
+  const undo = button(master, "Annulla l’ultima azione");
   const token = (page: Page, name: string) =>
     page.locator(".board-token").filter({ hasText: name });
 
@@ -122,13 +122,13 @@ test("il master annulla, ripete e trascina l’ordine dei turni", async ({
     "Annullato: punti ferita di Goblin 1.",
   );
   expect(await hits("Goblin 1")).toBe("12");
-  await expect(button(master, "Ripeti")).toBeEnabled();
+  await expect(button(master, "Ripeti l’azione annullata")).toBeEnabled();
   await master.locator("body").press("Control+y");
   await expect.poll(() => hits("Goblin 1")).toBe("7");
   await expect(undo).toBeEnabled();
   // While one writes the keys belong to the text.
   await master.getByLabel("Messaggio o tiro").press("Control+z");
-  await expect(button(master, "Ripeti")).toHaveCount(0);
+  await expect(button(master, "Ripeti l’azione annullata")).toHaveCount(0);
   await master
     .locator(".piece-card")
     .getByLabel("Punti ferita")
@@ -173,13 +173,17 @@ test("il master annulla, ripete e trascina l’ordine dei turni", async ({
 
   // On a phone the menu of the piece moves it. Players have none of this.
   const phone = await open(dm, true);
-  await expect(button(phone, "Annulla")).toBeInViewport({ ratio: 1 });
-  await expect(button(phone, "Ripeti")).toBeInViewport({ ratio: 1 });
+  await expect(button(phone, "Annulla l’ultima azione")).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(button(phone, "Ripeti l’azione annullata")).toBeInViewport({
+    ratio: 1,
+  });
   await token(phone, "Goblin 2").click({ button: "right" });
   await phone.getByRole("menuitem", { name: "Gestisci" }).click();
   await phone.getByRole("menuitem", { name: "Posticipa nell’ordine" }).click();
   await expect.poll(order).toBe("1L2");
-  await expect(button(player, "Annulla")).toHaveCount(0);
+  await expect(button(player, "Annulla l’ultima azione")).toHaveCount(0);
   await player.locator("body").press("Control+z");
   expect(await order()).toBe("1L2");
   expect(errors).toEqual([]);

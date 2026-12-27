@@ -41,7 +41,7 @@ export function Steps({
     <div className="board-steps" role="group" aria-label="Ultime azioni">
       <IconButton
         icon="undo"
-        label="Annulla"
+        label="Annulla l’ultima azione"
         tip={
           undo ? "Annulla: " + stepName(undo, tokens) : "Niente da annullare"
         }
@@ -52,7 +52,7 @@ export function Steps({
       {redo && (
         <IconButton
           icon="redo"
-          label="Ripeti"
+          label="Ripeti l’azione annullata"
           tip={"Ripeti: " + stepName(redo, tokens)}
           shortcut="Ctrl+Y"
           disabled={disabled}
