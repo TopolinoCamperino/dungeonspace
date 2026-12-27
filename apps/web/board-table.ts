@@ -63,14 +63,30 @@ export type Fog = FogGrid & {
 };
 /** A measure or an area, in squares. */
 export type Sketch = Omit<Area, "shape"> & { shape: Area["shape"] | "Misura" };
+/** What is under the pieces, the pieces, what only masters see, what covers them. */
+export type Layer = "map" | "pieces" | "master" | "over";
 /** Fixed on the scene by someone, until it is taken away. */
-export type Mark = Sketch & { id: string; by: string };
+export type Mark = Sketch & { id: string; by: string; layer?: Layer };
+/** A text or a picture laid on the scene by a master, in squares. */
+export type Prop = {
+  id: string;
+  layer: Exclude<Layer, "pieces">;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** The text, or the name of the picture. */
+  body: string;
+  image: boolean;
+};
 /** An action of the table that a master may take back, with its pieces. */
 export type Step = { id: string; what: string; pieces: string[] };
 export type Snapshot = Plan & {
   undo?: Step;
   redo?: Step;
   marks?: Mark[];
+  /** Missing on a table older than this page. */
+  props?: Prop[];
   combat?: Fight;
   version: string;
   generation: number;
