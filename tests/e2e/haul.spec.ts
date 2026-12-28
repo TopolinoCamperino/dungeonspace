@@ -164,11 +164,11 @@ test("le pedine si trascinano dal pannello alla casella", async ({
   await page.mouse.up();
   await expect.poll(places).toMatchObject({ "Test Ogre": [8, 3] });
 
-  // Pulled on the map, from any of its cells, it stops where its middle is.
+  // Pulled on the map from any of its cells, it stops where its middle is.
   await expect(page.locator(".pawn-piece")).toHaveCount(2);
   await page.mouse.move(...(await at(page, 8, 3)));
   await page.mouse.down();
-  await over(5.7, 6.3);
+  await over(5.2, 5.8);
   const goal = page.locator(".trail-steps .goal");
   await expect(goal).toBeVisible();
   expect(await near(goal, 5.5, 6.5)).toBeLessThan(2);
