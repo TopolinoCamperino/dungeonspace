@@ -10,16 +10,18 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Chat } from "./chat";
 import { FieldJournal } from "./board-notes";
 import type { Blast } from "../../packages/domain/creature";
-import { reach, seat } from "../../packages/domain/path";
+import { reach, seat, towards } from "../../packages/domain/path";
 import {
   areas,
   covers,
   Darkness,
-  distance,
+  extent,
   doorName,
   Drawn,
   feet,
   middle,
+  isOver,
+  lengthen,
   onOutline,
   Pawn,
   Template,
@@ -191,6 +193,8 @@ export function Board({
     left: number;
     top: number;
     piece?: string;
+    /** From where a large piece was taken to its middle, in cells. */
+    grip?: Cell;
     /** A text or a picture, and where it was taken. */
     prop?: { id: string; dx: number; dy: number };
     moved: boolean;
@@ -424,8 +428,13 @@ export function Board({
   }, land);
   const { floats, drop: forget } = useWounds(board?.tokens);
   const speed = token?.speed;
-  /** Where the chosen piece would stand, its middle under the pointer. */
-  const goal = board && near && seat(board, near, wide);
+  /** Where the chosen piece would stand: pulled there, or if one pressed now. */
+  const goal =
+    board && pos && near
+      ? hand
+        ? seat(board, { x: hand.x / board.step, y: hand.y / board.step }, wide)
+        : towards(board, pos, near, wide)
+      : null;
   const guided =
     mode === "Seleziona" &&
     !haul.load &&
@@ -461,18 +470,31 @@ export function Board({
     settled && area
       ? (board?.tokens.filter((t) => t.position && covers(area, t)) ?? [])
       : [];
-  const last = end ?? hover;
+  /** The line through these squares. */
+  const ruled = (cells: Cell[]): Sketch => {
+    const [from, ...rest] = cells.map(centre);
+    const to = rest.pop();
+    return {
+      shape: "Misura",
+      length: 0,
+      from,
+      ...(rest.length > 0 && { via: rest }),
+      to,
+    };
+  };
+  const ended = mode === "Misura" && isOver(points);
+  const stops = ended ? points.slice(0, -1) : points;
+  /** What is measured so far, without the part that follows the pointer. */
+  const path = mode === "Misura" && start ? ruled(stops) : null;
+  const tip = stops.at(-1);
   const sketch: Sketch | null =
-    mode === "Misura" && start
-      ? {
-          shape: "Misura",
-          length: 0,
-          from: centre(start),
-          to: last ? centre(last) : undefined,
-        }
-      : mode === "Area" && start
-        ? area
-        : null;
+    path && !ended && hover && !(hover.x === tip!.x && hover.y === tip!.y)
+      ? ruled([...stops, hover])
+      : path
+        ? path
+        : mode === "Area" && start
+          ? area
+          : null;
   // What is drawn on the layer of the masters is shown to nobody.
   const secret = dm && layer === "master";
   useSketch(table, shared && !secret ? sketch : null);
@@ -544,8 +566,7 @@ export function Board({
     near,
   }: NonNullable<ReturnType<typeof cellAt>>) {
     if (!board || glance || mode === "Sposta" || mode === "Nebbia") return;
-    if (mode === "Misura")
-      return measure([...(points.length === 1 ? points : []), cell]);
+    if (mode === "Misura") return measure(lengthen(points, cell));
     if (mode === "Area") {
       return measure([
         ...(directed && points.length === 1 ? points : []),
@@ -569,7 +590,7 @@ export function Board({
       select(hit.id);
     } else if (line && !(canMove && pos)) seize(line.id);
     else if (prop || mark) grab("");
-    else if (canMove && pos) void go(seat(board, near, wide));
+    else if (canMove && pos) void go(towards(board, pos, near, wide));
     else if (token && !pos && dm)
       void settle([token.id], seat(board, near, wide));
   }
@@ -1009,8 +1030,10 @@ export function Board({
     /** Where a piece of this size stands, its middle on the point pressed. */
     const under = (size?: number) =>
       seat(board, near ?? { x: cell.x + 0.5, y: cell.y + 0.5 }, size);
+    const there =
+      pos && towards(board, pos, near ?? { x: cell.x, y: cell.y }, wide);
     const steps =
-      pos && canMove && !loose ? (way?.(under(wide))?.length ?? 0) : undefined;
+      there && canMove && !loose ? (way?.(there)?.length ?? 0) : undefined;
     const uncover = (shown: boolean) =>
       void call("reveal", {
         scene: board.generation,
@@ -1041,14 +1064,14 @@ export function Board({
           run: () => door(at.door!),
         },
       !!token &&
-        !!pos &&
+        !!there &&
         canMove && {
           label: "Sposta qui " + (grouped ? "il gruppo" : token.label),
           icon: "walk",
           hint:
             loose || grouped ? undefined : steps ? steps * 5 + " ft" : "chiuso",
           disabled: !loose && !grouped && !steps,
-          run: () => void go(under(wide)),
+          run: () => void go(there),
         },
       away.length > 0 && {
         label: "Colloca qui",
@@ -1218,6 +1241,10 @@ export function Board({
       else if (selected || held) select("");
       return;
     }
+    if (event.key === "Backspace" && stops.length && mode === "Misura") {
+      event.preventDefault();
+      return measure(stops.slice(0, -1));
+    }
     const turn = {
       ArrowUp: [0, -1],
       ArrowLeft: [-1, 0],
@@ -1326,8 +1353,8 @@ export function Board({
         onClick={() =>
           void (
             dm && board?.props && layer !== "pieces"
-              ? call("pin_on_layer", { sketch, layer })
-              : call("pin_sketch", { sketch })
+              ? call("pin_on_layer", { sketch: path ?? sketch, layer })
+              : call("pin_sketch", { sketch: path ?? sketch })
           ).then(({ ok }) => ok && measure([]))
         }
       />
@@ -1674,12 +1701,22 @@ export function Board({
                   !thing
                 )
                   return;
+                const heart = hit && middle(hit);
                 drag.current = {
                   x: e.clientX,
                   y: e.clientY,
                   left: e.currentTarget.scrollLeft,
                   top: e.currentTarget.scrollTop,
                   piece: movable(hit?.id) ? hit?.id : undefined,
+                  // A small one jumps under the pointer, a large one would be
+                  // carried away from its place by the jump.
+                  grip:
+                    heart && spot && (hit.size ?? 1) > 1
+                      ? {
+                          x: heart.x - spot.exact.x / board.step,
+                          y: heart.y - spot.exact.y / board.step,
+                        }
+                      : undefined,
                   prop:
                     thing && spot && !busy
                       ? {
@@ -1737,7 +1774,13 @@ export function Board({
                       x: spot.exact.x / board.step + pull.prop.dx,
                       y: spot.exact.y / board.step + pull.prop.dy,
                     });
-                } else if (pull.piece) hold(spot?.exact ?? null);
+                } else if (pull.piece)
+                  hold(
+                    spot && {
+                      x: spot.exact.x + (pull.grip?.x ?? 0) * board.step,
+                      y: spot.exact.y + (pull.grip?.y ?? 0) * board.step,
+                    },
+                  );
                 else e.currentTarget.scrollTo(pull.left - dx, pull.top - dy);
               }}
               onPointerUp={(e) => {
@@ -1807,7 +1850,15 @@ export function Board({
                 } else if (pull.piece) {
                   const spot = cellAt(e);
                   const goal =
-                    spot && seat(board, spot.near, sizeOf(pull.piece));
+                    spot &&
+                    seat(
+                      board,
+                      {
+                        x: spot.exact.x / board.step + (pull.grip?.x ?? 0),
+                        y: spot.exact.y / board.step + (pull.grip?.y ?? 0),
+                      },
+                      sizeOf(pull.piece),
+                    );
                   if (goal && (goal.x !== pos?.x || goal.y !== pos?.y))
                     void go(goal);
                 }
@@ -2124,12 +2175,33 @@ export function Board({
                 <>
                   <Icon name="measure" />
                   <p aria-live="polite">
-                    {end
-                      ? "Distanza · " + feet(distance(start, end))
+                    {path && end
+                      ? "Distanza · " + feet(extent(path))
                       : start
                         ? "Indica la seconda casella"
                         : "Indica la prima casella"}
                   </p>
+                  {end && (
+                    <div className="choices" role="group" aria-label="Linea">
+                      <IconButton
+                        icon="undo"
+                        label="Togli l’ultimo punto"
+                        shortcut="Backspace"
+                        onClick={() => measure(stops.slice(0, -1))}
+                      />
+                      <IconButton
+                        icon="check"
+                        label="Termina la linea"
+                        tip={
+                          ended
+                            ? "Linea terminata: il prossimo clic ne inizia un’altra"
+                            : "Termina la linea, o clicca di nuovo l’ultimo punto"
+                        }
+                        disabled={ended}
+                        onClick={() => measure(lengthen(points, tip!))}
+                      />
+                    </div>
+                  )}
                   {drawing}
                 </>
               ) : mode === "Area" ? (

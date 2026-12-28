@@ -48,6 +48,26 @@ export function seat(
   return { x: fit(x, ground.width), y: fit(y, ground.height) };
 }
 
+/**
+ * Where a piece goes when a point is pressed, in cells: there with its middle,
+ * or one cell further when the point is just beside it. The middle of a large
+ * piece is too far from its border to ask for a single step.
+ */
+export function towards(
+  ground: Pick<Ground, "width" | "height" | "step">,
+  from: Point,
+  point: Point,
+  size = 1,
+): Point {
+  const by = (n: number) => (n < 0 ? -1 : n < size ? 0 : 1);
+  const x = Math.floor(point.x) - from.x,
+    y = Math.floor(point.y) - from.y;
+  const beside = Math.min(x, y) >= -1 && Math.max(x, y) <= size;
+  return beside
+    ? { x: from.x + by(x), y: from.y + by(y) }
+    : seat(ground, point, size);
+}
+
 /** A piece on the map. One goes past a companion but never stops on it. */
 export type Taken = Point & { size?: number; companion?: boolean };
 

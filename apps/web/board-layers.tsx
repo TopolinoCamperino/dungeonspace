@@ -3,7 +3,7 @@ import { has } from "../../packages/domain/tiles";
 import { useTilesPath } from "./board-fog";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { BarActions, lines, type Item, type Popup } from "./board-menu";
-import { distance } from "./board-map";
+import { extent } from "./board-map";
 import type { Layer, Mark, Prop, Snapshot, Table, Token } from "./board-table";
 
 /** From the bottom to the top, with who sees them. */
@@ -41,8 +41,8 @@ export const layerItem = (
 });
 /** A piece is shown to the others, or it is not. */
 export const forPieces = ["pieces", "master"] as const;
-export const markName = ({ shape, length, from, to }: Mark) =>
-  `${shape} ${(shape === "Misura" && to ? distance(from, to) : length) * 5} ft`;
+export const markName = (mark: Mark) =>
+  `${mark.shape} ${(mark.shape === "Misura" ? extent(mark) : mark.length) * 5} ft`;
 export const propName = ({ body }: Prop) => body.split("\n")[0];
 
 /** True for a piece that the whole group sees where it is. */

@@ -208,8 +208,26 @@ test("la barra in alto, i disegni condivisi e i PF senza sessione", async ({
   await player.mouse.click(...(await at(player, 2, 2)));
   await player.mouse.move(...(await at(player, 6, 2)));
   await expect(theirs).toContainText("4 caselle · 20 ft");
-  await player.mouse.click(...(await at(player, 6, 4)));
+  // Every press adds a point to the same line, and the total goes on.
+  const bar = player.locator(".context-bar");
+  await player.mouse.click(...(await at(player, 6, 2)));
+  await player.mouse.click(...(await at(player, 6, 7)));
+  await player.mouse.move(...(await at(player, 12, 7)));
+  await expect(theirs.locator("line")).toHaveCount(3);
+  await expect(theirs).toContainText("15 caselle · 75 ft");
+  await expect(theirs.locator(".leg")).toHaveText(["20 ft", "25 ft", "30 ft"]);
+  await player.mouse.click(...(await at(player, 12, 7)));
+  await player.keyboard.press("Backspace");
+  await expect(bar).toContainText("9 caselle · 45 ft");
+  // Again on the last point the line ends, and stays so while the pointer moves.
+  await player.mouse.click(...(await at(player, 12, 7)));
+  await player.mouse.click(...(await at(player, 12, 7)));
+  await expect(button(player, "Termina la linea")).toBeDisabled();
+  await player.mouse.move(...(await at(player, 15, 12)));
+  await expect(player.locator(".drawn:not(.fixed) line")).toHaveCount(3);
+  await expect(bar).toContainText("15 caselle · 75 ft");
   await button(player, "Fissa sulla mappa").click();
+  await expect(fixed.locator(".ruler line")).toHaveCount(3);
   await expect(fixed).toHaveCount(2);
   await expect(theirs).toHaveCount(0);
   // Each takes away one's own, a master those of everyone.

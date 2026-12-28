@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Prepared } from "../../packages/domain/library-map";
 import type { FogGrid } from "../../packages/domain/tiles";
 import type { Plan } from "./editor";
-import type { Area } from "./board-map";
+import type { Area, Cell } from "./board-map";
 import { inline, picture } from "./library-picture";
 
 export type Condition = { name: string; note?: string; left?: number };
@@ -62,7 +62,11 @@ export type Fog = FogGrid & {
   each?: Record<string, string>;
 };
 /** A measure or an area, in squares. */
-export type Sketch = Omit<Area, "shape"> & { shape: Area["shape"] | "Misura" };
+export type Sketch = Omit<Area, "shape"> & {
+  shape: Area["shape"] | "Misura";
+  /** Where a measure turns, between its first point and the last. */
+  via?: Cell[];
+};
 /** What is under the pieces, the pieces, what only masters see, what covers them. */
 export type Layer = "map" | "pieces" | "master" | "over";
 /** Fixed on the scene by someone, until it is taken away. */

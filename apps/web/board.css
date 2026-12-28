@@ -1557,6 +1557,13 @@
   paint-order: stroke;
   font-weight: 600;
 }
+.drawn .leg {
+  fill: #ffd98a;
+  stroke-width: 0.12;
+}
+.drawn.theirs .leg {
+  fill: #d9c9f0;
+}
 .drawn.theirs .area {
   fill: #b9a5d633;
   stroke: #d9c9f0;
