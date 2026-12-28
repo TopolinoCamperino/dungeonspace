@@ -494,6 +494,61 @@ export function covers(
   return false;
 }
 
+/** True near the outline of a drawing or the point it starts from, in squares. */
+export function onOutline(
+  { shape, length, from, to }: Sketch,
+  at: Cell,
+  near = 0.3,
+) {
+  const x = at.x - from.x,
+    y = at.y - from.y;
+  if (Math.hypot(x, y) <= near) return true;
+  if (shape === "Raggio") return Math.abs(Math.hypot(x, y) - length) <= near;
+  const half = length / 2;
+  if (shape !== "Cubo" && !to) return false;
+  const angle =
+    shape === "Cubo" ? 0 : Math.atan2(to!.y - from.y, to!.x - from.x);
+  // Along the drawing and across it, as it is drawn before being turned.
+  const u = x * Math.cos(angle) + y * Math.sin(angle),
+    v = y * Math.cos(angle) - x * Math.sin(angle);
+  const end = to ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
+  const corners: [number, number][] =
+    shape === "Cubo"
+      ? [
+          [-half, -half],
+          [half, -half],
+          [half, half],
+          [-half, half],
+        ]
+      : shape === "Cono"
+        ? [
+            [0, 0],
+            [length, -half],
+            [length, half],
+          ]
+        : shape === "Linea"
+          ? [
+              [0, -0.5],
+              [length, -0.5],
+              [length, 0.5],
+              [0, 0.5],
+            ]
+          : [
+              [0, 0],
+              [end, 0],
+            ];
+  return corners.some(([ax, ay], i) => {
+    const [bx, by] = corners[(i + 1) % corners.length];
+    const dx = bx - ax,
+      dy = by - ay;
+    const share = Math.min(
+      1,
+      Math.max(0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy || 1)),
+    );
+    return Math.hypot(u - ax - share * dx, v - ay - share * dy) <= near;
+  });
+}
+
 export const feet = (squares: number) =>
   (squares === 1 ? "1 casella" : squares + " caselle") +
   " · " +

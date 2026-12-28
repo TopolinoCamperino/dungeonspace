@@ -40,6 +40,8 @@ export type Popup = {
   piece?: string;
   /** A text or a picture on the map. */
   prop?: string;
+  /** A measure or an area fixed on the map. */
+  mark?: string;
   /** Only the form of this line. */
   only?: IconName;
   /** Without what the bar under the map already shows. */
@@ -63,6 +65,12 @@ export type Popup = {
 /** Joins the lines that apply, dropping the others. */
 export const lines = (...list: (Item | false | undefined | null | "")[]) =>
   list.filter((item): item is Item => !!item);
+
+/** Only what opens from one button of the bar. */
+export const opened = (items: Item[], icon: IconName) => {
+  const item = items.find((one) => one.icon === icon);
+  return { items: item?.items, panel: item?.panel };
+};
 
 /** Hit points have their field in the bar, initiative its button at the top. */
 const elsewhere = ["hurt", "d20"];

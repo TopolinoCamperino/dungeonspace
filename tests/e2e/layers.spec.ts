@@ -36,7 +36,7 @@ test("il master divide il tavolo in layer e i giocatori vedono solo i loro", asy
   type Board = {
     generation: number;
     props: { id: string; layer: string; body: string; x: number; w: number }[];
-    marks: { layer: string }[];
+    marks: { shape: string; layer: string }[];
   };
   const read = async (uid = dm) =>
     (await rpc(uid, "read_board", { cid })) as Board;
@@ -122,9 +122,7 @@ test("il master divide il tavolo in layer e i giocatori vedono solo i loro", asy
   await expect(props(player)).toHaveCount(0);
 
   await button(master, "Cambia layer").click();
-  await master
-    .getByRole("menuitemcheckbox", { name: "Layer Mappa tutti" })
-    .click();
+  await master.getByRole("menuitemcheckbox", { name: "Mappa" }).click();
   await expect(props(player)).toContainText("Trappola");
   await expect(button(master, "Layer: Mappa")).toBeVisible();
   await button(master, "Modifica testo").click();
@@ -187,12 +185,53 @@ test("il master divide il tavolo in layer e i giocatori vedono solo i loro", asy
   await button(master, "Torna alla vista del master").click();
   await expect(master.locator(".pawn-piece")).toHaveCount(2);
 
-  // The menu of a square moves a drawing to another layer.
-  await layer(master, "Pedine");
-  await master.mouse.click(...(await at(master, 3, 4)), { button: "right" });
-  await master.getByRole("menuitem", { name: "Layer dei disegni qui" }).click();
+  // Of two drawings on the same squares, only the chosen one moves.
+  await rpc(dm, "pin_on_layer", {
+    cid,
+    sketch: {
+      shape: "Misura",
+      length: 4,
+      from: { x: 1.5, y: 3.5 },
+      to: { x: 6.5, y: 3.5 },
+    },
+    layer: "master",
+  });
+  await expect(master.locator(".drawn.fixed")).toHaveCount(2);
+  await layer(master, "Master");
+  await master.mouse.click(...(await at(master, 5, 3)));
+  await expect(bar).toContainText("Misura 25 ft");
+  await expect(master.locator(".chosen .ruler")).toHaveCount(1);
+  await button(master, "Cambia layer").click();
   await master.getByRole("menuitemcheckbox", { name: "Pedine" }).click();
-  await expect(player.locator(".drawn.fixed")).toHaveCount(1);
+  await expect(player.locator(".drawn.fixed .ruler")).toHaveCount(1);
+  await expect(player.locator(".drawn.fixed .area")).toHaveCount(0);
+  await expect(button(master, "Layer: Pedine")).toBeVisible();
+
+  // From the menu of a square, whatever the layer in hand.
+  await master.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
+  await master.mouse.click(...(await at(master, 5, 3)), { button: "right" });
+  await master.getByRole("menuitem", { name: "Scegli un disegno" }).click();
+  await expect(
+    master.getByRole("menuitem", { name: /^Misura 25/ }),
+  ).toBeVisible();
+  await master.getByRole("menuitem", { name: /^Raggio/ }).click();
+  await expect(bar).toContainText("Raggio");
+  await expect(button(master, "Layer: Master")).toBeVisible();
+  await button(master, "Cambia layer").click();
+  await master.getByRole("menuitemcheckbox", { name: "Sopra" }).click();
+  await expect(player.locator(".drawn.fixed .area")).toHaveCount(1);
+  await button(master, "Togli il disegno").click();
+  await expect(player.locator(".drawn.fixed .area")).toHaveCount(0);
+  await expect(player.locator(".drawn.fixed .ruler")).toHaveCount(1);
+
+  // The same command for a piece.
+  await layer(master, "Pedine");
+  await master.mouse.click(...(await at(master, 7, 9)));
+  await button(master, "Cambia layer").click();
+  await master.getByRole("menuitemcheckbox", { name: "Pedine" }).click();
+  await expect(player.locator(".pawn-piece")).toHaveCount(2);
+  await master.keyboard.press("Escape");
 
   // The same on a phone, and nothing of this for the players.
   const phone = await open(dm, true);
