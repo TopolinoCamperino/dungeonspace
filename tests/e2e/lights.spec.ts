@@ -1,0 +1,206 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  openDatabase,
+  people,
+  prepare,
+  type TableDatabase,
+} from "../support/table-database";
+
+let base: TableDatabase;
+test.beforeAll(async () => {
+  test.setTimeout(60000);
+  base = await openDatabase();
+  await prepare(base);
+});
+test.afterAll(() => base?.close());
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: true });
+/** How light the middle of a square is, on the page. */
+async function tone(page: Page, x: number, y: number) {
+  const box = (await page.getByLabel("Mappa tattica").boundingBox())!;
+  const shot = await page.screenshot({
+    clip: {
+      x: box.x + ((x + 0.3) * box.width) / 20,
+      y: box.y + ((y + 0.3) * box.height) / 15,
+      width: 4,
+      height: 4,
+    },
+  });
+  return page.evaluate(async (data) => {
+    const image = await createImageBitmap(
+      await (await fetch("data:image/png;base64," + data)).blob(),
+    );
+    const ctx = new OffscreenCanvas(4, 4).getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const [r, g, b] = ctx.getImageData(1, 1, 1, 1).data;
+    return (r + g + b) / 3;
+  }, shot.toString("base64"));
+}
+const night = 25;
+
+test("in una scena buia contano le luci, le porte e la scurovisione", async ({
+  browser,
+}) => {
+  test.setTimeout(120000);
+  const { cid, rpc, db } = base;
+  const { dm, mara, ivo } = people;
+  const errors: string[] = [];
+  type Board = {
+    generation: number;
+    version: string;
+    fog: { map: string; scene: string };
+  };
+  const read = async () => (await rpc(dm, "read_board", { cid })) as Board;
+
+  // A lamp in the first room (bright for 2 squares, dim for 4), another past the door.
+  const { fog } = await read();
+  const { rows } = await db.query<{ data: { step: number; edges: object[] } }>(
+    "select data from ds_private.plans where map_id=$1 order by revision desc limit 1",
+    [fog.map],
+  );
+  const lamp = (x: number, y: number) => ({
+    kind: "light",
+    a: { x, y },
+    b: { x: x + 80, y },
+    width: 0.1,
+    height: 2,
+  });
+  await rpc(dm, "save_plan", {
+    cid,
+    mid: fog.map,
+    expected: 2,
+    plan: {
+      ...rows[0].data,
+      edges: [...rows[0].data.edges, lamp(300, 300), lamp(500, 280)],
+    },
+  });
+  await rpc(dm, "update_scene", { cid, sid: fog.scene, version: 3 });
+  const { rows: sheets } = await db.query<{ data: { fields: object } }>(
+    "select data from ds_private.sheets where sheet_id='44000000-0000-0000-0000-000000000001'",
+  );
+  const { fields } = sheets[0].data;
+  await rpc(dm, "save_sheet", {
+    cid,
+    sid: "44000000-0000-0000-0000-000000000001",
+    expected: 1,
+    assignee: mara,
+    payload: {
+      formula: "manual-v1",
+      fields: { ...fields, Sensi: "Scurovisione 15 ft" },
+    },
+    motive: "Prova",
+  });
+  const { generation: scene } = await read();
+  for (const [n, cy] of [
+    [1, 7],
+    [2, 9],
+  ]) {
+    const piece = await rpc(dm, "place_piece", {
+      cid,
+      scene_name: "Tavolo",
+      model: "44000000-0000-0000-0000-00000000000" + n,
+      clone: false,
+    });
+    await rpc(dm, "board_place", { cid, scene, pieces: [piece], cx: 1, cy });
+  }
+  const [goblin] = (await rpc(dm, "add_creatures", {
+    cid,
+    name: "Goblin",
+    copies: 1,
+    hits: 12,
+    footprint: 1,
+    sheet: { ac: 12 },
+  })) as string[];
+  await rpc(dm, "board_place", { cid, scene, pieces: [goblin], cx: 2, cy: 5 });
+  await rpc(dm, "board_action", {
+    cid,
+    expected: (await read()).version,
+    action: "share",
+    piece: goblin,
+  });
+
+  async function open(uid: string) {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: "reduce",
+    });
+    await base.sit(context, uid);
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/access");
+    await expect(page.locator(".pawn-piece").first()).toBeVisible();
+    return page;
+  }
+  const [master, elf, man] = await Promise.all([dm, mara, ivo].map(open));
+  // By day nothing has changed: everybody sees the room and who is in it.
+  for (const page of [elf, man]) {
+    await expect(page.locator(".pawn-piece")).toHaveCount(3);
+    await expect.poll(() => tone(page, 0, 12)).toBeGreaterThan(80);
+  }
+
+  await button(master, "Nebbia").click();
+  await expect(button(master, "Scena buia")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await button(master, "Scena buia").click();
+  await expect(button(master, "Scena buia")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // Under the lamp it is bright, further away it is dim, then there is nothing.
+  for (const page of [elf, man]) {
+    await expect.poll(() => tone(page, 0, 12)).toBeLessThan(night);
+    await expect.poll(() => tone(page, 7, 6)).toBeGreaterThan(80);
+    const dim = await tone(page, 5, 9);
+    expect(dim).toBeGreaterThan(night);
+    expect(dim).toBeLessThan(70);
+    expect(await tone(page, 7, 1)).toBeLessThan(night);
+    // The lamp past the closed door is not seen.
+    expect(await tone(page, 12, 7)).toBeLessThan(night);
+  }
+  // Only who has darkvision sees the goblin and the companion in the dark.
+  await expect(elf.locator(".pawn-piece")).toHaveCount(3);
+  await expect(man.locator(".pawn-piece")).toHaveCount(1);
+  expect(await tone(elf, 2, 6)).toBeGreaterThan(night);
+  expect(await tone(man, 2, 6)).toBeLessThan(night);
+
+  // The door opens: the other lamp lights what is behind it.
+  await button(master, "Seleziona").click();
+  await button(master, "Apri porta 2").click();
+  for (const page of [elf, man])
+    await expect.poll(() => tone(page, 12, 7)).toBeGreaterThan(80);
+  if (process.env.DS_SHOTS)
+    for (const [name, page] of Object.entries({ master, elf, man }))
+      await page.screenshot({ path: `${process.env.DS_SHOTS}/${name}.png` });
+
+  // The light is back, and the scene is as before.
+  await button(master, "Nebbia").click();
+  await button(master, "Scena buia").click();
+  await expect(man.locator(".pawn-piece")).toHaveCount(3);
+  await expect.poll(() => tone(man, 0, 12)).toBeGreaterThan(80);
+
+  // Another scene is made dark before anybody plays it.
+  const later = await rpc(dm, "add_scene", {
+    cid,
+    mid: fog.map,
+    heading: "Cripta di notte",
+    version: 3,
+  });
+  await button(master, "Scene").click();
+  await button(master, "Allestisci Cripta di notte").click();
+  // The fog of the live scene has the same button: this one is in its own section.
+  await master
+    .getByRole("region", { name: "Cripta di notte" })
+    .getByRole("button", { name: "Scena buia" })
+    .click();
+  await expect(master.getByText(/^Scena buia: i giocatori/)).toBeVisible();
+  expect(await rpc(dm, "read_scene", { cid, sid: later })).toMatchObject({
+    dark: true,
+  });
+  if (process.env.DS_SHOTS)
+    await master.screenshot({ path: process.env.DS_SHOTS + "/scene.png" });
+  expect(errors).toEqual([]);
+});

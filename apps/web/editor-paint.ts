@@ -82,7 +82,7 @@ function glowOf(edges: Edge[], light: Edge, size: Point) {
   if (!all) lit.set(edges, (all = new WeakMap()));
   let area = all.get(light);
   if (!area) {
-    area = sight(light.a, edges.filter(hides), size, radius(light) * unit);
+    area = sight(light.a, edges.filter(hides), size, 2 * radius(light) * unit);
     all.set(light, area);
   }
   return area;
@@ -172,10 +172,13 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene) {
   }
   function glow(light: Edge, strength: number) {
     const { a } = light,
-      far = radius(light) * unit;
+      // Bright as far as it is drawn, dim as far again, as at the table.
+      far = 2 * radius(light) * unit;
     const warm = ctx!.createRadialGradient(a.x, a.y, 0, a.x, a.y, far);
     warm.addColorStop(0, `rgba(255,206,92,${strength})`);
-    warm.addColorStop(1, "rgba(255,190,70,0)");
+    warm.addColorStop(0.49, `rgba(255,200,82,${strength * 0.6})`);
+    warm.addColorStop(0.51, `rgba(255,190,70,${strength * 0.32})`);
+    warm.addColorStop(1, `rgba(255,190,70,${strength * 0.12})`);
     path(glowOf(draft.edges, light, size));
     ctx!.fillStyle = warm;
     ctx!.fill();

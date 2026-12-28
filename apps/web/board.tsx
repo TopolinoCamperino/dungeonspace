@@ -95,6 +95,7 @@ import { SessionPanel, useSittings } from "./board-session";
 import { LootPanel } from "./board-loot";
 import {
   FogTools,
+  Dusk,
   Shroud,
   useDiscovered,
   useTiles,
@@ -2190,6 +2191,9 @@ export function Board({
                     solid={glance}
                   />
                 )}
+                {!(dm && mode === "Nebbia" && brush.who) && (
+                  <Dusk board={board} />
+                )}
                 <defs>
                   {board.fog && <Lit board={board} />}
                   <radialGradient id="lantern">
@@ -2214,7 +2218,15 @@ export function Board({
                   </clipPath>
                 </defs>
                 {drawnOn("map") && pinned("map")}
-                {grid && <rect width="100%" height="100%" fill="url(#cells)" />}
+                {grid && (
+                  <rect
+                    width="100%"
+                    height="100%"
+                    fill="url(#cells)"
+                    // In the dark not even the squares are seen.
+                    clipPath={cut && board.fog?.dark ? "url(#lit)" : undefined}
+                  />
+                )}
                 {running && (
                   <Darkness
                     width={board.width}

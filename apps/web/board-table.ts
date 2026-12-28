@@ -58,6 +58,11 @@ export type Fog = FogGrid & {
   ready?: boolean;
   /** How many squares a character sees around. */
   sight?: number;
+  /** The scene in play, and whether only its lamps give light. */
+  scene?: string;
+  dark?: boolean;
+  /** Among the tiles seen in the dark, those in half light. */
+  dim?: string;
   /** Players who know something different from the group. */
   each?: Record<string, string>;
 };

@@ -110,6 +110,9 @@ const plain = ({ off: _off, was: _was, ...edge }: Offered): Edge => edge;
 /** The largest side of the picture that the magnet looks at. */
 const sharp = 2400;
 
+const reaches = (squares: number) =>
+  `Luce intensa fino a ${squares * 5} ft, fioca fino a ${squares * 10} ft`;
+
 /** Where a master draws what a map means: walls, doors, lights and signs. */
 export function Editor({
   cid,
@@ -664,7 +667,7 @@ export function Editor({
                 className="danger"
                 onClick={remove}
               />
-              {hint("Trascinala per spostarla")}
+              {hint(reaches(Math.round(radius(only))))}
             </>
           );
         const walls = selected.filter((e) => !isLight(e));
@@ -848,7 +851,8 @@ export function Editor({
           <>
             {slide("Raggio", options.light, [1, 20], (light) => set({ light }))}
             {hint(
-              "Clicca dove c’è una fonte di luce. Per ora al tavolo è un segno per te, non cambia la vista",
+              reaches(options.light) +
+                ". Al tavolo conta nelle scene buie: lo scegli in Scene o in Nebbia",
             )}
           </>
         );
