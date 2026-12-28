@@ -58,6 +58,8 @@ export type Popup = {
   /** A square of the map, and the corner of it nearest to the pointer. */
   cell?: { x: number; y: number };
   spot?: { x: number; y: number };
+  /** The point pressed, by quarters of a cell. */
+  near?: { x: number; y: number };
   door?: number;
   /** A list opened from the top of the table. */
   list?:

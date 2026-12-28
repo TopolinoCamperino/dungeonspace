@@ -31,6 +31,23 @@ export function crosses(a: Point, b: Point, c: Point, d: Point) {
   );
 }
 
+/**
+ * The cell a piece takes when its middle is let go on a point, in cells. Its
+ * place is the first cell it covers: a large one starts before the point.
+ */
+export function seat(
+  ground: Pick<Ground, "width" | "height" | "step">,
+  { x, y }: Point,
+  size = 1,
+): Point {
+  const fit = (n: number, most: number) =>
+    Math.max(
+      0,
+      Math.min(Math.floor(most / ground.step) - size, Math.round(n - size / 2)),
+    );
+  return { x: fit(x, ground.width), y: fit(y, ground.height) };
+}
+
 /** A piece on the map. One goes past a companion but never stops on it. */
 export type Taken = Point & { size?: number; companion?: boolean };
 

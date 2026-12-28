@@ -135,17 +135,47 @@ test("le pedine si trascinano dal pannello alla casella", async ({
   // From the manual, with its size, without opening it.
   await page.getByLabel("Cerca una creatura").fill("ogre");
   await take(row("Test Ogre"));
-  await over(8, 3);
+  // Its middle is on the crossing of the four cells it takes.
+  await over(8.5, 3.5);
   await expect
     .poll(async () => (await landing.boundingBox())!.width)
     .toBeGreaterThan(
       ((await page.getByLabel("Mappa tattica").boundingBox())!.width / 20) *
         1.9,
     );
+  const middle = async (what: ReturnType<Page["locator"]>) => {
+    const box = (await what.boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  const near = async (
+    what: ReturnType<Page["locator"]>,
+    x: number,
+    y: number,
+  ) =>
+    Math.hypot(
+      ...(await Promise.all([middle(what), at(page, x, y)])).reduce((a, b) => [
+        a[0] - b[0],
+        a[1] - b[1],
+      ]),
+    );
+  expect(await near(landing, 8.5, 3.5)).toBeLessThan(2);
   if (process.env.DS_SHOTS)
     await page.screenshot({ path: process.env.DS_SHOTS + "/trascina.png" });
   await page.mouse.up();
   await expect.poll(places).toMatchObject({ "Test Ogre": [8, 3] });
+
+  // Pulled on the map, from any of its cells, it stops where its middle is.
+  await expect(page.locator(".pawn-piece")).toHaveCount(2);
+  await page.mouse.move(...(await at(page, 8, 3)));
+  await page.mouse.down();
+  await over(5.7, 6.3);
+  const goal = page.locator(".trail-steps .goal");
+  await expect(goal).toBeVisible();
+  expect(await near(goal, 5.5, 6.5)).toBeLessThan(2);
+  if (process.env.DS_SHOTS)
+    await page.screenshot({ path: process.env.DS_SHOTS + "/centro.png" });
+  await page.mouse.up();
+  await expect.poll(places).toMatchObject({ "Test Ogre": [5, 6] });
 
   // Invented: as many as written, and only when the form is complete.
   const form = page.locator(".muster form").last();

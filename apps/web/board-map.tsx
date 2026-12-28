@@ -409,7 +409,7 @@ export function Trail({
               !last && (
                 <g
                   key={i}
-                  transform={`translate(${to.x + 0.5} ${to.y + 0.5}) rotate(${angle})`}
+                  transform={`translate(${to.x + size / 2} ${to.y + size / 2}) rotate(${angle})`}
                 >
                   <ellipse cx="-.14" cy="-.11" rx=".12" ry=".055" />
                   <ellipse cx=".14" cy=".11" rx=".12" ry=".055" />
@@ -425,7 +425,7 @@ export function Trail({
             height={size - 0.12}
             rx=".08"
           />
-          <g transform={`translate(${goal.x + 0.5} ${goal.y - 0.3})`}>
+          <g transform={`translate(${goal.x + size / 2} ${goal.y - 0.3})`}>
             <rect
               className="count"
               x="-1.7"
@@ -443,7 +443,7 @@ export function Trail({
       ) : (
         <path
           className="barred"
-          d={`M${goal.x + 0.25} ${goal.y + 0.25}l.5 .5m0 -.5l-.5 .5`}
+          d={`M${goal.x + size / 2 - 0.25} ${goal.y + size / 2 - 0.25}l.5 .5m0 -.5l-.5 .5`}
         />
       )}
     </g>
