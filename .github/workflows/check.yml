@@ -26,7 +26,13 @@ jobs:
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      # No --with-deps: the runner has Chrome and its libraries, and the Ubuntu mirror can stall.
+      - run: pnpm exec playwright install chromium --only-shell
+        timeout-minutes: 5
       - run: pnpm verify
       - run: node scripts/test-private-party.mjs --synthetic
   browsers:
@@ -36,6 +42,11 @@ jobs:
       fail-fast: false
       matrix:
         browser: [firefox, webkit]
+    # Browsers and system libraries are already in the image. Same version as @playwright/test.
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      # Firefox refuses to start as root in a home it does not own.
+      HOME: /root
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,7 +58,6 @@ jobs:
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - run: pnpm exec playwright test --project=${{ matrix.browser }}
   library:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
@@ -70,7 +80,13 @@ jobs:
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      # No --with-deps: the runner has Chrome and its libraries, and the Ubuntu mirror can stall.
+      - run: pnpm exec playwright install chromium --only-shell
+        timeout-minutes: 5
       - run: pnpm test:library
         env:
           VITE_SUPABASE_URL: https://ds-test.supabase.co

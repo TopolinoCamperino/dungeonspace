@@ -21,12 +21,34 @@ test("il rilascio parte da main, dopo i controlli dello stesso commit", () => {
   expect(beta).toMatch(/^    environment: production$/m);
   // Every step after the gate depends on it.
   const after = beta
-    .slice(beta.indexOf("id: gate"))
+    .slice(beta.indexOf("id: gate"), beta.indexOf("\n  superseded:"))
     .split(/^      - /m)
     .slice(1);
   expect(after).toHaveLength(7);
   for (const step of after)
     expect(step).toContain("if: steps.gate.outputs.ready");
+});
+
+test("un rilascio che lascia il posto non risulta riuscito", () => {
+  const beta = readFileSync(".github/workflows/beta.yml", "utf8");
+  const [publish, superseded] = beta.split("\n  superseded:\n");
+  expect(superseded).toContain(
+    "if: needs.publish.outputs.superseded == 'true'",
+  );
+  expect(superseded).toContain("$GITHUB_RUN_ID/cancel");
+  // Only the job without project code can cancel runs.
+  expect(publish).not.toContain("actions: write");
+  expect(superseded).not.toMatch(/uses:|secrets\./);
+});
+
+test("l’immagine dei browser ha la versione di Playwright del progetto", () => {
+  const check = readFileSync(".github/workflows/check.yml", "utf8");
+  const [, version] = readFileSync("pnpm-lock.yaml", "utf8").match(
+    /^  '@playwright\/test@([\d.]+)':$/m,
+  )!;
+  expect(check).toContain(
+    "container: mcr.microsoft.com/playwright:v" + version + "-noble",
+  );
 });
 
 test("la prova dei manuali fa parte dei controlli di main", () => {

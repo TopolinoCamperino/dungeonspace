@@ -2,7 +2,12 @@
 
 Dettagli tecnici della pubblicazione. Per il lavoro quotidiano leggere [Come si lavora](flusso.md). Requisiti in [BETA.md](../BETA.md).
 
-**Ogni merge in main va online da solo**, migrazioni comprese. Beta Pages Free compila mentre girano Verifica e Supabase locale, poi pubblica solo se entrambe riescono sullo stesso commit. Se main avanza nel frattempo, termina senza pubblicare e lascia il posto al commit più recente. Per ripetere un rilascio usare **Re-run** o l’avvio manuale da Actions su main.
+**Ogni merge in main va online da solo**, migrazioni comprese. Beta Pages Free compila, poi `scripts/release-gate.mjs` decide se attendere Verifica e Supabase locale, che ripartono su main.
+
+- **Pubblica subito** se il codice unito è identico a quello della PR, la PR conteneva l’ultimo main e tutti i suoi controlli sono verdi. La ripetizione finisce a sito già aggiornato: se fallisce, Verifica o Supabase locale risultano rosse su main e serve una correzione.
+- **Attende la ripetizione** in ogni altro caso o dubbio, e quando `supabase/` è diversa dalla versione online. Se un controllo fallisce il sito resta alla versione precedente.
+
+Il registro del passaggio indica il motivo dell’attesa. Se main avanza prima della pubblicazione, il rilascio lascia il posto al commit più recente e risulta **annullato**, non riuscito. Per ripetere un rilascio usare **Re-run** o l’avvio manuale da Actions su main.
 
 Il runner legge Auth e si ferma se mancano la registrazione libera, il provider email, la conferma automatica, il sito https://dungeonspace.pages.dev o la destinazione /access su quel dominio. Conserva la posta predefinita. Il progetto deve disporre di una chiave pubblicabile. I segreti GitHub richiesti sono SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_ID, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID. La build riceve solo URL e chiave pubblicabile di Supabase.
 
