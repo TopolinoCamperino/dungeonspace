@@ -37,6 +37,8 @@ I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una case
 
 **Attacco ad area.** Dalla pedina scegli **Attacca…** e poi **Attacco ad area**: scegli il soffio, il trucchetto o l’incantesimo, disegna l’area e premi **Attacca chi è dentro**. Forma e misura arrivano dalla scheda quando sono scritte. Puoi togliere un bersaglio, cambiare danni, salvezza e CD, oppure partire direttamente dallo strumento **Area**.
 
+**Misurare a più punti.** Con **Misura** ogni clic aggiunge un punto e la linea continua da lì: sulla mappa leggi la lunghezza di ogni tratto e il totale. Clicca di nuovo l’ultimo punto, o premi **Termina la linea**, per chiuderla: il clic dopo ne inizia un’altra. **Togli l’ultimo punto**, o `Backspace`, torna indietro di uno, `Esc` cancella tutta la linea.
+
 **Misure e aree.** Gli altri le vedono mentre le disegni, con il tuo nome. Nella barra sotto la mappa puoi tenerle per te, fissarle sulla scena o togliere quelle fissate. Ognuno toglie le proprie, il master tutte.
 
 **Layer.** Il master lavora su quattro livelli, scelti dal pulsante **Layer** a sinistra o con `L`.

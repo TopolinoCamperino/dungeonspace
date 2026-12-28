@@ -494,12 +494,48 @@ export function covers(
   return false;
 }
 
+/** Steps between two squares: a diagonal counts as one. */
+export const distance = (a: Cell, b: Cell) =>
+  Math.round(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)));
+/** The straight parts of a measure, one after the other. */
+export function legs({
+  from,
+  via = [],
+  to,
+}: Pick<Sketch, "from" | "via" | "to">) {
+  const points = to ? [from, ...via, to] : [from];
+  return points.slice(1).map((point, i) => [points[i], point] as const);
+}
+/** How long a measure is, all its parts together, in squares. */
+export const extent = (sketch: Pick<Sketch, "from" | "via" | "to">) =>
+  legs(sketch).reduce((sum, [a, b]) => sum + distance(a, b), 0);
+
+/** The points a measure passes through: where it turns, at most this many. */
+const turns = 30;
+/** The last point is there twice: the measure is over. */
+export const isOver = (points: Cell[]) => {
+  const [a, b] = points.slice(-2);
+  return points.length > 2 && a.x === b.x && a.y === b.y;
+};
+/** A press goes on with the line. On its last point it ends it, then another begins. */
+export function lengthen(points: Cell[], cell: Cell): Cell[] {
+  const last = points.at(-1);
+  if (!last || isOver(points)) return [cell];
+  if (last.x === cell.x && last.y === cell.y)
+    return points.length > 1 ? [...points, last] : points;
+  return points.length > turns ? [...points, last] : [...points, cell];
+}
+
 /** True near the outline of a drawing or the point it starts from, in squares. */
 export function onOutline(
-  { shape, length, from, to }: Sketch,
+  { shape, length, from, via, to }: Sketch,
   at: Cell,
   near = 0.3,
-) {
+): boolean {
+  if (via?.length)
+    return legs({ from, via, to }).some(([from, to]) =>
+      onOutline({ shape, length, from, to }, at, near),
+    );
   const x = at.x - from.x,
     y = at.y - from.y;
   if (Math.hypot(x, y) <= near) return true;
@@ -554,10 +590,6 @@ export const feet = (squares: number) =>
   " · " +
   squares * 5 +
   " ft";
-/** Steps between two squares: a diagonal counts as one. */
-export const distance = (a: Cell, b: Cell) =>
-  Math.round(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)));
-
 /** What someone has drawn on the map: an area, or a distance. */
 export function Drawn({
   sketch,
@@ -571,11 +603,16 @@ export function Drawn({
   fixed?: boolean;
 }) {
   const { shape, from, to } = sketch;
-  const long = shape === "Misura" && to ? distance(from, to) : 0;
+  const parts = shape === "Misura" ? legs(sketch) : [];
+  const long = extent({ ...sketch, to: parts.length ? to : undefined });
+  const bent = parts.length > 1;
   const words = [who, long > 0 && feet(long)].filter(Boolean);
   const at =
     shape === "Misura" && to
-      ? { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+      ? // The total of a line that turns goes where the line has arrived.
+        bent
+        ? to
+        : { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
       : from;
   return (
     <g
@@ -584,13 +621,39 @@ export function Drawn({
     >
       {shape === "Misura" ? (
         <g className="ruler" transform={`scale(${step})`}>
-          {to && <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} />}
-          <circle cx={from.x} cy={from.y} r=".14" />
-          {to && <circle cx={to.x} cy={to.y} r=".14" />}
+          {parts.map(([a, b], i) => (
+            <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+          ))}
+          {[from, ...parts.map(([, b]) => b)].map((point, i) => (
+            <circle
+              key={i}
+              cx={point.x}
+              cy={point.y}
+              r={i && i < parts.length ? ".1" : ".14"}
+            />
+          ))}
         </g>
       ) : (
         <Template area={{ ...sketch, shape }} step={step} />
       )}
+      {bent &&
+        parts.map(([a, b], i) => {
+          const part = distance(a, b);
+          // On a single square there is no room beside the total.
+          return (
+            part > 1 && (
+              <text
+                key={i}
+                className="leg"
+                transform={`scale(${step}) translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2 + 0.12})`}
+                textAnchor="middle"
+                fontSize=".36"
+              >
+                {part * 5} ft
+              </text>
+            )
+          );
+        })}
       {words.length > 0 && (
         <text
           transform={`scale(${step}) translate(${at.x} ${at.y - 0.35})`}
