@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { has } from "../../packages/domain/tiles";
+import { box, inks, type Sign } from "../../packages/domain/plan-edit";
 import { useTilesPath } from "./board-fog";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { BarActions, lines, type Item, type Popup } from "./board-menu";
 import { extent } from "./board-map";
+import { tip } from "./editor-paint";
 import type { Layer, Mark, Prop, Snapshot, Table, Token } from "./board-table";
 
 /** From the bottom to the top, with who sees them. */
@@ -112,8 +114,9 @@ function Thing({
   opacity: number;
 }) {
   const picture = usePicture(table, prop);
-  const { x, y, w, h, body, image } = prop;
+  const { x, y, w, h, body, image, drawing } = prop;
   const tall = tallOf(prop);
+  const ink = drawing && inks[drawing.c];
   return (
     <g
       data-prop={prop.id}
@@ -133,6 +136,8 @@ function Thing({
             aria-label={body}
           />
         )
+      ) : drawing?.pts ? (
+        <Drawn {...{ drawing, w, h, body }} />
       ) : (
         <>
           <rect className="plate" width={w} height={h} rx={0.2 * tall} />
@@ -143,6 +148,7 @@ function Thing({
               y={(i * 1.15 + 1.05) * tall}
               textAnchor="middle"
               fontSize={tall}
+              style={ink ? { fill: ink } : undefined}
             >
               {row}
             </text>
@@ -151,6 +157,36 @@ function Thing({
       )}
       {selected && <rect className="frame" width={w} height={h} />}
     </g>
+  );
+}
+
+/** A sign made in the editor of the map. */
+function Drawn({
+  drawing: { t, c, pts },
+  w,
+  h,
+  body,
+}: Pick<Prop, "w" | "h" | "body"> & { drawing: Sign["drawing"] }) {
+  const points = pts!.map(([u, v]) => ({ x: u * w, y: v * h }));
+  if (points.length < 2) return null;
+  const [a, b] = points;
+  const path = (list: { x: number; y: number }[]) =>
+    "M" + list.map(({ x, y }) => x + " " + y).join("L");
+  return (
+    <path
+      role="img"
+      aria-label={body}
+      d={
+        t === "area"
+          ? path(box({ a, b })) + "Z"
+          : path(points) + (t === "arrow" ? path(tip(a, b, 0.4)) : "")
+      }
+      fill={t === "area" ? inks[c] + "44" : "none"}
+      stroke={inks[c]}
+      strokeWidth={0.1}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   );
 }
 
@@ -391,21 +427,22 @@ export function propItems(
       busy,
       (name) => void edit({ layer: name }).then(({ ok }) => ok && follow(name)),
     ),
-    !image && {
-      label: "Modifica testo",
-      icon: "write",
-      part: "shape",
-      panel: (close) => (
-        <PropForm
-          table={table}
-          kind="text"
-          prop={prop}
-          layer={prop.layer}
-          at={prop}
-          done={close}
-        />
-      ),
-    },
+    !image &&
+      !prop.drawing?.pts && {
+        label: "Modifica testo",
+        icon: "write",
+        part: "shape",
+        panel: (close) => (
+          <PropForm
+            table={table}
+            kind="text"
+            prop={prop}
+            layer={prop.layer}
+            at={prop}
+            done={close}
+          />
+        ),
+      },
     {
       label: "Più piccolo",
       icon: "minus",

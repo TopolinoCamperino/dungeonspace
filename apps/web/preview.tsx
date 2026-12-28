@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import type { Plan } from "./editor";
+import type { Plan } from "../../packages/domain/plan-edit";
 export function Preview({ src, plan }: { src: string; plan: Plan }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed, fail] = useState(false);
@@ -51,21 +51,28 @@ export function Preview({ src, plan }: { src: string; plan: Plan }) {
         sun.position.set(-5, 9, 4);
         scene.add(sun);
         for (const e of plan.edges) {
-          const dx = (e.b.x - e.a.x) / plan.step,
-            dz = (e.b.y - e.a.y) / plan.step;
+          // A light stands where it burns: its other end only says how far.
+          const light = e.kind === "light";
+          const b = light ? { x: e.a.x + plan.step * 0.3, y: e.a.y } : e.b;
+          const dx = (b.x - e.a.x) / plan.step,
+            dz = (b.y - e.a.y) / plan.step;
           const door = e.kind === "door";
           const height = door ? Math.min(e.height, 0.16) : e.height;
           const o = mesh(
-            new THREE.BoxGeometry(Math.hypot(dx, dz), height, e.width),
+            new THREE.BoxGeometry(
+              Math.hypot(dx, dz),
+              light ? 0.8 : height,
+              light ? 0.3 : e.width,
+            ),
             new THREE.MeshStandardMaterial({
-              color: door ? 0xc38d49 : e.kind === "light" ? 0xffed84 : 0x778490,
+              color: door ? 0xc38d49 : light ? 0xffed84 : 0x778490,
               roughness: 0.8,
             }),
           );
           o.position.set(
-            (e.a.x + e.b.x) / (2 * plan.step) - w / 2,
-            height / 2,
-            (e.a.y + e.b.y) / (2 * plan.step) - h / 2,
+            (e.a.x + b.x) / (2 * plan.step) - w / 2,
+            (light ? 0.8 : height) / 2,
+            (e.a.y + b.y) / (2 * plan.step) - h / 2,
           );
           o.rotation.y = -Math.atan2(dz, dx);
         }

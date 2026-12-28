@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { importJob, cacheKey } from "../../packages/domain/uvtt";
-import type { Plan } from "./editor";
+import type { Plan } from "../../packages/domain/plan-edit";
 export function ImportPlan({
   step,
   apply,

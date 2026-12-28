@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { uploaded, type MapRow } from "../../packages/domain/library-map";
-import { Editor } from "./editor";
 import { Alignment } from "./landmarks";
 import { LibraryMaps } from "./library-maps";
 import { inline } from "./library-picture";
-import { Picture, Prepare, Thumb } from "./map-table";
+import { Editor, Picture, Prepare, Thumb } from "./map-table";
 import { clearDiscarded, MapProblem, uploadMap } from "./map-upload";
 import { Relic } from "./relics";
 
@@ -298,15 +297,19 @@ function OwnMaps({
               <Prepare
                 {...{ row, cid, db, onScene }}
                 fresh={shown.fresh}
+                onClose={() => view(undefined)}
                 onAligned={() => reload((n) => n + 1)}
               />
             )}
             {past && src && (
-              <Editor
-                {...{ cid, db, src, onScene }}
-                mid={past.id}
-                title={past.title}
-              />
+              <Suspense fallback={<p role="status">Apro l’editor…</p>}>
+                <Editor
+                  {...{ cid, db, src, onScene }}
+                  mid={past.id}
+                  title={past.title}
+                  onClose={() => view(undefined)}
+                />
+              </Suspense>
             )}
           </section>
         )}

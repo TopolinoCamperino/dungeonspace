@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Prepared } from "../../packages/domain/library-map";
 import { IconButton, type IconName } from "./board-icons";
 import { Walls } from "./board-map";
-import type { Plan } from "./editor";
+import type { Plan } from "../../packages/domain/plan-edit";
 import { inline, picture } from "./library-picture";
 import { Thumb, useImage } from "./map-table";
 import { Relic } from "./relics";

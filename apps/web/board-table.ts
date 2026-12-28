@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Prepared } from "../../packages/domain/library-map";
 import type { FogGrid } from "../../packages/domain/tiles";
-import type { Plan } from "./editor";
+import type { Plan, Sign } from "../../packages/domain/plan-edit";
 import type { Area, Cell } from "./board-map";
 import { inline, picture } from "./library-picture";
 
@@ -82,6 +82,8 @@ export type Prop = {
   /** The text, or the name of the picture. */
   body: string;
   image: boolean;
+  /** Prepared in the editor of the map. The points are parts of its box. */
+  drawing?: Sign["drawing"];
 };
 /** An action of the table that a master may take back, with its pieces. */
 export type Step = { id: string; what: string; pieces: string[] };

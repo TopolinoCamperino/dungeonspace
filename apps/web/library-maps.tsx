@@ -190,6 +190,7 @@ export function LibraryMaps({
                 {...{ cid, db, onScene }}
                 row={ready(shown.map)!}
                 fresh={shown.fresh}
+                onClose={() => view(undefined)}
                 onAligned={() =>
                   void reread().catch(() =>
                     warn("Riapri la mappa per vedere la nuova griglia."),

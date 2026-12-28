@@ -176,46 +176,49 @@ export async function verifyScope({
   await form.locator('input[required][type="checkbox"]').check();
   await form.getByRole("button", { name: "Carica la mappa" }).click();
   await master.setViewportSize({ width: 1440, height: 1160 });
-  const svg = master.getByLabel("Griglia di modifica della mappa");
-  await expect(svg).toBeVisible();
-  await expect(master.getByText("Salva bozza")).toBeEnabled();
-  const box = await svg.boundingBox();
-  const click = async (x, y) =>
-    svg.click({ position: { x: box.width * x, y: box.height * y } });
-  await master.getByLabel(/Strumento/).selectOption("measure");
-  await click(0.1, 0.1);
-  await click(0.6, 0.1);
-  await expect(master.getByText(/32.00 px per casella/)).toBeVisible();
-  await master.getByLabel(/Strumento/).selectOption("wall");
-  await click(0.2, 0.2);
-  await click(0.7, 0.2);
-  await master.getByText("Dividi a metà").click();
-  await expect(svg.locator("line")).toHaveCount(2);
-  await master.getByText("Unisci muro contiguo").click();
-  await expect(svg.locator("line")).toHaveCount(1);
-  await master.getByText("Annulla tratto").click();
-  await expect(svg.locator("line")).toHaveCount(2);
-  await master.getByText("Ripeti", { exact: true }).click();
-  await expect(svg.locator("line")).toHaveCount(1);
-  const wall = svg.locator("line");
-  await master.getByText("Sposta segmento").click();
-  await click(0.9, 0.3);
-  await expect(master.getByText(/Mantieni entrambi/)).toBeVisible();
-  await click(0.3, 0.3);
-  await expect(wall).toHaveAttribute("x1", "192");
-  await expect(wall).toHaveAttribute("x2", "512");
-  await master.getByText("Sposta fine").click();
-  await click(0.6, 0.3);
-  await expect(wall).toHaveAttribute("x2", "384");
-  await master.getByText("Annulla tratto").click();
-  await expect(wall).toHaveAttribute("x2", "512");
-  await master.getByText("Annulla tratto").click();
-  await expect(wall).toHaveAttribute("x1", "128");
-  await master.getByLabel(/Strumento/).selectOption("door");
-  await click(0.2, 0.27);
-  await click(0.2, 0.4);
-  await master.getByText("Salva bozza").click();
-  await expect(master.getByText(/Bozza salvata/)).toBeVisible();
+  const editor = master.getByRole("dialog", { name: "Editor di Piano" });
+  const canvas = editor.getByLabel("Mappa di Piano");
+  await expect(canvas).toBeVisible();
+  await expect(editor.locator("[data-magnet]")).toBeAttached();
+  const button = (name) => editor.getByRole("button", { name, exact: true });
+  // Points in squares: the whole map stays inside the canvas.
+  const at = async (x, y) => {
+    const box = await canvas.boundingBox();
+    const side = Math.min(box.width / 20, box.height / 15) * 0.97;
+    return [
+      box.x + box.width / 2 + (x - 10) * side,
+      box.y + box.height / 2 + (y - 7.5) * side,
+    ];
+  };
+  const walls = (count) =>
+    expect(editor.locator("[data-walls]")).toHaveAttribute(
+      "data-walls",
+      String(count),
+    );
+  await button("Griglia").click();
+  await expect(editor.getByLabel("Caselle in larghezza")).toHaveValue("20");
+  await button("Griglia").click();
+  await button("Muro a punti").click();
+  await master.mouse.click(...(await at(4, 3)));
+  await master.mouse.click(...(await at(14, 3)));
+  await master.keyboard.press("Enter");
+  await walls(1);
+  await button("Annulla").click();
+  await walls(0);
+  await button("Ripeti").click();
+  await walls(1);
+  // A second wall, that becomes a door from the menu of the right button.
+  await master.mouse.click(...(await at(4, 4)));
+  await master.mouse.click(...(await at(4, 6)));
+  await master.keyboard.press("Enter");
+  await walls(2);
+  await master.mouse.click(...(await at(4, 5)), { button: "right" });
+  await master
+    .getByRole("menuitemcheckbox", { name: "Porta", exact: true })
+    .click();
+  await master.keyboard.press("Escape");
+  await button("Salva ora").click();
+  await expect(editor.getByText(/Bozza salvata/)).toBeVisible();
   assert.deepEqual([...files.keys()].map((name) => name.split("/").pop()).sort(), ["dm", "player", "thumb"]);
   const [stored] = await rpc("library_maps", {});
   for (const who of [player, second])
@@ -223,9 +226,11 @@ export async function verifyScope({
       await rpc("campaign_map_access", { mid: stored.id, part: "dm" }, who),
       false,
     );
-  await master.getByLabel("Mostrala subito al tavolo").check();
-  await master.getByRole("button", { name: "Prepara la scena" }).click();
-  await expect(master.getByText("Scena al tavolo.")).toBeVisible();
+  await button("Porta al tavolo").click();
+  await editor.getByLabel("Mostrala subito al tavolo").check();
+  await button("Prepara la scena").click();
+  await expect(editor.getByText("Scena al tavolo.")).toBeVisible();
+  await button("Chiudi l’editor").click();
   const [{ generation }] = await rpc("scene_version", {});
   const model = (await rpc("sheets", {}, player)).find(
     (s) => s.data.fields.Nome === "Esploratrice",
