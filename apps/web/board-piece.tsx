@@ -644,6 +644,19 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
         />
       ),
     },
+    token.control &&
+      !!pos &&
+      token.torch !== undefined &&
+      (!!board?.fog?.dark || token.torch) && {
+        label: token.torch ? "Spegni la torcia" : "Accendi la torcia",
+        icon: "torch",
+        menu: true,
+        part: "sight",
+        checked: token.torch,
+        disabled: busy,
+        run: () =>
+          void call("set_torch", { piece: token.id, lit: !token.torch }),
+      },
     legible && {
       label: "Apri la scheda",
       icon: "sheet",

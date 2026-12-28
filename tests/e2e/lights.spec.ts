@@ -204,3 +204,69 @@ test("in una scena buia contano le luci, le porte e la scurovisione", async ({
     await master.screenshot({ path: process.env.DS_SHOTS + "/scene.png" });
   expect(errors).toEqual([]);
 });
+
+test("nel buio la torcia si muove con la pedina", async ({ browser }) => {
+  test.setTimeout(90000);
+  const table = await openDatabase();
+  await prepare(table);
+  const { cid, rpc } = table;
+  const { dm, ivo } = people;
+  type Board = {
+    generation: number;
+    fog: { scene: string };
+    tokens: { position: { x: number } }[];
+  };
+  const read = async () => (await rpc(ivo, "read_board", { cid })) as Board;
+  const board = (await rpc(dm, "read_board", { cid })) as Board;
+  await rpc(dm, "set_dark", { cid, sid: board.fog.scene, dark: true });
+  const borin = await rpc(dm, "place_piece", {
+    cid,
+    scene_name: "Tavolo",
+    model: "44000000-0000-0000-0000-000000000002",
+    clone: false,
+  });
+  await rpc(dm, "board_place", {
+    cid,
+    scene: board.generation,
+    pieces: [borin],
+    cx: 1,
+    cy: 7,
+  });
+  async function open(uid: string) {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: "reduce",
+    });
+    await table.sit(context, uid);
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.goto("/access");
+    await expect(page.locator(".pawn-piece")).toHaveCount(1);
+    return page;
+  }
+  // The page of the master cuts the map for the players.
+  const [, man] = await Promise.all([dm, ivo].map(open));
+  const press = async (x: number, y: number) => {
+    const box = (await man.getByLabel("Mappa tattica").boundingBox())!;
+    await man.mouse.click(
+      box.x + ((x + 0.5) * box.width) / 20,
+      box.y + ((y + 0.5) * box.height) / 15,
+    );
+  };
+  await expect.poll(() => tone(man, 3, 7)).toBeLessThan(night);
+  await press(1, 7);
+  await button(man, "Accendi la torcia").click();
+  await expect(man.locator(".pawn-torch")).toHaveCount(1);
+  await expect.poll(() => tone(man, 3, 7)).toBeGreaterThan(80);
+  await expect.poll(() => tone(man, 7, 7)).toBeGreaterThan(night);
+  expect(await tone(man, 7, 7)).toBeLessThan(70);
+  // Alone, without the master, towards what the torch shows.
+  await press(6, 7);
+  await expect.poll(async () => (await read()).tokens[0].position.x).toBe(6);
+  await expect.poll(() => tone(man, 8, 7)).toBeGreaterThan(80);
+  if (process.env.DS_SHOTS)
+    await man.screenshot({ path: process.env.DS_SHOTS + "/torch.png" });
+  await button(man, "Spegni la torcia").click();
+  await expect.poll(() => tone(man, 8, 7)).toBeLessThan(night);
+  await table.close();
+});

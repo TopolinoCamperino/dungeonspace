@@ -18,6 +18,8 @@ export type Token = {
   mine?: boolean;
   party?: boolean;
   size?: number;
+  /** Carries a light that counts in dark scenes. */
+  torch?: boolean;
   conditions?: Condition[];
   art?: string | null;
   state?: "fine" | "bloodied" | "down" | null;
