@@ -25,9 +25,10 @@ import {
   type Plane,
   type Spot,
 } from "./raster.ts";
+import { straightWalls } from "./straight.ts";
 
 /** Changes with the results, so that saved proposals tell who made them. */
-export const engine = 1;
+export const engine = 2;
 /** Side at which a square is examined. Every measure below comes from it. */
 const square = 104,
   largest = 16_000_000;
@@ -468,13 +469,24 @@ function coloured(planes: Plane[], points: Spot[], u: number) {
   );
   const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
   const smooth = planes.map((p) => median3(p));
-  const lab = (i: number) => {
-    const [r, g, b] = smooth.map((p) => linear[p.at[i]]);
+  const [red, green, blue] = smooth.map((p) => p.at);
+  const colour = [0, 0, 0];
+  // Runs on every pixel: it always fills the same three numbers.
+  const measure = (i: number) => {
+    const r = linear[red[i]],
+      g = linear[green[i]],
+      b = linear[blue[i]];
     const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505),
       y = f(0.2126 * r + 0.7152 * g + 0.0722 * b),
       z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
     // Lightness counts less: a wall has its lights and shadows.
-    return [1.53 * (116 * y - 16), 650 * (x - y), 260 * (y - z)];
+    colour[0] = 1.53 * (116 * y - 16);
+    colour[1] = 650 * (x - y);
+    colour[2] = 260 * (y - z);
+  };
+  const lab = (i: number) => {
+    measure(i);
+    return [...colour];
   };
   const mask = plane(w, h);
   let thick = 0;
@@ -495,7 +507,14 @@ function coloured(planes: Plane[], points: Spot[], u: number) {
         50,
       ),
     );
-    const far = (i: number) => Math.hypot(...lab(i).map((v, c) => v - mine[c]));
+    const far = (i: number) => {
+      measure(i);
+      return Math.sqrt(
+        (colour[0] - mine[0]) ** 2 +
+          (colour[1] - mine[1]) ** 2 +
+          (colour[2] - mine[2]) ** 2,
+      );
+    };
     const alike = box(Math.round(60 * u))
       .map(far)
       .filter((v) => v < 14);
@@ -512,6 +531,39 @@ function coloured(planes: Plane[], points: Spot[], u: number) {
   return { mask, thick };
 }
 const median3 = (p: Plane) => median(p, 3);
+
+/** Whether straight walls tell this map better than its ink. */
+function painted(straight: [Spot, Spot][], ink: [Spot, Spot][], S: number) {
+  if (!straight.length) return false;
+  const ends = straight.flat(),
+    xs = ends.map((p) => p.x),
+    ys = ends.map((p) => p.y);
+  const [left, right, top, bottom] = [
+    Math.min(...xs) - S,
+    Math.max(...xs) + S,
+    Math.min(...ys) - S,
+    Math.max(...ys) + S,
+  ];
+  const along = (lines: [Spot, Spot][]) =>
+    lines.flatMap(([a, b]) => {
+      const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (S / 4));
+      return Array.from({ length: n }, (_, i) => ({
+        x: a.x + ((b.x - a.x) * (i + 0.5)) / n,
+        y: a.y + ((b.y - a.y) * (i + 0.5)) / n,
+      }));
+    });
+  const drawn = along(ink),
+    walls = along(straight);
+  const within = drawn.filter(
+    (p) => p.x > left && p.x < right && p.y > top && p.y < bottom,
+  ).length;
+  if (within < 0.9 * drawn.length) return false;
+  if (drawn.length < 0.2 * walls.length) return true;
+  const shared = walls.filter((p) =>
+    drawn.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.4 * S),
+  ).length;
+  return shared > 0.25 * walls.length;
+}
 
 /**
  * Proposes walls and doors for a map whose first square starts at the corner.
@@ -797,6 +849,20 @@ export function findWalls(
     });
     if (walls.length + kept.length <= limit) break;
   }
+  // A painted building has furniture as dark as its walls: there the ink is
+  // all inside the straight walls, and follows only some of them. White doors
+  // belong to the maps of the manuals, whose walls are ink.
+  let doorways = kept.map(({ x, y, dx, dy, long }): [Spot, Spot] => [
+    { x: x - dx * long, y: y - dy * long },
+    { x: x + dx * long, y: y + dy * long },
+  ]);
+  if (!doors.length) {
+    const straight = straightWalls(planes, S);
+    if (painted(straight.walls, walls, S)) {
+      walls = straight.walls;
+      doorways = straight.doors;
+    }
+  }
   const out = ({ x, y }: Spot) => ({
     x: Math.max(0, Math.min(picture.width, Math.round((x / scale) * 10) / 10)),
     y: Math.max(0, Math.min(picture.height, Math.round((y / scale) * 10) / 10)),
@@ -805,9 +871,6 @@ export function findWalls(
     walls: walls
       .map(([a, b]): [Spot, Spot] => [out(a), out(b)])
       .filter(([a, b]) => a.x !== b.x || a.y !== b.y),
-    doors: kept.map(({ x, y, dx, dy, long }): [Spot, Spot] => [
-      out({ x: x - dx * long, y: y - dy * long }),
-      out({ x: x + dx * long, y: y + dy * long }),
-    ]),
+    doors: doorways.map(([a, b]): [Spot, Spot] => [out(a), out(b)]),
   };
 }
