@@ -138,9 +138,13 @@ test("il master divide il tavolo in layer e i giocatori vedono solo i loro", asy
             pointerType: "mouse",
           }),
         );
+      // Not every browser captures a pointer that is not a real one.
+      const capture = Element.prototype.setPointerCapture;
+      Element.prototype.setPointerCapture = () => {};
       send("pointerdown", startX, startY, 1);
       send("pointermove", endX, endY, 1);
       send("pointerup", endX, endY, 0);
+      Element.prototype.setPointerCapture = capture;
     },
     [
       now.x + now.width / 2,
