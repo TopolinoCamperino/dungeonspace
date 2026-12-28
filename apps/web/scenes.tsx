@@ -35,6 +35,8 @@ type Stage = Plan & {
   height: number;
   positions: Record<string, Place>;
   opened: number[];
+  /** Missing on a database older than this page. */
+  dark?: boolean;
 };
 type Piece = { id: string; label: string; size: number; party: boolean };
 
@@ -153,6 +155,20 @@ function Arrange({
       wait(false);
     }
   }
+  async function dim(dark: boolean) {
+    if (busy) return;
+    wait(true);
+    warn("");
+    try {
+      const { error } = await db.rpc("set_dark", { cid, sid: scene.id, dark });
+      if (error) warn("Luce non cambiata. Riapri la scena e riprova.");
+      else set((now) => now && { ...now, dark });
+    } catch {
+      warn("Luce non cambiata. Controlla la connessione.");
+    } finally {
+      wait(false);
+    }
+  }
   const columns = Math.floor(width / step + 1e-9),
     rows = Math.floor(height / step + 1e-9);
   function put(x: number, y: number) {
@@ -245,6 +261,21 @@ function Arrange({
             words="Togli dalla mappa"
             disabled={busy}
             onClick={() => void save(without(token.id), opened)}
+          />
+        </p>
+      )}
+      {stage.library && stage.dark !== undefined && (
+        <p className="scene-piece">
+          {stage.dark
+            ? "Scena buia: i giocatori vedono solo ciò che è illuminato o entro la loro scurovisione."
+            : "Scena illuminata: le luci della mappa non contano."}
+          <Act
+            icons={icons}
+            icon="moon"
+            words="Scena buia"
+            aria-pressed={stage.dark}
+            disabled={busy}
+            onClick={() => void dim(!stage.dark)}
           />
         </p>
       )}

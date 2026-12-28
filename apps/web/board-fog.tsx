@@ -229,20 +229,38 @@ export function Shroud({
   );
 }
 
+/** Half light in a dark scene: seen, but badly. */
+export function Dusk({ board }: { board: Snapshot }) {
+  const { fog, step, width, height } = board;
+  const d = useMemo(
+    () => (fog?.dim ? outline(board, fog, (i) => !!has(fog.dim!, i)) : ""),
+    [fog?.dim, fog?.key, step, width, height],
+  );
+  return d ? <path className="dusk" d={d} /> : null;
+}
+
+function outline(
+  { step, width, height }: Snapshot,
+  fog: Fog,
+  among: (tile: number) => boolean,
+) {
+  let d = "";
+  for (let i = 0; i < fog.cols * fog.rows; i++) {
+    if (!among(i)) continue;
+    const { x, y, w, h } = place(fog, i, step, width, height);
+    d += `M${x} ${y}h${w}v${h}h${-w}Z`;
+  }
+  return d;
+}
+
 /** The outline of the discovered tiles, or of the others. */
 export function useTilesPath(board: Snapshot, who: string, lit: boolean) {
   const { fog, step, width, height } = board;
   const mask = fog && (fog.each?.[who] ?? fog.seen ?? "");
-  return useMemo(() => {
-    if (!fog) return "";
-    let d = "";
-    for (let i = 0; i < fog.cols * fog.rows; i++) {
-      if (!!has(mask!, i) !== lit) continue;
-      const { x, y, w, h } = place(fog, i, step, width, height);
-      d += `M${x} ${y}h${w}v${h}h${-w}Z`;
-    }
-    return d;
-  }, [mask, fog?.key, step, width, height, lit]);
+  return useMemo(
+    () => (fog ? outline(board, fog, (i) => !!has(mask!, i) === lit) : ""),
+    [mask, fog?.key, step, width, height, lit],
+  );
 }
 
 export type Brush = { who: string; shown: boolean };
@@ -327,6 +345,23 @@ export function FogTools({
           ))}
         </select>
       </label>
+      {/* Missing on a table older than this page. */}
+      {board.fog.dark !== undefined && (
+        <IconButton
+          icon="moon"
+          label="Scena buia"
+          tip={
+            board.fog.dark
+              ? "Scena buia: contano le luci e la scurovisione. Clicca per illuminarla"
+              : "Rendi buia la scena: conteranno le luci e la scurovisione"
+          }
+          aria-pressed={board.fog.dark}
+          disabled={busy}
+          onClick={() =>
+            call("set_dark", { sid: board.fog!.scene, dark: !board.fog!.dark })
+          }
+        />
+      )}
       <IconButton
         icon="sun"
         label="Scopri tutto"
