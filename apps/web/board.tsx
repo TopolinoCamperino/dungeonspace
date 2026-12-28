@@ -1887,7 +1887,7 @@ export function Board({
                 <defs>
                   {board.fog && <Lit board={board} />}
                   <radialGradient id="lantern">
-                    <stop offset=".3" stopColor="#efb850" stopOpacity=".55" />
+                    <stop offset=".3" stopColor="#efb850" stopOpacity=".26" />
                     <stop offset="1" stopColor="#efb850" stopOpacity="0" />
                   </radialGradient>
                   <pattern
@@ -1904,7 +1904,7 @@ export function Board({
                     />
                   </pattern>
                   <clipPath id="coin">
-                    <circle r=".43" />
+                    <circle r=".39" />
                   </clipPath>
                 </defs>
                 {drawnOn("map") && pinned("map")}
@@ -1942,7 +1942,7 @@ export function Board({
                     fill="url(#lantern)"
                     pointerEvents="none"
                     style={{
-                      transform: `translate(${middle(active).x * board.step}px, ${middle(active).y * board.step}px) scale(${board.step * 2.6})`,
+                      transform: `translate(${middle(active).x * board.step}px, ${middle(active).y * board.step}px) scale(${board.step * ((active.size ?? 1) / 2 + 1.1)})`,
                     }}
                   />
                 )}
