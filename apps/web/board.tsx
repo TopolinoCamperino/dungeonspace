@@ -1770,7 +1770,15 @@ export function Board({
                   const thing = board.props?.find(
                     (one) => one.id === pull.prop!.id,
                   );
-                  if (thing && slide) void shift(thing, slide.x, slide.y);
+                  // Where it is released: the last move may not be drawn yet.
+                  const end = cellAt(e)?.exact;
+                  const goal = end
+                    ? {
+                        x: end.x / board.step + pull.prop.dx,
+                        y: end.y / board.step + pull.prop.dy,
+                      }
+                    : slide;
+                  if (thing && goal) void shift(thing, goal.x, goal.y);
                   setSlide(undefined);
                 } else if (pull.piece) {
                   const goal = cellAt(e)?.cell;
