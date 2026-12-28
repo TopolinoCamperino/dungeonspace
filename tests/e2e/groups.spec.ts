@@ -179,8 +179,8 @@ test("più pedine insieme e un attacco ad area con le salvezze", async ({
   await button(master, "Attacco ad area").click();
   await button(master, "Usa Soffio").click();
   await expect(button(master, "Cono")).toHaveAttribute("aria-pressed", "true");
-  await master.mouse.click(...(await at(master, 5, 7)));
-  await master.mouse.click(...(await at(master, 4, 11)));
+  await master.mouse.click(...(await at(master, 4.5, 7.5)));
+  await master.mouse.click(...(await at(master, 3.75, 10.5)));
   await button(master, /^Attacca chi è dentro \(\d\)$/).click();
   await button(master, "Tira contro Lira").click();
   const card = (page: Page) => page.locator(".area-result").first();
@@ -202,8 +202,13 @@ test("più pedine insieme e un attacco ad area con le salvezze", async ({
 
   // A spell of a player on two creatures: the master rolls their saves.
   await button(player, "Area").click();
-  await player.getByLabel("Misura", { exact: false }).last().selectOption("1");
-  await player.mouse.click(...(await at(player, 6, 7)));
+  await button(player, "Dimensioni e regole").click();
+  const radius = player.getByRole("spinbutton", { name: "Raggio (ft)" });
+  await radius.fill("10");
+  await radius.press("Enter");
+  await expect(radius).toHaveValue("10");
+  await player.keyboard.press("Escape");
+  await player.mouse.click(...(await at(player, 5.5, 7.5)));
   await button(player, /^Attacca chi è dentro \(3\)$/).click();
   await player
     .getByRole("group", { name: "Bersagli" })
@@ -227,5 +232,16 @@ test("più pedine insieme e un attacco ad area con le salvezze", async ({
   await expect(card(master)).toContainText("−0 PF");
   expect((await pieces())["Lupo 1"].hp).toBe("36");
   expect((await pieces())["Lupo 3"].hp).toBe("36");
+  // An emanation fixed by a player follows the piece on both clients.
+  await button(player, "Area").click();
+  await button(player, "Emanazione").click();
+  await player.mouse.click(...(await at(player, 4, 9)));
+  await button(player, "Fissa sulla mappa").click();
+  const source = (page: Page) =>
+    page.locator(".drawn.fixed .area .excluded-origin");
+  await expect(source(master)).toHaveAttribute("x", "4");
+  await put(lira, 3, 9);
+  await expect(source(master)).toHaveAttribute("x", "3");
+  await expect(source(player)).toHaveAttribute("x", "3");
   expect(errors).toEqual([]);
 });

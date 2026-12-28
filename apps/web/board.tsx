@@ -10,10 +10,21 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Chat } from "./chat";
 import { FieldJournal } from "./board-notes";
 import type { Blast } from "../../packages/domain/creature";
+import {
+  areaCoverage,
+  areaPoint,
+  areaPolygon,
+  circular,
+  covers,
+  directed as isDirected,
+  reachableOrigin,
+  resolveArea,
+  type AreaShape,
+  type Barrier,
+} from "../../packages/domain/area";
 import { reach, seat, towards } from "../../packages/domain/path";
 import {
   areas,
-  covers,
   Darkness,
   extent,
   doorName,
@@ -46,7 +57,7 @@ import { Apply, DiceBar, FreeRoll, useDice } from "./board-dice";
 import { stepName, Steps } from "./board-steps";
 import { kindOf, packs, Turns } from "./board-turns";
 import { PieceBar, pieceItems, type Hold } from "./board-piece";
-import { AreaResult, BlastPanel, rollSaves } from "./board-area";
+import { AreaResult, AreaSettings, BlastPanel, rollSaves } from "./board-area";
 import { GroupBar, groupItems } from "./board-group";
 import {
   inSight,
@@ -105,11 +116,13 @@ const modes = {
 } as const satisfies Record<string, readonly [IconName, string]>;
 type Mode = keyof typeof modes;
 const shapes = {
-  Raggio: "circle",
+  Sfera: "circle",
+  Cilindro: "circle",
+  Emanazione: "blast",
   Cubo: "cube",
   Cono: "cone",
   Linea: "line",
-} as const satisfies Record<Area["shape"], IconName>;
+} as const satisfies Record<AreaShape, IconName>;
 const sections = {
   Chat: "chat",
   Scheda: "sheet",
@@ -121,11 +134,6 @@ const sections = {
   Sessione: "session",
 } as const satisfies Record<string, IconName>;
 type Section = keyof typeof sections;
-/** The origin of an area snaps to the nearest corner or centre of a cell. */
-const crossing = ({ x, y }: Cell, step: number): Cell => ({
-  x: Math.round((x / step) * 2) / 2,
-  y: Math.round((y / step) * 2) / 2,
-});
 const centre = ({ x, y }: Cell): Cell => ({ x: x + 0.5, y: y + 0.5 });
 
 export function Board({
@@ -156,8 +164,23 @@ export function Board({
   const [grid, showGrid] = useState(true);
   const [mode, tool] = useState<Mode>("Seleziona");
   const [points, measure] = useState<Cell[]>([]);
-  const [shape, form] = useState<Area["shape"]>("Raggio");
+  const [shape, form] = useState<AreaShape>("Sfera");
   const [length, extend] = useState(4);
+  const [areaWidth, widen] = useState(1);
+  const [areaHeight, raiseArea] = useState(4);
+  const [base, setBase] = useState<"top" | "bottom">("bottom");
+  const [offset, setOffset] = useState(50);
+  const [face, setFace] = useState<"side" | "top" | "bottom">("side");
+  const [faceDepth, setFaceDepth] = useState(50);
+  const [includeOrigin, include] = useState(false);
+  const [follows, followOrigin] = useState(true);
+  const [ignoreCover, disregardCover] = useState(false);
+  const [areaSource, setAreaSource] = useState<{
+    id: string;
+    from: Cell;
+    size: number;
+  }>();
+  const [pointer, pointArea] = useState<Cell | null>(null);
   const [free, setFree] = useState(false);
   const tiles = useTiles(table);
   const discovered = useDiscovered(board, cid);
@@ -173,7 +196,11 @@ export function Board({
   /** The first square of the rectangle that chooses pieces. */
   const [net, cast] = useState<Cell | null>(null);
   /** An attack that waits for its place on the map. */
-  const [blast, charge] = useState<{ blast: Blast; tally?: Tally }>();
+  const [blast, charge] = useState<{
+    blast: Blast;
+    tally?: Tally;
+    source?: string;
+  }>();
   /** Measures and areas are shown to everyone while they are drawn. */
   const [shared, share] = useState(true);
   /** Where the master works: what is added goes there, what is pressed is there. */
@@ -225,6 +252,10 @@ export function Board({
   );
   const tab = pane && tabs.includes(pane) ? pane : "";
   const [start, end] = points;
+  function toggleGrid() {
+    showGrid(!grid);
+    if (mode === "Area" && shape !== "Emanazione") measure([]);
+  }
   useEffect(() => {
     const change = () => {
       resize(media.matches);
@@ -235,6 +266,7 @@ export function Board({
   }, [media]);
   useEffect(() => {
     measure([]);
+    setAreaSource(undefined);
     pick("");
     carry([]);
     arm("");
@@ -451,25 +483,139 @@ export function Board({
           ? { goal, steps: way(goal) }
           : null
       : null;
+  const blockers = useMemo(
+    () =>
+      board?.edges.flatMap((edge, i): Barrier[] =>
+        (edge.kind !== "wall" &&
+          edge.kind !== "door" &&
+          edge.kind !== "secret") ||
+        ("physical" in edge && edge.physical === false) ||
+        board.opened.includes(i)
+          ? []
+          : [
+              {
+                a: { x: edge.a.x / board.step, y: edge.a.y / board.step },
+                b: { x: edge.b.x / board.step, y: edge.b.y / board.step },
+              },
+            ],
+      ) ?? [],
+    [board],
+  );
+  const caster = board?.tokens.find(
+    (t) => t.id === blast?.source && t.position,
+  );
+  const placement = (p: Cell) => {
+    const target = areaPoint(p, !grid);
+    return caster && !ignoreCover
+      ? reachableOrigin(middle(caster), target, blockers, !grid)
+      : target;
+  };
+  const makeSource = (t: Token) => ({
+    id: t.id,
+    from: t.position!,
+    size: t.size ?? 1,
+  });
+  const directed = isDirected(shape);
+  const source = shape === "Emanazione" ? areaSource : undefined;
+  const originPoint =
+    shape === "Emanazione"
+      ? source?.from
+      : (start ?? (pointer && placement(pointer)));
   const area: Area | null =
-    mode === "Area" && (start || hover)
+    mode === "Area" && originPoint
       ? {
           shape,
+          from: originPoint,
           length,
-          from: start ?? { x: hover!.x + 0.5, y: hover!.y + 0.5 },
-          to:
-            end ??
-            (start && hover
-              ? { x: hover.x + 0.5, y: hover.y + 0.5 }
-              : undefined),
+          rules: 2024,
+          free: !grid,
+          includeOrigin,
+          ignoreCover,
+          ...(directed && {
+            to: end ?? (start ? (pointer ?? undefined) : undefined),
+          }),
+          ...(shape === "Cubo" || shape === "Linea"
+            ? { offset: offset / 100 }
+            : {}),
+          ...(shape === "Linea" && { width: areaWidth }),
+          ...(shape === "Cubo" && { face, faceDepth: faceDepth / 100 }),
+          ...(shape === "Cilindro" && { height: areaHeight, base }),
+          ...(source && {
+            source: source.id,
+            sourceSize: source.size,
+            follows,
+          }),
         }
       : null;
-  const directed = shape === "Cono" || shape === "Linea";
-  const settled = mode === "Area" && !!start && (!directed || !!end);
+  const placed = area && resolveArea(area, board?.tokens ?? []);
+  const settled =
+    !!placed &&
+    (shape === "Emanazione" ? !!source : !!start && (!directed || !!end));
   const caught =
-    settled && area
-      ? (board?.tokens.filter((t) => t.position && covers(area, t)) ?? [])
+    settled && placed
+      ? (board?.tokens.filter(
+          (t) => onScreen(t) && covers(placed, t, blockers),
+        ) ?? [])
       : [];
+  const affected = useMemo(() => {
+    if (!settled || !placed || placed.free || !board) return undefined;
+    const { from, length, sourceSize = 1, shape } = placed;
+    const points =
+      circular(shape) || shape === "Emanazione"
+        ? [
+            { x: from.x - length, y: from.y - length },
+            {
+              x: from.x + length + (shape === "Emanazione" ? sourceSize : 0),
+              y: from.y + length + (shape === "Emanazione" ? sourceSize : 0),
+            },
+          ]
+        : areaPolygon(placed);
+    const cells: Cell[] = [];
+    const right = Math.min(
+      Math.floor(board.width / board.step),
+      Math.ceil(Math.max(...points.map((p) => p.x))),
+    );
+    const bottom = Math.min(
+      Math.floor(board.height / board.step),
+      Math.ceil(Math.max(...points.map((p) => p.y))),
+    );
+    for (
+      let y = Math.max(0, Math.floor(Math.min(...points.map((p) => p.y))));
+      y < bottom;
+      y++
+    )
+      for (
+        let x = Math.max(0, Math.floor(Math.min(...points.map((p) => p.x))));
+        x < right;
+        x++
+      ) {
+        const cell = { x, y };
+        if (areaCoverage(placed, cell, blockers) >= 0.5 - 1e-9)
+          cells.push(cell);
+      }
+    return cells;
+  }, [
+    settled,
+    board?.width,
+    board?.height,
+    board?.step,
+    blockers,
+    placed?.shape,
+    placed?.from.x,
+    placed?.from.y,
+    placed?.length,
+    placed?.width,
+    placed?.to?.x,
+    placed?.to?.y,
+    placed?.offset,
+    placed?.face,
+    placed?.faceDepth,
+    placed?.free,
+    placed?.sourceSize,
+    placed?.ignoreCover,
+  ]);
+  const sourceToken = source && board?.tokens.find((t) => t.id === source.id);
+  const secretSource = dm && sourceToken && !sourceToken.position?.shared;
   /** The line through these squares. */
   const ruled = (cells: Cell[]): Sketch => {
     const [from, ...rest] = cells.map(centre);
@@ -492,11 +638,11 @@ export function Board({
       ? ruled([...stops, hover])
       : path
         ? path
-        : mode === "Area" && start
-          ? area
+        : mode === "Area" && (start || source) && placed
+          ? placed
           : null;
   // What is drawn on the layer of the masters is shown to nobody.
-  const secret = dm && layer === "master";
+  const secret = dm && (layer === "master" || !!secretSource);
   useSketch(table, shared && !secret ? sketch : null);
   const finished = mode === "Misura" ? !!end : settled;
   const own = (board?.marks ?? []).filter((mark) => dm || mark.by === uid);
@@ -543,12 +689,32 @@ export function Board({
       ? board.marks?.findLast(
           (one) =>
             (one.layer ?? "pieces") === layer &&
-            onOutline(one, {
-              x: exact.x / board.step,
-              y: exact.y / board.step,
-            }),
+            (() => {
+              const view = sketchOnMap(one);
+              return (
+                view &&
+                onOutline(view, {
+                  x: exact.x / board.step,
+                  y: exact.y / board.step,
+                })
+              );
+            })(),
         )
       : undefined;
+  function sketchOnMap<T extends Sketch>(one: T): T | null {
+    if (one.shape === "Misura") return one;
+    const resolved = resolveArea(
+      { ...one, shape: one.shape },
+      board?.tokens.filter(onScreen) ?? [],
+    );
+    return (
+      resolved && {
+        ...one,
+        from: resolved.from,
+        sourceSize: resolved.sourceSize,
+      }
+    );
+  }
   function seize(id: string) {
     select("");
     grab(id);
@@ -568,10 +734,17 @@ export function Board({
     if (!board || glance || mode === "Sposta" || mode === "Nebbia") return;
     if (mode === "Misura") return measure(lengthen(points, cell));
     if (mode === "Area") {
-      return measure([
-        ...(directed && points.length === 1 ? points : []),
-        crossing(exact, board.step),
-      ]);
+      if (shape === "Emanazione") {
+        const origin = pieceAt(cell);
+        if (origin) setAreaSource(makeSource(origin));
+        return;
+      }
+      const p = { x: exact.x / board.step, y: exact.y / board.step };
+      if (directed && points.length === 1) {
+        const next = areaPoint(p, true);
+        if (next.x !== start.x || next.y !== start.y) measure([start, next]);
+      } else measure([placement(p)]);
+      return;
     }
     if (mode === "Indica")
       return void call(
@@ -607,6 +780,14 @@ export function Board({
     tool(next);
     if (next !== "Sposta") look(false);
     charge(undefined);
+    setAreaSource(undefined);
+    disregardCover(false);
+    include(false);
+    followOrigin(true);
+    setOffset(50);
+    setFace("side");
+    setFaceDepth(50);
+    setBase("bottom");
     measure([]);
     carry([]);
     arm("");
@@ -674,7 +855,10 @@ export function Board({
     free,
     setFree,
     place,
-    burst: (blast, targets, tally) => void launch(blast, targets, tally),
+    burst: (blast, targets, tally) => {
+      if (blast.shape) lay(blast, tally);
+      else void launch(blast, targets, tally);
+    },
     join: dm && token?.position ? (piece) => join(piece.id) : undefined,
     strike(piece) {
       take("Seleziona");
@@ -722,16 +906,26 @@ export function Board({
       piece,
       cell: spot?.cell,
       near: spot?.near,
-      spot: spot && board ? crossing(spot.exact, board.step) : undefined,
+      spot:
+        spot && board
+          ? areaPoint(
+              { x: spot.exact.x / board.step, y: spot.exact.y / board.step },
+              !grid,
+            )
+          : undefined,
       door: near ? Number(near) : undefined,
     });
   }
   /** The attack is known, its place on the map is not yet. */
   function lay(blast: Blast, tally?: Tally) {
     take("Area");
-    charge({ blast, tally });
-    if (blast.shape) form(blast.shape);
-    if (blast.length) extend(blast.length);
+    charge({ blast, tally, source: attacker?.id });
+    form(blast.shape ?? "Sfera");
+    extend(blast.length ?? 4);
+    widen(blast.width ?? 1);
+    raiseArea(blast.height ?? 4);
+    if (blast.shape === "Emanazione" && attacker?.position)
+      setAreaSource(makeSource(attacker));
   }
   async function launch(blast: Blast, targets: string[], tally?: Tally) {
     const rid = crypto.randomUUID();
@@ -782,8 +976,10 @@ export function Board({
     else if (corner) setCorner(null);
     else if (net) cast(null);
     else if (striking) arm("");
-    else if (points.length) measure([]);
-    else return false;
+    else if (points.length || areaSource) {
+      measure([]);
+      setAreaSource(undefined);
+    } else return false;
     return true;
   }
   const popped = board?.tokens.find((t) => t.id === popup?.piece);
@@ -930,6 +1126,37 @@ export function Board({
         title: what === "text" ? "Aggiungi testo" : "Aggiungi immagine",
         panel: (close: () => void) => adding(what, inView(), close),
       };
+    if (what === "area-settings")
+      return {
+        title: "Dimensioni e regole dell’area",
+        panel: () => (
+          <AreaSettings
+            {...{
+              shape,
+              length,
+              extend,
+              areaWidth,
+              widen,
+              areaHeight,
+              raiseArea,
+              base,
+              setBase,
+              offset,
+              setOffset,
+              face,
+              setFace,
+              faceDepth,
+              setFaceDepth,
+              includeOrigin,
+              include,
+              follows,
+              follow: followOrigin,
+              ignoreCover,
+              disregardCover,
+            }}
+          />
+        ),
+      };
     if (what === "blast")
       return {
         title: blast ? blast.blast.label : "Attacco ad area",
@@ -1017,7 +1244,7 @@ export function Board({
           label: "Griglia",
           icon: "grid",
           checked: grid,
-          run: () => showGrid(!grid),
+          run: toggleGrid,
         },
         {
           label: "Mappa intera",
@@ -1043,17 +1270,15 @@ export function Board({
       });
     const away = board.tokens.filter((t) => !t.position && dm);
     const group = away.filter((t) => t.party);
-    const drawnHere = own.filter(({ shape, ...rest }) =>
-      !drawnOn(rest.layer)
-        ? false
-        : shape === "Misura"
-          ? onOutline(
-              { ...rest, shape },
-              { x: cell.x + 0.5, y: cell.y + 0.5 },
-              0.5,
-            )
-          : covers({ ...rest, shape }, { position: cell }),
-    );
+    const drawnHere = own.filter((mark) => {
+      if (!drawnOn(mark.layer)) return false;
+      const view = sketchOnMap(mark);
+      if (!view) return false;
+      const { shape, ...rest } = view;
+      return shape === "Misura"
+        ? onOutline(view, centre(cell), 0.5)
+        : covers({ ...rest, shape }, { position: cell });
+    });
     return lines(
       dm &&
         at.door !== undefined &&
@@ -1109,13 +1334,16 @@ export function Board({
       {
         label: "Area da qui",
         icon: "area",
-        items: (Object.keys(shapes) as Area["shape"][]).map((name) => ({
+        items: (Object.keys(shapes) as AreaShape[]).map((name) => ({
           label: name,
           icon: shapes[name],
           run: () => {
             take("Area");
             form(name);
-            if (spot) measure([spot]);
+            if (name === "Emanazione") {
+              const origin = pieceAt(cell);
+              if (origin) setAreaSource(makeSource(origin));
+            } else if (spot) measure([spot]);
           },
         })),
       },
@@ -1138,7 +1366,12 @@ export function Board({
           items: drawnHere.map((one, i): Item => ({
             label:
               markName(one) + (drawnHere.length > 1 ? " · " + (i + 1) : ""),
-            icon: one.shape === "Misura" ? "measure" : shapes[one.shape],
+            icon:
+              one.shape === "Misura"
+                ? "measure"
+                : one.shape === "Raggio"
+                  ? "circle"
+                  : shapes[one.shape],
             hint: layers[one.layer ?? "pieces"][0],
             run: () => {
               take("Seleziona");
@@ -1272,7 +1505,7 @@ export function Board({
         ?.querySelector("[data-layers]")
         ?.getBoundingClientRect();
       if (box) open({ x: box.right, y: box.top, list: "layers" });
-    } else if (key === "G") showGrid(!grid);
+    } else if (key === "G") toggleGrid();
     else if (key === "+") scale(Math.min(6, zoom + 0.5));
     else if (key === "-") scale(Math.max(1, zoom - 0.5));
     else if (key === "0") scale(1);
@@ -1288,10 +1521,6 @@ export function Board({
     };
   }, []);
   const many = { table, dice, pieces: chosen, forget: () => select("") };
-  /** The usual sizes, and the one of the attack in hand. */
-  const sizes = [...new Set([1, 2, 3, 4, 6, 8, 10, 12, 18, 20, length])].sort(
-    (a, b) => a - b,
-  );
   const over = (event: { currentTarget: Element }) => {
     const box = event.currentTarget.getBoundingClientRect();
     return { x: box.left + box.width / 2, y: box.top, above: true };
@@ -1352,10 +1581,18 @@ export function Board({
         disabled={!finished || busy}
         onClick={() =>
           void (
-            dm && board?.props && layer !== "pieces"
-              ? call("pin_on_layer", { sketch: path ?? sketch, layer })
+            dm && board?.props && (layer !== "pieces" || secretSource)
+              ? call("pin_on_layer", {
+                  sketch,
+                  layer: secretSource ? "master" : layer,
+                })
               : call("pin_sketch", { sketch: path ?? sketch })
-          ).then(({ ok }) => ok && measure([]))
+          ).then(({ ok }) => {
+            if (ok) {
+              measure([]);
+              setAreaSource(undefined);
+            }
+          })
         }
       />
       {own.length > 0 && (
@@ -1403,19 +1640,23 @@ export function Board({
   const pinned = (one: Layer) =>
     board?.marks
       ?.filter((mark) => (mark.layer ?? "pieces") === one)
-      .map((mark) => (
-        <g
-          key={mark.id}
-          data-mark={mark.id}
-          className={
-            [one === "master" && "private", mark.id === held && "chosen"]
-              .filter(Boolean)
-              .join(" ") || undefined
-          }
-        >
-          <Drawn sketch={mark} step={board.step} fixed />
-        </g>
-      ));
+      .map(sketchOnMap)
+      .map(
+        (mark) =>
+          mark && (
+            <g
+              key={mark.id}
+              data-mark={mark.id}
+              className={
+                [one === "master" && "private", mark.id === held && "chosen"]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+            >
+              <Drawn sketch={mark} step={board.step} fixed />
+            </g>
+          ),
+      );
   /** A closed secret door is a wall for the group. */
   const disguised = board && {
     ...board,
@@ -1581,7 +1822,7 @@ export function Board({
                   label="Griglia"
                   shortcut="G"
                   aria-pressed={grid}
-                  onClick={() => showGrid(!grid)}
+                  onClick={toggleGrid}
                 />
               </div>
               {dm && <Steps board={board} disabled={still} back={revert} />}
@@ -1732,6 +1973,17 @@ export function Board({
                 const spot = cellAt(e);
                 const next = spot?.near ?? null;
                 if (next?.x !== near?.x || next?.y !== near?.y) aim(next);
+                if (mode === "Area")
+                  pointArea(
+                    spot &&
+                      areaPoint(
+                        {
+                          x: spot.exact.x / board.step,
+                          y: spot.exact.y / board.step,
+                        },
+                        true,
+                      ),
+                  );
                 const pull = drag.current;
                 if (
                   e.pointerType === "touch" &&
@@ -1872,7 +2124,10 @@ export function Board({
                 drag.current = null;
                 hold(null);
               }}
-              onPointerLeave={() => aim(null)}
+              onPointerLeave={() => {
+                aim(null);
+                pointArea(null);
+              }}
               onContextMenu={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -2020,15 +2275,22 @@ export function Board({
                 {drawnOn("pieces") && pinned("pieces")}
                 {live.sketches
                   .filter((one) => one.by !== uid)
-                  .map((one) => (
-                    <Drawn
-                      key={one.by}
-                      sketch={one}
-                      step={board.step}
-                      who={nameOf(people.find((p) => p.id === one.by))}
-                    />
-                  ))}
-                {area && <Template area={area} step={board.step} />}
+                  .map((one) => {
+                    const view = sketchOnMap(one);
+                    return (
+                      view && (
+                        <Drawn
+                          key={one.by}
+                          sketch={view}
+                          step={board.step}
+                          who={nameOf(people.find((p) => p.id === one.by))}
+                        />
+                      )
+                    );
+                  })}
+                {placed && (
+                  <Template area={placed} step={board.step} cells={affected} />
+                )}
                 {guided &&
                   pos &&
                   !(guided.goal.x === pos.x && guided.goal.y === pos.y) &&
@@ -2207,7 +2469,7 @@ export function Board({
               ) : mode === "Area" ? (
                 <>
                   <div className="choices" role="group" aria-label="Forma">
-                    {(Object.keys(shapes) as Area["shape"][]).map((name) => (
+                    {(Object.keys(shapes) as AreaShape[]).map((name) => (
                       <IconButton
                         key={name}
                         icon={shapes[name]}
@@ -2216,23 +2478,22 @@ export function Board({
                         onClick={() => {
                           form(name);
                           measure([]);
+                          setAreaSource(undefined);
+                          if (name === "Emanazione" && caster)
+                            setAreaSource(makeSource(caster));
                         }}
                       />
                     ))}
                   </div>
-                  <label>
-                    Misura
-                    <select
-                      value={length}
-                      onChange={(e) => extend(Number(e.target.value))}
-                    >
-                      {sizes.map((n) => (
-                        <option key={n} value={n}>
-                          {n * 5} ft
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={(event) =>
+                      open({ ...over(event), list: "area-settings" })
+                    }
+                  >
+                    Dimensioni e regole
+                  </button>
                   {blast && (
                     <p>
                       {blast.blast.label} · TS {blast.blast.ability} CD{" "}

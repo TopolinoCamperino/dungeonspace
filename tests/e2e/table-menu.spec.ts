@@ -238,9 +238,8 @@ test("il tasto destro apre le azioni di pedine, porte e caselle", async ({
   await master.mouse.click(...(await at(master, 2, 2)), { button: "right" });
   await line(master, "Area da qui").focus();
   await master.keyboard.press("ArrowRight");
-  await expect(line(master, "Raggio")).toBeFocused();
-  await master.keyboard.press("ArrowDown");
-  await master.keyboard.press("ArrowDown");
+  await expect(line(master, "Sfera")).toBeFocused();
+  for (let i = 0; i < 4; i++) await master.keyboard.press("ArrowDown");
   await master.keyboard.press("Enter");
   await expect(button(master, "Cono")).toHaveAttribute("aria-pressed", "true");
   // With an area on the map too, the right button opens the menu.

@@ -1,3 +1,10 @@
+import {
+  areaPolygon,
+  circular,
+  includesOrigin,
+  type Area,
+  type AreaShape,
+} from "../../packages/domain/area";
 import { useEffect, useRef, useState } from "react";
 import { drawing } from "./board-icons";
 import { calm } from "./graphics";
@@ -450,49 +457,16 @@ export function Trail({
   );
 }
 
-export const areas = {
-  Raggio: "Clicca il centro.",
-  Cubo: "Clicca il centro.",
-  Cono: "Clicca il punto di origine, poi la direzione.",
-  Linea: "Clicca il punto di origine, poi la direzione.",
+export { type Area } from "../../packages/domain/area";
+export const areas: Record<AreaShape, string> = {
+  Sfera: "Scegli il centro della sfera.",
+  Cilindro: "Scegli il centro della base del cilindro.",
+  Cubo: "Scegli l’origine sulla faccia del cubo, poi la direzione.",
+  Cono: "Scegli il vertice del cono, poi la direzione.",
+  Linea: "Scegli il punto di partenza della linea, poi la direzione.",
+  Emanazione:
+    "Scegli la pedina della creatura o dell’oggetto da cui parte l’area.",
 };
-export type Area = {
-  shape: keyof typeof areas;
-  /** In cells. */
-  length: number;
-  from: Cell;
-  to?: Cell;
-};
-
-/** True for a piece with at least one cell inside the area. */
-export function covers(
-  { shape, length, from, to }: Area,
-  piece: { position: Cell | null; size?: number },
-) {
-  const size = piece.size ?? 1;
-  const angle = to && Math.atan2(to.y - from.y, to.x - from.x);
-  for (let i = 0; i < size * size; i++) {
-    const x = piece.position!.x + (i % size) + 0.5 - from.x,
-      y = piece.position!.y + Math.floor(i / size) + 0.5 - from.y;
-    if (shape === "Raggio" && Math.hypot(x, y) <= length + 0.01) return true;
-    if (
-      shape === "Cubo" &&
-      Math.max(Math.abs(x), Math.abs(y)) <= length / 2 + 0.01
-    )
-      return true;
-    if (angle === undefined) continue;
-    const along = x * Math.cos(angle) + y * Math.sin(angle),
-      across = Math.abs(y * Math.cos(angle) - x * Math.sin(angle));
-    // At every distance a cone is as wide as that distance.
-    if (
-      along > 0.01 &&
-      along <= length + 0.01 &&
-      across <= (shape === "Cono" ? along / 2 : 0.5) + 0.01
-    )
-      return true;
-  }
-  return false;
-}
 
 /** Steps between two squares: a diagonal counts as one. */
 export const distance = (a: Cell, b: Cell) =>
@@ -527,61 +501,38 @@ export function lengthen(points: Cell[], cell: Cell): Cell[] {
 }
 
 /** True near the outline of a drawing or the point it starts from, in squares. */
-export function onOutline(
-  { shape, length, from, via, to }: Sketch,
-  at: Cell,
-  near = 0.3,
-): boolean {
-  if (via?.length)
-    return legs({ from, via, to }).some(([from, to]) =>
+export function onOutline(sketch: Sketch, at: Cell, near = 0.3): boolean {
+  const { shape, length, from, to, via, sourceSize = 1 } = sketch;
+  if (shape === "Misura" && via?.length)
+    return legs(sketch).some(([from, to]) =>
       onOutline({ shape, length, from, to }, at, near),
     );
-  const x = at.x - from.x,
-    y = at.y - from.y;
-  if (Math.hypot(x, y) <= near) return true;
-  if (shape === "Raggio") return Math.abs(Math.hypot(x, y) - length) <= near;
-  const half = length / 2;
-  if (shape !== "Cubo" && !to) return false;
-  const angle =
-    shape === "Cubo" ? 0 : Math.atan2(to!.y - from.y, to!.x - from.x);
-  // Along the drawing and across it, as it is drawn before being turned.
-  const u = x * Math.cos(angle) + y * Math.sin(angle),
-    v = y * Math.cos(angle) - x * Math.sin(angle);
-  const end = to ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
-  const corners: [number, number][] =
-    shape === "Cubo"
-      ? [
-          [-half, -half],
-          [half, -half],
-          [half, half],
-          [-half, half],
-        ]
-      : shape === "Cono"
-        ? [
-            [0, 0],
-            [length, -half],
-            [length, half],
-          ]
-        : shape === "Linea"
-          ? [
-              [0, -0.5],
-              [length, -0.5],
-              [length, 0.5],
-              [0, 0.5],
-            ]
-          : [
-              [0, 0],
-              [end, 0],
-            ];
-  return corners.some(([ax, ay], i) => {
-    const [bx, by] = corners[(i + 1) % corners.length];
-    const dx = bx - ax,
-      dy = by - ay;
+  if (Math.hypot(at.x - from.x, at.y - from.y) <= near) return true;
+  if (shape !== "Misura" && circular(shape))
+    return Math.abs(Math.hypot(at.x - from.x, at.y - from.y) - length) <= near;
+  if (shape === "Emanazione") {
+    const dx = Math.max(from.x - at.x, 0, at.x - from.x - sourceSize);
+    const dy = Math.max(from.y - at.y, 0, at.y - from.y - sourceSize);
+    return Math.abs(Math.hypot(dx, dy) - length) <= near;
+  }
+  const corners =
+    shape === "Misura"
+      ? to
+        ? [from, to]
+        : []
+      : areaPolygon({ ...sketch, shape });
+  return corners.some((a, i) => {
+    const b = corners[(i + 1) % corners.length];
+    const dx = b.x - a.x,
+      dy = b.y - a.y;
     const share = Math.min(
       1,
-      Math.max(0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy || 1)),
+      Math.max(
+        0,
+        ((at.x - a.x) * dx + (at.y - a.y) * dy) / (dx * dx + dy * dy || 1),
+      ),
     );
-    return Math.hypot(u - ax - share * dx, v - ay - share * dy) <= near;
+    return Math.hypot(at.x - a.x - share * dx, at.y - a.y - share * dy) <= near;
   });
 }
 
@@ -667,30 +618,56 @@ export function Drawn({
   );
 }
 
-export function Template({ area, step }: { area: Area; step: number }) {
-  const { shape, length, from, to } = area;
-  const angle = to
-    ? (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI
-    : 0;
+export function Template({
+  area,
+  step,
+  cells,
+}: {
+  area: Area;
+  step: number;
+  cells?: Cell[];
+}) {
+  const { shape, length, from, sourceSize = 1 } = area;
+  const outline = areaPolygon(area);
   return (
-    <g
-      className="area"
-      pointerEvents="none"
-      transform={`scale(${step}) translate(${from.x} ${from.y}) rotate(${angle})`}
-    >
-      {shape === "Raggio" ? (
-        <circle r={length} />
-      ) : shape === "Cubo" ? (
-        <rect x={-length / 2} y={-length / 2} width={length} height={length} />
-      ) : (
-        to &&
-        (shape === "Cono" ? (
-          <path d={`M0 0L${length} ${-length / 2}V${length / 2}Z`} />
-        ) : (
-          <rect y="-.5" width={length} height="1" />
-        ))
+    <g className="area" pointerEvents="none" transform={`scale(${step})`}>
+      {cells && (
+        <path
+          className="affected-cells"
+          d={cells.map(({ x, y }) => `M${x} ${y}h1v1h-1z`).join("")}
+        />
       )}
-      <circle className="origin" r=".12" />
+      {circular(shape) ? (
+        <circle cx={from.x} cy={from.y} r={length} />
+      ) : shape === "Emanazione" ? (
+        <rect
+          x={from.x - length}
+          y={from.y - length}
+          width={sourceSize + 2 * length}
+          height={sourceSize + 2 * length}
+          rx={length}
+        />
+      ) : (
+        outline.length > 0 && (
+          <polygon points={outline.map(({ x, y }) => `${x},${y}`).join(" ")} />
+        )
+      )}
+      {shape === "Emanazione" ? (
+        <rect
+          className={includesOrigin(area) ? "origin" : "excluded-origin"}
+          x={from.x}
+          y={from.y}
+          width={sourceSize}
+          height={sourceSize}
+        />
+      ) : (
+        <circle
+          className={includesOrigin(area) ? "origin" : "excluded-origin"}
+          cx={from.x}
+          cy={from.y}
+          r=".12"
+        />
+      )}
     </g>
   );
 }

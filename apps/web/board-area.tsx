@@ -1,3 +1,4 @@
+import { type AreaShape } from "../../packages/domain/area";
 import { useState } from "react";
 import {
   blastOf,
@@ -97,6 +98,179 @@ export async function rollSaves(
     );
 }
 
+export function AreaSettings({
+  shape,
+  length,
+  extend,
+  areaWidth,
+  widen,
+  areaHeight,
+  raiseArea,
+  base,
+  setBase,
+  offset,
+  setOffset,
+  face,
+  setFace,
+  faceDepth,
+  setFaceDepth,
+  includeOrigin,
+  include,
+  follows,
+  follow,
+  ignoreCover,
+  disregardCover,
+}: {
+  shape: AreaShape;
+  length: number;
+  extend: (n: number) => void;
+  areaWidth: number;
+  widen: (n: number) => void;
+  areaHeight: number;
+  raiseArea: (n: number) => void;
+  base: "top" | "bottom";
+  setBase: (base: "top" | "bottom") => void;
+  offset: number;
+  setOffset: (n: number) => void;
+  face: "side" | "top" | "bottom";
+  setFace: (face: "side" | "top" | "bottom") => void;
+  faceDepth: number;
+  setFaceDepth: (n: number) => void;
+  includeOrigin: boolean;
+  include: (on: boolean) => void;
+  follows: boolean;
+  follow: (on: boolean) => void;
+  ignoreCover: boolean;
+  disregardCover: (on: boolean) => void;
+}) {
+  const size = (label: string, value: number, set: (n: number) => void) => (
+    <label key={label}>
+      {label} (ft)
+      <input
+        type="number"
+        min="0.05"
+        max="500"
+        step="0.05"
+        defaultValue={value * 5}
+        key={value}
+        onBlur={(e) => {
+          if (e.currentTarget.validity.valid && e.currentTarget.value)
+            set(Number(e.currentTarget.value) / 5);
+          else e.currentTarget.value = String(value * 5);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+    </label>
+  );
+  return (
+    <div className="area-settings">
+      {size(
+        {
+          Sfera: "Raggio",
+          Cilindro: "Raggio",
+          Cubo: "Lato",
+          Cono: "Lunghezza",
+          Linea: "Lunghezza",
+          Emanazione: "Distanza",
+        }[shape],
+        length,
+        extend,
+      )}
+      {shape === "Linea" && size("Larghezza", areaWidth, widen)}
+      {shape === "Cilindro" && (
+        <>
+          {size("Altezza", areaHeight, raiseArea)}
+          <label>
+            Base d’origine
+            <select
+              value={base}
+              onChange={(e) =>
+                setBase(e.target.value === "top" ? "top" : "bottom")
+              }
+            >
+              <option value="bottom">Inferiore</option>
+              <option value="top">Superiore</option>
+            </select>
+          </label>
+        </>
+      )}
+      {shape === "Cubo" && (
+        <>
+          <label>
+            Faccia d’origine
+            <select
+              value={face}
+              onChange={(e) => setFace(e.target.value as typeof face)}
+            >
+              <option value="side">Laterale</option>
+              <option value="top">Superiore</option>
+              <option value="bottom">Inferiore</option>
+            </select>
+          </label>
+          <label>
+            {face === "side"
+              ? "Altezza dell’origine sulla faccia"
+              : "Profondità dell’origine sulla faccia"}{" "}
+            ({faceDepth}%)
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="any"
+              value={faceDepth}
+              onChange={(e) => setFaceDepth(Number(e.target.value))}
+            />
+          </label>
+        </>
+      )}
+      {(shape === "Cubo" || shape === "Linea") && (
+        <label>
+          Posizione dell’origine sulla{" "}
+          {shape === "Cubo" ? "faccia" : "larghezza"} ({offset}%)
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="any"
+            value={offset}
+            onChange={(e) => setOffset(Number(e.target.value))}
+          />
+        </label>
+      )}
+      {shape !== "Sfera" && shape !== "Cilindro" && (
+        <label>
+          <input
+            type="checkbox"
+            checked={includeOrigin}
+            onChange={(e) => include(e.target.checked)}
+          />{" "}
+          Includi l’origine
+        </label>
+      )}
+      {shape === "Emanazione" && (
+        <label>
+          <input
+            type="checkbox"
+            checked={follows}
+            onChange={(e) => follow(e.target.checked)}
+          />{" "}
+          Segui la pedina d’origine
+        </label>
+      )}
+      <label>
+        <input
+          type="checkbox"
+          checked={ignoreCover}
+          onChange={(e) => disregardCover(e.target.checked)}
+        />{" "}
+        Ignora la copertura totale
+      </label>
+    </div>
+  );
+}
+
 const most = 40;
 /** What an area does, and to whom: first the move, then its place on the map. */
 export function BlastPanel({
@@ -144,7 +318,7 @@ export function BlastPanel({
   const [chosen, choose] = useState<(typeof moves)[number] | undefined>(
     ready && { blast: ready },
   );
-  const [out, leave] = useState<string[]>(attacker ? [attacker.id] : []);
+  const [out, leave] = useState<string[]>([]);
   const [bad, warn] = useState(false);
   const inside = caught?.filter((t) => !out.includes(t.id)) ?? [];
   const { blast } = chosen ?? {};
@@ -253,7 +427,7 @@ export function BlastPanel({
         </label>
         {caught && (
           <div className="chips" role="group" aria-label="Bersagli">
-            {caught.slice(0, most).map((t) => (
+            {caught.map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -273,13 +447,18 @@ export function BlastPanel({
         )}
         <button
           className="launch"
-          disabled={busy || (caught && !inside.length)}
+          disabled={
+            busy || (!!caught && (!inside.length || inside.length > most))
+          }
         >
           <Icon name={caught ? "d20" : "area"} size={20} />
           {caught
             ? `Tira contro ${inside.length === 1 ? inside[0].label : inside.length + " bersagli"}`
             : "Scegli l’area sulla mappa"}
         </button>
+        {caught && inside.length > most && (
+          <p role="status">Scegli al massimo {most} bersagli per tiro.</p>
+        )}
         {bad && <p role="alert">Scrivi i danni, ad esempio 8d6 fuoco.</p>}
       </form>
     </div>

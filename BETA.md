@@ -110,6 +110,16 @@ Alla creazione il master sceglie i manuali della campagna. Player’s Handbook, 
 - Aggiornare muri e porte di una scena non sposta le pedine, salvo un cambio di griglia.
 - Togliere un manuale non elimina le mappe già preparate né le scene.
 
+## Aree di effetto al tavolo
+
+**Area** offre sfera, cilindro, cubo, cono, linea ed emanazione. Con la griglia attiva, le origini puntiformi si agganciano alle intersezioni e le caselle coperte per almeno metà si evidenziano. Senza griglia, il punto si sceglie liberamente. **Dimensioni e regole** permette di regolare i parametri, l’inclusione dell’origine e le eccezioni alla copertura totale.
+
+Per un’emanazione, scegli la pedina che rappresenta la creatura o l’oggetto. Quando l’area deve durare, **Fissa sulla mappa** la conserva e segue la pedina. Per un effetto stazionario, disattiva **Segui la pedina d’origine** prima di fissarlo. Per un effetto istantaneo, risolvi l’effetto e chiudi lo strumento. I muri e le porte chiuse limitano l’area. La nebbia riguarda la visibilità. La stima della copertura parziale dietro ostacoli per le emanazioni usa un campionamento più fitto vicino al 50%.
+
+Il tavolo calcola l’impronta sulla mappa in 2D. Il cilindro conserva anche altezza e base d’origine. Per bersagli a quote diverse, gittata, casi specifici di copertura, durata e attivazione, applica il testo dell’effetto. Il pannello dell’attacco permette di confermare i bersagli prima di tirare.
+
+Durante il collaudo, verifica soglie del 50%, origine e direzione, movimento di una fonte grande tra due client, porte aperte e chiuse, e disegni salvati prima dell’aggiornamento. Con il link della PR, i nuovi disegni condivisi o fissati richiedono la migrazione che viene applicata alla pubblicazione. Questa parte si verifica con dati sintetici.
+
 ## Compendio automatico
 
 Ogni nuova campagna riceve alla creazione i tre manuali della versione SRD 5.2.1 verificata. Il master può usare il compendio subito, senza importare dati o richiedere un’attivazione. Le campagne esistenti mantengono le proprie assegnazioni.
