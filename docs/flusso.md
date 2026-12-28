@@ -12,7 +12,7 @@ branch codex/ → PR → link di prova → correzioni → CI verde → merge in 
 | --- | --- | --- |
 | Apri la PR | Un commento riporta il link di prova della PR | 3 minuti |
 | Fai push di una correzione | Lo stesso link mostra la nuova versione | 3 minuti |
-| Integri in main | Il [sito ufficiale](https://dungeonspace.pages.dev/access) si aggiorna da solo | 4 minuti |
+| Integri in main | Il [sito ufficiale](https://dungeonspace.pages.dev/access) si aggiorna da solo | 2 minuti, circa 10 se cambia il database |
 
 ## Passo per passo
 
@@ -36,7 +36,8 @@ branch codex/ → PR → link di prova → correzioni → CI verde → merge in 
 | --- | --- |
 | Manca il link | Controlla **Link di prova** nella PR. Le PR in conflitto con la base e quelle da fork non lo ricevono |
 | Il link mostra la versione vecchia | Confronta il commit nel commento, poi ricarica la pagina |
-| Un controllo di main fallisce | Il sito resta alla versione precedente. Correggi con una nuova PR, o usa **Re-run** se l’errore è del runner |
+| Un controllo di main fallisce | Se **Beta Pages Free** è verde il sito è già aggiornato e può avere un difetto intermittente. Altrimenti resta alla versione precedente. Correggi con una nuova PR, o usa **Re-run** se l’errore è del runner |
+| **Beta Pages Free** risulta annullato | Quel commit non è stato pubblicato: main è avanzato. Controlla il rilascio più recente |
 | Il sito ufficiale ha un difetto | Correggi con una nuova PR. Per un blocco grave ripristina da Pages il deployment precedente. Il database non torna indietro |
 
 ## Prima delle partite vere

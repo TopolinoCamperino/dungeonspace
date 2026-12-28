@@ -44,7 +44,13 @@ jobs:
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      # No --with-deps: the runner has Chrome and its libraries, and the Ubuntu mirror can stall.
+      - run: pnpm exec playwright install chromium --only-shell
+        timeout-minutes: 5
       - run: node scripts/test-auth.mjs
         env:
           DS_BROWSER_RECOVERY: '1'
