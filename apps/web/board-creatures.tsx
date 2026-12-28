@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { IconButton } from "./board-icons";
 import type { Table } from "./board-table";
 import { useCreature } from "./board-creature-sheet";
+import type { Lift } from "./board-haul";
+import { Coin } from "./board-turns";
 import { TokenPreview } from "./catalog-art";
 import { readBooks } from "./manuals";
 import type { Sheet } from "./sheets";
-import { hasLibrary, searchCatalog } from "./static-catalog";
+import { creature, type Creature } from "../../packages/domain/creature";
+import { hasLibrary, readDetail, searchCatalog } from "./static-catalog";
 
 const sizes = [
   "Media o più piccola",
@@ -16,14 +19,24 @@ const sizes = [
 
 type Row = Awaited<ReturnType<typeof searchCatalog>>["rows"][number];
 
+/** What a form asks for: a wrong one says so and gives nothing. */
+const filled = (form: HTMLFormElement) =>
+  form.reportValidity() ? new FormData(form) : null;
+const copiesIn = (form: HTMLFormElement) =>
+  Number(new FormData(form).get("copies")) || 1;
+const idsOf = (data: unknown) =>
+  Array.isArray(data) ? (data as string[]) : [];
+
 function Bestiary({
   table,
   place,
+  lift,
 }: {
   table: Table;
   place: (ids: string[]) => void;
+  lift: Lift;
 }) {
-  const { db, cid, busy, call } = table;
+  const { board, db, cid, busy, call, warn } = table;
   const [query, ask] = useState("");
   const [rows, set] = useState<Row[]>([]);
   const [chosen, choose] = useState<Row>();
@@ -58,28 +71,59 @@ function Bestiary({
       clearTimeout(timer);
     };
   }, [query, db, cid]);
-  async function add(form: HTMLFormElement) {
-    if (!chosen || !known?.facts) return;
-    const d = new FormData(form);
-    const { facts } = known;
+  async function make(
+    row: Row,
+    facts: Creature,
+    { name = row.label, copies = 1, hits = facts.hits } = {},
+  ) {
     const { ok, data } = await call("add_creatures", {
-      name: String(d.get("name")).trim() || chosen.label,
-      copies: Number(d.get("copies")),
-      hits: Number(d.get("hits")),
+      name,
+      copies,
+      hits,
       footprint: facts.size,
       sheet: {
-        entry: chosen.entry,
-        source: chosen.source,
-        ...(chosen.token ? { art: chosen.token } : {}),
+        entry: row.entry,
+        source: row.source,
+        ...(row.token ? { art: row.token } : {}),
         ...(facts.ac === undefined ? {} : { ac: facts.ac }),
         ...(facts.speed === undefined ? {} : { speed: facts.speed }),
         init: facts.init,
       },
     });
-    if (!ok) return;
-    choose(undefined);
-    ask("");
-    if (Array.isArray(data)) place(data);
+    return ok ? idsOf(data) : [];
+  }
+  async function add(form: HTMLFormElement) {
+    const d = filled(form);
+    if (!d || !chosen || !known?.facts) return [];
+    const made = await make(chosen, known.facts, {
+      name: String(d.get("name")).trim() || chosen.label,
+      copies: Number(d.get("copies")),
+      hits: Number(d.get("hits")),
+    });
+    if (made.length) {
+      choose(undefined);
+      ask("");
+    }
+    return made;
+  }
+  /** Pulled from the list: one, as the manual describes it. */
+  function pull(event: Parameters<Lift>[0], row: Row) {
+    if (!board || busy) return;
+    const facts = readDetail(row.entry).then(({ record }) => creature(record));
+    lift(event, {
+      label: row.label,
+      art: row.token,
+      size: facts.then(
+        ({ size }) => size,
+        () => 1,
+      ),
+      async bring() {
+        const known = await facts.catch(() => null);
+        if (known) return make(row, known);
+        warn("Il manuale non risponde. Riprova.");
+        return [];
+      },
+    });
   }
   return (
     <>
@@ -100,8 +144,17 @@ function Bestiary({
       {!chosen && (
         <ul className="bestiary">
           {rows.map((row) => (
-            <li key={row.entry}>
-              {row.token && <TokenPreview path={row.token} />}
+            <li
+              key={row.entry}
+              className={board ? "liftable" : undefined}
+              onPointerDown={(e) => pull(e, row)}
+              onDragStart={(e) => e.preventDefault()}
+            >
+              {row.token ? (
+                <TokenPreview path={row.token} />
+              ) : (
+                <Coin piece={row} />
+              )}
               <button onClick={() => choose(row)}>
                 {row.label}
                 <small>{row.description}</small>
@@ -121,7 +174,9 @@ function Bestiary({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void add(e.currentTarget);
+            void add(e.currentTarget).then((made) => {
+              if (made.length) place(made);
+            });
           }}
         >
           <p>
@@ -161,7 +216,20 @@ function Bestiary({
               type="submit"
               icon="put"
               label="Aggiungi e colloca"
+              tip="Aggiungi e colloca, o trascina sulla mappa"
+              className="liftable"
               disabled={busy}
+              onPointerDown={(e) => {
+                const { form } = e.currentTarget;
+                if (!form || !board) return;
+                lift(e, {
+                  label: chosen.label,
+                  art: chosen.token,
+                  count: copiesIn(form),
+                  size: known.facts!.size,
+                  bring: () => add(form),
+                });
+              }}
             />
             <IconButton
               icon="close"
@@ -179,20 +247,24 @@ function Bestiary({
 export function Muster({
   table,
   sheets,
+  faces,
   place,
+  lift,
 }: {
   table: Table;
   sheets: Sheet[];
+  faces: Map<string, string>;
   place: (ids: string[]) => void;
+  lift: Lift;
 }) {
   const { board, busy, call, people } = table;
-  const present = new Set(board?.tokens.map((t) => t.sheet));
+  const present = new Map(board?.tokens.map((t) => [t.sheet, t]));
   const players = new Set(
     people.filter((p) => p.role === "player").map((p) => p.id),
   );
   const absent = sheets.filter((s) => !present.has(s.sheet_id));
   const heroes = absent.filter((s) => players.has(s.player));
-  async function bring(list: Sheet[], clone = false) {
+  async function make(list: Sheet[], clone = false) {
     const made: string[] = [];
     for (const sheet of list) {
       const { ok, data } = await call("place_piece", {
@@ -204,28 +276,85 @@ export function Muster({
       made.push(String(data));
       await new Promise((next) => setTimeout(next));
     }
+    return made;
+  }
+  async function bring(list: Sheet[], clone = false) {
+    const made = await make(list, clone);
     if (made.length) place(made);
+  }
+  async function invent(form: HTMLFormElement) {
+    const d = filled(form);
+    if (!d) return [];
+    const number = (name: string) =>
+      d.get(name) ? { [name]: Number(d.get(name)) } : {};
+    const { ok, data } = await call("add_creatures", {
+      name: d.get("name"),
+      copies: Number(d.get("copies")),
+      hits: Number(d.get("hits")),
+      footprint: Number(d.get("size")),
+      sheet: {
+        kin: crypto.randomUUID(),
+        ...number("ac"),
+        ...number("init"),
+        ...number("speed"),
+      },
+    });
+    if (!ok) return [];
+    form.reset();
+    return idsOf(data);
   }
   return (
     <div className="muster">
-      {!board && <p>Apri una mappa per collocare le pedine.</p>}
+      <p>
+        {board
+          ? "Trascina una pedina sulla casella che vuoi."
+          : "Apri una mappa per collocare le pedine."}
+      </p>
       <h3>Personaggi e PNG</h3>
       {heroes.length > 1 && (
         <IconButton
-          className="turn-primary"
+          className="turn-primary liftable"
           icon="group"
           badge={heroes.length}
           label={`Porta tutto il gruppo (${heroes.length})`}
           disabled={busy || !board}
           onClick={() => void bring(heroes)}
+          onPointerDown={(e) =>
+            lift(e, {
+              label: "Tutto il gruppo",
+              count: heroes.length,
+              bring: () => make(heroes),
+            })
+          }
         />
       )}
       <ul className="bestiary">
         {sheets.map((sheet) => {
           const own = players.has(sheet.player);
-          const here = present.has(sheet.sheet_id);
+          const piece = present.get(sheet.sheet_id);
+          const here = !!piece;
+          // A character is one. Others on the map give a copy of themselves.
+          const ready = !!board && !busy && !(own && piece?.position);
+          const load = {
+            label: sheet.data.fields.Nome,
+            face: faces.get(sheet.sheet_id),
+            size: piece?.size,
+          };
           return (
-            <li key={sheet.sheet_id}>
+            <li
+              key={sheet.sheet_id}
+              className={ready ? "liftable" : undefined}
+              onPointerDown={(e) =>
+                ready &&
+                lift(e, {
+                  ...load,
+                  bring: () =>
+                    piece && !piece.position ? [piece.id] : make([sheet], here),
+                })
+              }
+              onDragStart={(e) => e.preventDefault()}
+            >
+              <Coin piece={load} face={load.face} />
               <span>
                 {sheet.data.fields.Nome}
                 <small>
@@ -247,6 +376,9 @@ export function Muster({
                   label="Aggiungi una copia"
                   disabled={busy || !board}
                   onClick={() => void bring([sheet], true)}
+                  onPointerDown={(e) =>
+                    lift(e, { ...load, bring: () => make([sheet], true) })
+                  }
                 />
               )}
             </li>
@@ -254,7 +386,7 @@ export function Muster({
         })}
       </ul>
       {!sheets.length && <p>In questa campagna non ci sono ancora schede.</p>}
-      {hasLibrary && <Bestiary table={table} place={place} />}
+      {hasLibrary && <Bestiary {...{ table, place, lift }} />}
       <h3>Creatura inventata</h3>
       <p>
         Attacchi, tratti e caratteristiche si scrivono dopo, nella sua Scheda.
@@ -262,25 +394,8 @@ export function Muster({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          const form = e.currentTarget,
-            d = new FormData(form);
-          const number = (name: string) =>
-            d.get(name) ? { [name]: Number(d.get(name)) } : {};
-          void call("add_creatures", {
-            name: d.get("name"),
-            copies: Number(d.get("copies")),
-            hits: Number(d.get("hits")),
-            footprint: Number(d.get("size")),
-            sheet: {
-              kin: crypto.randomUUID(),
-              ...number("ac"),
-              ...number("init"),
-              ...number("speed"),
-            },
-          }).then(({ ok, data }) => {
-            if (!ok) return;
-            form.reset();
-            if (Array.isArray(data)) place(data);
+          void invent(e.currentTarget).then((made) => {
+            if (made.length) place(made);
           });
         }}
       >
@@ -331,7 +446,20 @@ export function Muster({
           type="submit"
           icon="put"
           label="Aggiungi e colloca"
+          tip="Aggiungi e colloca, o trascina sulla mappa"
+          className="liftable"
           disabled={busy || !board}
+          onPointerDown={(e) => {
+            const { form } = e.currentTarget;
+            if (!form) return;
+            const d = new FormData(form);
+            lift(e, {
+              label: String(d.get("name")).trim() || "Creatura",
+              count: copiesIn(form),
+              size: Number(d.get("size")),
+              bring: () => invent(form),
+            });
+          }}
         />
       </form>
     </div>

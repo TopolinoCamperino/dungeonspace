@@ -24,7 +24,13 @@ export function packs(pieces: Token[]) {
   return all;
 }
 
-function Coin({ piece, face }: { piece: Token; face?: string }) {
+export function Coin({
+  piece,
+  face,
+}: {
+  piece: Pick<Token, "label" | "art">;
+  face?: string;
+}) {
   const url = useArtwork(piece.art ?? "", !face && !!piece.art) ?? face;
   return (
     <span className="counter" aria-hidden="true">

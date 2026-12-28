@@ -31,6 +31,8 @@ I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una case
 
 **Pedine fuori scena.** In fondo alla riga in alto il master trova quelle **da collocare**: scegline una, o **Tutto il gruppo**, e clicca la casella. I personaggi mostrano il ritratto della loro scheda.
 
+**Trascinare dal pannello.** In **Pedine** il master prende un personaggio, un PNG o una creatura trovata nel manuale e la lascia sulla casella: il riquadro mostra dove arriva e quanto occupa. Si trascinano anche **Porta tutto il gruppo**, **Aggiungi una copia** e **Aggiungi e colloca**, con nome, PF e numero di copie scritti nel modulo. Un PNG già sulla mappa ne aggiunge una copia. `Esc`, o lasciare fuori dalla mappa, annulla. Sul telefono si trascina dal ritratto o dal pulsante, il resto della riga scorre.
+
 **Attaccare.** Dalla pedina che attacca scegli **Attacca…**, clicca il bersaglio e poi l’arma. Oppure premi con il tasto destro sul bersaglio e scegli **Attacca con**, che usa la pedina scelta o il tuo personaggio.
 
 **Attacco ad area.** Dalla pedina scegli **Attacca…** e poi **Attacco ad area**: scegli il soffio, il trucchetto o l’incantesimo, disegna l’area e premi **Attacca chi è dentro**. Forma e misura arrivano dalla scheda quando sono scritte. Puoi togliere un bersaglio, cambiare danni, salvezza e CD, oppure partire direttamente dallo strumento **Area**.
@@ -62,7 +64,7 @@ Il pannello cambia con il ruolo.
 | --- | --- | --- |
 | **Chat** | messaggi e tiri, con i danni da applicare ai bersagli | messaggi e tiri, senza la CA delle creature |
 | **Scheda** | l’elenco di tutti i personaggi | il proprio, da giocare, e quelli dei compagni in lettura |
-| **Pedine** | gruppo, creature dei manuali e inventate | assente |
+| **Pedine** | gruppo, creature dei manuali e inventate, da trascinare sulla mappa | assente |
 | **Scene** | allestisce e porta al tavolo le scene | assente |
 | **Bottino** | aggiunge, toglie e divide le monete | prende per il proprio personaggio |
 | **Diario** | scrive e sceglie chi legge | legge ciò che riceve |

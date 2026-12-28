@@ -73,6 +73,7 @@ import {
 } from "./board-menu";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { Muster } from "./board-creatures";
+import { Ghost, useHaul, type Load } from "./board-haul";
 import { CreatureSheet, type Tally } from "./board-creature-sheet";
 import { portraitOf, Roster, tableSheet, useSheets } from "./board-sheet";
 import { useSheetWindows } from "./sheet-window";
@@ -401,10 +402,25 @@ export function Board({
   async function drop(cell: Cell) {
     if ((await settle(carried, cell)).ok) carry([]);
   }
+  /** Pieces let go on the map from the panel. */
+  async function land(load: Load, cell: Cell) {
+    take("Seleziona");
+    const pieces = await load.bring();
+    // Those that found no place stay in hand, for another square.
+    if (pieces.length && !(await settle(pieces, cell)).ok) carry(pieces);
+  }
+  const haul = useHaul((event) => {
+    // Enlarged, the map goes on under the panel.
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    return under && scroll.current?.contains(under)
+      ? (cellAt(event)?.cell ?? null)
+      : null;
+  }, land);
   const { floats, drop: forget } = useWounds(board?.tokens);
   const speed = token?.speed;
   const guided =
     mode === "Seleziona" &&
+    !haul.load &&
     !carried.length &&
     !striking &&
     !grouped &&
@@ -1404,6 +1420,7 @@ export function Board({
         ask(e.clientX, e.clientY, piece);
       }}
     >
+      {haul.load && <Ghost load={haul.load} follow={haul.follow} />}
       <header>
         <IconButton icon="back" label="Campagne" onClick={back} />
         <div className="board-name">
@@ -1981,6 +1998,16 @@ export function Board({
                       />
                     ),
                 )}
+                {haul.load && haul.cell && (
+                  <rect
+                    className="landing"
+                    x={haul.cell.x * board.step}
+                    y={haul.cell.y * board.step}
+                    width={haul.size * board.step}
+                    height={haul.size * board.step}
+                    strokeWidth={board.step * 0.06}
+                  />
+                )}
                 {drawnOn("over") && laid("over")}
                 {drawnOn("over") && pinned("over")}
                 {drawnOn("master") && laid("master")}
@@ -2300,7 +2327,17 @@ export function Board({
               </>
             )}
             {tab === "Pedine" && (
-              <Muster table={table} sheets={sheets ?? []} place={place} />
+              <Muster
+                table={table}
+                sheets={sheets ?? []}
+                faces={faces}
+                place={place}
+                lift={(event, load) => {
+                  // An old pull on the map must not wake up under this one.
+                  drag.current = null;
+                  haul.lift(event, load);
+                }}
+              />
             )}
             {tab === "Scene" && (
               <Scenes icons db={db} cid={cid} onChange={changed} />
