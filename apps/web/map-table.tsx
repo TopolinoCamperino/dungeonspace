@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { squares, type MapRow } from "../../packages/domain/library-map";
-import { Editor, type Plan } from "./editor";
+import type { Plan } from "../../packages/domain/plan-edit";
+
 import { picture } from "./library-picture";
 import { Relic } from "./relics";
 import { loadArtwork } from "./static-catalog";
+
+export const Editor = lazy(async () => ({
+  default: (await import("./editor")).Editor,
+}));
 
 /** Null when the image cannot be read. Those made here are freed on leaving. */
 export function useImage(
@@ -224,6 +229,7 @@ export function Prepare({
   fresh,
   onAligned,
   onScene,
+  onClose,
 }: {
   row: MapRow;
   cid: string;
@@ -232,6 +238,7 @@ export function Prepare({
   fresh?: boolean;
   onAligned: () => void;
   onScene?: () => void;
+  onClose: () => void;
 }) {
   const { x, y, w, h, dm } = row.library;
   const [aligning, align] = useState(!!fresh);
@@ -277,10 +284,7 @@ export function Prepare({
       </>
     );
   return (
-    <>
-      <button type="button" onClick={() => align(true)}>
-        Regola la griglia
-      </button>
+    <Suspense fallback={<p role="status">Apro l’editor…</p>}>
       <Editor
         key={version + src}
         cid={cid}
@@ -289,7 +293,9 @@ export function Prepare({
         src={src}
         db={db}
         onScene={onScene}
+        onAlign={() => align(true)}
+        onClose={onClose}
       />
-    </>
+    </Suspense>
   );
 }

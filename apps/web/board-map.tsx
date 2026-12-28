@@ -8,7 +8,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { drawing } from "./board-icons";
 import { calm } from "./graphics";
-import type { Plan } from "./editor";
+import type { Plan } from "../../packages/domain/plan-edit";
 import type { Sketch, Token as Piece } from "./board-table";
 import { useArtwork } from "./catalog-art";
 
@@ -26,7 +26,7 @@ type Float = {
   y: number;
 };
 
-const hinged = (edge: Plan["edges"][number]) =>
+const hinged = (edge: Pick<Plan["edges"][number], "kind">) =>
   edge.kind === "door" || edge.kind === "secret";
 
 /** Hit points that change while watching rise from the piece they belong to. */
@@ -92,22 +92,36 @@ export function Walls({
 }) {
   // A map can have a thousand walls: those that look the same are one drawing.
   const still = useMemo(() => {
-    const looks = new Map<string, { kind: string; width: number; d: string }>();
-    for (const e of plan.edges) {
-      if (hinged(e)) continue;
-      const look = looks.get(e.kind + e.width);
-      const d = `M${e.a.x} ${e.a.y}L${e.b.x} ${e.b.y}`;
+    const looks = new Map<
+      string,
+      { color: string; width: number; d: string }
+    >();
+    const r = plan.step * 0.22;
+    for (const { a, b, kind, visual, ...e } of plan.edges) {
+      if (hinged({ kind })) continue;
+      const light = kind === "light";
+      const color = light
+        ? "#ffe262"
+        : kind === "obstacle"
+          ? "#8a5a33"
+          : visual === false
+            ? "#7fc4dc"
+            : "#eee3c9";
+      const width = light ? 0.07 : e.width;
+      // A light is a small ring where it burns, not a line as far as it goes.
+      const d = light
+        ? `M${a.x - r} ${a.y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
+        : `M${a.x} ${a.y}L${b.x} ${b.y}`;
+      const look = looks.get(color + width);
       if (look) look.d += d;
-      else looks.set(e.kind + e.width, { kind: e.kind, width: e.width, d });
+      else looks.set(color + width, { color, width, d });
     }
-    return [...looks.values()].map(({ kind, width, d }) => (
+    return [...looks.values()].map(({ color, width, d }) => (
       <path
-        key={kind + width}
+        key={color + width}
         d={d}
         fill="none"
-        stroke={
-          kind === "wall" ? "#eee3c9" : kind === "light" ? "#ffe262" : "#8a5a33"
-        }
+        stroke={color}
         strokeWidth={width * plan.step}
       />
     ));

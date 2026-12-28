@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 import {
   openDatabase,
   people,
-  png,
   type TableDatabase,
 } from "../support/table-database";
 import { dungeon } from "../support/dungeon";
+import { edit, upload } from "../support/map-editor";
 
 let base: TableDatabase;
 test.beforeAll(async () => {
@@ -18,36 +18,9 @@ test("il master fa proporre i muri, li corregge e li salva", async ({
   browser,
 }) => {
   test.setTimeout(90000);
-  const { cid, rpc, db, bucket } = base,
-    { dm } = people;
+  const { dm } = people;
   const map = dungeon();
-  const mid = (await rpc(dm, "add_campaign_map", {
-    cid,
-    heading: "Due stanze",
-    license_note: "Immagine di prova",
-    image: {
-      x: 0,
-      y: 0,
-      w: map.width,
-      h: map.height,
-      width: map.width,
-      height: map.height,
-    },
-    step: map.step,
-    variant: false,
-  })) as string;
-  for (const part of ["dm", "thumb"])
-    bucket.set(
-      ["campaign", cid, mid, part].join("/"),
-      png(
-        map.width,
-        map.height,
-        2,
-        (i) => map.data[Math.floor(i / 3) * 4 + (i % 3)],
-      ),
-    );
-  await rpc(dm, "finish_campaign_map", { cid, mid });
-
+  const mid = await upload(base, dm, "Due stanze", map);
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
   });
@@ -55,72 +28,66 @@ test("il master fa proporre i muri, li corregge e li salva", async ({
   await context.addInitScript(() => sessionStorage.clear());
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
-  await page.goto("/access");
-  await page.locator(".adventures button").first().click();
-  await page.getByText("Mappe", { exact: true }).click();
-  await page.getByRole("button", { name: "Le tue" }).click();
-  await page.getByRole("button", { name: "Prepara Due stanze" }).click();
-  const drawing = page.getByLabel("Griglia di modifica della mappa");
-  const lines = drawing.locator("line");
-  const box = page.getByRole("region", { name: "Proponi i muri" });
-  const button = (name: string) => box.getByRole("button", { name });
-  const click = async (x: number, y: number) => {
-    const { width, height } = (await drawing.boundingBox())!;
-    await drawing.click({
-      position: { x: (width * x) / 16, y: (height * y) / 10 },
-    });
-  };
+  const { box, button, click, drag, walls, offered } = await edit(
+    page,
+    "Due stanze",
+  );
 
   // A search can be left half way.
-  await button("Proponi i muri").click();
+  await button("Automatismi").click();
+  await button("Trova i muri di tutta la mappa").click();
   await button("Interrompi").click();
-  await button("Proponi i muri").click();
-  await expect(box.getByRole("status")).toContainText("e 1 porta.", {
-    timeout: 60000,
-  });
+  await expect(box.getByText("Cerco muri e porte")).toHaveCount(0);
+  await button("Trova i muri di tutta la mappa").click();
+  await expect(button("Usa la proposta")).toBeVisible({ timeout: 60000 });
   // Nothing is on the map until the master wants it there.
-  await expect(lines).toHaveCount(0);
+  expect(await walls()).toBe(0);
+  const all = (await offered())!;
+  expect(all).toBeGreaterThan(8);
+  // One is not wanted.
+  await click(4, 2);
+  await expect.poll(offered).toBe(all - 1);
   await button("Usa la proposta").click();
-  const proposed = await lines.count();
-  expect(proposed).toBeGreaterThan(8);
+  await expect.poll(walls).toBeGreaterThan(8);
+  const taken = await walls();
 
-  // The right wall of the second room is not wanted: it goes with its zone.
-  await page
-    .getByRole("combobox", { name: /^Strumento/ })
-    .selectOption({ label: "Cancella una zona" });
-  await click(13.5, 3.5);
-  await click(14.5, 6.5);
-  await expect(page.getByText(/Tratti cancellati: \d+/)).toBeVisible();
-  const kept = await lines.count();
-  expect(kept).toBeLessThan(proposed);
-  await page.getByRole("button", { name: "Annulla tratto" }).click();
-  await expect(lines).toHaveCount(proposed);
-  await page.getByRole("button", { name: "Ripeti" }).click();
-  await expect(lines).toHaveCount(kept);
-  await page.getByRole("button", { name: "Salva bozza" }).click();
-  await expect(page.getByText("Bozza salvata · v2")).toBeVisible();
+  // The right wall of the second room goes too: a frame, then Delete.
+  await drag([13.5, 2.5], [14.5, 7.5]);
+  await page.keyboard.press("Delete");
+  await expect.poll(walls).toBeLessThan(taken);
+  const kept = await walls();
+  await button("Annulla").click();
+  await expect.poll(walls).toBe(taken);
+  await button("Ripeti").click();
+  await expect.poll(walls).toBe(kept);
+  await button("Salva ora").click();
+  await expect(box.getByText("Bozza salvata · v2")).toBeVisible();
 
   // The proposal stays beside the draft as corrected.
   await expect
     .poll(async () => {
-      const { rows } = await db.query(
-        `select w.revision,w.step::int as step,w.clicks,jsonb_array_length(w.edges) as proposed,jsonb_array_length(p.data->'edges') as kept
+      const { rows } = await base.db.query(
+        `select w.revision,w.step::int as step,w.clicks,jsonb_array_length(w.edges)>=$2 as proposed,jsonb_array_length(p.data->'edges') as kept
          from ds_private.wall_proposals w join ds_private.plans p using(map_id,revision) where map_id=$1`,
-        [mid],
+        [mid, all],
       );
       return rows;
     })
-    .toEqual([{ revision: 2, step: map.step, clicks: [], proposed, kept }]);
+    .toEqual([
+      { revision: 2, step: map.step, clicks: [], proposed: true, kept },
+    ]);
 
   // Coloured walls: a click on the map tells the colour.
+  await button("Automatismi").click();
   await button("I muri sono colorati").click();
   await expect(button("Cerca questo colore")).toBeDisabled();
   await click(4, 2);
-  await expect(box.getByRole("status")).toContainText("Scelti: 1");
-  await expect(lines).toHaveCount(kept);
+  await expect(box.getByText("Scelti: 1")).toBeVisible();
+  expect(await walls()).toBe(kept);
   await button("Cerca questo colore").click();
-  await expect(button("Aggiungi ai tratti")).toBeVisible({ timeout: 60000 });
-  await button("Sostituisci i tratti").click();
-  await expect.poll(() => lines.count()).toBeGreaterThan(8);
+  // Only what is missing is proposed: what was taken away comes back.
+  await expect(button("Usa la proposta")).toBeVisible({ timeout: 60000 });
+  await button("Usa la proposta").click();
+  await expect.poll(walls).toBeGreaterThan(kept);
   await context.close();
 });

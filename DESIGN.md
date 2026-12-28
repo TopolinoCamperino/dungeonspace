@@ -57,6 +57,18 @@ Dare precedenza alla mappa e ridurre cornici e pannelli. Ogni cosa ha un solo po
 
 Rendere distinguibili turno, selezione e controllo della pedina anche senza colore. Mostrare le azioni consentite dal ruolo e solo comandi funzionanti.
 
+## Editor della mappa
+
+Preparare una mappa usa gli stessi posti del tavolo (`editor.tsx`): strumenti a sinistra, comandi del momento sotto la mappa, un pannello per volta a destra. Occupa tutto lo schermo e si chiude con la freccia in alto a sinistra. I pulsanti sono icone di `board-icons.tsx`, con il nome accanto quando li si indica. Restano a parole le voci dei menù e i moduli dei pannelli.
+
+- **Chi disegna male disegna bene.** Ogni strumento corregge la mano (`plan-magnet.ts`): angoli, muri già fatti, muro disegnato, griglia, in quest’ordine. Un’etichetta accanto al puntatore dice che cosa ha attirato la linea. `Alt` spegne l’aggancio, `Maiusc` tiene i 45°. Dopo una correzione resta sempre un modo per riavere il proprio tratto.
+- **Colori.** Muro lavanda `#C7A5FF`, finestra azzurra tratteggiata, muretto verde a punti, porta arancione e porta segreta rosa con la loro icona. Il tratto della linea ripete ciò che dice il colore. Ciò che è solo proposto è giallo e tratteggiato. Le fessure hanno un cerchio rosso.
+- **Automatismi.** Propongono e non cambiano nulla da soli. Ciò che il master ha già disegnato non si tocca.
+- **Prova come giocatore.** Quello che la pedina non vede è notte piena, mai penombra: chi prepara deve vedere esattamente ciò che vedranno i giocatori.
+- **Salvataggio.** Non c’è niente da ricordare: lo stato sta sotto il titolo e l’icona per salvare serve solo a chi ha fretta.
+
+La geometria sta in `packages/domain/plan-edit.ts`, senza pagina né immagini. Lì una casella misura sempre 60 unità, qualunque sia la mappa: ogni distanza dell’aggancio dipende da questo.
+
 ## Schede e compendio
 
 ![Creazione guidata con la figura del personaggio](docs/design/scheda.png)

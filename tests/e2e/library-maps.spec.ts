@@ -225,8 +225,8 @@ test("le mappe seguono i manuali della campagna e arrivano al tavolo", async ({
   await maps.getByLabel("Cerca una mappa").fill("santu");
   await expect(maps.getByRole("status").first()).toHaveText("1 mappa");
   await maps.getByRole("button", { name: "Prepara Santuario" }).click();
-  const drawing = maps.getByRole("img", { name: "Mappa privata" });
-  await expect(drawing).toBeVisible();
+  const editor = page.getByRole("dialog", { name: "Editor di Santuario" });
+  await expect(editor.getByLabel("Mappa di Santuario")).toBeVisible();
   expect(calls.find(([name]) => name === "add_library_map")?.[1]).toEqual({
     cid: "room",
     heading: "Santuario",
@@ -244,16 +244,13 @@ test("le mappe seguono i manuali della campagna e arrivano al tavolo", async ({
     },
   });
   // Cut at the first crossing: the picture and the grid start together.
-  expect(
-    await drawing.evaluate((img: HTMLImageElement) => [
-      img.naturalWidth,
-      img.naturalHeight,
-    ]),
-  ).toEqual([240, 120]);
-  await maps.getByLabel("Nome della scena").fill("Santuario di notte");
-  await maps.getByRole("button", { name: "Prepara la scena" }).click();
+  await editor.getByRole("button", { name: "Griglia" }).click();
+  await expect(editor.getByLabel("Caselle in larghezza")).toHaveValue("12");
+  await editor.getByRole("button", { name: "Porta al tavolo" }).click();
+  await editor.getByLabel("Nome della scena").fill("Santuario di notte");
+  await editor.getByRole("button", { name: "Prepara la scena" }).click();
   await expect(
-    maps.getByText("Scena pronta: la trovi in Scene."),
+    editor.getByText("Scena pronta: la trovi in Scene."),
   ).toBeVisible();
   expect(calls.find(([name]) => name === "add_scene")?.[1]).toEqual({
     cid: "room",
@@ -265,6 +262,7 @@ test("le mappe seguono i manuali della campagna e arrivano al tavolo", async ({
     maps.getByRole("button", { name: "Riprendi Santuario" }),
   ).toBeVisible();
 
+  await editor.getByRole("button", { name: "Chiudi l’editor" }).click();
   await page.getByRole("button", { name: /^Vai al tavolo/ }).click();
   await expect(page.locator(".board-scroll image")).toHaveAttribute(
     "href",
@@ -346,14 +344,17 @@ test("il master carica una mappa, ne regola la griglia e la porta al tavolo", as
   await maps.getByLabel("Sposta le linee a destra").fill("0.5");
   await maps.getByLabel("Sposta le linee in basso").fill("0.5");
   await maps.getByRole("button", { name: "Usa questa griglia" }).click();
-  await expect(maps.getByAltText("Mappa privata")).toBeVisible();
+  const editor = page.getByRole("dialog", { name: "Editor di Cripta antica" });
+  await expect(editor.getByLabel("Mappa di Cripta antica")).toBeVisible();
   expect(sent("align_map")[0][1]).toMatchObject({
     mid: "m2",
     step: 20,
     image: { x: 10, y: 10, w: 240, h: 120, width: 240, height: 120 },
   });
-  await maps.getByRole("button", { name: "Prepara la scena" }).click();
-  await expect(maps.getByText(/^Scena pronta/)).toBeVisible();
+  await editor.getByRole("button", { name: "Porta al tavolo" }).click();
+  await editor.getByRole("button", { name: "Prepara la scena" }).click();
+  await expect(editor.getByText(/^Scena pronta/)).toBeVisible();
+  await editor.getByRole("button", { name: "Chiudi l’editor" }).click();
 
   await page.getByText("Scene", { exact: true }).click();
   await page.getByRole("button", { name: "Allestisci Cripta antica" }).click();
