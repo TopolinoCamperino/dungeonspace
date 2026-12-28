@@ -5,7 +5,7 @@ import {
   type Area,
   type AreaShape,
 } from "../../packages/domain/area";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { drawing } from "./board-icons";
 import { calm } from "./graphics";
 import type { Plan } from "./editor";
@@ -90,42 +90,50 @@ export function Walls({
   /** Players find the walls on the picture: here only the doors move. */
   quiet?: boolean;
 }) {
+  // A map can have a thousand walls: those that look the same are one drawing.
+  const still = useMemo(() => {
+    const looks = new Map<string, { kind: string; width: number; d: string }>();
+    for (const e of plan.edges) {
+      if (hinged(e)) continue;
+      const look = looks.get(e.kind + e.width);
+      const d = `M${e.a.x} ${e.a.y}L${e.b.x} ${e.b.y}`;
+      if (look) look.d += d;
+      else looks.set(e.kind + e.width, { kind: e.kind, width: e.width, d });
+    }
+    return [...looks.values()].map(({ kind, width, d }) => (
+      <path
+        key={kind + width}
+        d={d}
+        fill="none"
+        stroke={
+          kind === "wall" ? "#eee3c9" : kind === "light" ? "#ffe262" : "#8a5a33"
+        }
+        strokeWidth={width * plan.step}
+      />
+    ));
+  }, [plan.edges, plan.step]);
   return (
     <>
-      {plan.edges.map((e, i) => {
-        const open = opened.includes(i);
-        if (quiet && !hinged(e)) return null;
-        return (
-          <line
-            key={i}
-            className={hinged(e) ? "door-leaf" : undefined}
-            x1={e.a.x}
-            y1={e.a.y}
-            x2={e.b.x}
-            y2={e.b.y}
-            stroke={
-              e.kind === "wall"
-                ? "#eee3c9"
-                : e.kind === "light"
-                  ? "#ffe262"
-                  : "#8a5a33"
-            }
-            strokeWidth={
-              hinged(e)
-                ? Math.max(e.width, 0.16) * plan.step
-                : e.width * plan.step
-            }
-            style={
-              hinged(e)
-                ? {
-                    transformOrigin: `${e.a.x}px ${e.a.y}px`,
-                    transform: `rotate(${open ? -82 : 0}deg)`,
-                  }
-                : undefined
-            }
-          />
-        );
-      })}
+      {!quiet && still}
+      {plan.edges.map(
+        (e, i) =>
+          hinged(e) && (
+            <line
+              key={i}
+              className="door-leaf"
+              x1={e.a.x}
+              y1={e.a.y}
+              x2={e.b.x}
+              y2={e.b.y}
+              stroke="#8a5a33"
+              strokeWidth={Math.max(e.width, 0.16) * plan.step}
+              style={{
+                transformOrigin: `${e.a.x}px ${e.a.y}px`,
+                transform: `rotate(${opened.includes(i) ? -82 : 0}deg)`,
+              }}
+            />
+          ),
+      )}
       {plan.edges.map(
         (e, i) =>
           !quiet &&
