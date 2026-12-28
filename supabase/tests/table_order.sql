@@ -12,6 +12,7 @@ other uuid:='35000000-0000-0000-0000-000000000003'; stranger uuid:='35000000-000
 lira uuid:=gen_random_uuid(); guard uuid:=gen_random_uuid(); hero uuid; npc uuid; wolf uuid; mid uuid; rid uuid:=gen_random_uuid(); t jsonb;
 own uuid; masters uuid; bad jsonb;
 circle jsonb:='{"shape":"Raggio","length":4,"from":{"x":3.5,"y":2},"extra":"no"}';
+bent jsonb:='{"shape":"Misura","length":0,"from":{"x":1.5,"y":1.5},"via":[{"x":4.5,"y":1.5,"z":1},{"x":2.5,"y":6.5}],"to":{"x":9.5,"y":6.5}}';
 original text:='iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAAAAACPAi4CAAAAG0lEQVR4nO3BgQAAAADDoPlT3+AEVQEAAAB8AxBAAAFGOA0dAAAAAElFTkSuQmCC';
 safe text:='iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAAAAACPAi4CAAAAG0lEQVR4nO3BAQEAAAABIP6f9sCCKg0AAADANSB/AALgZmIoAAAAAElFTkSuQmCC';
 begin
@@ -51,6 +52,16 @@ begin
  t:=public.read_board(cid)->'marks'->0;
  if t->>'id'<>masters::text or t->>'by'<>dm::text or t->>'shape'<>'Raggio' or t#>>'{from,x}'<>'3.5' or t ? 'extra' then raise exception 'mark %',t;end if;
  own:=public.pin_sketch(cid,'{"shape":"Misura","length":0,"from":{"x":1.5,"y":1.5},"to":{"x":4.5,"y":1.5}}');
+ -- A measure keeps the points where it turns, in their order and without anything else.
+ perform public.board_sketch(cid,bent);
+ perform public.unpin_sketches(cid,array[own]);
+ own:=public.pin_sketch(cid,bent);
+ t:=public.read_board(cid)->'marks'->1;
+ if t->'via'<>'[{"x":4.5,"y":1.5},{"x":2.5,"y":6.5}]' or t->'to'<>'{"x":9.5,"y":6.5}' then raise exception 'path %',t;end if;
+ foreach bad in array array[bent-'to',bent||'{"shape":"Linea"}',bent||'{"via":{"x":1,"y":1}}',bent||'{"via":[{"x":-1,"y":1}]}',bent||'{"via":[7]}',
+  bent||jsonb_build_object('via',(select jsonb_agg('{"x":1,"y":1}'::jsonb) from generate_series(1,31)))] loop
+  begin perform public.pin_sketch(cid,bad);raise exception 'accepted %',bad;exception when invalid_parameter_value then null;end;
+ end loop;
  perform public.unpin_sketches(cid,array[own,masters]);
  t:=public.read_board(cid)->'marks';
  if jsonb_array_length(t)<>1 or t->0->>'id'<>masters::text then raise exception 'taken away %',t;end if;
