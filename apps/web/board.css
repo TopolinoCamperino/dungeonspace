@@ -1169,7 +1169,7 @@
 .pawn-piece .coin {
   fill: #0e0b13;
   stroke: #e6dccb;
-  stroke-width: 0.05;
+  stroke-width: 0.04;
 }
 .pawn-piece .rim {
   fill: none;
@@ -1190,9 +1190,6 @@
 .pawn-piece.selected .rim {
   stroke: #ffd98a;
 }
-.pawn-piece.current .coin {
-  stroke: #efb850;
-}
 .pawn-piece.pointed .coin {
   stroke: #ffd98a;
   stroke-width: 0.1;
@@ -1200,7 +1197,7 @@
 .pawn-piece .turn-mark path {
   fill: #efb850;
   stroke: #0e0b13;
-  stroke-width: 0.05;
+  stroke-width: 0.035;
 }
 .pawn-piece .struck .coin {
   fill: #a44730;
@@ -1326,8 +1323,13 @@
   .turn-light {
     animation: lantern 2.4s infinite ease-in-out;
   }
-  .turn-mark {
-    animation: revolve 9s linear infinite;
+  .turn-mark path {
+    animation: lantern 2.4s infinite ease-in-out;
+  }
+  .pawn-health .left {
+    transition:
+      stroke-dasharray 460ms ease-out,
+      stroke 460ms;
   }
   .hop {
     animation: hop 340ms ease-out;
@@ -1363,11 +1365,6 @@
 @keyframes lantern {
   50% {
     opacity: 0.72;
-  }
-}
-@keyframes revolve {
-  to {
-    transform: rotate(360deg);
   }
 }
 @keyframes hop {
@@ -1444,10 +1441,6 @@
 .pawn-piece.party:not(.selected) .coin {
   stroke: #b3a2c6;
 }
-.pawn-piece.bloodied .rim {
-  stroke: #ef8764;
-  stroke-width: 0.06;
-}
 .pawn-piece.down {
   opacity: 0.6;
 }
@@ -1459,14 +1452,27 @@
 .pawn-piece.unseen-piece .coin {
   stroke-dasharray: 0.09 0.07;
 }
-.pawn-health rect {
-  fill: #0e0b13;
+/* Il cerchio dei PF: la lunghezza dice quanti ne restano, il colore lo ripete. */
+.pawn-health circle {
+  fill: none;
   stroke: #0e0b13;
-  stroke-width: 0.03;
+  stroke-width: 8.5;
 }
 .pawn-health .left {
-  fill: #ef8764;
-  stroke: none;
+  stroke: #86b86b;
+  stroke-width: 5.5;
+}
+.pawn-health.bloodied .left {
+  stroke: #ec8f4e;
+}
+.pawn-health.dying .left {
+  stroke: #e2483d;
+}
+.pawn-health.guessed .left {
+  stroke-width: 3;
+}
+.pawn-health.guessed.bloodied .left {
+  stroke-dasharray: 15.88 7.94;
 }
 .pawn-marks circle {
   fill: #0e0b13;

@@ -231,14 +231,55 @@ function Likeness({ piece, face }: { piece: Piece; face?: string }) {
   return url ? (
     <image
       href={url}
-      x="-.43"
-      y="-.43"
-      width=".86"
-      height=".86"
+      x="-.39"
+      y="-.39"
+      width=".78"
+      height=".78"
       clipPath="url(#coin)"
       preserveAspectRatio="xMidYMid slice"
     />
   ) : null;
+}
+
+/**
+ * Hit points as a ring around the piece, emptied clockwise from the top.
+ * Who cannot know the points only gets a thin line, broken once wounded.
+ * Drawn a hundred times larger: browsers measure a tiny circle badly.
+ */
+function Vitality({ piece }: { piece: Piece }) {
+  const share =
+    piece.hp != null && piece.maximum
+      ? Math.min(1, Math.max(0, Number(piece.hp) / piece.maximum))
+      : null;
+  if (share === null)
+    return piece.state === "fine" || piece.state === "bloodied" ? (
+      <g
+        className={"pawn-health guessed " + piece.state}
+        transform="scale(.01)"
+      >
+        <circle className="left" r="45.5" />
+      </g>
+    ) : null;
+  // The last points stay in sight.
+  const left = share && Math.max(share, 0.04);
+  return (
+    <g
+      className={
+        "pawn-health " +
+        (share > 0.5 ? "fine" : share > 0.25 ? "bloodied" : "dying")
+      }
+      transform="scale(.01)"
+    >
+      <circle className="track" r="45.5" />
+      <circle
+        className="left"
+        r="45.5"
+        pathLength="1"
+        transform="scale(-1 1) rotate(-90)"
+        style={{ strokeDasharray: `${left} 1` }}
+      />
+    </g>
+  );
 }
 
 export function Pawn({
@@ -272,10 +313,6 @@ export function Pawn({
   const x = held ? held.x : centre.x * step,
     y = held ? held.y : centre.y * step;
   const marks = piece.conditions ?? [];
-  const share =
-    piece.hp != null && piece.maximum
-      ? Math.min(1, Math.max(0, Number(piece.hp) / piece.maximum))
-      : null;
   return (
     <g
       data-pawn={piece.id}
@@ -296,36 +333,27 @@ export function Pawn({
       <title>
         {[piece.label, ...marks.map((mark) => mark.name)].join(" · ")}
       </title>
-      {current && (
-        <g className="turn-mark">
-          <path d="M0 -.72 .72 0 0 .72 -.72 0Z" />
-        </g>
-      )}
       <ellipse className="foot" cy=".1" rx=".46" ry=".44" />
       <g key={at.x + ":" + at.y} className="hop">
         <g className={hurt ? (hurt < 0 ? "struck" : "healed") : undefined}>
-          <circle className="coin" r=".43" />
-          <text textAnchor="middle" y=".15" fontSize=".46">
+          <circle className="coin" r=".39" />
+          <text textAnchor="middle" y=".14" fontSize=".42">
             {piece.label.slice(0, 1)}
           </text>
           {(face || piece.art) && <Likeness piece={piece} face={face} />}
-          <circle className="rim" r={face || piece.art ? ".43" : ".35"} />
+          <circle className="rim" r={face || piece.art ? ".39" : ".32"} />
           {piece.state === "down" && (
             <path className="fallen" d="M-.28 -.28 .28 .28M.28 -.28-.28 .28" />
           )}
         </g>
       </g>
-      {share !== null && share < 1 && (
-        <g className="pawn-health">
-          <rect x="-.36" y=".36" width=".72" height=".1" rx=".05" />
-          <rect
-            className="left"
-            x="-.36"
-            y=".36"
-            width={0.72 * share}
-            height=".1"
-            rx=".05"
-          />
+      <Vitality piece={piece} />
+      {current && (
+        <g
+          className="turn-mark"
+          transform={`translate(0 -.455) scale(${1 / Math.sqrt(size)})`}
+        >
+          <path d="M0-.17C.03-.09.1-.05.1.03A.1.1 0 0 1-.1.03C-.1-.03-.03-.07 0-.17Z" />
         </g>
       )}
       {marks.length > 0 && (
@@ -339,7 +367,7 @@ export function Pawn({
       {aimed && (
         <path
           className="aim"
-          d="M0-.6v.24M0 .36v.24M-.6 0h.24M.36 0h.24M.5 0A.5.5 0 1 1-.5 0 .5.5 0 1 1 .5 0Z"
+          d="M0-.68v.18M0 .5v.18M-.68 0h.18M.5 0h.18M.54 0A.54.54 0 1 1-.54 0 .54.54 0 1 1 .54 0Z"
         />
       )}
     </g>
