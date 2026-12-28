@@ -3,6 +3,7 @@ import {
   moved,
   type MoveTarget,
 } from "../../packages/domain/registration";
+import { FindWalls, type Proposal } from "./find-walls";
 import { ImportPlan } from "./import-plan";
 import { openScene } from "./scenes";
 import { lazy, Suspense } from "react";
@@ -28,6 +29,8 @@ type Edge = {
   material: string;
   hinge: boolean;
 };
+/** Segments that the database accepts in a draft. */
+const most = 1500;
 export type Plan = { step: number; edges: Edge[] };
 export function Editor({
   cid,
@@ -74,6 +77,8 @@ export function Editor({
       current = false;
     };
   }, [db, cid, mid, changed]);
+  const [clicks, press] = useState<Point[]>();
+  const [proposal, offer] = useState<Proposal>();
   const edge = plan.edges[index];
   const [moving, move] = useState<MoveTarget>();
   const [invalidMove, rejectMove] = useState(false);
@@ -114,12 +119,27 @@ export function Editor({
       plan,
     });
     if (error) {
-      warn("Controlla la geometria e la versione della bozza.");
+      warn(
+        plan.edges.length > most
+          ? "La bozza ha " +
+              plan.edges.length +
+              " tratti e il massimo è " +
+              most +
+              ". Cancella quelli che non servono."
+          : "Controlla la geometria e la versione della bozza.",
+      );
       return;
     }
     rev(data);
     saved(plan);
     warn("Bozza salvata · v" + data);
+    if (proposal && plan.edges.length) {
+      // It helps to improve the search. The draft is safe even without it.
+      void db
+        .rpc("keep_proposal", { cid, mid, version: data, proposal })
+        .then(() => undefined);
+      offer(undefined);
+    }
     return data as number;
   }
   async function stage(name: string, open: boolean) {
@@ -159,7 +179,12 @@ export function Editor({
   }
   function click(x: number, y: number) {
     if (!size || revision === undefined) return;
-    const step = snap && (moving || mode !== "measure") ? plan.step : 1;
+    if (clicks) {
+      if (clicks.length < 5) press([...clicks, { x, y }]);
+      return;
+    }
+    const free = mode === "measure" || mode === "erase";
+    const step = snap && (moving || !free) ? plan.step : 1;
     const p = {
       x: Math.min(size.x, Math.round(x / step) * step),
       y: Math.min(size.y, Math.round(y / step) * step),
@@ -183,6 +208,30 @@ export function Editor({
     if (mode === "measure") {
       if (d >= 10) apply({ ...plan, step: d / 10 });
       else warn("Scegli una distanza di almeno 10 pixel.");
+      return;
+    }
+    if (mode === "erase") {
+      const within = ({ a, b }: Edge) => {
+        const x = (a.x + b.x) / 2,
+          y = (a.y + b.y) / 2;
+        return (
+          x >= Math.min(first.x, p.x) &&
+          x <= Math.max(first.x, p.x) &&
+          y >= Math.min(first.y, p.y) &&
+          y <= Math.max(first.y, p.y)
+        );
+      };
+      const edges = plan.edges.filter((edge) => !within(edge));
+      const gone = plan.edges.length - edges.length;
+      if (gone) {
+        apply({ ...plan, edges });
+        pick(-1);
+      }
+      warn(
+        gone
+          ? "Tratti cancellati: " + gone + ". Modifiche da salvare"
+          : "Nessun tratto in questa zona.",
+      );
       return;
     }
     apply({
@@ -220,6 +269,7 @@ export function Editor({
               {l}
             </option>
           ))}
+          <option value="erase">Cancella una zona</option>
         </select>
       </label>
       <label>
@@ -235,9 +285,15 @@ export function Editor({
           ? moving === "segment"
             ? "Indica il nuovo inizio per spostare tutto il segmento"
             : "Indica la nuova posizione dell’estremo evidenziato"
-          : first
-            ? "Indica la fine"
-            : "Indica l’inizio"}{" "}
+          : clicks
+            ? "Clicca un muro colorato"
+            : mode === "erase"
+              ? first
+                ? "Indica l’angolo opposto"
+                : "Indica un angolo della zona da cancellare"
+              : first
+                ? "Indica la fine"
+                : "Indica l’inizio"}{" "}
         · {plan.step.toFixed(2)} px per casella
       </p>
       {moving && (
@@ -312,9 +368,17 @@ export function Editor({
                       ? "#4fe3fd"
                       : "#f48ddb"
                 }
-                strokeWidth={Math.max(e.width * plan.step, size.x / 150)}
+                strokeWidth={Math.max(
+                  e.width * plan.step,
+                  size.x / (plan.edges.length > 150 && i !== index ? 300 : 150),
+                )}
                 onClick={(ev) => {
-                  if (!moving && !first && mode !== "measure") {
+                  if (
+                    !moving &&
+                    !first &&
+                    !clicks &&
+                    !["measure", "erase"].includes(mode)
+                  ) {
                     ev.stopPropagation();
                     pick(i);
                   }
@@ -331,9 +395,9 @@ export function Editor({
                 strokeWidth={size.x / 300}
               />
             )}
-            {first && (
-              <circle cx={first.x} cy={first.y} r={size.x / 90} fill="orange" />
-            )}
+            {[...(first ? [first] : []), ...(clicks ?? [])].map((p, i) => (
+              <circle key={i} cx={p.x} cy={p.y} r={size.x / 90} fill="orange" />
+            ))}
           </svg>
         )}
       </div>
@@ -498,10 +562,26 @@ export function Editor({
           </button>
         </fieldset>
       )}
+      <FindWalls
+        {...{ src, plan, clicks }}
+        press={(points) => {
+          mark(undefined);
+          move(undefined);
+          press(points);
+        }}
+        use={(next, found) => {
+          apply(next);
+          offer(found);
+          pick(-1);
+          mark(undefined);
+          warn("Proposta sulla mappa: correggila, poi salva la bozza.");
+        }}
+      />
       <ImportPlan
         step={plan.step}
         apply={(next) => {
           apply(next);
+          offer(undefined);
           pick(-1);
           mark(undefined);
         }}
@@ -529,6 +609,7 @@ export function Editor({
               pick(-1);
               mark(undefined);
               apply(data);
+              offer(undefined);
               warn("Versione " + version + " ripresa: salvala per usarla.");
             }}
           >

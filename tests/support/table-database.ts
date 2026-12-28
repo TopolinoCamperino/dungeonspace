@@ -8,8 +8,13 @@ import { deflateSync, crc32 } from "node:zlib";
 const user = (n: number) => `33000000-0000-0000-0000-00000000000${n}`;
 export const people = { dm: user(1), mara: user(2), ivo: user(3) };
 
-/** A plain floor of tiles, in a color that tells one image from the other. */
-export function floor(width: number, height: number, tone: number) {
+/** A picture with one byte for each pixel, or three. */
+export function png(
+  width: number,
+  height: number,
+  color: 0 | 2,
+  value: (at: number) => number,
+) {
   const chunk = (type: string, data: Buffer) => {
     const body = Buffer.concat([Buffer.from(type), data]);
     const size = Buffer.alloc(4),
@@ -21,19 +26,31 @@ export function floor(width: number, height: number, tone: number) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
-  header.set([8, 0, 0, 0, 0], 8);
-  const rows = Buffer.alloc((width + 1) * height);
+  header.set([8, color, 0, 0, 0], 8);
+  const line = width * (color ? 3 : 1);
+  const rows = Buffer.alloc((line + 1) * height);
   for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++)
-      rows[y * (width + 1) + x + 1] =
-        tone + ((Math.floor(x / 40) + Math.floor(y / 40)) % 2 ? 10 : 0);
+    for (let x = 0; x < line; x++)
+      rows[y * (line + 1) + x + 1] = value(y * line + x);
   return Buffer.concat([
     Buffer.from("89504e470d0a1a0a", "hex"),
     chunk("IHDR", header),
     chunk("IDAT", deflateSync(rows)),
     chunk("IEND", Buffer.alloc(0)),
-  ]).toString("base64");
+  ]);
 }
+/** A plain floor of tiles, in a color that tells one image from the other. */
+export const floor = (width: number, height: number, tone: number) =>
+  png(
+    width,
+    height,
+    0,
+    (i) =>
+      tone +
+      ((Math.floor((i % width) / 40) + Math.floor(i / width / 40)) % 2
+        ? 10
+        : 0),
+  ).toString("base64");
 
 type Shape = {
   names: string[] | null;
