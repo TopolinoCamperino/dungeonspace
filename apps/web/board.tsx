@@ -10,7 +10,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Chat } from "./chat";
 import { FieldJournal } from "./board-notes";
 import type { Blast } from "../../packages/domain/creature";
-import { reach, seat } from "../../packages/domain/path";
+import { reach, seat, towards } from "../../packages/domain/path";
 import {
   areas,
   covers,
@@ -191,6 +191,8 @@ export function Board({
     left: number;
     top: number;
     piece?: string;
+    /** From where a large piece was taken to its middle, in cells. */
+    grip?: Cell;
     /** A text or a picture, and where it was taken. */
     prop?: { id: string; dx: number; dy: number };
     moved: boolean;
@@ -424,8 +426,13 @@ export function Board({
   }, land);
   const { floats, drop: forget } = useWounds(board?.tokens);
   const speed = token?.speed;
-  /** Where the chosen piece would stand, its middle under the pointer. */
-  const goal = board && near && seat(board, near, wide);
+  /** Where the chosen piece would stand: pulled there, or if one pressed now. */
+  const goal =
+    board && pos && near
+      ? hand
+        ? seat(board, { x: hand.x / board.step, y: hand.y / board.step }, wide)
+        : towards(board, pos, near, wide)
+      : null;
   const guided =
     mode === "Seleziona" &&
     !haul.load &&
@@ -569,7 +576,7 @@ export function Board({
       select(hit.id);
     } else if (line && !(canMove && pos)) seize(line.id);
     else if (prop || mark) grab("");
-    else if (canMove && pos) void go(seat(board, near, wide));
+    else if (canMove && pos) void go(towards(board, pos, near, wide));
     else if (token && !pos && dm)
       void settle([token.id], seat(board, near, wide));
   }
@@ -1009,8 +1016,10 @@ export function Board({
     /** Where a piece of this size stands, its middle on the point pressed. */
     const under = (size?: number) =>
       seat(board, near ?? { x: cell.x + 0.5, y: cell.y + 0.5 }, size);
+    const there =
+      pos && towards(board, pos, near ?? { x: cell.x, y: cell.y }, wide);
     const steps =
-      pos && canMove && !loose ? (way?.(under(wide))?.length ?? 0) : undefined;
+      there && canMove && !loose ? (way?.(there)?.length ?? 0) : undefined;
     const uncover = (shown: boolean) =>
       void call("reveal", {
         scene: board.generation,
@@ -1041,14 +1050,14 @@ export function Board({
           run: () => door(at.door!),
         },
       !!token &&
-        !!pos &&
+        !!there &&
         canMove && {
           label: "Sposta qui " + (grouped ? "il gruppo" : token.label),
           icon: "walk",
           hint:
             loose || grouped ? undefined : steps ? steps * 5 + " ft" : "chiuso",
           disabled: !loose && !grouped && !steps,
-          run: () => void go(under(wide)),
+          run: () => void go(there),
         },
       away.length > 0 && {
         label: "Colloca qui",
@@ -1674,12 +1683,22 @@ export function Board({
                   !thing
                 )
                   return;
+                const heart = hit && middle(hit);
                 drag.current = {
                   x: e.clientX,
                   y: e.clientY,
                   left: e.currentTarget.scrollLeft,
                   top: e.currentTarget.scrollTop,
                   piece: movable(hit?.id) ? hit?.id : undefined,
+                  // A small one jumps under the pointer, a large one would be
+                  // carried away from its place by the jump.
+                  grip:
+                    heart && spot && (hit.size ?? 1) > 1
+                      ? {
+                          x: heart.x - spot.exact.x / board.step,
+                          y: heart.y - spot.exact.y / board.step,
+                        }
+                      : undefined,
                   prop:
                     thing && spot && !busy
                       ? {
@@ -1737,7 +1756,13 @@ export function Board({
                       x: spot.exact.x / board.step + pull.prop.dx,
                       y: spot.exact.y / board.step + pull.prop.dy,
                     });
-                } else if (pull.piece) hold(spot?.exact ?? null);
+                } else if (pull.piece)
+                  hold(
+                    spot && {
+                      x: spot.exact.x + (pull.grip?.x ?? 0) * board.step,
+                      y: spot.exact.y + (pull.grip?.y ?? 0) * board.step,
+                    },
+                  );
                 else e.currentTarget.scrollTo(pull.left - dx, pull.top - dy);
               }}
               onPointerUp={(e) => {
@@ -1807,7 +1832,15 @@ export function Board({
                 } else if (pull.piece) {
                   const spot = cellAt(e);
                   const goal =
-                    spot && seat(board, spot.near, sizeOf(pull.piece));
+                    spot &&
+                    seat(
+                      board,
+                      {
+                        x: spot.exact.x / board.step + (pull.grip?.x ?? 0),
+                        y: spot.exact.y / board.step + (pull.grip?.y ?? 0),
+                      },
+                      sizeOf(pull.piece),
+                    );
                   if (goal && (goal.x !== pos?.x || goal.y !== pos?.y))
                     void go(goal);
                 }
