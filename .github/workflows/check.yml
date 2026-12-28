@@ -33,7 +33,8 @@ jobs:
       # No --with-deps: the runner has Chrome and its libraries, and the Ubuntu mirror can stall.
       - run: pnpm exec playwright install chromium --only-shell
         timeout-minutes: 5
-      - run: pnpm verify
+      # The same steps as pnpm verify. Its browser tests are in the job below.
+      - run: pnpm lint && pnpm test && pnpm test:db && pnpm build
       - run: node scripts/test-private-party.mjs --synthetic
   browsers:
     runs-on: ubuntu-latest
@@ -41,10 +42,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit]
+        browser: [chromium, firefox, webkit]
+        # Two machines for each browser. More would exceed GitHub's 20 free jobs with two open PRs.
+        shard: [1, 2]
     # Browsers and system libraries are already in the image. Same version as @playwright/test.
     container: mcr.microsoft.com/playwright:v1.66.0-noble
     env:
+      # The last tests are the longest ones. Weights only move the cut: every test still runs once.
+      PWTEST_SHARD_WEIGHTS: "61:39"
       # Firefox refuses to start as root in a home it does not own.
       HOME: /root
     steps:
@@ -58,7 +63,7 @@ jobs:
           npm install -g --prefix "$RUNNER_TEMP/tools" pnpm@11.25.0
           echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright test --project=${{ matrix.browser }}
+      - run: pnpm exec playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/2
   library:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

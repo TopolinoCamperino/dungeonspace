@@ -51,6 +51,22 @@ test("l’immagine dei browser ha la versione di Playwright del progetto", () =>
   );
 });
 
+test("i controlli divisi su più job eseguono tutto pnpm verify", () => {
+  const check = readFileSync(".github/workflows/check.yml", "utf8");
+  const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+  // A step added to pnpm verify must reach CI too.
+  expect(check).toContain(
+    "run: " + scripts.verify.replace(" && pnpm e2e", "") + "\n",
+  );
+  expect(scripts.verify).toMatch(/ && pnpm e2e$/);
+  expect(check).toContain("browser: [chromium, firefox, webkit]");
+  const [, parts] = check.match(/shard: \[(.+)\]/)!;
+  const [, total] = check.match(/--shard=\$\{\{ matrix\.shard \}\}\/(\d+)/)!;
+  expect(parts.split(", ").map(Number)).toEqual(
+    Array.from({ length: Number(total) }, (_, i) => i + 1),
+  );
+});
+
 test("la prova dei manuali fa parte dei controlli di main", () => {
   const check = readFileSync(".github/workflows/check.yml", "utf8");
   const library = check.slice(check.indexOf("  library:"));
