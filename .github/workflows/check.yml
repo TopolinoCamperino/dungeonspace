@@ -48,8 +48,8 @@ jobs:
     # Browsers and system libraries are already in the image. Same version as @playwright/test.
     container: mcr.microsoft.com/playwright:v1.66.0-noble
     env:
-      # The last tests are the longest ones. Weights only move the cut: every test still runs once.
-      PWTEST_SHARD_WEIGHTS: "61:39"
+      # Balances the two parts by the CI durations. Weights only move the cut: every test still runs once.
+      PWTEST_SHARD_WEIGHTS: "55:45"
       # Firefox refuses to start as root in a home it does not own.
       HOME: /root
     steps:
