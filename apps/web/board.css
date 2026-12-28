@@ -438,6 +438,7 @@
 
 /* Sotto la mappa: la pedina scelta, oppure le opzioni dello strumento. */
 .context-bar {
+  container-type: inline-size;
   grid-area: 2 / 2;
   display: flex;
   align-items: center;
@@ -489,7 +490,7 @@
   flex-direction: row;
   flex: 1 0 auto;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -524,6 +525,35 @@
   width: auto;
   margin: 0;
   padding: 8px 16px;
+}
+/* A thin line parts the sections of the bar. */
+.board .piece-card > :is(.points, .piece-actions) {
+  gap: 2px;
+  padding-left: 9px;
+  background: linear-gradient(var(--line), var(--line)) left / 1px 26px
+    no-repeat;
+}
+.board .piece-actions .danger {
+  color: #ffb29a;
+}
+/* Beside an open panel the mouse can do with smaller buttons. */
+@media (pointer: fine) {
+  @container (max-width: 1240px) {
+    .board .piece-card {
+      gap: 6px;
+    }
+    .board .piece-card > :is(.points, .piece-actions) {
+      gap: 0;
+      padding-left: 6px;
+    }
+    .board .piece-card .icon-button {
+      width: 34px;
+      min-width: 34px;
+    }
+    .board .piece-card .points input {
+      width: 56px;
+    }
+  }
 }
 /* It stays in sight even when the bar is longer than the map. */
 .board .piece-card .dismiss {

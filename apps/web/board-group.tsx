@@ -1,7 +1,7 @@
 import type { Dice } from "./board-dice";
 import { IconButton } from "./board-icons";
 import { forPieces, layerItem, layerOf } from "./board-layers";
-import { lines, type Item, type Popup, others } from "./board-menu";
+import { BarActions, lines, type Item, type Popup } from "./board-menu";
 import { Conditions, Points } from "./board-piece";
 import { sessionOf, type Table, type Token } from "./board-table";
 import { packs } from "./board-turns";
@@ -54,8 +54,9 @@ export function groupItems(group: Group): Item[] {
     {
       label: aimed ? "Togli dai bersagli" : "Prendi di mira",
       icon: "target",
+      menu: true,
+      part: "fight",
       checked: aimed,
-      quick: true,
       run: () =>
         dice.aimAt(
           aimed
@@ -67,8 +68,8 @@ export function groupItems(group: Group): Item[] {
       fresh.length > 0 && {
         label: fight?.round ? "Entrano nello scontro" : "Tira iniziativa",
         icon: "d20",
+        part: "turn",
         hint: String(fresh.length),
-        quick: true,
         disabled: busy,
         run: () =>
           void call("roll_initiative", {
@@ -81,13 +82,14 @@ export function groupItems(group: Group): Item[] {
     {
       label: "Punti ferita",
       icon: "hurt",
+      menu: true,
       apart: true,
       panel: () => <Points dm busy={busy} write={wounds(group)} />,
     },
     {
       label: "Condizioni",
       icon: "condition",
-      quick: true,
+      part: "state",
       panel: () => (
         <Conditions
           busy={busy}
@@ -101,9 +103,9 @@ export function groupItems(group: Group): Item[] {
     {
       label: hidden ? "Mostra agli altri" : "Nascondi agli altri",
       icon: hidden ? "eye" : "unseen",
-      quick: true,
+      menu: true,
+      part: "sight",
       disabled: busy,
-      only: true,
       run: () => act(hidden ? "show" : "hide"),
     },
     layerItem(
@@ -117,7 +119,7 @@ export function groupItems(group: Group): Item[] {
     {
       label: "Ritira dalla mappa",
       icon: "leave",
-      apart: true,
+      part: "remove",
       disabled: busy || engaged,
       run: () => {
         act("remove");
@@ -127,6 +129,7 @@ export function groupItems(group: Group): Item[] {
     {
       label: "Elimina le pedine",
       icon: "trash",
+      part: "remove",
       danger: true,
       disabled: busy || engaged,
       run: async () => {
@@ -157,15 +160,6 @@ export function GroupBar({
 }) {
   const { pieces, table, forget } = group;
   const items = groupItems(group);
-  const above = (event: { currentTarget: Element }): Popup => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return {
-      x: box.left + box.width / 2,
-      y: box.top,
-      above: true,
-      list: "group",
-    };
-  };
   return (
     <section className="piece-card" aria-label={pieces.length + " pedine"}>
       <div className="who">
@@ -181,35 +175,7 @@ export function GroupBar({
         </small>
       </div>
       <Points dm busy={table.busy} write={wounds(group)} />
-      <div className="piece-actions">
-        {items
-          .filter((item) => item.quick)
-          .map((item) => (
-            <IconButton
-              key={item.icon}
-              icon={item.icon}
-              label={item.label}
-              disabled={item.disabled}
-              aria-pressed={item.checked}
-              aria-haspopup={
-                item.items ? "menu" : item.panel ? "dialog" : undefined
-              }
-              onClick={(event) =>
-                item.items || item.panel
-                  ? open({ ...above(event), only: item.icon })
-                  : item.run?.()
-              }
-            />
-          ))}
-        {others(items).length > 0 && (
-          <IconButton
-            icon="more"
-            label="Altre azioni"
-            aria-haspopup="menu"
-            onClick={(event) => open({ ...above(event), rest: true })}
-          />
-        )}
-      </div>
+      <BarActions items={items} about={{ list: "group" }} open={open} />
       <IconButton
         className="dismiss"
         icon="close"

@@ -62,13 +62,14 @@ import {
   ThingBar,
 } from "./board-layers";
 import {
+  brief,
   Flyout,
   lines,
   opened,
   Tips,
+  titled,
   type Item,
   type Popup,
-  others,
 } from "./board-menu";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { Muster } from "./board-creatures";
@@ -833,12 +834,12 @@ export function Board({
     if (what === "group") {
       const items = groupItems(many);
       const only = items.find((item) => item.icon === popup?.only);
-      const menu = items.filter((item) => !item.only);
+      const menu = brief(items);
       return {
         title: only?.label ?? chosen.length + " pedine",
         ...(only
           ? { panel: only.panel, items: only.items }
-          : { items: grouped ? (popup?.rest ? others(items) : menu) : [] }),
+          : { items: grouped ? menu : [] }),
       };
     }
     if (what === "layers")
@@ -1303,10 +1304,10 @@ export function Board({
     </div>
   );
   const follow = (next?: Layer) => (next ? setLayer(next) : grab(""));
-  function propPopup(prop: Prop, { only, rest }: Popup) {
+  function propPopup(prop: Prop, { only }: Popup) {
     const items = propItems(table, prop, follow);
     if (only) return opened(items, only);
-    return { items: rest ? others(items) : items };
+    return { items };
   }
   /** Players, and who looks like them, see only what is discovered. */
   const cut = !!board?.fog && (!dm || glance);
@@ -1995,6 +1996,10 @@ export function Board({
             </div>
             <div
               className="context-bar"
+              onWheel={(event) => {
+                // Where the bar is longer than the map, the wheel runs along it.
+                event.currentTarget.scrollLeft += event.deltaY;
+              }}
               data-idle={
                 (!token &&
                   !carried.length &&
@@ -2359,20 +2364,19 @@ export function Board({
               : popup.piece
                 ? {
                     title:
-                      (popup.only === "condition"
-                        ? "Condizioni · "
-                        : popup.only === "swords"
-                          ? "Attacco contro "
-                          : "") + (popped?.label ?? "Pedina"),
+                      popped && popup.only && popup.only !== "swords"
+                        ? titled(
+                            pieceItems(popped, grip),
+                            popup.only,
+                            popped.label,
+                          )
+                        : (popup.only ? "Attacco contro " : "") +
+                          (popped?.label ?? "Pedina"),
                     ...(popped &&
                       (popup.only
                         ? opened(pieceItems(popped, grip), popup.only)
                         : {
-                            items: popup.rest
-                              ? others(pieceItems(popped, grip))
-                              : pieceItems(popped, grip).filter(
-                                  (item) => !item.only,
-                                ),
+                            items: brief(pieceItems(popped, grip)),
                           })),
                   }
                 : popup.list

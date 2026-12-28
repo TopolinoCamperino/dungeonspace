@@ -179,15 +179,36 @@ test("il tasto destro apre le azioni di pedine, porte e caselle", async ({
   await line(player, "Sposta qui Lira").click();
   await expect(row(player, "Lira")).toContainText("5 · 11");
 
-  // The bar ends with what it does not show already, if there is any.
+  // The bar shows every action of the piece, in sections.
   await expect(player.getByLabel("Pedina Lira")).toBeVisible();
-  await expect(button(player, "Altre azioni")).toHaveCount(0);
+  await expect(button(player, "Elimina pedina")).toHaveCount(0);
   await row(master, "Bruto").click();
-  await button(master, "Altre azioni").click();
-  await expect(line(master, "Casella precisa")).toBeVisible();
-  await expect(line(master, "Condizioni")).toHaveCount(0);
+  const bar = master.getByLabel("Pedina Bruto");
+  const section = (name: string) => bar.getByRole("group", { name });
+  await expect(
+    section("Stato e scheda").getByRole("button", {
+      name: "Modifica creatura",
+    }),
+  ).toBeVisible();
+  await expect(
+    section("Rimozione").getByRole("button", { name: "Elimina pedina" }),
+  ).toBeVisible();
+  await expect(button(master, "Altre azioni")).toHaveCount(0);
+  // Beside the open panel too, nothing is cut off.
+  expect(
+    await master
+      .locator(".context-bar")
+      .evaluate((element) => element.scrollWidth - element.clientWidth),
+  ).toBe(0);
+  await section("Posizione")
+    .getByRole("button", { name: "Casella precisa" })
+    .click();
+  const square = master.getByRole("dialog", {
+    name: "Casella precisa · Bruto",
+  });
+  await expect(square.getByLabel("Colonna")).toHaveValue("7");
   await master.keyboard.press("Escape");
-  await expect(master.getByRole("menu")).toHaveCount(0);
+  await expect(square).toHaveCount(0);
 
   // The master: the strike of a creature, hit points, conditions and the door.
   await row(master, "Bruto").click();
@@ -284,12 +305,19 @@ test("un dito fermo sulla mappa apre lo stesso menù", async ({ browser }) => {
   await map.dispatchEvent("pointerdown", finger);
   await expect(page.getByRole("menu", { name: "Lira" })).toBeVisible();
   await map.dispatchEvent("pointerup", finger);
-  await page.getByRole("menuitem", { name: "Condizioni" }).click();
-  await button(page, "Prono").click();
-  await expect(row(page, "Lira")).toContainText("Prono");
+  await page.getByRole("menuitem", { name: "Punti ferita" }).click();
   // The form covers the lines it comes from, and goes back to them.
   await button(page, "Indietro").click();
   await expect(
-    page.getByRole("menuitem", { name: "Condizioni" }),
+    page.getByRole("menuitem", { name: "Punti ferita" }),
   ).toBeFocused();
+  await page.keyboard.press("Escape");
+  // What the menu leaves out is in the bar, reached by scrolling it.
+  await row(page, "Lira").click();
+  await button(page, "Condizioni").click();
+  await button(page, "Prono").click();
+  await expect(row(page, "Lira")).toContainText("Prono");
+  await page.keyboard.press("Escape");
+  await button(page, "Elimina pedina").scrollIntoViewIfNeeded();
+  await expect(button(page, "Elimina pedina")).toBeInViewport({ ratio: 1 });
 });

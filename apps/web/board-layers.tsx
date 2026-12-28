@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { has } from "../../packages/domain/tiles";
 import { useTilesPath } from "./board-fog";
 import { Icon, IconButton, type IconName } from "./board-icons";
-import { lines, type Item, type Popup } from "./board-menu";
+import { BarActions, lines, type Item, type Popup } from "./board-menu";
 import { distance } from "./board-map";
 import type { Layer, Mark, Prop, Snapshot, Table, Token } from "./board-table";
 
@@ -29,7 +29,7 @@ export const layerItem = (
 ): Item => ({
   label: "Cambia layer",
   icon: "layers",
-  quick: true,
+  part: "sight",
   items: allowed.map((name) => ({
     label: layers[name][0],
     icon: layers[name][1],
@@ -389,7 +389,7 @@ export function propItems(
     !image && {
       label: "Modifica testo",
       icon: "write",
-      quick: true,
+      part: "shape",
       panel: (close) => (
         <PropForm
           table={table}
@@ -404,23 +404,23 @@ export function propItems(
     {
       label: "Più piccolo",
       icon: "minus",
-      quick: true,
+      part: "shape",
       disabled: busy || Math.min(w, h) < 0.4 || Math.max(w, h) <= 0.5,
       run: () => size(-1),
     },
     {
       label: "Più grande",
       icon: "plus",
-      quick: true,
+      part: "shape",
       disabled: busy || Math.max(w, h) >= 50,
       run: () => size(1),
     },
     {
       label: "Elimina",
       icon: "trash",
+      part: "remove",
       apart: true,
       danger: true,
-      quick: true,
       disabled: busy,
       run: () => {
         if (confirm("Eliminare «" + propName(prop) + "» dalla mappa?"))
@@ -450,8 +450,8 @@ export function markItems(
     {
       label: "Togli il disegno",
       icon: "trash",
+      part: "remove",
       danger: true,
-      quick: true,
       disabled: busy,
       run: () =>
         void call("unpin_sketches", { marks }).then(({ ok }) => ok && follow()),
@@ -478,15 +478,6 @@ export function ThingBar({
   open: (popup: Popup) => void;
   forget: () => void;
 }) {
-  const above = (event: { currentTarget: Element }): Popup => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return {
-      x: box.left + box.width / 2,
-      y: box.top,
-      above: true,
-      ...about,
-    };
-  };
   return (
     <section className="piece-card" aria-label={kind + " " + name}>
       <div className="who">
@@ -495,26 +486,7 @@ export function ThingBar({
           Layer {layers[layer][0]} · {layers[layer][2].toLowerCase()}
         </small>
       </div>
-      <div className="piece-actions">
-        {items
-          .filter((item) => item.quick)
-          .map((item) => (
-            <IconButton
-              key={item.icon}
-              icon={item.icon}
-              label={item.label}
-              disabled={item.disabled}
-              aria-haspopup={
-                item.items ? "menu" : item.panel ? "dialog" : undefined
-              }
-              onClick={(event) =>
-                item.items || item.panel
-                  ? open({ ...above(event), only: item.icon })
-                  : item.run?.()
-              }
-            />
-          ))}
-      </div>
+      <BarActions items={items} about={about} open={open} />
       <IconButton
         className="dismiss"
         icon="close"
