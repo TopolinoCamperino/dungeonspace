@@ -8,7 +8,9 @@ Per dungeon, edifici, caverne e superfici aperte resta attivo il disegno manuale
 
 ## Proposta dei muri nell’editor
 
-`packages/domain/walls.ts` non deriva dal prototipo Hough. Parte dall’inchiostro scuro (o dal colore indicato con un clic), stima dalla mappa quanto sono scuri e spessi i muri, toglie titoli e cornici, e usa le caselle disegnate per distinguere pavimento e roccia. Le porte sono i rettangoli bianchi con bordo scuro che uniscono due muri. Quando i risultati cambiano, aumentare `engine`: ogni proposta conservata riporta la versione che l’ha prodotta.
+`packages/domain/walls.ts` non deriva dal prototipo Hough. Parte dall’inchiostro scuro (o dal colore indicato con un clic), stima dalla mappa quanto sono scuri e spessi i muri, toglie titoli e cornici, e usa le caselle disegnate per distinguere pavimento e roccia. Le porte sono i rettangoli bianchi con bordo scuro che uniscono due muri. Gli edifici dipinti, senza inchiostro nero, passano da `packages/domain/straight.ts`: cerca fasce lunghe di bordi paralleli, orizzontali o verticali, e tiene solo quelle che vanno da un muro a un altro, così banconi e tappeti restano fuori. Il suo risultato sostituisce quello dell’inchiostro solo se nella mappa non ci sono porte bianche e se quasi tutto l’inchiostro sta dentro l’edificio trovato. Muri curvi o obliqui, in questo stile, non sono riconosciuti. Dove un muro cambia aspetto per la larghezza di una porta viene proposta una porta: è un indizio, da controllare.
+
+Quando i risultati cambiano, aumentare `engine`: ogni proposta conservata riporta la versione che l’ha prodotta.
 
 Le regole sono state scelte su mappe dei manuali che non stanno nel repository. Su quattro mappe di Icewind Dale con muri tracciati a mano, entro un quarto di casella:
 
@@ -19,4 +21,6 @@ Le regole sono state scelte su mappe dei manuali che non stanno nel repository. 
 | Duergar Outpost | 93,3%        | 14                           |
 | Elven Tomb      | 97,8%        | 8                            |
 
-Le altre prove sono a occhio: su 12 mappe mai usate per scegliere le regole, 7 richiedono pochi ritocchi, 3 sono riconosciute in parte e 2 no.. I limiti noti sono le mappe all’aperto (alberi, rocce e rive), i mobili disegnati con tratti spessi, e le porte aperte o colorate.
+Le altre prove sono a occhio: su 12 mappe mai usate per scegliere le regole, 7 richiedono pochi ritocchi, 3 sono riconosciute in parte e 2 no. I limiti noti sono le mappe all’aperto (alberi, rocce e rive), i mobili disegnati con tratti spessi, e le porte aperte o colorate.
+
+La ricerca dei muri dipinti è stata messa a punto su una sola mappa, un edificio nella neve: trova tutti e sei i muri con caselle da 35, 50 e 70 pixel, anche ruotando, scurendo, rimpicciolendo o ritagliando l’immagine. Sulle 31 mappe di prova precedenti il risultato non cambia. Serve provarla su altre mappe dello stesso stile.
