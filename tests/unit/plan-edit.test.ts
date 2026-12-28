@@ -229,9 +229,8 @@ test("una bozza va e torna dal database, con luci e segni", () => {
   expect(signs![0]).toMatchObject({ layer: "master", body: "Trappola" });
   expect(signs![1]).toMatchObject({ layer: "map", x: 3, w: 3 });
   const back = opened({ ...plan, signs }).marks;
-  expect(back.map(({ pts: _, ...rest }) => rest)).toEqual(
-    full.marks.map(({ pts: _, ...rest }) => rest),
-  );
+  const bare = (marks: typeof back) => marks.map((m) => ({ ...m, pts: [] }));
+  expect(bare(back)).toEqual(bare(full.marks));
   back.forEach((mark, i) =>
     mark.pts.forEach((q, n) =>
       expect(distance(q, full.marks[i].pts[n])).toBeLessThan(1),
