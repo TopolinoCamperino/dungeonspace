@@ -171,7 +171,7 @@ test("il master annulla, ripete e trascina l’ordine dei turni", async ({
   await undo.click();
   await expect.poll(async () => (await read()).combat?.current).toBe(lira);
 
-  // On a phone the menu of the piece moves it. Players have none of this.
+  // On a phone the bar of the piece moves it. Players have none of this.
   const phone = await open(dm, true);
   await expect(button(phone, "Annulla l’ultima azione")).toBeInViewport({
     ratio: 1,
@@ -179,9 +179,8 @@ test("il master annulla, ripete e trascina l’ordine dei turni", async ({
   await expect(button(phone, "Ripeti l’azione annullata")).toBeInViewport({
     ratio: 1,
   });
-  await token(phone, "Goblin 2").click({ button: "right" });
-  await phone.getByRole("menuitem", { name: "Gestisci" }).click();
-  await phone.getByRole("menuitem", { name: "Posticipa nell’ordine" }).click();
+  await token(phone, "Goblin 2").click();
+  await button(phone, "Posticipa nell’ordine").click();
   await expect.poll(order).toBe("1L2");
   await expect(button(player, "Annulla l’ultima azione")).toHaveCount(0);
   await player.locator("body").press("Control+z");

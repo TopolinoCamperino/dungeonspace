@@ -4,7 +4,6 @@ import type { ButtonHTMLAttributes } from "react";
 const drawings = {
   back: "M14 5l-7 7 7 7",
   close: "M6 6l12 12M18 6 6 18",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
   next: "M9 5l7 7-7 7",
   refresh: "M20 11a8 8 0 1 0-2 6M20 5v6h-6",
   check: "M5 12.500l4.500 4.500L19 7",
@@ -111,7 +110,7 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={name === "more" ? 3 : 1.6}
+      strokeWidth={1.6}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

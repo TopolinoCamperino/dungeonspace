@@ -144,13 +144,16 @@ test("la barra in alto, i disegni condivisi e i PF senza sessione", async ({
   await expect(master.getByRole("log")).toContainText(
     "Lupo 2 · Morso contro Lira",
   );
-  // What is rarely needed waits one level below.
+  // The menu is short: the rest is in the bar of the chosen piece.
   await row(master, "Ogre").click({ button: "right" });
-  await expect(line(master, "Elimina pedina")).toHaveCount(0);
-  await line(master, "Gestisci").click();
-  await expect(line(master, "Elimina pedina")).toBeVisible();
+  await expect(line(master, "Punti ferita")).toBeVisible();
+  await expect(line(master, /agli altri$/)).toBeVisible();
+  await expect(
+    line(master, /^(Condizioni|Cambia layer|Elimina pedina)/),
+  ).toHaveCount(0);
   await master.keyboard.press("Escape");
-  await master.keyboard.press("Escape");
+  await row(master, "Ogre").click();
+  await expect(button(master, "Elimina pedina")).toBeVisible();
 
   // The players see the portrait, not the name of the scene.
   const player = await open(mara),

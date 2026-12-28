@@ -7,7 +7,18 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Icon, type IconName } from "./board-icons";
+import { Icon, IconButton, type IconName } from "./board-icons";
+
+/** The sections of the bar under the map, in the order they are shown. */
+const parts = {
+  fight: "Combattimento",
+  turn: "Turni",
+  state: "Stato e scheda",
+  sight: "Visibilità",
+  place: "Posizione",
+  shape: "Aspetto",
+  remove: "Rimozione",
+} as const;
 
 /** One line of a menu. It acts, or opens more lines or a small form. */
 export type Item = {
@@ -25,10 +36,10 @@ export type Item = {
   lit?: boolean;
   /** Starts a new group of lines. */
   apart?: boolean;
-  /** Also one of the quick buttons under the map. */
-  quick?: boolean;
-  /** Only one of the quick buttons. */
-  only?: boolean;
+  /** Also a button of the bar under the map, in this section. */
+  part?: keyof typeof parts;
+  /** For pieces, also a line of the short menu of the right button. */
+  menu?: boolean;
 };
 /** Where a menu opens, and what it is about. */
 export type Popup = {
@@ -44,8 +55,6 @@ export type Popup = {
   mark?: string;
   /** Only the form of this line. */
   only?: IconName;
-  /** Without what the bar under the map already shows. */
-  rest?: boolean;
   /** A square of the map, and the corner of it nearest to the pointer. */
   cell?: { x: number; y: number };
   spot?: { x: number; y: number };
@@ -66,21 +75,72 @@ export type Popup = {
 export const lines = (...list: (Item | false | undefined | null | "")[]) =>
   list.filter((item): item is Item => !!item);
 
+/** The menu of the right button: what regards the thing pointed, and little else. */
+export const brief = (items: Item[]) => items.filter((item) => item.menu);
+
 /** Only what opens from one button of the bar. */
 export const opened = (items: Item[], icon: IconName) => {
   const item = items.find((one) => one.icon === icon);
   return { items: item?.items, panel: item?.panel };
 };
+/** Names what one button of the bar opens. */
+export const titled = (items: Item[], icon: IconName, name: string) => {
+  const item = items.find((one) => one.icon === icon);
+  return item ? item.label.replace("…", "") + " · " + name : name;
+};
 
-/** Hit points have their field in the bar, initiative its button at the top. */
-const elsewhere = ["hurt", "d20"];
-/** What the bar of a piece leaves to its last button. */
-export const others = (items: Item[]) =>
-  items
-    .filter(
-      (item) => !item.quick && !item.only && !elsewhere.includes(item.icon),
-    )
-    .flatMap((item) => item.items ?? item);
+/** Every action on what is chosen, one press away and grouped by purpose. */
+export function BarActions({
+  items,
+  about,
+  open,
+}: {
+  items: Item[];
+  /** What the opened forms regard. */
+  about: Pick<Popup, "piece" | "prop" | "mark" | "list">;
+  open: (popup: Popup) => void;
+}) {
+  return (Object.keys(parts) as (keyof typeof parts)[]).map((part) => {
+    const own = items.filter((item) => item.part === part);
+    return (
+      own.length > 0 && (
+        <div
+          key={part}
+          className="piece-actions"
+          role="group"
+          aria-label={parts[part]}
+        >
+          {own.map((item) => (
+            <IconButton
+              key={item.icon}
+              icon={item.icon}
+              label={item.label}
+              className={[item.lit && "lit", item.danger && "danger"]
+                .filter(Boolean)
+                .join(" ")}
+              disabled={item.disabled}
+              aria-pressed={item.checked}
+              aria-haspopup={
+                item.items ? "menu" : item.panel ? "dialog" : undefined
+              }
+              onClick={(event) => {
+                if (!item.items && !item.panel) return item.run?.();
+                const box = event.currentTarget.getBoundingClientRect();
+                open({
+                  x: box.left + box.width / 2,
+                  y: box.top,
+                  above: true,
+                  ...about,
+                  only: item.icon,
+                });
+              }}
+            />
+          ))}
+        </div>
+      )
+    );
+  });
+}
 
 const inside = (element: EventTarget | null) =>
   element instanceof HTMLElement &&
