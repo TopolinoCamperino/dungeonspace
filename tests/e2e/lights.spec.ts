@@ -191,7 +191,11 @@ test("in una scena buia contano le luci, le porte e la scurovisione", async ({
   });
   await button(master, "Scene").click();
   await button(master, "Allestisci Cripta di notte").click();
-  await button(master, "Scena buia").last().click();
+  // The fog of the live scene has the same button: this one is in its own section.
+  await master
+    .getByRole("region", { name: "Cripta di notte" })
+    .getByRole("button", { name: "Scena buia" })
+    .click();
   await expect(master.getByText(/^Scena buia: i giocatori/)).toBeVisible();
   expect(await rpc(dm, "read_scene", { cid, sid: later })).toMatchObject({
     dark: true,
