@@ -360,7 +360,13 @@ export function Pawn({
       style={{ transform: `translate(${x}px, ${y}px) scale(${step * size})` }}
     >
       <title>
-        {[piece.label, ...marks.map((mark) => mark.name)].join(" · ")}
+        {[
+          piece.label,
+          piece.torch && "Torcia accesa",
+          ...marks.map((mark) => mark.name),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </title>
       <ellipse className="foot" cy=".1" rx=".46" ry=".44" />
       <g key={at.x + ":" + at.y} className="hop">
@@ -383,6 +389,15 @@ export function Pawn({
           transform={`translate(0 -.455) scale(${1 / Math.sqrt(size)})`}
         >
           <path d="M0-.17C.03-.09.1-.05.1.03A.1.1 0 0 1-.1.03C-.1-.03-.03-.07 0-.17Z" />
+        </g>
+      )}
+      {piece.torch && (
+        <g className="pawn-torch" transform="translate(-.33 -.3)">
+          <circle r=".16" />
+          <path
+            d={drawing("torch")}
+            transform="translate(-.13 -.13) scale(.0108)"
+          />
         </g>
       )}
       {marks.length > 0 && (

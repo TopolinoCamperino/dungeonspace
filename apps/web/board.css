@@ -1474,6 +1474,16 @@
 .pawn-health.guessed.bloodied .left {
   stroke-dasharray: 15.88 7.94;
 }
+.pawn-torch circle {
+  fill: #0e0b13;
+  stroke: #efb850;
+  stroke-width: 0.025;
+}
+.pawn-torch path {
+  fill: none;
+  stroke: #ffce5c;
+  stroke-width: 2.2;
+}
 .pawn-marks circle {
   fill: #0e0b13;
   stroke: #b3a2c6;

@@ -116,7 +116,8 @@ Alla creazione il master sceglie i manuali della campagna. Player’s Handbook, 
   - Muri e porte chiuse fermano luce e vista, le finestre no. Una luce posata esattamente su un muro illumina entrambi i lati.
   - Ogni giocatore vede ciò che i suoi personaggi vedono in quel momento, e niente resta scoperto. Le creature al buio non compaiono, nemmeno nell’ordine dei turni.
   - La scurovisione viene dal campo **Sensi** della scheda, per esempio «Scurovisione 60 ft» o «Scurovisione 18 m», fino a 120 ft. Senza una distanza vale 60 ft. Le zone illuminate si vedono fino a **Vista dei personaggi**.
-  - Al buio completo un personaggio senza scurovisione vede solo la propria casella, e il giocatore non può muoverlo dove non vede: lo sposta il master. Le pedine non portano ancora luci.
+  - Al buio completo un personaggio senza scurovisione vede solo la propria casella, e il giocatore non può muoverlo dove non vede: gli serve una luce, o lo sposta il master.
+  - **Torcia.** Nelle scene buie il giocatore accende o spegne la torcia della propria pedina, il master quella di tutte. Fa luce intensa per 20 ft e fioca per altri 20, si muove con la pedina e serve a tutti quelli che la vedono. La torcia di una creatura nascosta non fa luce. Nelle scene illuminate non cambia nulla.
   - Ciò che il master scopre a mano resta visibile finché non lo copre. Ciò che copre torna visibile quando qualcuno lo vede di nuovo.
 - **Scene** raccoglie quelle pronte. **Allestisci** colloca pedine e porte senza che i giocatori vedano nulla. **Porta al tavolo** cambia scena: quella lasciata conserva pedine, porte aperte e viste. Durante uno scontro il cambio è bloccato.
 - Aggiornare muri e porte di una scena non sposta le pedine, salvo un cambio di griglia.
