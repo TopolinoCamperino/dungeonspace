@@ -169,6 +169,7 @@ test("le pedine si trascinano dal pannello alla casella", async ({
 
 test("sul telefono il dito prende dal ritratto e altrove scorre", async ({
   browser,
+  browserName,
 }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -181,24 +182,39 @@ test("sul telefono il dito prende dal ritratto e altrove scorre", async ({
   await page.goto("/access");
   await expect(page.getByLabel("Mappa tattica")).toBeVisible();
   await button(page, "Pedine").click();
-  const touch = await context.newCDPSession(page);
+  // Only Chromium takes a real touch, with its scrolling. The others get its events.
+  const touch =
+    browserName === "chromium" ? await context.newCDPSession(page) : null;
   async function pull(
     from: ReturnType<Page["locator"]>,
     to: readonly [number, number],
   ) {
     const box = (await from.boundingBox())!;
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    const send = (type: "touchStart" | "touchMove", i: number) =>
-      touch.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints: [
-          { x: x + ((to[0] - x) * i) / 6, y: y + ((to[1] - y) * i) / 6 },
-        ],
+    const steps = Array.from({ length: 7 }, (_, i) => ({
+      x: x + ((to[0] - x) * i) / 6,
+      y: y + ((to[1] - y) * i) / 6,
+    }));
+    if (!touch) {
+      const event = (i: number) => ({
+        pointerType: "touch",
+        pointerId: 7,
+        bubbles: true,
+        cancelable: true,
+        clientX: steps[i].x,
+        clientY: steps[i].y,
       });
-    await send("touchStart", 0);
-    for (let i = 1; i <= 6; i++) await send("touchMove", i);
-    if (process.env.DS_SHOTS)
-      await page.screenshot({ path: process.env.DS_SHOTS + "/telefono.png" });
+      await from.dispatchEvent("pointerdown", event(0));
+      for (let i = 1; i < 7; i++)
+        await from.dispatchEvent("pointermove", event(i));
+      await from.dispatchEvent("pointerup", event(6));
+      return;
+    }
+    for (const [i, point] of steps.entries())
+      await touch.send("Input.dispatchTouchEvent", {
+        type: i ? "touchMove" : "touchStart",
+        touchPoints: [point],
+      });
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
