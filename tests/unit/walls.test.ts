@@ -12,6 +12,7 @@ import {
 } from "../../packages/domain/raster";
 import { findWalls } from "../../packages/domain/walls";
 import { dungeon } from "../support/dungeon";
+import { cottage } from "../support/cottage";
 
 // Each search looks at more than a million pixels.
 vi.setConfig({ testTimeout: 30000 });
@@ -82,6 +83,21 @@ test("un clic basta per i muri di un altro colore", () => {
     clicks: [{ x: 4 * map.step, y: 2 * map.step }],
   });
   expect(check(walls, map.step)).toEqual({ missed: 0, extra: 0 });
+});
+
+test("una casa dipinta ha i suoi muri, non quelli dei mobili", () => {
+  const map = cottage();
+  const { walls, doors } = findWalls(map, map.step);
+  const real = map.walls.map((s): [Spot, Spot] => s);
+  const far = (p: Spot, list: [Spot, Spot][]) =>
+    Math.min(...list.map((s) => away(p, s))) / map.step;
+  const found = [...walls, ...doors];
+  for (const p of real.flatMap((s) => along(s)))
+    expect(far(p, found)).toBeLessThan(0.4);
+  for (const p of found.flatMap((s) => along(s)))
+    expect(far(p, real)).toBeLessThan(0.4);
+  const [gate] = doors.filter(([a, b]) => far(map.gate, [[a, b]]) < 0.4);
+  expect(gate).toBeDefined();
 });
 
 test("una mappa vuota non ha muri", () => {
