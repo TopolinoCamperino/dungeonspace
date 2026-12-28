@@ -121,6 +121,40 @@ test("il master divide il tavolo in layer e i giocatori vedono solo i loro", asy
   await expect.poll(async () => (await read()).props[0].x).toBe(put + 0.5);
   await expect(props(player)).toHaveCount(0);
 
+  // A pull so quick that nothing is drawn before the release counts too.
+  await expect(button(master, "Elimina")).toBeEnabled();
+  const now = (await props(master).boundingBox())!;
+  await master.evaluate(
+    ([startX, startY, endX, endY]) => {
+      const map = document.elementFromPoint(startX, startY)!;
+      const send = (type: string, x: number, y: number, buttons: number) =>
+        map.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            clientX: x,
+            clientY: y,
+            buttons,
+            pointerId: 1,
+            pointerType: "mouse",
+          }),
+        );
+      // Not every browser captures a pointer that is not a real one.
+      const capture = Element.prototype.setPointerCapture;
+      Element.prototype.setPointerCapture = () => {};
+      send("pointerdown", startX, startY, 1);
+      send("pointermove", endX, endY, 1);
+      send("pointerup", endX, endY, 0);
+      Element.prototype.setPointerCapture = capture;
+    },
+    [
+      now.x + now.width / 2,
+      now.y + now.height / 2,
+      from.x + from.width / 2,
+      from.y + from.height / 2,
+    ],
+  );
+  await expect.poll(async () => (await read()).props[0].x).toBeGreaterThan(5);
+
   await button(master, "Cambia layer").click();
   await master.getByRole("menuitemcheckbox", { name: "Mappa" }).click();
   await expect(props(player)).toContainText("Trappola");
