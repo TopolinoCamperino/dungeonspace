@@ -273,8 +273,7 @@ export async function verifyScope({
   await master.getByRole("button", { name: /da collocare/ }).click();
   await master.getByRole("menuitem", { name: "Esploratrice" }).click();
   await master.getByRole("button", { name: "Annulla", exact: true }).click();
-  await master.getByRole("button", { name: "Altre azioni" }).click();
-  await master.getByRole("menuitem", { name: "Casella precisa" }).click();
+  await master.getByRole("button", { name: "Casella precisa" }).click();
   await master.getByLabel("Colonna").fill("3");
   await master.getByLabel("Riga", { exact: true }).fill("5");
   await master.getByRole("button", { name: "Colloca pedina" }).click();
