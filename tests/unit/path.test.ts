@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { reach } from "../../packages/domain/path";
+import { reach, seat } from "../../packages/domain/path";
 
 const wall = (x: number, y1: number, y2: number, kind = "wall") => ({
   kind,
@@ -53,4 +53,21 @@ test("una creatura grande non passa dove non entra e non si ferma sui compagni",
   expect(reach(open, start, [{ x: 2, y: 0, size: 3 }])({ x: 3, y: 1 })).toEqual(
     [],
   );
+});
+
+test("una pedina si aggancia dal centro, qualunque sia la taglia", () => {
+  const at = (x: number, y: number, size?: number) => {
+    const cell = seat(room, { x, y }, size);
+    return [cell.x, cell.y];
+  };
+  // One cell: the one under its middle.
+  expect(at(2.05, 1.95)).toEqual([2, 1]);
+  // Two cells: the middle goes to the nearest crossing.
+  expect(at(2.4, 1.6, 2)).toEqual([1, 1]);
+  expect(at(2.6, 1.4, 2)).toEqual([2, 0]);
+  // Three cells: the middle one is under the point.
+  expect(at(2.9, 1.1, 3)).toEqual([1, 0]);
+  // Near the border it stays inside.
+  expect(at(0.1, 0.1, 3)).toEqual([0, 0]);
+  expect(at(4.9, 2.9, 2)).toEqual([3, 1]);
 });

@@ -24,9 +24,12 @@ export type Lift = (event: Press<HTMLElement>, load: Load) => void;
 /** From here a finger pulls a piece. Elsewhere it scrolls the list. */
 const grips = ".counter, .catalog-token, .icon-button";
 
+/** The cell that a piece of this size takes, its middle where the pointer is. */
+export type Goal = (size: number) => Cell;
+
 export function useHaul(
-  cellAt: (event: { clientX: number; clientY: number }) => Cell | null,
-  land: (load: Load, cell: Cell) => void,
+  goalAt: (event: { clientX: number; clientY: number }) => Goal | null,
+  land: (load: Load, goal: Goal) => void,
 ) {
   const [load, set] = useState<Load | null>(null);
   const [cell, aim] = useState<Cell | null>(null);
@@ -34,8 +37,8 @@ export function useHaul(
   const ghost = useRef<HTMLDivElement>(null);
   const at = useRef({ x: 0, y: 0 });
   const stop = useRef<(() => void) | null>(null);
-  const latest = useRef({ cellAt, land });
-  latest.current = { cellAt, land };
+  const latest = useRef({ goalAt, land });
+  latest.current = { goalAt, land };
   useEffect(() => () => stop.current?.(), []);
 
   const follow = useCallback((node: HTMLDivElement | null) => {
@@ -52,6 +55,12 @@ export function useHaul(
     const listening = new AbortController();
     const { signal } = listening;
     let moved = false;
+    let size = typeof load.size === "number" ? load.size : 1;
+    let goal: Goal | null = null;
+    const look = () => {
+      const next = goal && goal(size);
+      aim((old) => (old?.x === next?.x && old?.y === next?.y ? old : next));
+    };
     const end = () => {
       listening.abort();
       stop.current = null;
@@ -69,16 +78,21 @@ export function useHaul(
         if (Math.hypot(e.clientX - clientX, e.clientY - clientY) < 6) return;
         moved = true;
         set(load);
-        measure(typeof load.size === "number" ? load.size : 1);
+        measure(size);
         if (load.size instanceof Promise)
-          void load.size.then((size) => !signal.aborted && measure(size));
+          void load.size.then((known) => {
+            size = known;
+            if (signal.aborted) return;
+            measure(size);
+            look();
+          });
       }
       // Above the finger, that would cover the square.
       at.current = { x: e.clientX, y: e.clientY - (touch ? 44 : 0) };
       if (ghost.current)
         ghost.current.style.translate = `${at.current.x}px ${at.current.y}px`;
-      const next = latest.current.cellAt(e);
-      aim((old) => (old?.x === next?.x && old?.y === next?.y ? old : next));
+      goal = latest.current.goalAt(e);
+      look();
     });
     on("pointerup", (e) => {
       if (e.pointerId !== pointerId) return;
@@ -91,7 +105,7 @@ export function useHaul(
       };
       addEventListener("click", swallow, { capture: true, once: true });
       setTimeout(() => removeEventListener("click", swallow, true));
-      const goal = latest.current.cellAt(e);
+      goal = latest.current.goalAt(e);
       if (goal) latest.current.land(load, goal);
     });
     on("pointercancel", (e) => e.pointerId === pointerId && end());

@@ -10,7 +10,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { Chat } from "./chat";
 import { FieldJournal } from "./board-notes";
 import type { Blast } from "../../packages/domain/creature";
-import { reach } from "../../packages/domain/path";
+import { reach, seat } from "../../packages/domain/path";
 import {
   areas,
   covers,
@@ -73,7 +73,7 @@ import {
 } from "./board-menu";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { Muster } from "./board-creatures";
-import { Ghost, useHaul, type Load } from "./board-haul";
+import { Ghost, useHaul, type Goal, type Load } from "./board-haul";
 import { CreatureSheet, type Tally } from "./board-creature-sheet";
 import { portraitOf, Roster, tableSheet, useSheets } from "./board-sheet";
 import { useSheetWindows } from "./sheet-window";
@@ -207,7 +207,9 @@ export function Board({
   const root = useRef<HTMLDivElement>(null);
   const [news, count] = useState(0);
   const [hand, hold] = useState<Cell | null>(null);
-  const [hover, aim] = useState<Cell | null>(null);
+  /** Where the pointer is, by quarters of a cell. */
+  const [near, aim] = useState<Cell | null>(null);
+  const hover = near && { x: Math.floor(near.x), y: Math.floor(near.y) };
   const [pointed, point] = useState<string[]>([]);
   const scroll = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ x: number; y: number; u: number; v: number }>(null);
@@ -399,25 +401,31 @@ export function Board({
       cx: cell.x,
       cy: cell.y,
     });
-  async function drop(cell: Cell) {
+  const sizeOf = (id?: string) =>
+    board?.tokens.find((t) => t.id === id)?.size ?? 1;
+  async function drop(point: Cell) {
+    const cell = seat(board!, point, sizeOf(carried[0]));
     if ((await settle(carried, cell)).ok) carry([]);
   }
   /** Pieces let go on the map from the panel. */
-  async function land(load: Load, cell: Cell) {
+  async function land(load: Load, goal: Goal) {
     take("Seleziona");
-    const pieces = await load.bring();
+    const [pieces, size] = await Promise.all([load.bring(), load.size]);
+    const cell = goal(size ?? 1);
     // Those that found no place stay in hand, for another square.
     if (pieces.length && !(await settle(pieces, cell)).ok) carry(pieces);
   }
   const haul = useHaul((event) => {
     // Enlarged, the map goes on under the panel.
     const under = document.elementFromPoint(event.clientX, event.clientY);
-    return under && scroll.current?.contains(under)
-      ? (cellAt(event)?.cell ?? null)
-      : null;
+    const spot =
+      under && scroll.current?.contains(under) ? cellAt(event) : null;
+    return spot && ((size) => seat(board!, spot.near, size));
   }, land);
   const { floats, drop: forget } = useWounds(board?.tokens);
   const speed = token?.speed;
+  /** Where the chosen piece would stand, its middle under the pointer. */
+  const goal = board && near && seat(board, near, wide);
   const guided =
     mode === "Seleziona" &&
     !haul.load &&
@@ -427,11 +435,11 @@ export function Board({
     !net &&
     canMove &&
     pos &&
-    hover
+    goal
       ? loose
         ? null
         : way
-          ? { goal: hover, steps: way(hover) }
+          ? { goal, steps: way(goal) }
           : null
       : null;
   const area: Area | null =
@@ -481,6 +489,11 @@ export function Board({
     return {
       exact: { x, y },
       cell: { x: Math.floor(x / board.step), y: Math.floor(y / board.step) },
+      // Enough to tell which cells a piece of any size would take.
+      near: {
+        x: Math.floor((x / board.step) * 2) / 2 + 0.25,
+        y: Math.floor((y / board.step) * 2) / 2 + 0.25,
+      },
     };
   }
   const pieceAt = (cell?: Cell) =>
@@ -525,7 +538,11 @@ export function Board({
     if (on !== next) grab("");
     if (next === "map" || next === "over") select("");
   }
-  function click(cell: Cell, exact: Cell) {
+  function click({
+    cell,
+    exact,
+    near,
+  }: NonNullable<ReturnType<typeof cellAt>>) {
     if (!board || glance || mode === "Sposta" || mode === "Nebbia") return;
     if (mode === "Misura")
       return measure([...(points.length === 1 ? points : []), cell]);
@@ -541,7 +558,7 @@ export function Board({
         { cx: cell.x, cy: cell.y },
         { quiet: true },
       );
-    if (carried.length) return void drop(cell);
+    if (carried.length) return void drop(near);
     const hit = pieceAt(cell);
     const thing = striking ? undefined : thingAt(exact);
     if (thing) return seize(thing.id);
@@ -552,9 +569,12 @@ export function Board({
       select(hit.id);
     } else if (line && !(canMove && pos)) seize(line.id);
     else if (prop || mark) grab("");
-    else if (canMove && pos) void go(cell);
-    else if (token && !pos && dm) void settle([token.id], cell);
+    else if (canMove && pos) void go(seat(board, near, wide));
+    else if (token && !pos && dm)
+      void settle([token.id], seat(board, near, wide));
   }
+  /** Under the pointer. A piece being pulled may still be over its own cells. */
+  const below = hover ? pieceAt(hover) : undefined;
   const door = (index: number) =>
     void call("board_action", {
       expected: board?.version,
@@ -680,6 +700,7 @@ export function Board({
       y,
       piece,
       cell: spot?.cell,
+      near: spot?.near,
       spot: spot && board ? crossing(spot.exact, board.step) : undefined,
       door: near ? Number(near) : undefined,
     });
@@ -967,7 +988,7 @@ export function Board({
   }
   function here(at: Popup): Item[] {
     if (!board) return [];
-    const { cell, spot } = at;
+    const { cell, spot, near } = at;
     // Beside the map there are only the things that regard all of it.
     if (!cell)
       return [
@@ -985,8 +1006,11 @@ export function Board({
         },
       ];
     const fog = dm ? board.fog : undefined;
+    /** Where a piece of this size stands, its middle on the point pressed. */
+    const under = (size?: number) =>
+      seat(board, near ?? { x: cell.x + 0.5, y: cell.y + 0.5 }, size);
     const steps =
-      pos && canMove && !loose ? (way?.(cell)?.length ?? 0) : undefined;
+      pos && canMove && !loose ? (way?.(under(wide))?.length ?? 0) : undefined;
     const uncover = (shown: boolean) =>
       void call("reveal", {
         scene: board.generation,
@@ -1024,7 +1048,7 @@ export function Board({
           hint:
             loose || grouped ? undefined : steps ? steps * 5 + " ft" : "chiuso",
           disabled: !loose && !grouped && !steps,
-          run: () => void go(cell),
+          run: () => void go(under(wide)),
         },
       away.length > 0 && {
         label: "Colloca qui",
@@ -1038,10 +1062,10 @@ export function Board({
             run: () =>
               void settle(
                 group.map((t) => t.id),
-                cell,
+                under(group[0].size),
               ),
           },
-          ...waiting(away, (t) => void settle([t.id], cell)),
+          ...waiting(away, (t) => void settle([t.id], under(t.size))),
         ),
       },
       {
@@ -1614,7 +1638,7 @@ export function Board({
                 if (mode === "Nebbia" && !e.button) {
                   if (!spot || busy || !board.fog) return;
                   setCorner(spot.cell);
-                  aim(spot.cell);
+                  aim(spot.near);
                   e.currentTarget.setPointerCapture(e.pointerId);
                   return;
                 }
@@ -1630,7 +1654,7 @@ export function Board({
                   spot
                 ) {
                   cast(spot.cell);
-                  aim(spot.cell);
+                  aim(spot.near);
                   e.currentTarget.setPointerCapture(e.pointerId);
                   return;
                 }
@@ -1669,8 +1693,8 @@ export function Board({
               }}
               onPointerMove={(e) => {
                 const spot = cellAt(e);
-                const cell = spot?.cell ?? null;
-                if (cell?.x !== hover?.x || cell?.y !== hover?.y) aim(cell);
+                const next = spot?.near ?? null;
+                if (next?.x !== near?.x || next?.y !== near?.y) aim(next);
                 const pull = drag.current;
                 if (
                   e.pointerType === "touch" &&
@@ -1781,7 +1805,9 @@ export function Board({
                   if (thing && goal) void shift(thing, goal.x, goal.y);
                   setSlide(undefined);
                 } else if (pull.piece) {
-                  const goal = cellAt(e)?.cell;
+                  const spot = cellAt(e);
+                  const goal =
+                    spot && seat(board, spot.near, sizeOf(pull.piece));
                   if (goal && (goal.x !== pos?.x || goal.y !== pos?.y))
                     void go(goal);
                 }
@@ -1840,7 +1866,7 @@ export function Board({
                 className={hand ? "grabbing" : undefined}
                 onClick={(e) => {
                   const spot = cellAt(e);
-                  if (spot) click(spot.cell, spot.exact);
+                  if (spot) click(spot);
                 }}
               >
                 <image
@@ -1955,7 +1981,7 @@ export function Board({
                 {guided &&
                   pos &&
                   !(guided.goal.x === pos.x && guided.goal.y === pos.y) &&
-                  !pieceAt(guided.goal) && (
+                  (!below || (hand && below.id === selected)) && (
                     <Trail
                       start={pos}
                       step={board.step}
