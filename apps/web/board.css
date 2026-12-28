@@ -2166,3 +2166,7 @@
   width: calc(100% + 16px);
   margin: 0 -8px;
 }
+.chosen .drawn :is(.area, .ruler) {
+  stroke: var(--lichen);
+  stroke-width: 0.12;
+}

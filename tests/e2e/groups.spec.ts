@@ -160,7 +160,8 @@ test("più pedine insieme e un attacco ad area con le salvezze", async ({
   await expect(button(master, "Prono")).toHaveAttribute("aria-pressed", "true");
   await master.keyboard.press("Escape");
   expect((await pieces())["Lupo 2"].conditions[0].name).toBe("Prono");
-  await button(master, "Mostra agli altri").click();
+  await button(master, "Cambia layer").click();
+  await master.getByRole("menuitemcheckbox", { name: "Pedine" }).click();
   await expect(player.locator(".board-token.pack")).toContainText("3 pedine");
   await master.mouse.click(...(await at(master, 6, 7)), { button: "right" });
   await expect(master.getByRole("menu", { name: "3 pedine" })).toBeVisible();

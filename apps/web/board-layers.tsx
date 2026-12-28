@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { has } from "../../packages/domain/tiles";
 import { useTilesPath } from "./board-fog";
 import { Icon, IconButton, type IconName } from "./board-icons";
-import { lines, others, type Item, type Popup } from "./board-menu";
-import type { Layer, Prop, Snapshot, Table, Token } from "./board-table";
+import { lines, type Item, type Popup } from "./board-menu";
+import { distance } from "./board-map";
+import type { Layer, Mark, Prop, Snapshot, Table, Token } from "./board-table";
 
 /** From the bottom to the top, with who sees them. */
 export const layers = {
@@ -18,6 +19,30 @@ const forProps = layerNames.filter((name) => name !== "pieces");
 
 export const layerOf = (piece: Token): Layer =>
   piece.position?.shared ? "pieces" : "master";
+/** The same command for everything that lies on the map. */
+export const layerItem = (
+  /** Missing when the chosen things are not all on one. */
+  now: Layer | undefined,
+  allowed: readonly Layer[],
+  disabled: boolean,
+  move: (layer: Layer) => void,
+): Item => ({
+  label: "Cambia layer",
+  icon: "layers",
+  quick: true,
+  items: allowed.map((name) => ({
+    label: layers[name][0],
+    icon: layers[name][1],
+    hint: name === "master" ? "solo tu" : "tutti",
+    checked: name === now,
+    disabled,
+    run: () => name !== now && move(name),
+  })),
+});
+/** A piece is shown to the others, or it is not. */
+export const forPieces = ["pieces", "master"] as const;
+export const markName = ({ shape, length, from, to }: Mark) =>
+  `${shape} ${(shape === "Misura" && to ? distance(from, to) : length) * 5} ft`;
 export const propName = ({ body }: Prop) => body.split("\n")[0];
 
 /** True for a piece that the whole group sees where it is. */
@@ -355,6 +380,12 @@ export function propItems(
     });
   };
   return lines(
+    layerItem(
+      prop.layer,
+      forProps,
+      busy,
+      (name) => void edit({ layer: name }).then(({ ok }) => ok && follow(name)),
+    ),
     !image && {
       label: "Modifica testo",
       icon: "write",
@@ -384,18 +415,6 @@ export function propItems(
       disabled: busy || Math.max(w, h) >= 50,
       run: () => size(1),
     },
-    ...forProps.map((name, i) => ({
-      label: "Layer " + layers[name][0],
-      icon: layers[name][1],
-      hint: name === "master" ? "solo tu" : "tutti",
-      checked: name === prop.layer,
-      apart: !i,
-      disabled: busy,
-      run: () => {
-        if (name !== prop.layer)
-          void edit({ layer: name }).then(({ ok }) => ok && follow(name));
-      },
-    })),
     {
       label: "Elimina",
       icon: "trash",
@@ -411,14 +430,50 @@ export function propItems(
   );
 }
 
-/** The chosen text or picture, under the map. */
-export function PropBar({
-  prop,
+/** Everything that can be done with one drawing fixed on the map. */
+export function markItems(
+  { busy, call }: Table,
+  mark: Mark,
+  follow: (layer?: Layer) => void,
+): Item[] {
+  const marks = [mark.id];
+  return [
+    layerItem(
+      mark.layer ?? "pieces",
+      layerNames,
+      busy,
+      (layer) =>
+        void call("move_sketches", { marks, layer }).then(
+          ({ ok }) => ok && follow(layer),
+        ),
+    ),
+    {
+      label: "Togli il disegno",
+      icon: "trash",
+      danger: true,
+      quick: true,
+      disabled: busy,
+      run: () =>
+        void call("unpin_sketches", { marks }).then(({ ok }) => ok && follow()),
+    },
+  ];
+}
+
+/** The chosen text, picture or drawing, under the map. */
+export function ThingBar({
+  kind,
+  name,
+  layer,
+  about,
   items,
   open,
   forget,
 }: {
-  prop: Prop;
+  kind: string;
+  name: string;
+  layer: Layer;
+  /** What the menu regards. */
+  about: Pick<Popup, "prop" | "mark">;
   items: Item[];
   open: (popup: Popup) => void;
   forget: () => void;
@@ -429,29 +484,18 @@ export function PropBar({
       x: box.left + box.width / 2,
       y: box.top,
       above: true,
-      prop: prop.id,
+      ...about,
     };
   };
   return (
-    <section
-      className="piece-card"
-      aria-label={(prop.image ? "Immagine " : "Testo ") + propName(prop)}
-    >
+    <section className="piece-card" aria-label={kind + " " + name}>
       <div className="who">
-        <h3>{propName(prop)}</h3>
+        <h3>{name}</h3>
         <small>
-          Layer {layers[prop.layer][0]} · {layers[prop.layer][2].toLowerCase()}
+          Layer {layers[layer][0]} · {layers[layer][2].toLowerCase()}
         </small>
       </div>
       <div className="piece-actions">
-        {others(items).length > 0 && (
-          <IconButton
-            icon="layers"
-            label="Cambia layer"
-            aria-haspopup="menu"
-            onClick={(event) => open({ ...above(event), rest: true })}
-          />
-        )}
         {items
           .filter((item) => item.quick)
           .map((item) => (
@@ -460,9 +504,11 @@ export function PropBar({
               icon={item.icon}
               label={item.label}
               disabled={item.disabled}
-              aria-haspopup={item.panel ? "dialog" : undefined}
+              aria-haspopup={
+                item.items ? "menu" : item.panel ? "dialog" : undefined
+              }
               onClick={(event) =>
-                item.panel
+                item.items || item.panel
                   ? open({ ...above(event), only: item.icon })
                   : item.run?.()
               }
@@ -496,7 +542,7 @@ export function LayerPanel({
   /** Layers taken off the screen of this master alone. */
   veiled: Layer[];
   veil: (layers: Layer[]) => void;
-  pick: (prop: Prop) => void;
+  pick: (id: string) => void;
   /** Looks at the map as the group does. */
   glance: () => void;
 }) {
@@ -505,7 +551,14 @@ export function LayerPanel({
     (board.props ?? []).filter((prop) => prop.layer === name).length +
     (board.marks ?? []).filter((mark) => (mark.layer ?? "pieces") === name)
       .length;
-  const here = board.props?.filter((prop) => prop.layer === layer) ?? [];
+  const here = [
+    ...(board.props ?? [])
+      .filter((prop) => prop.layer === layer)
+      .map((prop) => ({ id: prop.id, name: propName(prop) })),
+    ...(board.marks ?? [])
+      .filter((mark) => (mark.layer ?? "pieces") === layer)
+      .map((mark) => ({ id: mark.id, name: markName(mark) })),
+  ];
   return (
     <div className="layers">
       <ul>
@@ -546,9 +599,9 @@ export function LayerPanel({
       <p>L’occhio vale solo per il tuo schermo.</p>
       {here.length > 0 && (
         <div className="chips" role="group" aria-label="Contenuti del layer">
-          {here.map((prop) => (
-            <button key={prop.id} type="button" onClick={() => pick(prop)}>
-              {propName(prop)}
+          {here.map(({ id, name }) => (
+            <button key={id} type="button" onClick={() => pick(id)}>
+              {name}
             </button>
           ))}
         </div>

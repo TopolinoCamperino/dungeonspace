@@ -13,6 +13,7 @@ import { blastsOf } from "./board-area";
 import { useCreature, useHands, type Tally } from "./board-creature-sheet";
 import { RollMode, type Dice } from "./board-dice";
 import { Icon, IconButton, type IconName } from "./board-icons";
+import { forPieces, layerItem, layerOf } from "./board-layers";
 import { lines, type Item, type Popup, others } from "./board-menu";
 import {
   sessionOf,
@@ -649,9 +650,13 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
         icon: pos.shared ? "unseen" : "eye",
         apart: true,
         quick: true,
+        only: true,
         disabled: busy,
         run: () => act("share"),
       },
+    dm &&
+      !!pos &&
+      layerItem(layerOf(token), forPieces, busy, () => act("share")),
     dm &&
       !!pos && {
         label: "Sposta ignorando muri e distanze",
@@ -844,9 +849,11 @@ export function PieceBar({
               className={item.lit ? "lit" : ""}
               disabled={item.disabled}
               aria-pressed={item.checked}
-              aria-haspopup={item.panel ? "dialog" : undefined}
+              aria-haspopup={
+                item.items ? "menu" : item.panel ? "dialog" : undefined
+              }
               onClick={(event) =>
-                item.panel
+                item.items || item.panel
                   ? open({ ...above(event), only: item.icon })
                   : item.run?.()
               }

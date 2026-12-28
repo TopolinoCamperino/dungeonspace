@@ -1,5 +1,6 @@
 import type { Dice } from "./board-dice";
 import { IconButton } from "./board-icons";
+import { forPieces, layerItem, layerOf } from "./board-layers";
 import { lines, type Item, type Popup, others } from "./board-menu";
 import { Conditions, Points } from "./board-piece";
 import { sessionOf, type Table, type Token } from "./board-table";
@@ -102,8 +103,17 @@ export function groupItems(group: Group): Item[] {
       icon: hidden ? "eye" : "unseen",
       quick: true,
       disabled: busy,
+      only: true,
       run: () => act(hidden ? "show" : "hide"),
     },
+    layerItem(
+      pieces.every((t) => layerOf(t) === layerOf(pieces[0]))
+        ? layerOf(pieces[0])
+        : undefined,
+      forPieces,
+      busy,
+      (name) => act(name === "pieces" ? "show" : "hide"),
+    ),
     {
       label: "Ritira dalla mappa",
       icon: "leave",
@@ -181,9 +191,11 @@ export function GroupBar({
               label={item.label}
               disabled={item.disabled}
               aria-pressed={item.checked}
-              aria-haspopup={item.panel ? "dialog" : undefined}
+              aria-haspopup={
+                item.items ? "menu" : item.panel ? "dialog" : undefined
+              }
               onClick={(event) =>
-                item.panel
+                item.items || item.panel
                   ? open({ ...above(event), only: item.icon })
                   : item.run?.()
               }

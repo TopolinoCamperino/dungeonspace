@@ -20,6 +20,7 @@ import {
   Drawn,
   feet,
   middle,
+  onOutline,
   Pawn,
   Template,
   Trail,
@@ -49,19 +50,21 @@ import {
   inSight,
   layerOf,
   LayerPanel,
-  layerNames,
   layers,
   Lit,
+  markItems,
+  markName,
   propAt,
-  PropBar,
   PropForm,
   propItems,
   propName,
   Props,
+  ThingBar,
 } from "./board-layers";
 import {
   Flyout,
   lines,
+  opened,
   Tips,
   type Item,
   type Popup,
@@ -175,7 +178,7 @@ export function Board({
   const [veiled, veil] = useState<Layer[]>([]);
   /** The master looks at the map as the group does. */
   const [glance, look] = useState(false);
-  /** The chosen text or picture. */
+  /** The chosen text, picture or drawing. */
   const [held, grab] = useState("");
   const [slide, setSlide] = useState<{ id: string; x: number; y: number }>();
   const [scenes, list] = useState<Scene[]>([]);
@@ -244,6 +247,7 @@ export function Board({
       setLayer((now) => (now === "map" || now === "over" ? "pieces" : now));
   }, [selected]);
   const prop = dm ? board?.props?.find((one) => one.id === held) : undefined;
+  const mark = dm ? board?.marks?.find((one) => one.id === held) : undefined;
   /** Pieces are pressed from both of their layers. */
   const among = !dm || layer === "pieces" || layer === "master";
   /** What is on this screen: a layer may be off, or the view that of the group. */
@@ -481,6 +485,18 @@ export function Board({
           y: exact.y / board.step,
         })
       : undefined;
+  /** A drawing of the layer in hand, pressed on its outline. */
+  const drawnAt = (exact?: Cell) =>
+    dm && board?.props && exact && !glance && drawnOn(layer)
+      ? board.marks?.findLast(
+          (one) =>
+            (one.layer ?? "pieces") === layer &&
+            onOutline(one, {
+              x: exact.x / board.step,
+              y: exact.y / board.step,
+            }),
+        )
+      : undefined;
   function seize(id: string) {
     select("");
     grab(id);
@@ -488,7 +504,8 @@ export function Board({
   function work(next: Layer) {
     setLayer(next);
     veil(veiled.filter((one) => one !== next));
-    if (prop && prop.layer !== next) grab("");
+    const on = prop?.layer ?? (mark && (mark.layer ?? "pieces"));
+    if (on !== next) grab("");
     if (next === "map" || next === "over") select("");
   }
   function click(cell: Cell, exact: Cell) {
@@ -511,11 +528,13 @@ export function Board({
     const hit = pieceAt(cell);
     const thing = striking ? undefined : thingAt(exact);
     if (thing) return seize(thing.id);
-    if (!among) return grab("");
+    const line = drawnAt(exact);
+    if (!among) return line ? seize(line.id) : grab("");
     if (striking) return hit && hit.id !== selected ? lash(hit.id) : undefined;
     if (hit) {
       select(hit.id);
-    } else if (prop) grab("");
+    } else if (line && !(canMove && pos)) seize(line.id);
+    else if (prop || mark) grab("");
     else if (canMove && pos) void go(cell);
     else if (token && !pos && dm) void settle([token.id], cell);
   }
@@ -623,6 +642,14 @@ export function Board({
       seize(thing.id);
       return open({ x, y, prop: thing.id });
     }
+    const line =
+      scroll.current?.contains(target ?? null) &&
+      !target?.closest("[data-door]") &&
+      !(among && pieceAt(spot?.cell))
+        ? drawnAt(spot?.exact)
+        : undefined;
+    // Elsewhere on a drawing the square keeps its own menu.
+    if (line && line.id === held) return open({ x, y, mark: line.id });
     const near = target?.closest("[data-door]")?.getAttribute("data-door");
     const piece =
       target?.closest("[data-piece]")?.getAttribute("data-piece") ??
@@ -806,11 +833,12 @@ export function Board({
     if (what === "group") {
       const items = groupItems(many);
       const only = items.find((item) => item.icon === popup?.only);
+      const menu = items.filter((item) => !item.only);
       return {
         title: only?.label ?? chosen.length + " pedine",
         ...(only
-          ? { panel: only.panel }
-          : { items: grouped ? (popup?.rest ? others(items) : items) : [] }),
+          ? { panel: only.panel, items: only.items }
+          : { items: grouped ? (popup?.rest ? others(items) : menu) : [] }),
       };
     }
     if (what === "layers")
@@ -824,7 +852,7 @@ export function Board({
               choose={work}
               veiled={veiled}
               veil={veil}
-              pick={({ id }) => {
+              pick={(id) => {
                 take("Seleziona");
                 seize(id);
                 close();
@@ -955,9 +983,10 @@ export function Board({
       !drawnOn(rest.layer)
         ? false
         : shape === "Misura"
-          ? [rest.from, rest.to].some(
-              (p) =>
-                p && Math.floor(p.x) === cell.x && Math.floor(p.y) === cell.y,
+          ? onOutline(
+              { ...rest, shape },
+              { x: cell.x + 0.5, y: cell.y + 0.5 },
+              0.5,
             )
           : covers({ ...rest, shape }, { position: cell }),
     );
@@ -1039,21 +1068,19 @@ export function Board({
       dm &&
         !!board.props &&
         drawnHere.length > 0 && {
-          label: "Layer dei disegni qui",
-          icon: "area",
-          items: layerNames.map((name) => ({
-            label: layers[name][0],
-            icon: layers[name][1],
-            hint: name === "master" ? "solo tu" : "tutti",
-            checked: drawnHere.every(
-              (mark) => (mark.layer ?? "pieces") === name,
-            ),
-            disabled: busy,
-            run: () =>
-              void call("move_sketches", {
-                marks: drawnHere.map((mark) => mark.id),
-                layer: name,
-              }),
+          label: "Scegli un disegno",
+          icon: "select",
+          // Two of the same size keep different names.
+          items: drawnHere.map((one, i): Item => ({
+            label:
+              markName(one) + (drawnHere.length > 1 ? " · " + (i + 1) : ""),
+            icon: one.shape === "Misura" ? "measure" : shapes[one.shape],
+            hint: layers[one.layer ?? "pieces"][0],
+            run: () => {
+              take("Seleziona");
+              seize(one.id);
+              setLayer(one.layer ?? "pieces");
+            },
           })),
         },
       drawnHere.length > 0 && {
@@ -1125,11 +1152,14 @@ export function Board({
       (event.key === "F10" && event.shiftKey)
     ) {
       const named = target.closest("[data-piece], [data-door]");
-      const mark = prop
+      const chosen = prop
         ? `[data-prop="${CSS.escape(prop.id)}"]`
-        : token?.position && `[data-pawn="${CSS.escape(token.id)}"]`;
+        : mark
+          ? `[data-mark="${CSS.escape(mark.id)}"]`
+          : token?.position && `[data-pawn="${CSS.escape(token.id)}"]`;
       const spot =
-        named ?? (onMap && mark ? scroll.current?.querySelector(mark) : null);
+        named ??
+        (onMap && chosen ? scroll.current?.querySelector(chosen) : null);
       if (!spot && !onMap) return;
       event.preventDefault();
       const box = (spot ?? scroll.current!).getBoundingClientRect();
@@ -1275,7 +1305,7 @@ export function Board({
   const follow = (next?: Layer) => (next ? setLayer(next) : grab(""));
   function propPopup(prop: Prop, { only, rest }: Popup) {
     const items = propItems(table, prop, follow);
-    if (only) return { panel: items.find((item) => item.icon === only)?.panel };
+    if (only) return opened(items, only);
     return { items: rest ? others(items) : items };
   }
   /** Players, and who looks like them, see only what is discovered. */
@@ -1306,7 +1336,15 @@ export function Board({
     board?.marks
       ?.filter((mark) => (mark.layer ?? "pieces") === one)
       .map((mark) => (
-        <g key={mark.id} className={one === "master" ? "private" : undefined}>
+        <g
+          key={mark.id}
+          data-mark={mark.id}
+          className={
+            [one === "master" && "private", mark.id === held && "chosen"]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+        >
           <Drawn sketch={mark} step={board.step} fixed />
         </g>
       ));
@@ -1961,6 +1999,7 @@ export function Board({
                 (!token &&
                   !carried.length &&
                   !prop &&
+                  !mark &&
                   !glance &&
                   layer === "pieces" &&
                   ["Seleziona", "Sposta"].includes(mode)) ||
@@ -2095,10 +2134,24 @@ export function Board({
                   <p>Clicca un punto: lo vedranno tutti per qualche secondo.</p>
                 </>
               ) : prop ? (
-                <PropBar
+                <ThingBar
                   key={prop.id}
-                  prop={prop}
+                  kind={prop.image ? "Immagine" : "Testo"}
+                  name={propName(prop)}
+                  layer={prop.layer}
+                  about={{ prop: prop.id }}
                   items={propItems(table, prop, follow)}
+                  open={open}
+                  forget={() => grab("")}
+                />
+              ) : mark ? (
+                <ThingBar
+                  key={mark.id}
+                  kind="Disegno"
+                  name={markName(mark)}
+                  layer={mark.layer ?? "pieces"}
+                  about={{ mark: mark.id }}
+                  items={markItems(table, mark, follow)}
                   open={open}
                   forget={() => grab("")}
                 />
@@ -2295,37 +2348,41 @@ export function Board({
                 title: prop ? propName(prop) : "Contenuto",
                 ...(prop && propPopup(prop, popup)),
               }
-            : popup.piece
+            : popup.mark
               ? {
-                  title:
-                    (popup.only === "condition"
-                      ? "Condizioni · "
-                      : popup.only === "swords"
-                        ? "Attacco contro "
-                        : "") + (popped?.label ?? "Pedina"),
-                  ...(popped &&
+                  title: mark ? markName(mark) : "Disegno",
+                  ...(mark &&
                     (popup.only
-                      ? {
-                          panel: pieceItems(popped, grip).find(
-                            (item) => item.icon === popup.only,
-                          )?.panel,
-                        }
-                      : {
-                          items: popup.rest
-                            ? others(pieceItems(popped, grip))
-                            : pieceItems(popped, grip).filter(
-                                (item) => !item.only,
-                              ),
-                        })),
+                      ? opened(markItems(table, mark, follow), popup.only)
+                      : { items: markItems(table, mark, follow) })),
                 }
-              : popup.list
-                ? listed(popup.list)
-                : {
-                    title: popup.cell
-                      ? `Casella ${popup.cell.x + 1} · ${popup.cell.y + 1}`
-                      : "Mappa",
-                    items: here(popup),
-                  })}
+              : popup.piece
+                ? {
+                    title:
+                      (popup.only === "condition"
+                        ? "Condizioni · "
+                        : popup.only === "swords"
+                          ? "Attacco contro "
+                          : "") + (popped?.label ?? "Pedina"),
+                    ...(popped &&
+                      (popup.only
+                        ? opened(pieceItems(popped, grip), popup.only)
+                        : {
+                            items: popup.rest
+                              ? others(pieceItems(popped, grip))
+                              : pieceItems(popped, grip).filter(
+                                  (item) => !item.only,
+                                ),
+                          })),
+                  }
+                : popup.list
+                  ? listed(popup.list)
+                  : {
+                      title: popup.cell
+                        ? `Casella ${popup.cell.x + 1} · ${popup.cell.y + 1}`
+                        : "Mappa",
+                      items: here(popup),
+                    })}
         />
       )}
       <Tips root={root} />
