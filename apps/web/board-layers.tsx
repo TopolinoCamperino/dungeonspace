@@ -41,8 +41,13 @@ export const layerItem = (
 });
 /** A piece is shown to the others, or it is not. */
 export const forPieces = ["pieces", "master"] as const;
-export const markName = (mark: Mark) =>
-  `${mark.shape} ${(mark.shape === "Misura" ? extent(mark) : mark.length) * 5} ft`;
+export const markName = (mark: Mark) => {
+  const { shape, length, width, height } = mark;
+  const size = (shape === "Misura" ? extent(mark) : length) * 5;
+  const second =
+    shape === "Cilindro" ? height : shape === "Linea" ? width : undefined;
+  return `${shape} ${size}${second ? " × " + second * 5 : ""} ft`;
+};
 export const propName = ({ body }: Prop) => body.split("\n")[0];
 
 /** True for a piece that the whole group sees where it is. */

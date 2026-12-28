@@ -1,3 +1,4 @@
+import type { AreaShape } from "./area";
 import { harm } from "./play";
 import { skillNames } from "./sheet-library";
 
@@ -513,37 +514,75 @@ export type Blast = {
   dc: number;
   /** Who succeeds takes half the damage. */
   half: boolean;
-  shape?: "Raggio" | "Cubo" | "Cono" | "Linea";
+  shape?: AreaShape;
   /** In squares. */
   length?: number;
+  width?: number;
+  height?: number;
 };
-const forms = {
-  sphere: "Raggio",
-  emanation: "Raggio",
-  cylinder: "Raggio",
-  radius: "Raggio",
-  sfera: "Raggio",
-  raggio: "Raggio",
+const forms: Record<string, AreaShape> = {
+  sphere: "Sfera",
+  sfera: "Sfera",
+  radius: "Sfera",
+  raggio: "Sfera",
+  emanation: "Emanazione",
+  emanazione: "Emanazione",
+  cylinder: "Cilindro",
+  cilindro: "Cilindro",
   cone: "Cono",
   cono: "Cono",
   cube: "Cubo",
   cubo: "Cubo",
   line: "Linea",
   linea: "Linea",
-} as const;
-/** "a 60-foot Cone", "cono di 60 ft". */
-export function areaOf(text: string): Pick<Blast, "shape" | "length"> {
+};
+/** Read the shape and any explicit dimensions. The table can adjust them. */
+export function areaOf(
+  text: string,
+): Pick<Blast, "shape" | "length" | "width" | "height"> {
   const found =
-    /(?<feet>\d+)-(?:foot|feet|ft)[^.]{0,40}?\b(?<form>sphere|emanation|cylinder|radius|cone|cube|line)\b/i.exec(
+    /(?<feet>\d+(?:\.\d+)?)-(?:foot|feet|ft)\b[^.]{0,80}?\b(?<form>sphere|emanation|cylinder|cone|cube|line)\b/i.exec(
       text,
     ) ??
-    /\b(?<form>cono|cubo|linea|raggio|sfera)\b\D{0,20}(?<feet>\d+)/i.exec(text);
-  const feet = Number(found?.groups?.feet);
-  if (!found || !(feet >= 5 && feet <= 500)) return {};
-  return {
-    shape: forms[found.groups!.form.toLowerCase() as keyof typeof forms],
-    length: Math.round(feet / 5),
+    /(?<feet>\d+(?:\.\d+)?)-(?:foot|feet|ft)[ -](?<form>radius)\b/i.exec(
+      text,
+    ) ??
+    /\b(?<form>cono|cubo|linea|sfera|emanazione|cilindro|raggio)\b[^.\d]{0,32}(?<feet>\d+(?:[.,]\d+)?)\s*(?:ft\b|pied[ei]\b)/i.exec(
+      text,
+    );
+  if (!found?.groups) return {};
+  const dimension = (value?: string) => {
+    const n = Number(value?.replace(",", "."));
+    return n > 0 && n <= 500 ? n / 5 : undefined;
   };
+  const shape = forms[found.groups.form.toLowerCase()];
+  const length = dimension(found.groups.feet);
+  if (!length) return {};
+  const phrase = text
+    .slice(found.index)
+    .split(/\.(?!\d)/)[0]
+    .slice(0, 180);
+  const width =
+    shape === "Linea"
+      ? dimension(
+          /\b(\d+(?:\.\d+)?)-(?:foot|feet|ft)[ -]wide\b/i.exec(phrase)?.[1] ??
+            /\blarg[ao](?:hezza)?\s*(?:di\s*)?(\d+(?:[.,]\d+)?)\s*(?:ft|pied[ei])/i.exec(
+              phrase,
+            )?.[1],
+        )
+      : undefined;
+  const height =
+    shape === "Cilindro"
+      ? dimension(
+          /\b(\d+(?:\.\d+)?)-(?:foot|feet|ft)[ -](?:high|tall)\b/i.exec(
+            phrase,
+          )?.[1] ??
+            /\balt[oa]\s+(\d+(?:[.,]\d+)?)\s*(?:ft|pied[ei])/i.exec(
+              phrase,
+            )?.[1],
+        )
+      : undefined;
+  return { shape, length, ...(width && { width }), ...(height && { height }) };
 }
 /** The damage of a move that asks for a save, if it is one. */
 export function blastOf({ name, save, hit, rolls, text }: Move): Blast | null {

@@ -249,8 +249,8 @@ test("il master divide il tavolo in layer e i giocatori vedono solo i loro", asy
   await expect(
     master.getByRole("menuitem", { name: /^Misura 25/ }),
   ).toBeVisible();
-  await master.getByRole("menuitem", { name: /^Raggio/ }).click();
-  await expect(bar).toContainText("Raggio");
+  await master.getByRole("menuitem", { name: /^Sfera/ }).click();
+  await expect(bar).toContainText("Sfera");
   await expect(button(master, "Layer: Master")).toBeVisible();
   await button(master, "Cambia layer").click();
   await master.getByRole("menuitemcheckbox", { name: "Sopra" }).click();

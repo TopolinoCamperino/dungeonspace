@@ -1499,6 +1499,29 @@
   fill: #ffb29a;
   stroke: none;
 }
+.area .affected-cells {
+  fill: #ffb29a55;
+  stroke: none;
+}
+.area .excluded-origin {
+  fill: none;
+  stroke-dasharray: 0.1 0.08;
+}
+.area-settings {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+}
+.area-settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.area-settings input[type="number"] {
+  width: 5rem;
+}
 .landing {
   fill: #efb85040;
   stroke: var(--lichen);

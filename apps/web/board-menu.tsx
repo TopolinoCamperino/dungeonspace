@@ -67,6 +67,7 @@ export type Popup = {
     | "waiting"
     | "group"
     | "blast"
+    | "area-settings"
     | "layers"
     | "text"
     | "image"

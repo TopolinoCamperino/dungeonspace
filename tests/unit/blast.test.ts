@@ -3,18 +3,25 @@ import { areaOf, blastOf } from "../../packages/domain/creature";
 import { blastsOf } from "../../apps/web/board-area";
 
 test("le aree si leggono in inglese e in italiano", () => {
-  for (const [text, shape, length] of [
+  for (const [text, shape, length, width] of [
     [
       "each creature in a 60-foot {@variantrule Cone [Area of Effect]|XPHB|Cone}",
       "Cono",
       12,
     ],
-    ["a 20-foot-radius {@variantrule Sphere} centered on", "Raggio", 4],
-    ["in a 90-foot-long, 5-foot-wide Line", "Linea", 18],
+    ["a 20-foot-radius {@variantrule Sphere} centered on", "Sfera", 4],
+    ["in a 90-foot-long, 5-foot-wide Line", "Linea", 18, 1],
     ["un cono di 15 ft davanti a sé", "Cono", 3],
-    ["raggio di 20 piedi", "Raggio", 4],
+    ["a 5-foot Emanation", "Emanazione", 1],
+    ["a 10-foot-radius Cylinder", "Cilindro", 2],
+    ["raggio di 20 piedi", "Sfera", 4],
   ] as const)
-    expect(areaOf(text)).toEqual({ shape, length });
+    expect(areaOf(text)).toEqual({ shape, length, ...(width && { width }) });
+  expect(areaOf("a 10-foot-radius, 40-foot-high Cylinder")).toEqual({
+    shape: "Cilindro",
+    length: 2,
+    height: 8,
+  });
   expect(areaOf("reach 5 ft., one target")).toEqual({});
 });
 
