@@ -672,7 +672,7 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
             confirm(
               "Azzerare ciò che " +
                 token.label +
-                " ha esplorato in questa scena? Resta in vista solo ciò che vede ora.",
+                " ha esplorato in questa mappa? Resta in vista solo ciò che vede ora.",
             )
           )
             void call("forget_seen", { piece: token.id });

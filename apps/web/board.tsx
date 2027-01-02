@@ -1,4 +1,5 @@
 import {
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -103,7 +104,9 @@ import {
   type Brush,
 } from "./board-fog";
 import { within } from "../../packages/domain/tiles";
-import { openScene, Scenes, type Scene } from "./scenes";
+import { CampaignMaps, openMap, type CampaignMap } from "./campaign-maps";
+import { PrepareHere, toPrepare, type Bare } from "./map-ready";
+import { Editor } from "./map-table";
 import { Shelf } from "./compendium";
 import { UserMenu } from "./user-menu";
 import "./board.css";
@@ -129,7 +132,7 @@ const sections = {
   Chat: "chat",
   Scheda: "sheet",
   Pedine: "pawn",
-  Scene: "scene",
+  Mappe: "scene",
   Bottino: "loot",
   Diario: "journal",
   Manuali: "books",
@@ -213,8 +216,14 @@ export function Board({
   const [glance, look] = useState(false);
   /** The chosen text, picture or drawing. */
   const [held, grab] = useState("");
+  /** The master is changing walls and lights, and everybody sees it. */
+  const [walling, wall] = useState(false);
+  /** A map without walls, on its way to the table. */
+  const [bare, strip] = useState<Bare | undefined>(() => toPrepare.get(cid));
+  useEffect(() => void toPrepare.delete(cid), [cid]);
+  const editing = walling || !!bare;
   const [slide, setSlide] = useState<{ id: string; x: number; y: number }>();
-  const [scenes, list] = useState<Scene[]>([]);
+  const [scenes, list] = useState<CampaignMap[]>([]);
   // A pull moves the map, or the piece it started from.
   const drag = useRef<{
     x: number;
@@ -250,7 +259,7 @@ export function Board({
   const [mobile, resize] = useState(media.matches);
   const [pane, show] = useState<Section | "">(media.matches ? "" : "Chat");
   const tabs = (Object.keys(sections) as Section[]).filter(
-    (name) => dm || !["Pedine", "Scene"].includes(name),
+    (name) => dm || !["Pedine", "Mappe"].includes(name),
   );
   const tab = pane && tabs.includes(pane) ? pane : "";
   const [start, end] = points;
@@ -280,6 +289,7 @@ export function Board({
     veil([]);
     look(false);
     grab("");
+    wall(false);
   }, [board?.image]);
   const token = board?.tokens.find((t) => t.id === selected);
   // Who chooses a piece goes back among the pieces. The layer of the masters stays
@@ -314,7 +324,7 @@ export function Board({
     [sheets],
   );
   const survey = useCallback(async () => {
-    const { data, error } = await db.rpc("scenes", { cid });
+    const { data, error } = await db.rpc("campaign_maps", { cid });
     if (!error && Array.isArray(data)) list(data);
   }, [db, cid]);
   useEffect(() => {
@@ -325,6 +335,16 @@ export function Board({
     live.refresh();
     void survey();
   };
+  function prepareHere(map: Bare) {
+    if (board?.combat)
+      return warn(
+        "Il tavolo è occupato: concludi lo scontro in corso, poi riprova.",
+      );
+    take("Seleziona");
+    select("");
+    if (mobile) show("");
+    strip(map);
+  }
   const chosen =
     board?.tokens.filter((t) => t.position && group.includes(t.id)) ?? [];
   const grouped = dm && chosen.length > 1;
@@ -353,6 +373,7 @@ export function Board({
     warn("");
   }
   function place(ids: string[]) {
+    wall(false);
     carry(ids);
     arm("");
     tool("Seleziona");
@@ -779,6 +800,7 @@ export function Board({
     });
   const still = busy || !!fight?.paused;
   function take(next: Mode) {
+    wall(false);
     tool(next);
     if (next !== "Sposta") look(false);
     charge(undefined);
@@ -1057,10 +1079,10 @@ export function Board({
     }
     if (what === "scenes")
       return {
-        title: "Scene",
+        title: "Mappe",
         items: [
           ...scenes.map((one, i): Item => ({
-            // Two scenes may bear the same name.
+            // Two maps may bear the same name.
             label:
               one.title +
               (scenes.findIndex((s) => s.title === one.title) < i
@@ -1068,22 +1090,28 @@ export function Board({
                 : ""),
             icon: "scene",
             checked: one.live,
-            hint: one.placed ? String(one.placed) : undefined,
+            hint: !one.edited
+              ? "da preparare"
+              : one.placed
+                ? String(one.placed)
+                : undefined,
             run: () =>
-              void (
-                one.live
-                  ? Promise.resolve(undefined)
-                  : openScene(db, cid, one.id)
-              ).then((problem) => {
-                if (problem) warn(problem);
-                changed();
-              }),
+              !one.edited
+                ? prepareHere(one)
+                : void (
+                    one.live
+                      ? Promise.resolve(undefined)
+                      : openMap(db, cid, one)
+                  ).then((problem) => {
+                    if (problem) warn(problem);
+                    changed();
+                  }),
           })),
           {
-            label: "Allestisci le scene",
+            label: "Tutte le mappe",
             icon: "manage",
             apart: true,
-            run: () => show("Scene"),
+            run: () => show("Mappe"),
           } satisfies Item,
         ],
       };
@@ -1113,6 +1141,15 @@ export function Board({
                 take("Seleziona");
                 seize(id);
                 close();
+              }}
+              walls={() => {
+                take("Seleziona");
+                select("");
+                work("pieces");
+                close();
+                // On a phone the panel covers the map.
+                if (mobile) show("");
+                wall(true);
               }}
               glance={() => {
                 take("Seleziona");
@@ -1406,6 +1443,8 @@ export function Board({
   // The keys of the table, silent while someone writes or a window is open.
   const keys = useRef<(event: KeyboardEvent) => void>(() => {});
   keys.current = (event) => {
+    // The editor has its own keys.
+    if (editing) return;
     const target = event.target as Element;
     // A pressed button may lose the focus, and the menu would not hear the key.
     if (popup && event.key === "Escape" && !event.defaultPrevented)
@@ -1691,7 +1730,7 @@ export function Board({
     }
     area.addEventListener("wheel", wheel, { passive: false });
     return () => area.removeEventListener("wheel", wheel);
-  }, [present]);
+  }, [present, editing]);
   useLayoutEffect(() => {
     const area = scroll.current,
       kept = anchor.current,
@@ -1726,15 +1765,15 @@ export function Board({
                 <button
                   className="scene-name"
                   aria-haspopup="menu"
-                  aria-label={"Scena al tavolo: " + (scene?.title ?? "mappa")}
-                  data-tip="Cambia scena"
+                  aria-label={"Mappa al tavolo: " + (scene?.title ?? "mappa")}
+                  data-tip="Cambia mappa"
                   onClick={(e) => {
                     const box = e.currentTarget.getBoundingClientRect();
                     void survey();
                     open({ x: box.left, y: box.bottom, list: "scenes" });
                   }}
                 >
-                  <span>{scene?.title ?? "Scene"}</span>
+                  <span>{scene?.title ?? "Mappe"}</span>
                   <Icon name="down" size={15} />
                 </button>
               )}
@@ -1756,7 +1795,17 @@ export function Board({
         <UserMenu db={db} user={user} />
       </header>
       <main>
-        {!board ? (
+        {bare && dm && board !== undefined ? (
+          <PrepareHere
+            key={bare.id ?? bare.manual?.dm}
+            {...{ db, bare }}
+            bring={(id) => openMap(db, cid, { id, scene: null })}
+            onClose={() => {
+              strip(undefined);
+              changed();
+            }}
+          />
+        ) : !board ? (
           <div className="board-empty">
             <h2>
               {failed
@@ -1769,7 +1818,7 @@ export function Board({
               {failed
                 ? "Verifica la connessione e l’accesso alla campagna."
                 : dm
-                  ? "Porta al tavolo una scena. Le mappe si preparano nella pagina della campagna. Chat, schede e sessione funzionano già qui accanto."
+                  ? "Porta al tavolo una mappa. Se non ha ancora muri e luci si apre l’Editor. Chat, schede e sessione funzionano già qui accanto."
                   : "Il master non ha ancora mostrato una mappa. Chat, scheda e diario funzionano già qui accanto."}
             </p>
             <IconButton
@@ -1777,10 +1826,50 @@ export function Board({
               label="Aggiorna"
               onClick={live.refresh}
             />
-            {dm && board === null && !failed && tab !== "Scene" && (
-              <Scenes icons db={db} cid={cid} onChange={changed} />
+            {dm && board === null && !failed && tab !== "Mappe" && (
+              <CampaignMaps
+                icons
+                db={db}
+                cid={cid}
+                onChange={changed}
+                onBare={prepareHere}
+              />
             )}
           </div>
+        ) : walling && dm ? (
+          <Suspense
+            fallback={
+              <p className="board-empty" role="status">
+                Apro l’editor…
+              </p>
+            }
+          >
+            <Editor
+              key={board.image}
+              {...{ db, cid }}
+              mid={board.image}
+              title={scene?.title ?? "questa mappa"}
+              src={board.png}
+              live={{
+                pieces: board.tokens.flatMap((t) =>
+                  t.position
+                    ? [
+                        {
+                          ...t.position,
+                          size: t.size ?? 1,
+                          label: t.label,
+                          party: !!t.party,
+                        },
+                      ]
+                    : [],
+                ),
+              }}
+              onClose={() => {
+                wall(false);
+                live.refresh();
+              }}
+            />
+          </Suspense>
         ) : (
           <div className="board-area">
             <div className="rail" data-tips="right">
@@ -2715,8 +2804,14 @@ export function Board({
                 }}
               />
             )}
-            {tab === "Scene" && (
-              <Scenes icons db={db} cid={cid} onChange={changed} />
+            {tab === "Mappe" && (
+              <CampaignMaps
+                icons
+                db={db}
+                cid={cid}
+                onChange={changed}
+                onBare={prepareHere}
+              />
             )}
             {tab === "Bottino" && (
               <LootPanel

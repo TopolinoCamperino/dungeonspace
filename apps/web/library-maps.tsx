@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  frame,
+  type AtlasRow,
   type LibraryMap,
-  type MapRow,
+  type Prepared,
 } from "../../packages/domain/library-map";
-import { bookOf, included, manuals } from "../../packages/domain/manuals";
-import { measure } from "./library-picture";
+import { bookOf, manuals } from "../../packages/domain/manuals";
+import { claim } from "./map-ready";
 import { Picture, Prepare, Thumb } from "./map-table";
-import { readBooks } from "./manuals";
+import { dropMap, Ready, type Atlas } from "./maps";
 import { libraryMaps } from "./static-catalog";
 
 type Shown = {
@@ -19,20 +19,16 @@ type Shown = {
 };
 const page = 24;
 
-/** Every map of the manuals chosen for the campaign. */
+/** Every map of the manuals. */
 export function LibraryMaps({
   db,
-  cid,
-  version,
-  onScene,
+  atlas: { rows = [], reload },
 }: {
   db: SupabaseClient;
-  cid: string;
-  version: number;
-  onScene?: () => void;
+  atlas: Atlas;
 }) {
   const [maps, set] = useState<LibraryMap[]>();
-  const [rows, list] = useState<MapRow[]>([]);
+  const [only, restrict] = useState(false);
   const [failed, fail] = useState(false);
   const [attempt, retry] = useState(0);
   const [query, search] = useState("");
@@ -45,25 +41,22 @@ export function LibraryMaps({
   useEffect(() => {
     let active = true;
     fail(false);
-    Promise.all([
-      libraryMaps(),
-      readBooks(db, cid),
-      db.rpc("library_maps", { cid }),
-    ])
-      .then(([all, books, saved]) => {
-        if (!active) return;
-        set(all.filter((map) => included(map.source, books)));
-        list(saved.data ?? []);
-      })
+    libraryMaps()
+      .then((all) => active && set(all))
       .catch(() => active && fail(true));
     return () => {
       active = false;
     };
-  }, [db, cid, version, attempt]);
+  }, [attempt]);
   useEffect(() => {
     if (shown) viewer.current?.scrollIntoView({ block: "nearest" });
   }, [shown]);
 
+  const ready = (map: LibraryMap) =>
+    rows.find(
+      (row): row is AtlasRow & { library: Prepared } =>
+        row.library?.dm === map.dm,
+    );
   const books = [...new Set(maps?.map((map) => bookOf(map.source)))].sort(
     (a, b) => manuals[a].localeCompare(manuals[b]),
   );
@@ -73,19 +66,26 @@ export function LibraryMaps({
     .filter(
       (map) =>
         (!chosen || bookOf(map.source) === chosen) &&
+        (!only || ready(map)?.edited) &&
         (map.title + " " + map.chapter).toLowerCase().includes(words),
     )
     .sort(
       (a, b) =>
         books.indexOf(bookOf(a.source)) - books.indexOf(bookOf(b.source)),
     );
-  const ready = (map: LibraryMap) =>
-    rows.find((row) => row.library.dm === map.dm);
-
-  async function reread() {
-    const saved = await db.rpc("library_maps", { cid });
-    if (saved.error) throw saved.error;
-    list(saved.data ?? []);
+  const close = () => {
+    view(undefined);
+    void reload();
+  };
+  async function forget(map: LibraryMap) {
+    const problem = await dropMap(
+      db,
+      ready(map)!,
+      `Togliere muri, luci e note da «${map.title}»? La mappa del manuale resta.`,
+    );
+    if (problem === undefined) return;
+    warn(problem);
+    if (!problem) close();
   }
   async function prepare(map: LibraryMap) {
     if (busy) return;
@@ -93,17 +93,8 @@ export function LibraryMaps({
     wait(true);
     warn("");
     try {
-      const { width, height } = await measure(map.dm);
-      const { step, ...part } = frame(width, height, map.grid);
-      const { error } = await db.rpc("add_library_map", {
-        cid,
-        heading: map.title.slice(0, 120),
-        book: bookOf(map.source),
-        image: { ...part, dm: map.dm, player: map.player ?? map.dm },
-        step,
-      });
-      if (error) throw error;
-      await reread();
+      await claim(db, map);
+      await reload();
       view({ map, version: "table", fresh: !map.grid });
     } catch {
       warn("Mappa non preparata. Controlla la connessione e riprova.");
@@ -115,8 +106,8 @@ export function LibraryMaps({
   return (
     <div className="library-maps">
       <p>
-        Tutte le mappe dei manuali scelti per la campagna. Questa raccolta è
-        solo del master.
+        Tutte le mappe dei manuali. Contengono segreti: se giochi in
+        un’avventura, lasciale al tuo master.
       </p>
       <div className="map-filters">
         <label>
@@ -139,12 +130,25 @@ export function LibraryMaps({
               show(page);
             }}
           >
-            <option value="">Tutti i manuali scelti</option>
+            <option value="">Tutti i manuali</option>
             {books.map((id) => (
               <option key={id} value={id}>
                 {manuals[id]}
               </option>
             ))}
+          </select>
+        </label>
+        <label>
+          Mostra
+          <select
+            value={only ? "ready" : ""}
+            onChange={(e) => {
+              restrict(!!e.target.value);
+              show(page);
+            }}
+          >
+            <option value="">Tutte le mappe</option>
+            <option value="ready">Pronte per le campagne</option>
           </select>
         </label>
       </div>
@@ -170,7 +174,7 @@ export function LibraryMaps({
           <section className="map-view" aria-label={shown.map.title}>
             <div className="view-title">
               <h4>{shown.map.title}</h4>
-              <button type="button" onClick={() => view(undefined)}>
+              <button type="button" onClick={close}>
                 Chiudi mappa
               </button>
             </div>
@@ -179,7 +183,8 @@ export function LibraryMaps({
                 {shown.map.grid
                   ? "La griglia è già allineata a quella del manuale. "
                   : ""}
-                Aggiungi muri e porte se servono, poi prepara la scena.
+                Disegna muri, porte e luci: la mappa sarà pronta nelle tue
+                campagne.
                 {!shown.map.player &&
                   " Manca una versione per i giocatori: vedranno questa stessa immagine nelle zone che riveli."}
               </p>
@@ -187,15 +192,11 @@ export function LibraryMaps({
             {shown.version === "table" && ready(shown.map) ? (
               <Prepare
                 key={shown.map.dm}
-                {...{ cid, db, onScene }}
+                db={db}
                 row={ready(shown.map)!}
                 fresh={shown.fresh}
-                onClose={() => view(undefined)}
-                onAligned={() =>
-                  void reread().catch(() =>
-                    warn("Riapri la mappa per vedere la nuova griglia."),
-                  )
-                }
+                onClose={close}
+                onAligned={() => void reload()}
               />
             ) : (
               <Picture
@@ -209,7 +210,7 @@ export function LibraryMaps({
                   shown.map.title +
                   (shown.version === "player"
                     ? " · versione giocatori"
-                    : " · versione master")
+                    : " · originale")
                 }
               />
             )}
@@ -224,22 +225,23 @@ export function LibraryMaps({
             <small>
               {manuals[bookOf(map.source)]} · {map.chapter}
             </small>
+            <Ready row={ready(map)} />
             <div>
               <button
                 type="button"
                 className="to-table"
-                aria-label={(ready(map) ? "Riprendi " : "Prepara ") + map.title}
+                aria-label={"Prepara " + map.title}
                 disabled={busy}
                 onClick={() => void prepare(map)}
               >
-                {ready(map) ? "Riprendi" : "Prepara per il tavolo"}
+                Prepara
               </button>
               <button
                 type="button"
-                aria-label={"Vedi " + map.title}
+                aria-label={"Vedi originale di " + map.title}
                 onClick={() => view({ map, version: "dm" })}
               >
-                Vedi
+                Vedi originale
               </button>
               {map.player && (
                 <button
@@ -248,6 +250,15 @@ export function LibraryMaps({
                   onClick={() => view({ map, version: "player" })}
                 >
                   Giocatori
+                </button>
+              )}
+              {ready(map)?.edited && (
+                <button
+                  type="button"
+                  aria-label={"Togli muri e luci da " + map.title}
+                  onClick={() => void forget(map)}
+                >
+                  Togli muri e luci
                 </button>
               )}
             </div>

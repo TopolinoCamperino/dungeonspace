@@ -16,7 +16,7 @@ begin
  perform public.save_plan(cid,mid,0,'{"step":20,"edges":[]}');
  perform public.publish_plan(cid,mid,1,0);
  perform public.save_plan(cid,mid,1,'{"step":25,"edges":[]}');
- if (select revision from public.scene_version(cid)) is distinct from 1 then raise exception 'draft';end if;
+ if (select revision from public.scene_version(cid)) is distinct from 2 then raise exception 'disegno';end if;
  perform public.publish_plan(cid,mid,2,1);
  perform public.publish_plan(cid,mid,1,2);
  if (select revision from public.scene_version(cid)) is distinct from 1 then raise exception 'rollback';end if;

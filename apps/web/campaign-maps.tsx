@@ -6,28 +6,37 @@ import {
   type ButtonHTMLAttributes,
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Prepared } from "../../packages/domain/library-map";
+import type { LibraryMap, Prepared } from "../../packages/domain/library-map";
+import { bookOf, included, manuals } from "../../packages/domain/manuals";
 import { IconButton, type IconName } from "./board-icons";
 import { visions } from "./board-fog";
 import { Walls } from "./board-map";
 import type { Plan } from "../../packages/domain/plan-edit";
 import { inline, picture } from "./library-picture";
+import type { Bare } from "./map-ready";
+import { readBooks } from "./manuals";
 import { Thumb, useImage } from "./map-table";
 import { Relic } from "./relics";
 import { libraryMaps } from "./static-catalog";
 import "./manuals.css";
 
-export type Scene = {
+/** A map that a master can bring to the table of this campaign. */
+export type CampaignMap = {
   id: string;
+  /** Its state here: pieces, doors, fog. Missing until it is used. */
+  scene: string | null;
   title: string;
-  map_title: string;
   /** Its small picture, or the whole one for a map of the manuals. */
   picture: string | null;
-  revision: number;
-  latest: number;
   live: boolean;
   placed: number;
+  /** Prepared by who is asking, not by another master. */
+  mine: boolean;
+  /** Without it the editor comes first. */
+  edited: boolean;
 };
+/** One map may still have more than one state, from when they were scenes. */
+const keyOf = (map: CampaignMap) => map.scene ?? map.id;
 type Place = { x: number; y: number; shared: boolean };
 type Stage = Plan & {
   map: string;
@@ -66,8 +75,25 @@ function Act({
   );
 }
 
-/** Puts a scene on the table. Returns what went wrong, if anything. */
-export async function openScene(db: SupabaseClient, cid: string, sid: string) {
+/** Gets a map ready here, with its latest walls, and gives its state. */
+const ready = (
+  db: SupabaseClient,
+  cid: string,
+  map: Pick<CampaignMap, "id" | "scene">,
+) => db.rpc("stage_map", { cid, mid: map.id, sid: map.scene });
+
+/** Puts a map on the table. Returns what went wrong, if anything. */
+export async function openMap(
+  db: SupabaseClient,
+  cid: string,
+  map: Pick<CampaignMap, "id" | "scene">,
+) {
+  const made = await ready(db, cid, map);
+  if (made.error)
+    return made.error.code === "PT422"
+      ? "Questa campagna usa già 200 mappe. Azzera quelle che non servono."
+      : "Mappa non aperta. Controlla la connessione e riprova.";
+  const sid = made.data as string;
   const now = await db.rpc("scene_version", { cid });
   const { error } = now.error
     ? now
@@ -79,23 +105,24 @@ export async function openScene(db: SupabaseClient, cid: string, sid: string) {
   if (!error) return;
   return error.code === "PT409"
     ? "Il tavolo è occupato: concludi lo scontro in corso, poi riprova."
-    : "Scena non aperta. Controlla la connessione e riprova.";
+    : "Mappa non aperta. Controlla la connessione e riprova.";
 }
 
-/** Pieces and doors of a scene that players are not seeing. */
+/** Pieces and doors of a map that players are not seeing. */
 function Arrange({
-  scene,
+  map,
   db,
   cid,
   icons,
   onChange,
 }: {
-  scene: Scene;
+  map: CampaignMap;
   icons?: boolean;
   db: SupabaseClient;
   cid: string;
   onChange: () => void;
 }) {
+  const [scene, settle] = useState("");
   const [stage, set] = useState<Stage | null>();
   const [pieces, list] = useState<Piece[]>([]);
   const [selected, pick] = useState("");
@@ -103,18 +130,21 @@ function Arrange({
   const [message, warn] = useState("");
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      db.rpc("read_scene", { cid, sid: scene.id }),
-      db.rpc("cast_of", { cid }),
-    ]).then(([read, all]) => {
+    void (async () => {
+      const { data: sid, error } = await ready(db, cid, map);
+      const [read, all] = await Promise.all([
+        error ? { data: null } : db.rpc("read_scene", { cid, sid }),
+        db.rpc("cast_of", { cid }),
+      ]);
       if (!active) return;
-      set(read.error || all.error ? null : read.data);
+      settle(sid ?? "");
+      set(all.error ? null : read.data);
       list(all.data ?? []);
-    });
+    })().catch(() => active && set(null));
     return () => {
       active = false;
     };
-  }, [db, cid, scene.id, scene.revision]);
+  }, [db, cid, map.id]);
   const src = useImage(
     stage
       ? async () => {
@@ -128,8 +158,8 @@ function Arrange({
     false,
   );
   if (stage === null || src === null)
-    return <p role="alert">Scena non disponibile. Riaprila per riprovare.</p>;
-  if (!stage || !src) return <p role="status">Caricamento della scena…</p>;
+    return <p role="alert">Mappa non disponibile. Riaprila per riprovare.</p>;
+  if (!stage || !src) return <p role="status">Caricamento della mappa…</p>;
   const { width, height, step, positions, opened } = stage;
   async function save(positions: Stage["positions"], opened: number[]) {
     if (busy) return;
@@ -138,15 +168,15 @@ function Arrange({
     try {
       const { error } = await db.rpc("arrange_scene", {
         cid,
-        sid: scene.id,
+        sid: scene,
         places: positions,
         doors: opened,
       });
       if (error) {
         warn(
           error.code === "PT409"
-            ? "Questa scena è già al tavolo: continua da lì."
-            : "Modifica non salvata. Riapri la scena e riprova.",
+            ? "Questa mappa è già al tavolo: continua da lì."
+            : "Modifica non salvata. Riapri la mappa e riprova.",
         );
         if (error.code === "PT409") onChange();
         return;
@@ -166,9 +196,9 @@ function Arrange({
     try {
       const { error } = await db.rpc(
         "dark" in change ? "set_dark" : "set_vision",
-        { cid, sid: scene.id, ...change },
+        { cid, sid: scene, ...change },
       );
-      if (error) warn("Luce non cambiata. Riapri la scena e riprova.");
+      if (error) warn("Luce non cambiata. Riapri la mappa e riprova.");
       else set((now) => now && { ...now, ...change });
     } catch {
       warn("Luce non cambiata. Controlla la connessione.");
@@ -215,7 +245,7 @@ function Arrange({
           <p>
             Scegli una pedina, poi la sua casella. Tocca il segno di una porta
             per aprirla o chiuderla. I giocatori non vedono nulla finché non
-            porti la scena al tavolo.
+            porti la mappa al tavolo.
           </p>
           <div className="scene-pieces" role="group" aria-label="Pedine">
             {pieces.map((p) => (
@@ -274,12 +304,12 @@ function Arrange({
       {stage.library && stage.dark !== undefined && (
         <p className="scene-piece">
           {stage.dark
-            ? "Scena buia: i giocatori vedono solo ciò che è illuminato o entro la loro scurovisione."
-            : "Scena illuminata: le luci della mappa non contano."}
+            ? "Mappa buia: i giocatori vedono solo ciò che è illuminato o entro la loro scurovisione."
+            : "Mappa illuminata: le sue luci non contano."}
           <Act
             icons={icons}
             icon="moon"
-            words="Scena buia"
+            words="Mappa buia"
             aria-pressed={stage.dark}
             disabled={busy}
             onClick={() => void dim({ dark: !stage.dark })}
@@ -301,7 +331,7 @@ function Arrange({
       )}
       {message && <p role="alert">{message}</p>}
       <svg
-        aria-label={"Allestimento di " + scene.title}
+        aria-label={"Allestimento di " + map.title}
         viewBox={`0 0 ${width} ${height}`}
         style={{ cursor: selected ? "crosshair" : "default" }}
         onClick={(e) => {
@@ -315,7 +345,7 @@ function Arrange({
         <image width={width} height={height} href={src} />
         <defs>
           <pattern
-            id={"stage" + scene.id}
+            id={"stage" + scene}
             width={step}
             height={step}
             patternUnits="userSpaceOnUse"
@@ -328,7 +358,7 @@ function Arrange({
             />
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill={`url(#stage${scene.id})`} />
+        <rect width="100%" height="100%" fill={`url(#stage${scene})`} />
         <Walls
           plan={stage}
           opened={opened}
@@ -368,61 +398,157 @@ function Arrange({
   );
 }
 
+const page = 12;
+/** The maps without walls: bringing one to the table opens the editor first. */
+function Unprepared({
+  rows,
+  manual,
+  icons,
+  busy,
+  onBare,
+}: {
+  rows: CampaignMap[];
+  manual: LibraryMap[];
+  icons?: boolean;
+  busy: boolean;
+  onBare: (map: Bare) => void;
+}) {
+  const [query, search] = useState("");
+  const [count, show] = useState(page);
+  const owned = new Set(rows.map((map) => map.picture));
+  const words = query.trim().toLowerCase();
+  const found = [
+    ...rows
+      .filter((map) => !map.edited)
+      .map((map) => ({
+        key: map.id,
+        picture: manual.find((m) => m.dm === map.picture)?.thumb ?? map.picture,
+        from: "Una delle tue mappe",
+        bare: { title: map.title, id: map.id } as Bare,
+      })),
+    ...manual
+      .filter((map) => !owned.has(map.dm))
+      .map((map) => ({
+        key: map.dm,
+        picture: map.thumb ?? null,
+        from: manuals[bookOf(map.source)] + " · " + map.chapter,
+        bare: { title: map.title, manual: map } as Bare,
+      })),
+  ].filter(({ bare, from }) =>
+    (bare.title + " " + from).toLowerCase().includes(words),
+  );
+  if (!found.length && !words) return null;
+  return (
+    <section className="unprepared" aria-label="Mappe da preparare">
+      <h4>Da preparare</h4>
+      <p>
+        Portandone una al tavolo si apre l’Editor. I giocatori continuano a
+        vedere la mappa di prima finché non la salvi.
+      </p>
+      <label>
+        Cerca una mappa da preparare
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => {
+            search(e.target.value);
+            show(page);
+          }}
+        />
+      </label>
+      {!found.length && <p role="status">Nessuna mappa con questo nome.</p>}
+      <ul className="map-cards">
+        {found.slice(0, count).map(({ key, picture, from, bare }) => (
+          <li key={key}>
+            <Thumb path={picture ?? undefined} />
+            <strong>{bare.title}</strong>
+            <small>{from}</small>
+            <div>
+              <Act
+                icons={icons}
+                icon="put"
+                words="Prepara e porta al tavolo"
+                label={"Prepara e porta al tavolo " + bare.title}
+                disabled={busy}
+                onClick={() => onBare(bare)}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {count < found.length && (
+        <button type="button" onClick={() => show(count + page)}>
+          Mostra altre mappe ({found.length - count})
+        </button>
+      )}
+    </section>
+  );
+}
+
 /**
- * The scenes of a campaign, for its masters. It stands on its own, in the
- * campaign or at the table. A new `version` reads the list again.
+ * The maps ready for a campaign, for its masters. It stands on its own, in
+ * the campaign or at the table.
  */
-export function Scenes({
+export function CampaignMaps({
   db,
   cid,
-  version = 0,
   icons,
   onChange,
+  onPrepare,
+  onBare,
 }: {
   db: SupabaseClient;
   cid: string;
-  version?: number;
   /** Buttons without words, for the panel of the table. */
   icons?: boolean;
-  /** The scene in play, or something about it, is no longer the same. */
+  /** The map in play, or something about it, is no longer the same. */
   onChange?: () => void;
+  /** Goes where the maps get their walls. */
+  onPrepare?: () => void;
+  /** Opens the editor at the table, for a map without walls. */
+  onBare: (map: Bare) => void;
 }) {
-  const [rows, set] = useState<Scene[] | null>();
+  const [rows, set] = useState<CampaignMap[] | null>();
   const [tick, refresh] = useState(0);
-  const [open, arrange] = useState("");
-  const [renaming, rename] = useState("");
+  const [open, arrange] = useState<CampaignMap>();
   const [busy, wait] = useState(false);
   const [message, warn] = useState("");
   const [thumbs, know] = useState<Map<string, string>>();
+  const [manual, stock] = useState<LibraryMap[]>([]);
   useEffect(() => {
     let active = true;
     libraryMaps()
-      .then((maps) => {
-        if (active)
-          know(
-            new Map(maps.flatMap((m) => (m.thumb ? [[m.dm, m.thumb]] : []))),
-          );
+      .then(async (maps) => {
+        if (!active) return;
+        know(new Map(maps.flatMap((m) => (m.thumb ? [[m.dm, m.thumb]] : []))));
+        const books = await readBooks(db, cid);
+        if (active) stock(maps.filter((m) => included(m.source, books)));
       })
-      .catch(() => active && know(new Map()));
+      .catch(() => active && know((known) => known ?? new Map()));
     return () => {
       active = false;
     };
-  }, []);
+  }, [db, cid]);
   const viewer = useRef<HTMLDivElement>(null);
   const reload = useCallback(() => refresh((n) => n + 1), []);
   useEffect(() => {
     let active = true;
-    void db.rpc("scenes", { cid }).then(({ data, error }) => {
+    void db.rpc("campaign_maps", { cid }).then(({ data, error }) => {
       if (active) set(error ? null : (data ?? []));
     });
     return () => {
       active = false;
     };
-  }, [db, cid, version, tick]);
-  const shown = rows?.find((scene) => scene.id === open && !scene.live);
+  }, [db, cid, tick]);
+  const shown = rows?.find(
+    (map) =>
+      !map.live &&
+      map.id === open?.id &&
+      (!open.scene || map.scene === open.scene),
+  );
   useEffect(() => {
     if (shown) viewer.current?.scrollIntoView({ block: "nearest" });
-  }, [shown?.id]);
+  }, [open]);
   async function run(action: () => Promise<string | undefined>) {
     if (busy) return;
     wait(true);
@@ -436,169 +562,108 @@ export function Scenes({
       reload();
     }
   }
-  if (rows === undefined) return <p role="status">Caricamento delle scene…</p>;
+  if (rows === undefined) return <p role="status">Caricamento delle mappe…</p>;
   if (rows === null)
     return (
       <p role="alert">
-        Scene non disponibili.{" "}
+        Mappe non disponibili.{" "}
         <button type="button" onClick={reload}>
           Riprova
         </button>
       </p>
     );
+  const usable = rows.filter((map) => map.edited);
   return (
     <div className="scenes">
       <p>
-        {rows.length
-          ? "Porta al tavolo la scena che serve. Quella che lasci conserva pedine, porte aperte e viste, e la ritrovi com’era."
-          : "Nessuna scena pronta. Scegli una mappa in Mappe, poi usa «Prepara la scena»."}
+        {usable.length
+          ? "Porta al tavolo la mappa che serve. Quella che lasci conserva pedine, porte aperte e viste, e la ritrovi com’era."
+          : "Nessuna mappa pronta. Scegline una da preparare qui sotto, oppure preparala prima in Mappe, nella home."}
+        {onPrepare && (
+          <>
+            {" "}
+            <button type="button" onClick={onPrepare}>
+              Prepara altre mappe
+            </button>
+          </>
+        )}
       </p>
       {message && <p role="alert">{message}</p>}
       <ul className="map-cards">
-        {rows.map((scene) => (
-          <li key={scene.id} className={scene.live ? "live" : undefined}>
+        {usable.map((map) => (
+          <li key={keyOf(map)} className={map.live ? "live" : undefined}>
             <Thumb
               path={
                 (thumbs &&
-                  scene.picture &&
-                  (thumbs.get(scene.picture) ?? scene.picture)) ||
+                  map.picture &&
+                  (thumbs.get(map.picture) ?? map.picture)) ||
                 undefined
               }
             />
-            {renaming === scene.id ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const heading = String(
-                    new FormData(e.currentTarget).get("heading"),
-                  );
-                  void run(async () => {
-                    const { error } = await db.rpc("rename_scene", {
-                      cid,
-                      sid: scene.id,
-                      heading,
-                    });
-                    if (error) return "Nome non salvato. Riprova.";
-                    rename("");
-                    if (scene.live) onChange?.();
-                  });
-                }}
-              >
-                <label>
-                  Nome della scena
-                  <input
-                    name="heading"
-                    required
-                    autoFocus
-                    maxLength={80}
-                    defaultValue={scene.title}
-                  />
-                </label>
-                <button disabled={busy}>Salva nome</button>
-              </form>
-            ) : (
-              <strong>{scene.title}</strong>
-            )}
+            <strong>{map.title}</strong>
             <small>
-              {scene.live && <em>Al tavolo ora · </em>}
-              {scene.map_title !== scene.title && scene.map_title + " · "}
-              {scene.placed === 1
-                ? "1 pedina in campo"
-                : scene.placed + " pedine in campo"}
+              {map.live && <em>Al tavolo ora · </em>}
+              {!map.scene
+                ? "Mai usata qui"
+                : map.placed === 1
+                  ? "1 pedina in campo"
+                  : map.placed + " pedine in campo"}
+              {!map.mine && " · di un altro master"}
             </small>
-            <div>
-              {!scene.live && (
+            {!map.live && (
+              <div>
                 <Act
                   icons={icons}
                   icon="put"
                   words="Porta al tavolo"
-
                   className="to-table"
                   disabled={busy}
-                  label={"Porta al tavolo " + scene.title}
+                  label={"Porta al tavolo " + map.title}
                   onClick={() =>
                     void run(async () => {
-                      const problem = await openScene(db, cid, scene.id);
+                      const problem = await openMap(db, cid, map);
                       if (!problem) onChange?.();
                       return problem;
                     })
                   }
                 />
-              )}
-              {scene.latest > scene.revision && (
-                <Act
-                  icons={icons}
-                  icon="refresh"
-                  words="Usa l’ultima versione della mappa"
-
-                  className="to-table"
-                  disabled={busy}
-                  label={"Aggiorna la mappa di " + scene.title}
-                  onClick={() =>
-                    void run(async () => {
-                      const { error } = await db.rpc("update_scene", {
-                        cid,
-                        sid: scene.id,
-                        version: scene.latest,
-                      });
-                      if (error)
-                        return error.code === "PT409"
-                          ? "Concludi lo scontro prima di cambiare la griglia."
-                          : "Mappa non aggiornata. Riprova.";
-                      if (scene.live) onChange?.();
-                    })
-                  }
-                />
-              )}
-              {!scene.live && (
                 <Act
                   icons={icons}
                   icon="pawn"
                   words="Allestisci"
-
-                  label={"Allestisci " + scene.title}
-                  aria-pressed={open === scene.id}
-                  onClick={() => arrange(open === scene.id ? "" : scene.id)}
+                  label={"Allestisci " + map.title}
+                  aria-pressed={shown === map}
+                  onClick={() => arrange(shown === map ? undefined : map)}
                 />
-              )}
-              <Act
-                icons={icons}
-                icon="write"
-                words="Rinomina"
-
-                label={"Rinomina " + scene.title}
-                onClick={() => rename(renaming === scene.id ? "" : scene.id)}
-              />
-              {!scene.live && (
-                <>
+                {map.scene && (
                   <Act
                     icons={icons}
-                    icon="trash"
-                    words="Elimina"
-
+                    icon={map.mine ? "erase" : "trash"}
+                    words={map.mine ? "Azzera" : "Togli"}
                     disabled={busy}
-                    label={"Elimina " + scene.title}
+                    label={(map.mine ? "Azzera " : "Togli ") + map.title}
                     onClick={() => {
                       if (
                         !confirm(
-                          "Eliminare la scena «" +
-                            scene.title +
-                            "»? La mappa e le schede restano.",
+                          map.mine
+                            ? `Azzerare «${map.title}» in questa campagna? Si perdono pedine, porte aperte e nebbia. Muri e luci restano.`
+                            : `Togliere «${map.title}» da questa campagna? È di un altro master: solo dal suo account si può rimettere.`,
                         )
                       )
                         return;
                       void run(async () => {
                         const { error } = await db.rpc("delete_scene", {
                           cid,
-                          sid: scene.id,
+                          sid: map.scene,
                         });
-                        if (error) return "Scena non eliminata. Riprova.";
+                        if (shown === map) arrange(undefined);
+                        if (error) return "Operazione non riuscita. Riprova.";
                       });
                     }}
                   />
-                </>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -611,36 +676,38 @@ export function Scenes({
                 icons={icons}
                 icon="close"
                 words="Chiudi allestimento"
-                onClick={() => arrange("")}
+                onClick={() => arrange(undefined)}
               />
             </div>
             <Arrange
-              key={shown.id + shown.revision}
+              key={keyOf(open!)}
               {...{ db, cid, icons }}
-              scene={shown}
+              map={shown}
               onChange={reload}
             />
           </section>
         )}
       </div>
+      <Unprepared {...{ rows, manual, icons, busy, onBare }} />
     </div>
   );
 }
 
 /** The same list as a chapter of the campaign desk. */
-export function SceneChapter(props: {
+export function MapChapter(props: {
   db: SupabaseClient;
   cid: string;
-  version: number;
+  onPrepare: () => void;
+  onBare: (map: Bare) => void;
 }) {
   const [open, toggle] = useState(false);
   return (
     <details onToggle={(e) => toggle(e.currentTarget.open)}>
       <summary>
-        <Relic name="scene" />
-        Scene
+        <Relic name="mappe" />
+        Mappe
       </summary>
-      {open && <Scenes {...props} />}
+      {open && <CampaignMaps {...props} />}
     </details>
   );
 }

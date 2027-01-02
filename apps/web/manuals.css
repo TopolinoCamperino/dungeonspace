@@ -256,3 +256,45 @@
 .find-walls h4 {
   margin-top: 0;
 }
+.map-cards .map-ready {
+  color: #ffd98a;
+}
+.scenes .unprepared {
+  margin-top: 26px;
+}
+/* Al tavolo, prima dell’editor: la griglia di una mappa che non la dichiara. */
+.board .grid-first {
+  width: min(900px, 100%);
+  padding-top: 24px;
+}
+.grid-first .map-filters {
+  margin: 14px 0;
+}
+.grid-first label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.grid-first input {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--lichen);
+  font: inherit;
+}
+.grid-first input[type="number"] {
+  padding: 6px 12px;
+  border: 1px solid #806e96;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.grid-first button {
+  margin: 14px 8px 0 0;
+  padding: 0 18px;
+}
+.board .grid-first form button {
+  border-color: transparent;
+  background: var(--lichen);
+  color: var(--ink);
+}

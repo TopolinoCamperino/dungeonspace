@@ -23,9 +23,16 @@ export type Frame = {
 export type Prepared = Frame & { dm: string; player: string; thumb?: string };
 /** A map prepared for the table, as the database lists it. */
 export type MapRow = { id: string; title: string; library: Prepared };
-/** Maps of the master have their own place in the bucket. */
-export const uploaded = (row: MapRow) => row.library.dm.startsWith("campaign/");
-
+/** A map of the account. An old one has its picture in the database. */
+export type AtlasRow = {
+  id: string;
+  title: string;
+  library: Prepared | null;
+  /** It has its walls, or is good as it is: the campaigns can use it. */
+  edited: boolean;
+  /** How many campaigns have already used it. */
+  campaigns: number;
+};
 const side = 4096,
   area = 8388608;
 

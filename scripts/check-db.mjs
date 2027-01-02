@@ -15,6 +15,10 @@ const transitions = {
     "scripts/reset-transition.sql",
     "azzeramento · campagne e personaggi eliminati, account e compendio conservati",
   ],
+  "20270110000000_account_maps.sql": [
+    "scripts/maps-transition.sql",
+    "mappe · una sola per account, scene e tavoli al loro posto",
+  ],
 };
 const db = new PGlite();
 try {

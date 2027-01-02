@@ -1,23 +1,72 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { uploaded, type MapRow } from "../../packages/domain/library-map";
+import type { AtlasRow, Prepared } from "../../packages/domain/library-map";
 import { Alignment } from "./landmarks";
 import { LibraryMaps } from "./library-maps";
 import { inline } from "./library-picture";
 import { Editor, Picture, Prepare, Thumb } from "./map-table";
 import { clearDiscarded, MapProblem, uploadMap } from "./map-upload";
-import { Relic } from "./relics";
+import "./manuals.css";
 
-/** Maps saved in the database before the bucket was used. */
-type Old = { id: string; title: string };
 type Shown = { id: string; view: "dm" | "player" | "table"; fresh?: boolean };
 
+/** The maps of the account, and a way to read them again. */
+export function useAtlas(db: SupabaseClient, open: boolean) {
+  const [rows, set] = useState<AtlasRow[]>();
+  const [failed, fail] = useState(false);
+  const reload = useCallback(async () => {
+    try {
+      const { data, error } = await db.rpc("atlas");
+      if (error) throw error;
+      set(data ?? []);
+      fail(false);
+    } catch {
+      fail(true);
+    }
+  }, [db]);
+  // Somebody may have worked on them at a table in the meantime.
+  useEffect(() => {
+    if (open) void reload();
+  }, [open, reload]);
+  return { rows, failed, reload };
+}
+export type Atlas = ReturnType<typeof useAtlas>;
+
+/** Whether the campaigns can use a map, readable also without color. */
+export const Ready = ({ row }: { row?: AtlasRow }) => (
+  <small className={row?.edited ? "map-ready" : undefined}>
+    {row?.edited ? "● Pronta per le campagne" : "○ Senza muri e luci"}
+  </small>
+);
+
+/** Takes a map, or only what was prepared on it, away from the account. */
+export async function dropMap(
+  db: SupabaseClient,
+  row: AtlasRow,
+  question: string,
+) {
+  const where =
+    row.campaigns === 1
+      ? " Una campagna la usa: lì si perdono anche pedine e nebbia su questa mappa."
+      : row.campaigns
+        ? ` ${row.campaigns} campagne la usano: lì si perdono anche pedine e nebbia su questa mappa.`
+        : "";
+  if (!confirm(question + where + " Non si può recuperare.")) return;
+  const { error } = await db.rpc("delete_map", { cid: null, mid: row.id });
+  if (!error) clearDiscarded();
+  return !error
+    ? ""
+    : error.code === "PT409"
+      ? `«${row.title}» è al tavolo in una campagna. Porta prima al tavolo un’altra mappa.`
+      : "Operazione non riuscita. Controlla la connessione e riprova.";
+}
+
 function Upload({
-  cid,
+  uid,
   db,
   done,
 }: {
-  cid: string;
+  uid: string;
   db: SupabaseClient;
   done: (id: string, squares?: number) => void;
 }) {
@@ -46,7 +95,7 @@ function Upload({
         wait(true);
         warn("");
         try {
-          const { id, squares } = await uploadMap(db, cid, data);
+          const { id, squares } = await uploadMap(db, uid, data);
           form.reset();
           done(id, squares);
         } catch (cause) {
@@ -176,47 +225,33 @@ function Upload({
   );
 }
 
-/** The maps that a master adds to the campaign. Players never open them. */
+/** The maps that a master adds to its account. Players never open them. */
 function OwnMaps({
-  cid,
+  uid,
   db,
-  onScene,
+  atlas: { rows: all, failed, reload },
 }: {
-  cid: string;
+  uid: string;
   db: SupabaseClient;
-  onScene?: () => void;
+  atlas: Atlas;
 }) {
-  const [version, reload] = useState(0);
-  const [rows, set] = useState<MapRow[]>();
-  const [old, keep] = useState<Old[]>([]);
-  const [failed, fail] = useState(false);
+  // The maps of the manuals are on the other shelf. The oldest ones have their
+  // picture in the database.
+  const rows = all?.filter(
+    ({ library }) => !library || library.dm.startsWith("campaign/"),
+  );
   const [shown, view] = useState<Shown>();
   const [src, show] = useState("");
   const [message, warn] = useState("");
   const viewer = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let active = true;
-    void Promise.all([
-      db.rpc("library_maps", { cid }),
-      db.rpc("map_list", { cid }),
-    ]).then(([maps, before]) => {
-      if (!active) return;
-      fail(!!maps.error || !!before.error);
-      if (!maps.error) set((maps.data as MapRow[]).filter(uploaded));
-      keep(before.data ?? []);
-    });
-    return () => {
-      active = false;
-    };
-  }, [db, cid, version]);
   useEffect(() => clearDiscarded(), []);
   const row = rows?.find((r) => r.id === shown?.id);
-  const past = old.find((r) => r.id === shown?.id);
+  const past = row && !row.library ? row.id : undefined;
   useEffect(() => {
     show("");
     if (!past) return;
     let active = true;
-    void db.rpc("map_image", { cid, mid: past.id }).then(({ data }) => {
+    void db.rpc("map_image", { cid: null, mid: past }).then(({ data }) => {
       if (!active) return;
       if (data) show(inline(data));
       else warn("Mappa non disponibile. Riaprila per riprovare.");
@@ -224,104 +259,111 @@ function OwnMaps({
     return () => {
       active = false;
     };
-  }, [db, cid, past?.id]);
+  }, [db, past]);
   useEffect(() => {
     if (shown) viewer.current?.scrollIntoView({ block: "nearest" });
   }, [shown?.id, shown?.view, !!row]);
-  async function remove(map: Old) {
-    if (!confirm("Eliminare «" + map.title + "»? Non si può recuperare."))
-      return;
-    warn("");
-    const { error } = await db.rpc("delete_map", { cid, mid: map.id });
-    if (error)
-      warn(
-        error.code === "PT409"
-          ? "«" + map.title + "» è usata da una scena. Elimina prima la scena."
-          : "Mappa non eliminata. Riprova.",
-      );
-    else {
-      if (shown?.id === map.id) view(undefined);
-      clearDiscarded();
-      reload((n) => n + 1);
-    }
+  const close = () => {
+    view(undefined);
+    void reload();
+  };
+  async function remove(map: AtlasRow) {
+    const problem = await dropMap(db, map, "Eliminare «" + map.title + "»?");
+    if (problem === undefined) return;
+    warn(problem);
+    if (problem) return;
+    if (shown?.id === map.id) view(undefined);
+    void reload();
   }
   return (
     <div className="library-maps">
-      <p>
-        Carica le tue mappe in PNG, JPEG o WebP, fino a 40 MiB. Restano private:
-        solo i master della campagna le possono aprire.
-      </p>
-      <Upload
-        cid={cid}
-        db={db}
-        done={(id, squares) => {
-          warn("");
-          view({ id, view: "table", fresh: !squares });
-          reload((n) => n + 1);
-        }}
-      />
+      <details className="add-map" open={rows && !rows.length}>
+        <summary>Carica una mappa</summary>
+        <p>
+          Carica le tue mappe in PNG, JPEG o WebP, fino a 40 MiB. Restano
+          private: le aprono solo il tuo account e i master delle campagne in
+          cui le usi.
+        </p>
+        <Upload
+          uid={uid}
+          db={db}
+          done={(id, squares) => {
+            warn("");
+            void reload().then(() =>
+              view({ id, view: "table", fresh: !squares }),
+            );
+          }}
+        />
+      </details>
       {failed && (
         <p role="alert">
           Elenco non disponibile.{" "}
-          <button type="button" onClick={() => reload((n) => n + 1)}>
+          <button type="button" onClick={() => void reload()}>
             Riprova
           </button>
         </p>
       )}
       {message && <p role="alert">{message}</p>}
       <div ref={viewer}>
-        {(row || past) && shown && (
+        {row && shown && (
           <section
             className="map-view"
-            aria-label={(row ?? past)!.title}
+            aria-label={row.title}
             key={shown.id + shown.view}
           >
             <div className="view-title">
-              <h4>{(row ?? past)!.title}</h4>
-              <button type="button" onClick={() => view(undefined)}>
+              <h4>{row.title}</h4>
+              <button type="button" onClick={close}>
                 Chiudi mappa
               </button>
             </div>
-            {row && shown.view !== "table" && (
+            {row.library && shown.view !== "table" && (
               <Picture
                 path={row.library[shown.view]}
                 label={
                   row.title +
                   (shown.view === "player"
                     ? " · versione giocatori"
-                    : " · versione master")
+                    : " · originale")
                 }
               />
             )}
-            {row && shown.view === "table" && (
+            {row.library && shown.view === "table" && (
               <Prepare
-                {...{ row, cid, db, onScene }}
+                db={db}
+                row={row as AtlasRow & { library: Prepared }}
                 fresh={shown.fresh}
-                onClose={() => view(undefined)}
-                onAligned={() => reload((n) => n + 1)}
+                onClose={close}
+                onAligned={() => void reload()}
               />
             )}
-            {past && src && (
-              <Suspense fallback={<p role="status">Apro l’editor…</p>}>
-                <Editor
-                  {...{ cid, db, src, onScene }}
-                  mid={past.id}
-                  title={past.title}
-                  onClose={() => view(undefined)}
-                />
-              </Suspense>
-            )}
+            {past &&
+              src &&
+              (shown.view === "table" ? (
+                <Suspense fallback={<p role="status">Apro l’editor…</p>}>
+                  <Editor
+                    {...{ db, src }}
+                    cid={null}
+                    mid={past}
+                    title={row.title}
+                    used={row.campaigns > 0}
+                    onClose={close}
+                  />
+                </Suspense>
+              ) : (
+                <img alt={row.title + " · originale"} src={src} />
+              ))}
           </section>
         )}
       </div>
-      {rows && !rows.length && !old.length && (
-        <p>Non hai ancora caricato mappe in questa campagna.</p>
-      )}
+      {rows && !rows.length && <p>Non hai ancora caricato mappe.</p>}
       <ul className="map-cards">
         {rows?.map((map) => (
           <li key={map.id}>
-            <Thumb path={map.library.thumb} />
+            <Thumb path={map.library?.thumb} />
             <strong>{map.title}</strong>
+            {!map.library && <small>Caricata con il vecchio archivio</small>}
+            <Ready row={map} />
             <div>
               <button
                 type="button"
@@ -329,16 +371,16 @@ function OwnMaps({
                 aria-label={"Prepara " + map.title}
                 onClick={() => view({ id: map.id, view: "table" })}
               >
-                Prepara per il tavolo
+                Prepara
               </button>
               <button
                 type="button"
-                aria-label={"Vedi " + map.title}
+                aria-label={"Vedi originale di " + map.title}
                 onClick={() => view({ id: map.id, view: "dm" })}
               >
-                Vedi
+                Vedi originale
               </button>
-              {map.library.player !== map.library.dm && (
+              {map.library && map.library.player !== map.library.dm && (
                 <button
                   type="button"
                   aria-label={"Versione giocatori di " + map.title}
@@ -357,76 +399,48 @@ function OwnMaps({
             </div>
           </li>
         ))}
-        {old.map((map) => (
-          <li key={map.id}>
-            <Thumb />
-            <strong>{map.title}</strong>
-            <small>Caricata con il vecchio archivio</small>
-            <div>
-              <button
-                type="button"
-                className="to-table"
-                aria-label={"Prepara " + map.title}
-                onClick={() => view({ id: map.id, view: "table" })}
-              >
-                Prepara per il tavolo
-              </button>
-              <button
-                type="button"
-                aria-label={"Elimina " + map.title}
-                onClick={() => void remove(map)}
-              >
-                Elimina
-              </button>
-            </div>
-          </li>
-        ))}
       </ul>
     </div>
   );
 }
 
 const shelves = { books: "Dei manuali", own: "Le tue" };
-/** All the maps of a campaign, for its masters. */
+/** The maps of the account. What is prepared here is ready in all its campaigns. */
 export function Maps({
-  version,
-  ...props
+  db,
+  uid,
+  open,
 }: {
-  cid: string;
   db: SupabaseClient;
-  /** Changes with the manuals of the campaign. */
-  version: number;
-  onScene?: () => void;
+  uid: string;
+  /** The room is the one in view. */
+  open: boolean;
 }) {
-  const [open, toggle] = useState(false);
   const [shelf, choose] = useState<keyof typeof shelves>("books");
+  const atlas = useAtlas(db, open);
   return (
-    <details onToggle={(e) => toggle(e.currentTarget.open)}>
-      <summary>
-        <Relic name="mappe" />
-        Mappe
-      </summary>
-      {open && (
-        <>
-          <div className="map-shelves" role="group" aria-label="Quali mappe">
-            {(Object.keys(shelves) as (keyof typeof shelves)[]).map((name) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={shelf === name}
-                onClick={() => choose(name)}
-              >
-                {shelves[name]}
-              </button>
-            ))}
-          </div>
-          {shelf === "books" ? (
-            <LibraryMaps {...props} version={version} />
-          ) : (
-            <OwnMaps {...props} />
-          )}
-        </>
+    <div className="map-room">
+      <p>
+        Con «Prepara» disegni muri, porte, luci e note. Da quel momento la mappa
+        è pronta in tutte le campagne di cui sei master.
+      </p>
+      <div className="map-shelves" role="group" aria-label="Quali mappe">
+        {(Object.keys(shelves) as (keyof typeof shelves)[]).map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={shelf === name}
+            onClick={() => choose(name)}
+          >
+            {shelves[name]}
+          </button>
+        ))}
+      </div>
+      {shelf === "books" ? (
+        <LibraryMaps db={db} atlas={atlas} />
+      ) : (
+        <OwnMaps {...{ db, uid, atlas }} />
       )}
-    </details>
+    </div>
   );
 }

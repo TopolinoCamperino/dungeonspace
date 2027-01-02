@@ -237,7 +237,7 @@ test("la barra in alto, i disegni condivisi e i PF senza sessione", async ({
   await line(master, "Togli i disegni qui").click();
   await expect(fixed).toHaveCount(0);
 
-  // The scene changes from its name.
+  // The map changes from its name.
   const { rows } = await base.db.query<{ map_id: string }>(
     "select map_id from ds_private.scenes where campaign_id=$1",
     [cid],
@@ -249,9 +249,9 @@ test("la barra in alto, i disegni condivisi e i PF senza sessione", async ({
     version: 2,
   });
   await master.reload();
-  await button(master, "Scena al tavolo: La cripta").click();
+  await button(master, "Mappa al tavolo: La cripta").click();
   await master.getByRole("menuitemcheckbox", { name: "Il ponte" }).click();
-  await expect(button(master, "Scena al tavolo: Il ponte")).toBeVisible();
+  await expect(button(master, "Mappa al tavolo: Il ponte")).toBeVisible();
   await expect(row(master, "Lupo")).toHaveCount(0);
   await button(master, "6 da collocare").click();
   await line(master, "Lupo").click();

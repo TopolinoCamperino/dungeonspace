@@ -1,6 +1,18 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { squares, type MapRow } from "../../packages/domain/library-map";
+import {
+  squares,
+  type AtlasRow,
+  type MapRow,
+  type Prepared,
+} from "../../packages/domain/library-map";
 import type { Plan } from "../../packages/domain/plan-edit";
 
 import { picture } from "./library-picture";
@@ -82,13 +94,11 @@ export function Picture({ path, label }: { path: string; label: string }) {
 function Grid({
   row,
   step,
-  cid,
   db,
   done,
 }: {
   row: MapRow;
   step: number;
-  cid: string;
   db: SupabaseClient;
   done: () => void;
 }) {
@@ -117,7 +127,7 @@ function Grid({
         warn("");
         try {
           const { error } = await db.rpc("align_map", {
-            cid,
+            cid: null,
             mid: row.id,
             image,
             step,
@@ -125,7 +135,7 @@ function Grid({
           if (!error) return done();
           warn(
             error.code === "PT409"
-              ? "Questa mappa ha già muri o scene: la griglia non si può più spostare. Caricala di nuovo per ripartire."
+              ? "Questa mappa ha già muri o pedine: la griglia non si può più spostare. Togli prima ciò che hai preparato."
               : "Griglia non salvata. Riprova.",
           );
         } catch {
@@ -221,23 +231,22 @@ function Grid({
   );
 }
 
-/** Everything a master does on a map before playing it. */
+/** Everything a master does on a map before playing it. It holds for all its campaigns. */
 export function Prepare({
   row,
-  cid,
   db,
   fresh,
+  bring,
   onAligned,
-  onScene,
   onClose,
 }: {
-  row: MapRow;
-  cid: string;
+  row: AtlasRow & { library: Prepared };
   db: SupabaseClient;
   /** The grid is still to be found. */
   fresh?: boolean;
+  /** At the table: what puts the map there, once it is saved. */
+  bring?: () => Promise<string | undefined>;
   onAligned: () => void;
-  onScene?: () => void;
   onClose: () => void;
 }) {
   const { x, y, w, h, dm } = row.library;
@@ -252,25 +261,41 @@ export function Prepare({
   );
   useEffect(() => {
     let active = true;
-    void db.rpc("plan_draft", { cid, mid: row.id }).then(({ data, error }) => {
-      if (!active) return;
-      fail(!!error);
-      find((data?.[0]?.data as Plan | undefined)?.step ?? 50);
-    });
+    void db
+      .rpc("plan_draft", { cid: null, mid: row.id })
+      .then(({ data, error }) => {
+        if (!active) return;
+        fail(!!error);
+        find((data?.[0]?.data as Plan | undefined)?.step ?? 50);
+      });
     return () => {
       active = false;
     };
-  }, [db, cid, row.id, version]);
+  }, [db, row.id, version]);
+  const framed = (inside: ReactNode) =>
+    bring ? (
+      <div className="board-empty grid-first">
+        <h2>{row.title}</h2>
+        {inside}
+        <button type="button" onClick={onClose}>
+          Annulla
+        </button>
+      </div>
+    ) : (
+      <>{inside}</>
+    );
   if (src === null || failed)
-    return <p role="alert">Mappa non disponibile. Riaprila per riprovare.</p>;
+    return framed(
+      <p role="alert">Mappa non disponibile. Riaprila per riprovare.</p>,
+    );
   if (src === undefined || step === undefined)
-    return <p role="status">Caricamento della mappa…</p>;
+    return framed(<p role="status">Caricamento della mappa…</p>);
   if (aligning)
-    return (
+    return framed(
       <>
         <Grid
           key={version}
-          {...{ row, step, cid, db }}
+          {...{ row, step, db }}
           done={() => {
             align(false);
             find(undefined);
@@ -281,18 +306,19 @@ export function Prepare({
         <button type="button" onClick={() => align(false)}>
           Lascia la griglia com’è
         </button>
-      </>
+      </>,
     );
   return (
     <Suspense fallback={<p role="status">Apro l’editor…</p>}>
       <Editor
         key={version + src}
-        cid={cid}
+        cid={null}
         mid={row.id}
         title={row.title}
         src={src}
         db={db}
-        onScene={onScene}
+        used={row.campaigns > 0}
+        bring={bring}
         onAlign={() => align(true)}
         onClose={onClose}
       />

@@ -39,7 +39,7 @@ async function tone(page: Page, x: number, y: number) {
 }
 const night = 25;
 
-test("in una scena buia contano le luci, le porte e la scurovisione", async ({
+test("in una mappa buia contano le luci, le porte e la scurovisione", async ({
   browser,
 }) => {
   test.setTimeout(120000);
@@ -141,12 +141,12 @@ test("in una scena buia contano le luci, le porte e la scurovisione", async ({
   }
 
   await button(master, "Nebbia").click();
-  await expect(button(master, "Scena buia")).toHaveAttribute(
+  await expect(button(master, "Mappa buia")).toHaveAttribute(
     "aria-pressed",
     "false",
   );
-  await button(master, "Scena buia").click();
-  await expect(button(master, "Scena buia")).toHaveAttribute(
+  await button(master, "Mappa buia").click();
+  await expect(button(master, "Mappa buia")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -178,7 +178,7 @@ test("in una scena buia contano le luci, le porte e la scurovisione", async ({
 
   // The light is back, and the scene is as before.
   await button(master, "Nebbia").click();
-  await button(master, "Scena buia").click();
+  await button(master, "Mappa buia").click();
   await expect(man.locator(".pawn-piece")).toHaveCount(3);
   await expect.poll(() => tone(man, 0, 12)).toBeGreaterThan(80);
 
@@ -189,14 +189,14 @@ test("in una scena buia contano le luci, le porte e la scurovisione", async ({
     heading: "Cripta di notte",
     version: 3,
   });
-  await button(master, "Scene").click();
+  await button(master, "Mappe").click();
   await button(master, "Allestisci Cripta di notte").click();
   // The fog of the live scene has the same button: this one is in its own section.
   await master
     .getByRole("region", { name: "Cripta di notte" })
-    .getByRole("button", { name: "Scena buia" })
+    .getByRole("button", { name: "Mappa buia" })
     .click();
-  await expect(master.getByText(/^Scena buia: i giocatori/)).toBeVisible();
+  await expect(master.getByText(/^Mappa buia: i giocatori/)).toBeVisible();
   expect(await rpc(dm, "read_scene", { cid, sid: later })).toMatchObject({
     dark: true,
   });

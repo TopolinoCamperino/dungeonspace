@@ -32,13 +32,13 @@ Il test e la pubblicazione verificano con lo stesso codice le rotte, il Worker, 
 
 ## Mappe dei master
 
-Le mappe caricate stanno nello stesso bucket, in `campaign/CAMPAGNA/MAPPA/` con le parti `dm`, `player`, `thumb` e `tiles`. Il Worker le serve da `/campaign-maps/CAMPAGNA/MAPPA/PARTE` e a ogni richiesta chiede al database `campaign_map_access` con la sessione dell’utente. Leggono e scrivono solo il proprietario e i master. Un giocatore riceve sempre 404 e vede solo ciò che il master condivide.
+Le mappe caricate stanno nello stesso bucket, in `campaign/CARTELLA/MAPPA/` con le parti `dm`, `player` e `thumb`. La cartella è l’account che le ha caricate, o la campagna per quelle caricate prima del gennaio 2027. I riquadri di ogni mappa, anche dei manuali, stanno in `campaign/MAPPA/tiles`. Il Worker serve le parti da `/campaign-maps/CARTELLA/MAPPA/PARTE`, con la campagna al posto della cartella per i riquadri, e a ogni richiesta chiede al database `campaign_map_access` con la sessione dell’utente. Scrive solo chi ha caricato la mappa, leggono anche i master delle campagne in cui la usa. Un giocatore riceve sempre 404 e vede solo ciò che il master condivide.
 
 1. `add_campaign_map` crea la riga e annuncia i file attesi. Da quel momento il bucket accetta `dm`, `player` e `thumb`, solo immagini, massimo 8 MiB l’una.
 2. `finish_campaign_map` rende visibile la mappa e chiude la scrittura. `tiles` resta riscrivibile, fino a 16 MiB, anche per le mappe dei manuali.
-3. Eliminare una mappa o una campagna lascia gli indirizzi in `ds_private.discarded_maps`. Il sito chiama `POST /campaign-maps/clean`, che cancella i file e li segna come puliti. Se la chiamata fallisce si ripete alla prossima apertura di **Mappe › Le tue**.
+3. Eliminare una mappa lascia gli indirizzi in `ds_private.discarded_maps`. Il sito chiama `POST /campaign-maps/clean`, che cancella i file e li segna come puliti. Se la chiamata fallisce si ripete alla prossima apertura di **Mappe › Le tue**.
 
-Limiti: 100 mappe per campagna e 100 caricamenti al giorno per utente. Le mappe salvate prima nel database restano utilizzabili. La copia cifrata del database non comprende le immagini del bucket.
+Limiti: 200 mappe per account e 100 caricamenti al giorno per utente. Le mappe salvate prima nel database restano utilizzabili. La copia cifrata del database non comprende le immagini del bucket.
 
 ## Raccolta
 

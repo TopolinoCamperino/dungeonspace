@@ -56,6 +56,7 @@ import {
   gapsOf,
   paint,
   type Offered,
+  type Pawn,
   type Shown,
   type Trial,
   type View,
@@ -116,6 +117,8 @@ type Props = {
   offer?: Offered[];
   toggle: (index: number) => void;
   trial?: Trial;
+  /** At the table, to see where everybody is. */
+  pieces?: Pawn[];
   play: (next: Trial) => void;
   /** Filled here: one step of that piece from the keyboard. */
   nudge: RefObject<((d: Point) => void) | undefined>;
@@ -244,6 +247,7 @@ export function Stage(props: Props) {
           : undefined,
       held: held.current?.why ? held.current : undefined,
       clicks: props.clicks,
+      pieces: props.pieces,
       trial,
     });
   };

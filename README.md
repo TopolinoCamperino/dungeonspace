@@ -12,10 +12,10 @@ La registrazione è libera. Per entrare in una campagna esistente serve l’invi
 
 ## Giocare sulla mappa pubblicata
 
-1. Come master, apri **Mappe** e scegli una mappa dei manuali o caricane una tua. Nell’editor controlla la griglia, disegna muri e porte, prova la mappa come un giocatore, poi **Porta al tavolo** e **Prepara la scena**. In **Scene** puoi collocare le pedine in anticipo e scegliere quando **Porta al tavolo**. Ogni scena conserva posizioni, aperture e viste condivise.
+1. Nella home apri **Mappe** e scegli una mappa dei manuali o caricane una tua. **Vedi originale** la mostra com’è. Con **Prepara** controlli la griglia, disegni muri, porte e luci e provi la mappa come un giocatore. Poi premi **Fatto: usala nelle campagne**. Da quel momento è pronta in tutte le campagne di cui sei master. Nella campagna, in **Mappe**, scegli quando **Porta al tavolo**. Le mappe ancora senza muri e luci stanno in **Da preparare**: portandone una al tavolo si apre l’Editor, e i giocatori vedono la mappa di prima finché non premi **Salva e porta al tavolo**. Puoi anche usare **Allestisci** per collocare le pedine in anticipo. Ogni campagna conserva le proprie posizioni, aperture e viste.
 2. I giocatori vedono solo ciò che i personaggi scoprono. La vista si apre attorno alle loro pedine, fino a muri e porte chiuse, e resta scoperta. Con **Nebbia** il master scopre o copre altre caselle trascinando sulla mappa, per tutto il gruppo o per un solo giocatore, e sceglie quanto lontano vedono i personaggi. Se la mappa non ha muri, la vista è un cerchio.
 
-   Con **Scena buia**, in **Nebbia** o in **Scene › Allestisci**, contano le luci messe nell’editor. Ogni giocatore vede solo ciò che il suo personaggio vede in quel momento: le zone illuminate e quelle entro la sua scurovisione. Il resto è nero, anche se ci è appena passato. La luce fioca e il buio visto con la scurovisione appaiono in penombra. Le scene sono illuminate finché il master non le rende buie. Al buio ogni pedina può portare una torcia: sceglila e premi **Accendi la torcia**. Accanto a **Scena buia** il master ha due scelte: **Ognuno con la sua torcia** fa vedere a ogni giocatore solo con le torce delle proprie pedine, **Ricorda le zone viste** lascia in grigio sulla mappa le zone già viste. Per far dimenticare a una pedina ciò che ha esplorato, il master la sceglie e preme **Azzera le zone esplorate**.
+   Con **Mappa buia**, in **Nebbia** o in **Mappe › Allestisci**, contano le luci messe nell’editor. Ogni giocatore vede solo ciò che il suo personaggio vede in quel momento: le zone illuminate e quelle entro la sua scurovisione. Il resto è nero, anche se ci è appena passato. La luce fioca e il buio visto con la scurovisione appaiono in penombra. Le mappe sono illuminate finché il master non le rende buie. Al buio ogni pedina può portare una torcia: sceglila e premi **Accendi la torcia**. Accanto a **Mappa buia** il master ha due scelte: **Ognuno con la sua torcia** fa vedere a ogni giocatore solo con le torce delle proprie pedine, **Ricorda le zone viste** lascia in grigio sulla mappa le zone già viste. Per far dimenticare a una pedina ciò che ha esplorato, il master la sceglie e preme **Azzera le zone esplorate**.
 3. Premi **Vai al tavolo** e **Inizia la sessione**. In **Pedine** premi **Porta tutto il gruppo** e clicca la casella d’arrivo. Dalla stessa scheda aggiungi creature dal Monster Manual o inventate. Restano nascoste finché non scegli **Mostra agli altri**.
 4. Tutto il gruppo vede le pedine dei personaggi nelle zone scoperte. I PF sono visibili solo al master e a chi gioca il personaggio. Gli altri leggono se una pedina è ferita o a terra. Il cerchio colorato intorno alla pedina si svuota con i PF: verde, arancione da metà in giù, rosso da un quarto. Per gli altri è una linea sottile, intera o spezzata se la pedina è ferita. Una fiammella in cima al cerchio indica di chi è il turno.
 5. Trascina la pedina, oppure selezionala e clicca la destinazione. La pedina si aggancia alla griglia dal suo centro: il riquadro mostra le caselle che occuperà, anche quando è più grande di una. Una pedina grande segue il punto da cui la prendi, e un clic su una casella accanto la sposta di una sola casella. Il percorso aggira muri e creature, diagonali comprese. Se una porta chiusa lo interrompe, la pedina si ferma prima. Il master può ignorare i muri con il **fantasma** sotto la mappa e apre le porte dalla mappa. I giocatori ricevono solo muri e porte delle zone scoperte. Una porta segreta sembra un muro finché non viene aperta.
@@ -24,14 +24,14 @@ La registrazione è libera. Per entrare in una campagna esistente serve l’invi
 
 | Dove | Che cosa trovi |
 | --- | --- |
-| **In alto** | per il master la scena al tavolo, da cui passare a un’altra. Poi round, turno, comandi dello scontro e le pedine della scena in ordine di iniziativa. Fuori dall’ordine tre o più copie uguali occupano un posto solo |
+| **In alto** | per il master la mappa al tavolo, da cui passare a un’altra. Poi round, turno, comandi dello scontro e le pedine della mappa in ordine di iniziativa. Fuori dall’ordine tre o più copie uguali occupano un posto solo |
 | **A sinistra** | **Seleziona**, **Sposta**, **Misura**, **Area** per coni, sfere, cubi e linee, **Indica** per mostrare un punto a tutti, **Nebbia** per il master, **Griglia** e zoom |
 | **Sotto la mappa** | le azioni della pedina scelta, oppure le opzioni dello strumento in uso |
 | **A destra** | un pannello per volta. Premi di nuovo la sua icona per chiuderlo e dare spazio alla mappa |
 
 I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una casella vale 5 piedi, anche in diagonale.
 
-**Pedine fuori scena.** In fondo alla riga in alto il master trova quelle **da collocare**: scegline una, o **Tutto il gruppo**, e clicca la casella. I personaggi mostrano il ritratto della loro scheda.
+**Pedine fuori dalla mappa.** In fondo alla riga in alto il master trova quelle **da collocare**: scegline una, o **Tutto il gruppo**, e clicca la casella. I personaggi mostrano il ritratto della loro scheda.
 
 **Trascinare dal pannello.** In **Pedine** il master prende un personaggio, un PNG o una creatura trovata nel manuale e la lascia sulla casella: il riquadro mostra dove arriva e quanto occupa. Si trascinano anche **Porta tutto il gruppo**, **Aggiungi una copia** e **Aggiungi e colloca**, con nome, PF e numero di copie scritti nel modulo. Un PNG già sulla mappa ne aggiunge una copia. `Esc`, o lasciare fuori dalla mappa, annulla. Sul telefono si trascina dal ritratto o dal pulsante, il resto della riga scorre.
 
@@ -41,7 +41,7 @@ I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una case
 
 **Misurare a più punti.** Con **Misura** ogni clic aggiunge un punto e la linea continua da lì: sulla mappa leggi la lunghezza di ogni tratto e il totale. Clicca di nuovo l’ultimo punto, o premi **Termina la linea**, per chiuderla: il clic dopo ne inizia un’altra. **Togli l’ultimo punto**, o `Backspace`, torna indietro di uno, `Esc` cancella tutta la linea.
 
-**Misure e aree.** Gli altri le vedono mentre le disegni, con il tuo nome. Nella barra sotto la mappa puoi tenerle per te, fissarle sulla scena o togliere quelle fissate. Ognuno toglie le proprie, il master tutte.
+**Misure e aree.** Gli altri le vedono mentre le disegni, con il tuo nome. Nella barra sotto la mappa puoi tenerle per te, fissarle sulla mappa o togliere quelle fissate. Ognuno toglie le proprie, il master tutte.
 
 **Layer.** Il master lavora su quattro livelli, scelti dal pulsante **Layer** a sinistra o con `L`.
 
@@ -51,6 +51,8 @@ I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una case
 | **Master** | pedine nascoste, note, immagini e disegni privati | solo i master |
 | **Pedine** | le pedine mostrate, le aree e le misure fissate | tutti. Le pedine solo nelle zone scoperte |
 | **Mappa** | testi e immagini sotto le pedine | tutti, nelle zone scoperte |
+
+**Editor mentre si gioca.** Nel menù **Layer** la voce **Editor** porta al tavolo gli strumenti dell’editor. Ogni modifica arriva ai giocatori dopo meno di un secondo, senza salvare. Turni, chat e schede restano dove sono. **Torna alle pedine** riprende la partita. Le modifiche valgono per la mappa, quindi anche nelle altre campagne in cui la usi.
 
 **Cambia layer** è lo stesso comando per tutto: clicca una pedina, un testo, un’immagine o un disegno e lo trovi nella barra sotto la mappa. Le pedine, anche più insieme, stanno su **Pedine** o **Master**: **Mostra agli altri** e **Nascondi agli altri** fanno lo stesso con un clic. Si scelgono sulla mappa da entrambi. Testi e immagini si aggiungono dalla barra sotto la mappa quando si lavora su **Mappa**, **Master** o **Sopra**, oppure con il tasto destro e **Aggiungi qui**. Si prendono solo dal proprio layer: si trascinano, si spostano con le frecce, si ingrandiscono dalla barra. Un disegno fissato nasce sul layer in uso. Si sceglie cliccandone il contorno dal suo layer, oppure da qualsiasi layer con il tasto destro e **Scegli un disegno**. Sul layer **Master** nessuno vede ciò che disegni. L’occhio accanto a un layer lo toglie solo dal tuo schermo. **Guarda come il gruppo** mostra la mappa come la vedono i giocatori. Ogni scena accetta sessanta contenuti e conserva i propri. Muri, porte e nebbia restano nei loro strumenti.
 
@@ -69,7 +71,7 @@ Il pannello cambia con il ruolo.
 | **Chat** | messaggi e tiri, con i danni da applicare ai bersagli | messaggi e tiri, senza la CA delle creature |
 | **Scheda** | l’elenco di tutti i personaggi | il proprio, da giocare, e quelli dei compagni in lettura |
 | **Pedine** | gruppo, creature dei manuali e inventate, da trascinare sulla mappa | assente |
-| **Scene** | allestisce e porta al tavolo le scene | assente |
+| **Mappe** | allestisce e porta al tavolo le mappe pronte | assente |
 | **Bottino** | aggiunge, toglie e divide le monete | prende per il proprio personaggio |
 | **Diario** | scrive e sceglie chi legge | legge ciò che riceve |
 | **Manuali** | tutte le voci dei manuali scelti | le voci per i giocatori |
