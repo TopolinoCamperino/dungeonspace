@@ -353,7 +353,21 @@ test("ognuno vede con la sua torcia e le zone viste restano in grigio", async ({
       await page.screenshot({
         path: `${process.env.DS_SHOTS}/vision-${name}.png`,
       });
-  await button(master, "Ricorda le zone viste").click();
+  // The master makes that piece forget, and the other still remembers.
+  await expect.poll(() => tone(elf, 3, 7)).toBeGreaterThan(night + 20);
+  await button(master, "Seleziona").click();
+  const plan = (await master.getByLabel("Mappa tattica").boundingBox())!;
+  master.on("dialog", (dialog) => void dialog.accept());
+  await master.mouse.click(
+    plan.x + (17.5 * plan.width) / 20,
+    plan.y + (7.5 * plan.height) / 15,
+    { button: "right" },
+  );
+  await master
+    .getByRole("menuitem", { name: "Azzera le zone esplorate" })
+    .click();
   await expect.poll(() => tone(man, 3, 7)).toBeLessThan(night);
+  expect(await tone(man, 15, 7)).toBeGreaterThan(80);
+  expect(await tone(elf, 3, 7)).toBeGreaterThan(night + 20);
   await table.close();
 });
