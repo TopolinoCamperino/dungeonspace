@@ -99,7 +99,7 @@ const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-test("il selettore passa fra le tre sezioni anche da tastiera", async ({
+test("il selettore passa fra le quattro sezioni anche da tastiera", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -126,7 +126,7 @@ test("il selettore passa fra le tre sezioni anche da tastiera", async ({
   await expect(button(page, "Apri la campagna")).toBeHidden();
   for (const width of [1440, 1024, 768, 360]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const name of ["Personaggi", "Campagne", "Compendio"]) {
+    for (const name of ["Personaggi", "Campagne", "Mappe", "Compendio"]) {
       await tab(page, name).click();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),

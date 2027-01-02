@@ -337,7 +337,7 @@ export function Turns({
             <p>
               {dm
                 ? away.length
-                  ? "Nessuna pedina su questa scena."
+                  ? "Nessuna pedina su questa mappa."
                   : "Apri Pedine per portare qui personaggi e creature."
                 : "Nessuna pedina visibile nelle zone rivelate."}
             </p>
@@ -475,7 +475,7 @@ export function Turns({
           <button
             className="board-waiting"
             aria-haspopup="menu"
-            data-tip="Pedine della campagna che non sono su questa scena"
+            data-tip="Pedine della campagna che non sono su questa mappa"
             onClick={(e) => below(e.currentTarget, "waiting")}
           >
             <Icon name="put" size={20} />

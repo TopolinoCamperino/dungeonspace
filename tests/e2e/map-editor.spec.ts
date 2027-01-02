@@ -116,12 +116,9 @@ test("il master disegna muri, porte, luci e note e li porta al tavolo", async ({
   await expect.poll(() => pixel(11.5, 5.3)).not.toEqual(night);
   await button("Torna all’editor").click();
 
-  // On the table with the scene.
-  await button("Porta al tavolo").click();
-  await box.getByLabel("Mostrala subito al tavolo").check();
-  await box.getByRole("button", { name: "Prepara la scena" }).click();
-  await expect(box.getByText("Scena al tavolo.")).toBeVisible();
-  await expect(box.getByText(/Bozza salvata · v2/)).toBeVisible();
+  // From now on the campaigns can use it.
+  await button("Salva ora").click();
+  await expect(box.getByText(/Bozza salvata · v\d+/)).toBeVisible();
   const { edges, signs } = await draft();
   const kinds = edges.map((e) => (e.visual === false ? "-" : "") + e.kind);
   expect(new Set(kinds)).toEqual(
@@ -131,6 +128,24 @@ test("il master disegna muri, porte, luci e note e li porta al tavolo", async ({
     ["master", "Trappola: CD 15"],
     ["map", "Freccia"],
   ]);
+  // Closed and opened again, everything is where it was.
+  const before = await walls();
+  await button("Fatto: usala nelle campagne").click();
+  await expect(box).toHaveCount(0);
+  await expect(page.getByText("Pronta per le campagne")).toBeVisible();
+  await page.getByRole("button", { name: "Muri e luci di La cripta" }).click();
+  const again = await editor(page, "La cripta");
+  await expect.poll(again.walls).toBe(before);
+  await again.button("Chiudi l’editor").click();
+
+  // The desk of the campaign brings it to the table.
+  await page.getByRole("tab", { name: "Campagne" }).click();
+  await page.locator(".adventures button").first().click();
+  await page.locator("summary").getByText("Mappe", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Porta al tavolo La cripta" })
+    .click();
+  await expect(page.getByText("Al tavolo ora")).toBeVisible();
   const board = (uid: string) =>
     base.rpc(uid, "read_board", { cid: base.cid }) as Promise<{
       props: { body: string; layer: string }[];
@@ -138,13 +153,6 @@ test("il master disegna muri, porte, luci e note e li porta al tavolo", async ({
   expect((await board(dm)).props).toHaveLength(2);
   expect(JSON.stringify(await board(people.mara))).not.toContain("Trappola");
 
-  // Closed and opened again, everything is where it was.
-  const before = await walls();
-  await button("Chiudi l’editor").click();
-  await expect(box).toHaveCount(0);
-  await page.getByRole("button", { name: "Prepara La cripta" }).click();
-  const again = await editor(page, "La cripta");
-  await expect.poll(again.walls).toBe(before);
   expect(errors).toEqual([]);
   await context.close();
 });

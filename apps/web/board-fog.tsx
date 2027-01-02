@@ -230,7 +230,7 @@ export function Shroud({
   );
 }
 
-/** Seen before and not now, in a dark scene whose master lets it stay. */
+/** Seen before and not now, on a dark map whose master lets it stay. */
 export function Memory({ board, who }: { board: Snapshot; who: string }) {
   const { fog, step, width, height } = board;
   const past = fog?.pasts?.[who] ?? fog?.past;
@@ -250,7 +250,7 @@ export function Memory({ board, who }: { board: Snapshot; who: string }) {
   ) : null;
 }
 
-/** Half light in a dark scene: seen, but badly. */
+/** Half light on a dark map: seen, but badly. */
 export function Dusk({ board }: { board: Snapshot }) {
   const { fog, step, width, height } = board;
   const d = useMemo(
@@ -290,7 +290,7 @@ export function useTilesPath(board: Snapshot, who: string, lit: boolean) {
   );
 }
 
-/** What a master may choose for a dark scene. */
+/** What a master may choose for a dark map. */
 export const visions = [
   {
     key: "own",
@@ -394,11 +394,11 @@ export function FogTools({
       {board.fog.dark !== undefined && (
         <IconButton
           icon="moon"
-          label="Scena buia"
+          label="Mappa buia"
           tip={
             board.fog.dark
-              ? "Scena buia: contano le luci e la scurovisione. Clicca per illuminarla"
-              : "Rendi buia la scena: conteranno le luci e la scurovisione"
+              ? "Mappa buia: contano le luci e la scurovisione. Clicca per illuminarla"
+              : "Rendi buia la mappa: conteranno le luci e la scurovisione"
           }
           aria-pressed={board.fog.dark}
           disabled={busy}

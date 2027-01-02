@@ -72,4 +72,4 @@ Nel [sito](https://dungeonspace.pages.dev/access) ogni partecipante crea il prop
 
 ## Caricare una mappa
 
-In **Mappe › Le tue** seleziona un’immagine PNG, JPEG o WebP fino a 40 MiB. Il browser la riduce a 4.096 pixel per lato e 8.388.608 pixel complessivi, toglie i metadati e la invia al bucket privato. Se il nome del file contiene le caselle, per esempio `Cripta 30x20`, la griglia è già proposta. Conserva gli originali sul dispositivo. La versione giocatori è facoltativa: se contiene informazioni riservate, lascia vuoto il campo.
+Nella home, in **Mappe › Le tue**, seleziona un’immagine PNG, JPEG o WebP fino a 40 MiB. Il browser la riduce a 4.096 pixel per lato e 8.388.608 pixel complessivi, toglie i metadati e la invia al bucket privato. Se il nome del file contiene le caselle, per esempio `Cripta 30x20`, la griglia è già proposta. Conserva gli originali sul dispositivo. La versione giocatori è facoltativa: se contiene informazioni riservate, lascia vuoto il campo.

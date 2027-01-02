@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   isDoor,
   isLight,
@@ -14,7 +14,6 @@ import { Icon, IconButton, type IconName } from "./board-icons";
 import { gapsOf } from "./editor-paint";
 import { squares } from "./editor-stage";
 import { ImportPlan } from "./import-plan";
-import { openScene } from "./scenes";
 const Preview = lazy(async () => ({
   default: (await import("./preview")).Preview,
 }));
@@ -73,12 +72,15 @@ export function Check({
 export function Squares({
   step,
   width,
+  used,
   regrid,
   align,
 }: {
   step: number;
   /** Of the picture, in pixels. */
   width: number;
+  /** Some campaign already has pieces on this map. */
+  used?: boolean;
   regrid: (step: number) => void;
   /** Also moves the lines. Only while nothing is drawn. */
   align?: () => void;
@@ -112,8 +114,14 @@ export function Squares({
         </button>
       ) : (
         <p>
-          Le linee si possono spostare solo finché la mappa non ha muri, segni o
-          scene.
+          Le linee si possono spostare solo finché la mappa non ha muri o segni e
+          nessuna campagna la usa.
+        </p>
+      )}
+      {used && (
+        <p className="editor-warning">
+          Una campagna usa già questa mappa. Se cambi le caselle, lì le pedine
+          tornano da collocare.
         </p>
       )}
     </>
@@ -200,7 +208,7 @@ export function Past({
   say,
 }: {
   db: SupabaseClient;
-  cid: string;
+  cid: string | null;
   mid: string;
   step: number;
   revision: number;
@@ -208,6 +216,8 @@ export function Past({
   say: (message: string) => void;
 }) {
   const [busy, wait] = useState(false);
+  // The database keeps the last hundred.
+  const first = Math.max(1, revision - 99);
   return (
     <>
       {revision > 1 ? (
@@ -233,11 +243,11 @@ export function Past({
           }}
         >
           <label>
-            Riprendi una versione, da 1 a {revision}
+            Riprendi una versione, da {first} a {revision}
             <input
               type="number"
               name="version"
-              min={1}
+              min={first}
               max={revision}
               required
               defaultValue={revision - 1}
@@ -251,133 +261,6 @@ export function Past({
       )}
       <ImportPlan step={step} apply={take} />
     </>
-  );
-}
-
-/** Takes the map to a scene, and the scene to the table. */
-export function ToTable({
-  db,
-  cid,
-  mid,
-  title,
-  save,
-  gaps,
-  check,
-  onScene,
-}: {
-  db: SupabaseClient;
-  cid: string;
-  mid: string;
-  title: string;
-  save: () => Promise<number | undefined>;
-  gaps: number;
-  check: () => void;
-  onScene?: () => void;
-}) {
-  const [scenes, list] = useState<{ id: string; title: string }[]>([]);
-  const [target, aim] = useState("");
-  const [changed, refresh] = useState(0);
-  const [busy, wait] = useState(false);
-  const [message, tell] = useState("");
-  useEffect(() => {
-    let current = true;
-    void db.rpc("scenes", { cid }).then(({ data }) => {
-      if (!current) return;
-      const here = (
-        (data ?? []) as { id: string; title: string; map_id: string }[]
-      ).filter((scene) => scene.map_id === mid);
-      list(here);
-      if (!changed && here.length === 1) aim(here[0].id);
-    });
-    return () => {
-      current = false;
-    };
-  }, [db, cid, mid, changed]);
-  async function stage(name: string, open: boolean) {
-    const version = await save();
-    if (!version) return tell("Bozza non salvata: la scena resta com’era.");
-    let sid = target;
-    const { data, error } = target
-      ? await db.rpc("update_scene", { cid, sid, version })
-      : await db.rpc("add_scene", { cid, mid, heading: name, version });
-    if (error)
-      return tell(
-        error.code === "PT409"
-          ? "Concludi lo scontro prima di cambiare la griglia della scena."
-          : error.code === "PT422"
-            ? "Hai raggiunto il limite di 200 scene."
-            : "Scena non preparata. Una mappa del vecchio archivio ha bisogno della versione giocatori: caricala di nuovo.",
-      );
-    if (!target) sid = data;
-    refresh((n) => n + 1);
-    onScene?.();
-    aim(sid);
-    if (!open)
-      return tell(
-        target ? "Scena aggiornata." : "Scena pronta: la trovi in Scene.",
-      );
-    const problem = await openScene(db, cid, sid);
-    tell(problem ?? "Scena al tavolo.");
-    if (!problem) onScene?.();
-  }
-  return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        wait(true);
-        tell("");
-        try {
-          await stage(String(data.get("scene") ?? ""), data.has("open"));
-        } catch {
-          tell("Scena non preparata. Controlla la connessione.");
-        } finally {
-          wait(false);
-        }
-      }}
-    >
-      {gaps > 0 && (
-        <p className="editor-warning">
-          {count(gaps, "fessura lascia", "fessure lasciano")} passare vista e
-          pedine.{" "}
-          <button type="button" onClick={check}>
-            Guarda
-          </button>
-        </p>
-      )}
-      {scenes.length > 0 && (
-        <label>
-          Scena
-          <select value={target} onChange={(e) => aim(e.target.value)}>
-            <option value="">Nuova scena</option>
-            {scenes.map((scene) => (
-              <option key={scene.id} value={scene.id}>
-                Aggiorna «{scene.title}»
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {!target && (
-        <label>
-          Nome della scena
-          <input
-            name="scene"
-            required
-            maxLength={80}
-            defaultValue={title.slice(0, 80)}
-          />
-        </label>
-      )}
-      <label className="tick">
-        <input type="checkbox" name="open" />
-        Mostrala subito al tavolo
-      </label>
-      <button className="lit" disabled={busy}>
-        {target ? "Aggiorna la scena" : "Prepara la scena"}
-      </button>
-      <p role="status">{message}</p>
-    </form>
   );
 }
 

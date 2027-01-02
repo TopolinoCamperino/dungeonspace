@@ -92,7 +92,8 @@ begin
 
  -- A new wall keeps the pieces and the open door, wherever it is in the list.
  perform public.save_plan(cid,mid,3,jsonb_build_object('step',20,'edges',jsonb_build_array(wall,door)));
- assert (select latest=4 and revision=3 from public.scenes(cid) x where x.id=a);
+ -- It reaches the table by itself.
+ assert (select latest=4 and revision=4 from public.scenes(cid) x where x.id=a);
  perform public.update_scene(cid,a,4);
  s:=public.read_board(cid);
  assert s->'opened'='[1]' and jsonb_array_length(s->'edges')=2 and (s->>'generation')::int=n
@@ -121,6 +122,9 @@ begin
  perform public.forget_maps(array[other]);
  assert not exists(select from public.discarded_maps());
  perform public.delete_campaign(cid,'Scene');
+ -- The campaign is gone, the map is still of the account.
+ assert not exists(select from public.discarded_maps()) and (select count(*)=1 and min(id::text)=mid::text from public.atlas());
+ perform public.delete_map(null,mid);
  assert (select count(*)=1 and min(map_id::text)=mid::text from public.discarded_maps());
 end $$;
 rollback;

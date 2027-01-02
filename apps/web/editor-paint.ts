@@ -32,6 +32,15 @@ export type Shown = Record<
 >;
 /** The piece that tries the map, and the doors it has opened. */
 export type Trial = Point & { open: Set<number> };
+/** A piece on the table, in squares. */
+export type Pawn = {
+  x: number;
+  y: number;
+  size: number;
+  label: string;
+  party: boolean;
+  shared: boolean;
+};
 /** A tract found by the search, before the master takes it. */
 export type Offered = Edge & { off?: boolean; was?: Look };
 
@@ -68,6 +77,8 @@ export type Scene = {
   held?: Point;
   clicks?: Point[];
   trial?: Trial;
+  /** Those on the table: seen, never touched from here. */
+  pieces?: Pawn[];
 };
 
 const known = new WeakMap<Edge[], Gap[]>();
@@ -287,6 +298,21 @@ export function paint(canvas: HTMLCanvasElement, scene: Scene) {
     return;
   }
 
+  for (const { x, y, size: wide, label, party, shared } of scene.pieces ?? []) {
+    const heart = { x: (x + wide / 2) * unit, y: (y + wide / 2) * unit };
+    ctx.globalAlpha = shared ? 0.9 : 0.55;
+    disc(heart, wide * unit * 0.4);
+    fill(night);
+    if (!shared) ctx.setLineDash([8, 6]);
+    line(3, party ? "#b3a2c6" : "#e6dccb");
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#e6dccb";
+    ctx.font = `600 ${wide * 30}px Grenze, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label.slice(0, 1), heart.x, heart.y + 2);
+    ctx.globalAlpha = 1;
+  }
   if (shown.lights)
     draft.edges.forEach((e, i) => {
       if (!isLight(e)) return;

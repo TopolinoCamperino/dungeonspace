@@ -409,7 +409,8 @@ try {
     "OK anteprima, sottoclasse, cache, XMM e nessuna RPC del compendio",
   );
   if (packs) {
-    await page.locator("summary").getByText("Mappe", { exact: true }).click();
+    await page.getByRole("button", { name: "Le mie campagne" }).click();
+    await page.getByRole("tab", { name: "Mappe" }).click();
     const maps = page.locator(".library-maps");
     await expect(maps.getByRole("status").first()).toHaveText("249 mappe");
     await maps.getByLabel("Manuale").selectOption("XDMG");
@@ -418,6 +419,8 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(360);
     console.log("OK mappe dei manuali");
+    await page.getByRole("tab", { name: "Campagne" }).click();
+    await page.locator(".adventures button").first().click();
     await page.getByText("Schede personaggio", { exact: true }).click();
     const drawing = performance.now();
     await page.getByRole("button", { name: "Personaggio casuale" }).click();

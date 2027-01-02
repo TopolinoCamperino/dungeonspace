@@ -14,7 +14,7 @@ La sala è soltanto decorativa. Ogni azione resta nel modulo, che funziona anche
 
 ## Home
 
-In alto al centro tre nomi, Personaggi, Campagne e Compendio, e una lanterna appesa che illumina quello scelto (`home.tsx`). Cambiare sezione fa oscillare la lanterna e scorrere la vista di lato, come fra stanze affiancate. Si usano anche le frecce. Ogni stanza resta come la si è lasciata. Dentro una campagna il selettore non compare.
+In alto al centro quattro nomi, Personaggi, Campagne, Mappe e Compendio, e una lanterna appesa che illumina quello scelto (`home.tsx`). Cambiare sezione fa oscillare la lanterna e scorrere la vista di lato, come fra stanze affiancate. Si usano anche le frecce. Ogni stanza resta come la si è lasciata. Dentro una campagna il selettore non compare.
 
 ![Personaggi della home](docs/design/personaggi.png)
 
@@ -65,6 +65,7 @@ Preparare una mappa usa gli stessi posti del tavolo (`editor.tsx`): strumenti a 
 - **Colori.** Muro lavanda `#C7A5FF`, finestra azzurra tratteggiata, muretto verde a punti, porta arancione e porta segreta rosa con la loro icona. Il tratto della linea ripete ciò che dice il colore. Ciò che è solo proposto è giallo e tratteggiato. Le fessure hanno un cerchio rosso.
 - **Automatismi.** Propongono e non cambiano nulla da soli. Ciò che il master ha già disegnato non si tocca.
 - **Prova come giocatore.** Quello che la pedina non vede è notte piena, mai penombra: chi prepara deve vedere esattamente ciò che vedranno i giocatori.
+- **Al tavolo.** La voce «Muri e luci» del menù Layer mette l’editor al posto della mappa (`live-editor`), non sopra: turni in alto e pannello a destra restano in uso. Le pedine si vedono e non si toccano. La griglia non si cambia, perché sposterebbe le pedine. I tasti dell’editor tacciono mentre si scrive altrove.
 - **Salvataggio.** Non c’è niente da ricordare: lo stato sta sotto il titolo e l’icona per salvare serve solo a chi ha fretta.
 
 La geometria sta in `packages/domain/plan-edit.ts`, senza pagina né immagini. Lì una casella misura sempre 60 unità, qualunque sia la mappa: ogni distanza dell’aggancio dipende da questo.

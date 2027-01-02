@@ -256,3 +256,6 @@
 .find-walls h4 {
   margin-top: 0;
 }
+.map-cards .map-ready {
+  color: #ffd98a;
+}

@@ -47,7 +47,7 @@ const catalog = () => ({
 async function campaign(page: Page, books: string[]) {
   const calls: [string, Record<string, never>][] = [];
   let saved: Record<string, unknown>[] = [];
-  let scenes: Record<string, unknown>[] = [];
+  let maps: Record<string, unknown>[] = [];
   await page.addInitScript(() =>
     localStorage.setItem(
       "sb-ds-test-auth-token",
@@ -96,21 +96,23 @@ async function campaign(page: Page, books: string[]) {
       return route.fulfill({ status: 204 });
     }
     if (name === "add_library_map") {
-      saved = [{ id: "m1", title: data.heading, library: data.image }];
+      saved = [{ id: "m1", title: data.heading, library: data.image, edited: false, campaigns: 0 }];
       return route.fulfill({ json: "m1" });
     }
-    if (name === "library_maps") return route.fulfill({ json: saved });
+    if (name === "atlas") return route.fulfill({ json: saved });
     if (name === "plan_draft")
       return route.fulfill({
         json: [{ revision: 1, data: { step: 20, edges: [] } }],
       });
     if (name === "save_plan") return route.fulfill({ json: 2 });
     if (name === "add_campaign_map") {
-      const at = "campaign/room/m2/";
+      const at = "campaign/dm/m2/";
       saved = [
         {
           id: "m2",
           title: data.heading,
+          edited: false,
+          campaigns: 0,
           library: {
             ...(data.image as object),
             dm: at + "dm",
@@ -125,25 +127,28 @@ async function campaign(page: Page, books: string[]) {
       Object.assign(saved[0].library as object, data.image);
       return route.fulfill({ status: 204 });
     }
-    if (name === "scenes") return route.fulfill({ json: scenes });
-    if (name === "add_scene") {
-      scenes = [
+    if (name === "approve_map") {
+      saved[0].edited = true;
+      maps = [
         {
-          id: "s1",
-          title: data.heading,
-          map_id: data.mid,
-          map_title: "Mappa",
+          id: saved[0].id,
+          scene: null,
+          title: saved[0].title,
           picture: null,
-          revision: data.version,
-          latest: data.version,
           live: false,
           placed: 0,
+          mine: true,
         },
       ];
+      return route.fulfill({ status: 204 });
+    }
+    if (name === "campaign_maps") return route.fulfill({ json: maps });
+    if (name === "stage_map") {
+      maps[0].scene = "s1";
       return route.fulfill({ json: "s1" });
     }
     if (name === "open_scene") {
-      scenes[0].live = true;
+      maps[0].live = true;
       return route.fulfill({ json: 2 });
     }
     if (name === "read_scene")
@@ -198,37 +203,37 @@ async function campaign(page: Page, books: string[]) {
     return route.fulfill({ json: [] });
   });
   await page.goto("/access");
-  await page.locator(".adventures button").first().click();
   return calls;
 }
 
-test("le mappe seguono i manuali della campagna e arrivano al tavolo", async ({
+test("una mappa dei manuali si prepara nella home e arriva al tavolo", async ({
   page,
 }) => {
   const calls = await campaign(page, ["XPHB", "XDMG", "XMM", "VEoR"]);
-  await page.getByText("Mappe", { exact: true }).click();
+  await page.getByRole("tab", { name: "Mappe" }).click();
   const maps = page.locator(".library-maps");
-  await expect(maps.getByRole("status").first()).toHaveText("2 mappe");
+  await expect(maps.getByRole("status").first()).toHaveText("3 mappe");
   await expect(maps.locator(".map-cards strong")).toHaveText([
     "Torre",
+    "Barovia",
     "Santuario",
   ]);
-  await expect(maps.getByLabel("Manuale").locator("option")).toHaveCount(3);
+  await expect(maps.getByLabel("Manuale").locator("option")).toHaveCount(4);
   await expect(
     maps.getByRole("button", { name: "Versione giocatori di Torre" }),
   ).toHaveCount(0);
-  await maps.getByRole("button", { name: "Vedi Santuario" }).click();
+  await maps.getByRole("button", { name: "Vedi originale di Santuario" }).click();
   await expect(
-    maps.getByRole("img", { name: "Santuario · versione master" }),
+    maps.getByRole("img", { name: "Santuario · originale" }),
   ).toBeVisible();
 
   await maps.getByLabel("Cerca una mappa").fill("santu");
   await expect(maps.getByRole("status").first()).toHaveText("1 mappa");
-  await maps.getByRole("button", { name: "Prepara Santuario" }).click();
+  await maps.getByRole("button", { name: "Muri e luci di Santuario" }).click();
   const editor = page.getByRole("dialog", { name: "Editor di Santuario" });
   await expect(editor.getByLabel("Mappa di Santuario")).toBeVisible();
   expect(calls.find(([name]) => name === "add_library_map")?.[1]).toEqual({
-    cid: "room",
+    cid: null,
     heading: "Santuario",
     book: "VEoR",
     step: 20,
@@ -246,23 +251,18 @@ test("le mappe seguono i manuali della campagna e arrivano al tavolo", async ({
   // Cut at the first crossing: the picture and the grid start together.
   await editor.getByRole("button", { name: "Griglia" }).click();
   await expect(editor.getByLabel("Caselle in larghezza")).toHaveValue("12");
-  await editor.getByRole("button", { name: "Porta al tavolo" }).click();
-  await editor.getByLabel("Nome della scena").fill("Santuario di notte");
-  await editor.getByRole("button", { name: "Prepara la scena" }).click();
-  await expect(
-    editor.getByText("Scena pronta: la trovi in Scene."),
-  ).toBeVisible();
-  expect(calls.find(([name]) => name === "add_scene")?.[1]).toEqual({
-    cid: "room",
-    mid: "m1",
-    heading: "Santuario di notte",
-    version: 1,
-  });
-  await expect(
-    maps.getByRole("button", { name: "Riprendi Santuario" }),
-  ).toBeVisible();
+  await editor
+    .getByRole("button", { name: "Fatto: usala nelle campagne" })
+    .click();
+  await expect(maps.locator(".map-ready")).toHaveText(
+    "● Pronta per le campagne",
+  );
+  await maps.getByLabel("Cerca una mappa").fill("");
+  await maps.getByLabel("Mostra").selectOption("ready");
+  await expect(maps.getByRole("status").first()).toHaveText("1 mappa");
 
-  await editor.getByRole("button", { name: "Chiudi l’editor" }).click();
+  await page.getByRole("tab", { name: "Campagne" }).click();
+  await page.locator(".adventures button").first().click();
   await page.getByRole("button", { name: /^Vai al tavolo/ }).click();
   await expect(page.locator(".board-scroll image")).toHaveAttribute(
     "href",
@@ -274,6 +274,7 @@ test("il master cambia i manuali di una campagna che esiste già", async ({
   page,
 }) => {
   const calls = await campaign(page, ["XPHB", "XDMG", "XMM"]);
+  await page.locator(".adventures button").first().click();
   await page.getByText("Manuali della campagna", { exact: true }).click();
   const shelf = page.locator(".shelf");
   await expect(shelf.getByLabel("Ravenloft: The Horrors Within")).toBeVisible();
@@ -286,11 +287,6 @@ test("il master cambia i manuali di una campagna che esiste già", async ({
     cid: "room",
     chosen: ["XPHB", "XDMG", "XMM", "RHW"],
   });
-  await page.getByText("Mappe", { exact: true }).click();
-  await expect(page.locator(".map-cards strong")).toHaveText([
-    "Torre",
-    "Barovia",
-  ]);
 });
 
 /** The bucket of the site, for the maps of the master. */
@@ -312,7 +308,7 @@ async function bucket(page: Page, fail = false) {
   return files;
 }
 async function upload(page: Page, name: string) {
-  await page.getByText("Mappe", { exact: true }).click();
+  await page.getByRole("tab", { name: "Mappe" }).click();
   await page.getByRole("button", { name: "Le tue", exact: true }).click();
   const maps = page.locator(".library-maps");
   await maps.getByLabel("Mappa del master").setInputFiles({
@@ -351,12 +347,13 @@ test("il master carica una mappa, ne regola la griglia e la porta al tavolo", as
     step: 20,
     image: { x: 10, y: 10, w: 240, h: 120, width: 240, height: 120 },
   });
-  await editor.getByRole("button", { name: "Porta al tavolo" }).click();
-  await editor.getByRole("button", { name: "Prepara la scena" }).click();
-  await expect(editor.getByText(/^Scena pronta/)).toBeVisible();
-  await editor.getByRole("button", { name: "Chiudi l’editor" }).click();
+  await editor
+    .getByRole("button", { name: "Fatto: usala nelle campagne" })
+    .click();
 
-  await page.getByText("Scene", { exact: true }).click();
+  await page.getByRole("tab", { name: "Campagne" }).click();
+  await page.locator(".adventures button").first().click();
+  await page.locator("summary").getByText("Mappe", { exact: true }).click();
   await page.getByRole("button", { name: "Allestisci Cripta antica" }).click();
   await page.getByRole("button", { name: /^Ombra/ }).click();
   const stage = page.getByLabel("Allestimento di Cripta antica");

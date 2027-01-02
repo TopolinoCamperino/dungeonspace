@@ -9,6 +9,8 @@ const mapPath = new RegExp(
   "^/campaign-maps/(" + uuid + ")/(" + uuid + ")/(dm|player|thumb|tiles)$",
 );
 const stored = (cid, mid, part) => ["campaign", cid, mid, part].join("/");
+/** The tiles are of the map, whatever campaign is playing it. */
+const cutOf = (mid) => ["campaign", mid, "tiles"].join("/");
 
 /** The type written in the first bytes. Nothing else is stored as an image. */
 function imageType(bytes) {
@@ -102,11 +104,12 @@ async function campaignMaps(request, env, { url, key }, send) {
       const rows = await ask("discarded_maps", {});
       if (rows.length) {
         await env.BOOKS.delete(
-          rows.flatMap((row) =>
-            Object.keys(limits).map((part) =>
+          rows.flatMap((row) => [
+            cutOf(row.map_id),
+            ...Object.keys(limits).map((part) =>
               stored(row.campaign_id, row.map_id, part),
             ),
-          ),
+          ]),
         );
         await ask("forget_maps", { ids: rows.map((row) => row.map_id) });
       }
@@ -120,15 +123,20 @@ async function campaignMaps(request, env, { url, key }, send) {
       const known = await ask("seen_tiles", { cid, mid });
       const have = searchParams.get("have") ?? "";
       if (!/^[0-9a-f]{0,900}$/.test(have)) return answer(400);
-      const file = known && (await env.BOOKS.get(stored(cid, mid, part)));
-      const tiles =
-        file &&
-        discovered(
-          new Uint8Array(await file.arrayBuffer()),
-          known.key,
-          known.tiles,
-          have,
-        );
+      let tiles = null;
+      // Those cut before the maps belonged to an account are under the campaign.
+      for (const name of known ? [cutOf(mid), stored(cid, mid, part)] : []) {
+        const file = await env.BOOKS.get(name);
+        tiles =
+          file &&
+          discovered(
+            new Uint8Array(await file.arrayBuffer()),
+            known.key,
+            known.tiles,
+            have,
+          );
+        if (tiles) break;
+      }
       return tiles
         ? answer(200, tiles, { "Content-Type": "application/octet-stream" })
         : answer(404);
@@ -151,7 +159,8 @@ async function campaignMaps(request, env, { url, key }, send) {
     const contentType =
       part === "tiles" ? "application/octet-stream" : imageType(bytes);
     if (!bytes.length || !contentType) return answer(415);
-    await env.BOOKS.put(stored(cid, mid, part), bytes, {
+    const name = part === "tiles" ? cutOf(mid) : stored(cid, mid, part);
+    await env.BOOKS.put(name, bytes, {
       httpMetadata: { contentType },
     });
     return answer(204);

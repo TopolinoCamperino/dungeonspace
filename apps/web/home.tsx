@@ -8,10 +8,10 @@ import {
 import { calm } from "./graphics";
 import "./home.css";
 
-export const sections = ["Personaggi", "Campagne", "Compendio"] as const;
+export const sections = ["Personaggi", "Campagne", "Mappe", "Compendio"] as const;
 export type Section = (typeof sections)[number];
 
-/** Three names and a hanging lantern, which lights the chosen one. */
+/** Four names and a hanging lantern, which lights the chosen one. */
 export function Selector({
   at,
   go,
@@ -81,7 +81,7 @@ export function Selector({
   );
 }
 
-/** Three rooms side by side: the view slides along the wall between them. */
+/** Four rooms side by side: the view slides along the wall between them. */
 export function Rooms({
   at,
   rooms,

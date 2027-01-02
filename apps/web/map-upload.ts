@@ -161,7 +161,7 @@ export const clearDiscarded = () =>
 /** Stores the pictures of a map. It appears only when all of them are there. */
 export async function uploadMap(
   db: SupabaseClient,
-  cid: string,
+  uid: string,
   data: FormData,
 ) {
   const { dm, player, thumb, width, height } = await prepareMap(data);
@@ -180,7 +180,7 @@ export async function uploadMap(
     error,
     status,
   } = await db.rpc("add_campaign_map", {
-    cid,
+    cid: null,
     heading: data.get("title"),
     license_note: data.get("rights"),
     image,
@@ -194,13 +194,16 @@ export async function uploadMap(
       parts.map(
         ([part, body]) =>
           body &&
-          campaignFile([cid, mid, part].join("/"), { method: "PUT", body }),
+          campaignFile([uid, mid, part].join("/"), { method: "PUT", body }),
       ),
     );
-    const { error } = await db.rpc("finish_campaign_map", { cid, mid });
+    const { error } = await db.rpc("finish_campaign_map", {
+      cid: null,
+      mid,
+    });
     if (error) throw error;
   } catch {
-    await db.rpc("delete_map", { cid, mid });
+    await db.rpc("delete_map", { cid: null, mid });
     clearDiscarded();
     throw new MapProblem(
       "Caricamento interrotto. Controlla la connessione e riprova.",
@@ -212,9 +215,9 @@ export async function uploadMap(
 export function saveError(code: string, status: number) {
   if (status === 401) return "Sessione scaduta. Accedi di nuovo.";
   if (code === "42501" || status === 403)
-    return "Solo il proprietario o il master può caricare mappe.";
+    return "Conferma l’email del tuo account prima di caricare mappe.";
   if (code === "PT422")
-    return "Hai raggiunto il limite di 100 mappe per campagna o di 100 caricamenti al giorno.";
+    return "Hai raggiunto il limite di 200 mappe o di 100 caricamenti al giorno.";
   if (code === "23514")
     return "Controlla il titolo e la nota sui diritti di utilizzo.";
   return "Mappa non salvata. Verifica la connessione e riprova.";

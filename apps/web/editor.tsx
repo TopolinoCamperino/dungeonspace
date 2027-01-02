@@ -1,5 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   adopt,
@@ -38,7 +45,13 @@ import { Ink } from "../../packages/domain/plan-magnet";
 import { Icon, IconButton, type IconName } from "./board-icons";
 import { Flyout, lines, Tips, type Item } from "./board-menu";
 import { useDraft, type Saving } from "./editor-draft";
-import { gapsOf, type Offered, type Shown, type Trial } from "./editor-paint";
+import {
+  gapsOf,
+  type Offered,
+  type Pawn,
+  type Shown,
+  type Trial,
+} from "./editor-paint";
 import {
   Check,
   Guide,
@@ -46,7 +59,6 @@ import {
   Past,
   Solid,
   Squares,
-  ToTable,
 } from "./editor-panels";
 import {
   Stage,
@@ -92,7 +104,7 @@ const panels = {
   solid: ["Vista in 3D", "solid"],
   guide: ["Guida", "help"],
 } as const;
-type Panel = keyof typeof panels | "table";
+type Panel = keyof typeof panels;
 const states: Record<Saving, string> = {
   loading: "Caricamento…",
   failed: "Bozza non disponibile",
@@ -101,6 +113,11 @@ const states: Record<Saving, string> = {
   saving: "Salvo…",
   offline: "Non salvata: resta su questo dispositivo",
   clash: "Un altro master ha cambiato la mappa",
+};
+const atTable: Partial<Record<Saving, string>> = {
+  saved: "Aggiornata al tavolo",
+  waiting: "Aggiorno il tavolo…",
+  saving: "Aggiorno il tavolo…",
 };
 const said = (n: number) => (n === 1 ? "un tratto" : n + " tratti");
 
@@ -120,21 +137,26 @@ export function Editor({
   title,
   db,
   src,
-  onScene,
+  live,
+  used,
   onAlign,
   onClose,
 }: {
-  cid: string;
+  /** The campaign at play, or nothing for the maps of the account. */
+  cid: string | null;
   mid: string;
   title: string;
   db: SupabaseClient;
   src: string;
-  onScene?: () => void;
+  /** At the table: part of its page, with the pieces where they are. */
+  live?: { pieces: Pawn[] };
+  /** Some campaign already has pieces on this map. */
+  used?: boolean;
   /** Opens the form that also moves the lines of the grid. */
   onAlign?: () => void;
   onClose: () => void;
 }) {
-  const root = useRef<HTMLDialogElement>(null),
+  const root = useRef<HTMLElement>(null),
     stage = useRef<StageApi>(null);
   const [picture, load] = useState<HTMLImageElement | null>();
   const measure = (step: number): Point | undefined =>
@@ -144,7 +166,7 @@ export function Editor({
           y: (picture.naturalHeight * unit) / step,
         }
       : undefined;
-  const desk = useDraft({ db, cid, mid, measure });
+  const desk = useDraft({ db, cid, mid, live: !!live, measure });
   const { draft, saving, revision } = desk;
   const size = measure(draft.step);
   const [ink, feel] = useState<Ink>();
@@ -195,8 +217,8 @@ export function Editor({
   const found = useRef<Proposal>(undefined);
 
   useEffect(() => {
-    const dialog = root.current!;
-    if (!dialog.open) dialog.showModal();
+    const dialog = root.current;
+    if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
     return () => search.current?.();
   }, []);
   useEffect(() => {
@@ -412,9 +434,25 @@ export function Editor({
     onClose();
   }
 
+  /** From now on the campaigns can use it, walls or not. */
+  async function finish() {
+    if (desk.dirty && !(await desk.save()))
+      return tell("Modifiche non salvate: la mappa resta aperta");
+    const { error } = await db.rpc("approve_map", { mid });
+    if (error) return tell("Non riuscito. Controlla la connessione e riprova");
+    onClose();
+  }
+
   function key(event: KeyboardEvent) {
     const target = event.target as HTMLElement;
     if (event.defaultPrevented) return;
+    // At the table the chat, the sheets and the menus keep their own keys.
+    if (
+      live &&
+      ((target !== document.body && !root.current?.contains(target)) ||
+        document.querySelector("dialog[open], .user-menu.open"))
+    )
+      return;
     if (popup) {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -852,7 +890,7 @@ export function Editor({
             {slide("Raggio", options.light, [1, 20], (light) => set({ light }))}
             {hint(
               reaches(options.light) +
-                ". Al tavolo conta nelle scene buie: lo scegli in Scene o in Nebbia",
+                ". Al tavolo conta se la mappa è buia: lo scegli in Nebbia",
             )}
           </>
         );
@@ -1025,25 +1063,33 @@ export function Editor({
     pop({ x: right + 4, y: top, list });
   };
 
-  return createPortal(
-    <dialog
-      ref={root}
-      className={"board map-editor" + (panel ? " with-panel" : "")}
-      aria-label={"Editor di " + title}
-      onCancel={(event) => event.preventDefault()}
-      onClose={() => void leave()}
-    >
+  const sides = (Object.keys(panels) as Panel[])
+    // The squares are not changed under the pieces.
+    .filter((name) => name !== "measures" && !(live && name === "grid"))
+    .map((name) => (
+      <IconButton
+        key={name}
+        icon={panels[name][1]}
+        label={panels[name][0]}
+        badge={name === "check" ? gaps.length : undefined}
+        aria-pressed={panel === name}
+        onClick={() => turn(panel === name ? undefined : name)}
+      />
+    ));
+  const inside = (
+    <>
       <div className="editor-top">
         <IconButton
-          icon="back"
-          label="Chiudi l’editor"
+          icon={live ? "check" : "back"}
+          label={live ? "Torna alle pedine" : "Chiudi l’editor"}
+          className={live && "lit"}
           onClick={() => void leave()}
         />
         <div className="editor-name">
-          <h2>{title}</h2>
+          <h2>{live ? "Muri e luci" : title}</h2>
           <p role="status" data-saving={saving}>
-            {states[saving]}
-            {saving === "saved" && !!revision && " · v" + revision}
+            {(live && atTable[saving]) || states[saving]}
+            {!live && saving === "saved" && !!revision && " · v" + revision}
           </p>
         </div>
         <IconButton
@@ -1077,14 +1123,15 @@ export function Editor({
           disabled={!ready}
           onClick={attempt}
         />
-        <IconButton
-          icon="send"
-          label="Porta al tavolo"
-          className="lit"
-          aria-pressed={panel === "table"}
-          disabled={!ready}
-          onClick={() => turn(panel === "table" ? undefined : "table")}
-        />
+        {live
+          ? sides
+          : <IconButton
+              icon="check"
+              label="Fatto: usala nelle campagne"
+              className="lit"
+              disabled={!ready || saving === "saving"}
+              onClick={() => void finish()}
+            />}
       </div>
       <div
         className="editor-tools"
@@ -1158,6 +1205,7 @@ export function Editor({
             label={"Mappa di " + title}
             picture={picture!}
             {...{ size, ink, draft, change, tool, options, magnets, shown }}
+            pieces={live?.pieces}
             {...{ chosen, choose, pen, draw, offer, toggle, trial, play }}
             nudge={steps}
             grid={shown.grid || magnets.grid || panel === "grid"}
@@ -1188,9 +1236,9 @@ export function Editor({
       {panel && (
         <aside
           className="editor-panel"
-          aria-label={panel === "table" ? "Al tavolo" : panels[panel][0]}
+          aria-label={panels[panel][0]}
         >
-          <h3>{panel === "table" ? "Al tavolo" : panels[panel][0]}</h3>
+          <h3>{panels[panel][0]}</h3>
           {ready && size && (
             <>
               {panel === "check" && (
@@ -1204,6 +1252,7 @@ export function Editor({
                 <Squares
                   step={draft.step}
                   width={picture!.naturalWidth}
+                  used={used}
                   regrid={(step) => change(regrid(draft, step))}
                   align={
                     draft.edges.length || draft.marks.length
@@ -1238,9 +1287,11 @@ export function Editor({
                   say={tell}
                   take={(plan) => {
                     // Walls of another program know nothing of the signs.
-                    const next = opened(plan);
+                    let next = opened(plan);
                     if (!plan.signs)
                       next.marks = regrid(draft, plan.step).marks;
+                    // At the table other squares would take the pieces away.
+                    if (live) next = regrid(next, draft.step);
                     if (change(next)) choose({ edges: [] });
                   }}
                 />
@@ -1249,37 +1300,20 @@ export function Editor({
                 <Solid src={src} plan={closed(draft, size)} key={revision} />
               )}
               {panel === "guide" && <Guide />}
-              {panel === "table" && (
-                <ToTable
-                  {...{ db, cid, mid, title, onScene }}
-                  save={desk.save}
-                  gaps={gaps.length}
-                  check={() => turn("check")}
-                />
-              )}
             </>
           )}
         </aside>
       )}
-      <div
-        className="editor-side"
-        role="toolbar"
-        aria-label="Pannelli"
-        data-tips="left"
-      >
-        {(Object.keys(panels) as (keyof typeof panels)[])
-          .filter((name) => name !== "measures")
-          .map((name) => (
-            <IconButton
-              key={name}
-              icon={panels[name][1]}
-              label={panels[name][0]}
-              badge={name === "check" ? gaps.length : undefined}
-              aria-pressed={panel === name}
-              onClick={() => turn(panel === name ? undefined : name)}
-            />
-          ))}
-      </div>
+      {!live && (
+        <div
+          className="editor-side"
+          role="toolbar"
+          aria-label="Pannelli"
+          data-tips="left"
+        >
+          {sides}
+        </div>
+      )}
       {popup && (
         <Flyout
           popup={place!}
@@ -1334,6 +1368,27 @@ export function Editor({
           close={() => pop(undefined)}
         />
       )}
+    </>
+  );
+  if (live)
+    return (
+      <section
+        ref={root}
+        className="board-area map-editor live-editor"
+        aria-label={"Muri e luci di " + title}
+      >
+        {inside}
+      </section>
+    );
+  return createPortal(
+    <dialog
+      ref={root as RefObject<HTMLDialogElement>}
+      className={"board map-editor" + (panel ? " with-panel" : "")}
+      aria-label={"Editor di " + title}
+      onCancel={(event) => event.preventDefault()}
+      onClose={() => void leave()}
+    >
+      {inside}
       <Tips root={root} />
     </dialog>,
     document.body,

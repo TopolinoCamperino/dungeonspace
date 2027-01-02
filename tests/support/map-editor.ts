@@ -32,17 +32,16 @@ export async function upload(
   return mid;
 }
 
-/** Opens the editor from the page of the campaign. */
+/** Opens the editor from the maps of the account. */
 export async function edit(
   page: Page,
   title: string,
   squares?: [number, number],
 ) {
   await page.goto("/access");
-  await page.locator(".adventures button").first().click();
-  await page.getByText("Mappe", { exact: true }).click();
+  await page.getByRole("tab", { name: "Mappe" }).click();
   await page.getByRole("button", { name: "Le tue" }).click();
-  await page.getByRole("button", { name: "Prepara " + title }).click();
+  await page.getByRole("button", { name: "Muri e luci di " + title }).click();
   return editor(page, title, squares);
 }
 
@@ -51,8 +50,12 @@ export async function editor(
   page: Page,
   title: string,
   [across, down] = [16, 10],
+  /** In place of the map of the table. */
+  live = false,
 ) {
-  const box = page.getByRole("dialog", { name: "Editor di " + title });
+  const box = live
+    ? page.getByRole("region", { name: "Muri e luci di " + title })
+    : page.getByRole("dialog", { name: "Editor di " + title });
   const map = box.getByLabel("Mappa di " + title);
   await expect(map).toBeVisible({ timeout: 20000 });
   await expect(box.locator("[data-magnet]")).toBeAttached();

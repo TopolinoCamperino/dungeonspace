@@ -45,8 +45,7 @@ async function verifyAlignment(page: Page, affine: boolean) {
     route.fulfill({ status: 204 }),
   );
   await page.goto("/access");
-  await page.locator(".adventures button").first().click();
-  await page.getByText("Mappe", { exact: true }).click();
+  await page.getByRole("tab", { name: "Mappe" }).click();
   await page.getByRole("button", { name: "Le tue", exact: true }).click();
   const form = page
     .locator("form")
@@ -122,7 +121,7 @@ async function verifyAlignment(page: Page, affine: boolean) {
   await form.locator('[name="rights"]').fill("Fixture");
   const pending = page.waitForRequest(
     (r) =>
-      r.method() === "PUT" && r.url().endsWith("/campaign-maps/room/m1/player"),
+      r.method() === "PUT" && r.url().endsWith("/campaign-maps/dm/m1/player"),
   );
   await form.getByRole("button", { name: "Carica la mappa" }).click();
   await pending;

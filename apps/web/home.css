@@ -1,4 +1,4 @@
-/* La home: tre stanze affiancate e una lanterna che indica quella aperta. */
+/* La home: quattro stanze affiancate e una lanterna che indica quella aperta. */
 .portal.atlas .identity:has(.selector) {
   min-height: 104px;
 }
@@ -8,9 +8,9 @@
   top: 0;
   translate: -50% 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: end;
-  width: 480px;
+  width: clamp(500px, 42vw, 580px);
   height: 104px;
 }
 .portal.atlas .selector button {
@@ -24,7 +24,7 @@
   border: 0;
   background: none;
   color: #b3a2c6;
-  font: 400 27px/1 var(--titolo);
+  font: 400 clamp(23px, 1.9vw, 27px) / 1 var(--titolo);
   white-space: nowrap;
 }
 .portal.atlas .selector [aria-selected="true"] {
@@ -42,7 +42,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: calc(100% / 3);
+  width: calc(100% / 4);
   height: 100%;
   pointer-events: none;
 }
@@ -217,11 +217,11 @@
     left: auto;
     translate: none;
     order: 5;
-    width: min(480px, 100%);
+    width: min(580px, 100%);
     margin-inline: auto;
   }
   .portal.atlas .selector button {
-    font-size: clamp(20px, 6vw, 27px);
+    font-size: clamp(17px, 4.9vw, 27px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {

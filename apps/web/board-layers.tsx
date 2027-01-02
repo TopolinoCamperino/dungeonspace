@@ -339,7 +339,7 @@ export function PropForm({
       },
       {
         refused:
-          "Contenuto non aggiunto: sulla scena o nella campagna ce ne sono già troppi.",
+          "Contenuto non aggiunto: sulla mappa o nella campagna ce ne sono già troppi.",
       },
     );
     if (ok) done(String(id), on);
@@ -548,6 +548,7 @@ export function LayerPanel({
   veiled,
   veil,
   pick,
+  walls,
   glance,
 }: {
   board: Snapshot;
@@ -557,6 +558,8 @@ export function LayerPanel({
   veiled: Layer[];
   veil: (layers: Layer[]) => void;
   pick: (id: string) => void;
+  /** Opens walls, doors and lights, to change them while playing. */
+  walls: () => void;
   /** Looks at the map as the group does. */
   glance: () => void;
 }) {
@@ -609,6 +612,15 @@ export function LayerPanel({
             </li>
           );
         })}
+        <li>
+          <button type="button" className="layer" onClick={walls}>
+            <Icon name="wall" size={20} />
+            <span>
+              Muri e luci
+              <small>Modifica la mappa mentre giocate</small>
+            </span>
+          </button>
+        </li>
       </ul>
       <p>L’occhio vale solo per il tuo schermo.</p>
       {here.length > 0 && (

@@ -1,6 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { squares, type MapRow } from "../../packages/domain/library-map";
+import {
+  squares,
+  type AtlasRow,
+  type MapRow,
+  type Prepared,
+} from "../../packages/domain/library-map";
 import type { Plan } from "../../packages/domain/plan-edit";
 
 import { picture } from "./library-picture";
@@ -82,13 +87,11 @@ export function Picture({ path, label }: { path: string; label: string }) {
 function Grid({
   row,
   step,
-  cid,
   db,
   done,
 }: {
   row: MapRow;
   step: number;
-  cid: string;
   db: SupabaseClient;
   done: () => void;
 }) {
@@ -117,7 +120,7 @@ function Grid({
         warn("");
         try {
           const { error } = await db.rpc("align_map", {
-            cid,
+            cid: null,
             mid: row.id,
             image,
             step,
@@ -125,7 +128,7 @@ function Grid({
           if (!error) return done();
           warn(
             error.code === "PT409"
-              ? "Questa mappa ha già muri o scene: la griglia non si può più spostare. Caricala di nuovo per ripartire."
+              ? "Questa mappa ha già muri o pedine: la griglia non si può più spostare. Togli prima ciò che hai preparato."
               : "Griglia non salvata. Riprova.",
           );
         } catch {
@@ -221,23 +224,19 @@ function Grid({
   );
 }
 
-/** Everything a master does on a map before playing it. */
+/** Everything a master does on a map before playing it. It holds for all its campaigns. */
 export function Prepare({
   row,
-  cid,
   db,
   fresh,
   onAligned,
-  onScene,
   onClose,
 }: {
-  row: MapRow;
-  cid: string;
+  row: AtlasRow & { library: Prepared };
   db: SupabaseClient;
   /** The grid is still to be found. */
   fresh?: boolean;
   onAligned: () => void;
-  onScene?: () => void;
   onClose: () => void;
 }) {
   const { x, y, w, h, dm } = row.library;
@@ -252,7 +251,7 @@ export function Prepare({
   );
   useEffect(() => {
     let active = true;
-    void db.rpc("plan_draft", { cid, mid: row.id }).then(({ data, error }) => {
+    void db.rpc("plan_draft", { cid: null, mid: row.id }).then(({ data, error }) => {
       if (!active) return;
       fail(!!error);
       find((data?.[0]?.data as Plan | undefined)?.step ?? 50);
@@ -260,7 +259,7 @@ export function Prepare({
     return () => {
       active = false;
     };
-  }, [db, cid, row.id, version]);
+  }, [db, row.id, version]);
   if (src === null || failed)
     return <p role="alert">Mappa non disponibile. Riaprila per riprovare.</p>;
   if (src === undefined || step === undefined)
@@ -270,7 +269,7 @@ export function Prepare({
       <>
         <Grid
           key={version}
-          {...{ row, step, cid, db }}
+          {...{ row, step, db }}
           done={() => {
             align(false);
             find(undefined);
@@ -287,12 +286,12 @@ export function Prepare({
     <Suspense fallback={<p role="status">Apro l’editor…</p>}>
       <Editor
         key={version + src}
-        cid={cid}
+        cid={null}
         mid={row.id}
         title={row.title}
         src={src}
         db={db}
-        onScene={onScene}
+        used={row.campaigns > 0}
         onAlign={() => align(true)}
         onClose={onClose}
       />

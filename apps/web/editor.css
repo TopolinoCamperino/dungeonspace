@@ -468,3 +468,56 @@
     width: min(300px, 90vw);
   }
 }
+
+/* Al tavolo: lo stesso editor al posto della mappa, fra i turni e il pannello. */
+.board .live-editor {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  grid-template:
+    "top top" 50px
+    "tools map" minmax(0, 1fr)
+    "tools bar" 60px / 56px minmax(0, 1fr);
+}
+@media (max-height: 960px) and (min-width: 781px) {
+  .board .live-editor .editor-tools .icon-button {
+    height: 38px;
+    min-height: 38px;
+  }
+  .live-editor .editor-tools hr {
+    margin: 1px 0;
+  }
+}
+.live-editor::after {
+  grid-area: map;
+}
+.live-editor .editor-panel {
+  grid-area: map;
+  z-index: 3;
+  justify-self: end;
+  width: min(322px, 100%);
+  background: #191422f5;
+}
+@media (max-width: 780px) {
+  .board .live-editor {
+    grid-template:
+      "top" 48px
+      "map" minmax(0, 1fr)
+      "bar" auto
+      "tools" 52px / minmax(0, 1fr);
+  }
+  .live-editor .editor-top {
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .live-editor .editor-name {
+    flex: none;
+  }
+  .live-editor .editor-panel {
+    margin-right: 0;
+  }
+  .board[data-panel] .live-editor .editor-tools {
+    display: none;
+  }
+}

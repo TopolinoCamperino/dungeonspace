@@ -28,7 +28,7 @@ import { Hall } from "./hall";
 import { Rooms, Selector, type Section } from "./home";
 import { Join } from "./join";
 import { CampaignManuals, NewCampaign } from "./manuals";
-import { SceneChapter } from "./scenes";
+import { MapChapter } from "./campaign-maps";
 import { clearDiscarded } from "./map-upload";
 import { UserMenu } from "./user-menu";
 import { places, View } from "./view";
@@ -415,7 +415,6 @@ function Lobby({
   // A new campaign waiting for its manuals.
   const [naming, name] = useState("");
   const [shelf, restock] = useState(0);
-  const [stage, restage] = useState(0);
   const [section, turn] = useState<Section>("Campagne");
   const [moved, move] = useState(0);
   // An invitation waiting for its character.
@@ -765,6 +764,12 @@ function Lobby({
                 />
               </>
             ),
+            Mappe: (
+              <>
+                <h1>Dove li porterai stanotte?</h1>
+                <Maps db={db} uid={user.id} open={section === "Mappe"} />
+              </>
+            ),
             Compendio: (
               <>
                 <h1>Cosa cerchi stanotte?</h1>
@@ -856,13 +861,14 @@ function Lobby({
 
               {(role === "owner" || role === "dm") && (
                 <>
-                  <h3>Mappe e scene</h3>
-                  <SceneChapter db={db} cid={c.id} version={stage} />
-                  <Maps
+                  <h3>Mappe</h3>
+                  <MapChapter
                     db={db}
                     cid={c.id}
-                    version={shelf}
-                    onScene={() => restage((n) => n + 1)}
+                    onPrepare={() => {
+                      choose(null);
+                      visit("Mappe");
+                    }}
                   />
                 </>
               )}

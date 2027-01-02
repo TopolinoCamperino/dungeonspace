@@ -15,7 +15,8 @@ export type Saving =
 
 /** Long enough not to keep a version for every stroke. */
 const pause = 20_000,
-  apart = 60_000;
+  apart = 60_000,
+  swift = 700;
 type Kept = { base: number; plan: Plan };
 
 const key = (mid: string) => "map-draft:" + mid;
@@ -36,11 +37,15 @@ export function useDraft({
   db,
   cid,
   mid,
+  live,
   measure,
 }: {
   db: SupabaseClient;
-  cid: string;
+  /** Missing where a map is prepared for all the campaigns of the account. */
+  cid: string | null;
   mid: string;
+  /** At the table the others see every change at once. */
+  live?: boolean;
   /** The size of the picture for squares this large, once it is known. */
   measure: (step: number) => Point | undefined;
 }) {
@@ -152,7 +157,7 @@ export function useDraft({
     const near = setTimeout(local, 400);
     const far = setTimeout(
       () => void save(),
-      Math.max(pause, last.current + apart - Date.now()),
+      live ? swift : Math.max(pause, last.current + apart - Date.now()),
     );
     return () => {
       clearTimeout(near);

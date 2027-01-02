@@ -161,7 +161,8 @@ export async function verifyScope({
   };
   for (const page of [master, guest, other])
     await page.route("**/campaign-maps/**", bucket);
-  await master.getByText("Mappe", { exact: true }).click();
+  await master.getByRole("button", { name: "Le mie campagne" }).click();
+  await master.getByRole("tab", { name: "Mappe" }).click();
   await master.getByRole("button", { name: "Le tue", exact: true }).click();
   const form = master
     .locator("form")
@@ -226,11 +227,16 @@ export async function verifyScope({
       await rpc("campaign_map_access", { mid: stored.id, part: "dm" }, who),
       false,
     );
-  await button("Porta al tavolo").click();
-  await editor.getByLabel("Mostrala subito al tavolo").check();
-  await button("Prepara la scena").click();
-  await expect(editor.getByText("Scena al tavolo.")).toBeVisible();
-  await button("Chiudi l’editor").click();
+  await button("Fatto: usala nelle campagne").click();
+  await expect(editor).toHaveCount(0);
+  // The map is of the account: the campaign finds it ready.
+  await master.getByRole("tab", { name: "Campagne" }).click();
+  await master.locator(".adventures button").first().click();
+  await master.locator("summary").getByText("Mappe", { exact: true }).click();
+  await master
+    .getByRole("button", { name: "Porta al tavolo Piano", exact: true })
+    .click();
+  await expect(master.getByText("Al tavolo ora")).toBeVisible();
   const [{ generation }] = await rpc("scene_version", {});
   const model = (await rpc("sheets", {}, player)).find(
     (s) => s.data.fields.Nome === "Esploratrice",
