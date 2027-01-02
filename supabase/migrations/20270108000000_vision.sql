@@ -4,15 +4,17 @@
 alter table ds_private.scenes add column own_light boolean not null default false,add column recall boolean not null default false;
 -- Whose torch it is. Lamps, and torches that no player carries, are of everybody.
 alter table ds_private.glow add column holder uuid;
--- All that was seen since the scene is dark, whether or not it is shown.
-alter table ds_private.dusk add column known bytea;
-update ds_private.dusk set known=tiles;
-alter table ds_private.dusk alter column known set not null;
-
 create function ds_private.both(a bytea,b bytea) returns bytea
 language sql immutable strict set search_path='' as $$
  select decode(coalesce(string_agg(lpad(to_hex(get_byte(a,i)|get_byte(b,i)),2,'0'),'' order by i),''),'hex') from generate_series(0,length(a)-1) i
 $$;
+
+-- All that was seen since the scene is dark, whether or not it is shown.
+alter table ds_private.dusk add column known bytea;
+-- The scenes already dark start from what is seen now and was discovered by day.
+update ds_private.dusk d set known=ds_private.both(d.tiles,coalesce((select x.tiles from ds_private.fog x
+ where x.scene=d.scene and (x.player=d.player or x.player is null) and x.grid=d.grid order by x.player nulls last limit 1),d.tiles));
+alter table ds_private.dusk alter column known set not null;
 
 drop function ds_private.lamps(uuid);
 create function ds_private.lamps(cid uuid) returns table(key uuid,spot point,far float8,x0 int,y0 int,x1 int,y1 int,edges lseg[],holder uuid)
