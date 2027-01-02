@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "./board-icons";
-import type { Table } from "./board-table";
+import type { Table, Token } from "./board-table";
 import { useCreature } from "./board-creature-sheet";
 import type { Lift } from "./board-haul";
 import { Coin } from "./board-turns";
@@ -282,6 +282,12 @@ export function Muster({
     const made = await make(list, clone);
     if (made.length) place(made);
   }
+  /** A character of the master joins the group, or leaves it. */
+  async function enlist(sheet: Sheet, piece?: Token) {
+    const id = piece?.id ?? (await make([sheet]))[0];
+    if (id)
+      await call("set_companion", { piece: id, joined: !piece?.companion });
+  }
   async function invent(form: HTMLFormElement) {
     const d = filled(form);
     if (!d) return [];
@@ -358,7 +364,11 @@ export function Muster({
               <span>
                 {sheet.data.fields.Nome}
                 <small>
-                  {own ? "Personaggio" : "PNG"}
+                  {own
+                    ? "Personaggio"
+                    : piece?.companion
+                      ? "PNG del gruppo"
+                      : "PNG"}
                   {here ? " · già tra le pedine" : ""}
                 </small>
               </span>
@@ -368,6 +378,18 @@ export function Muster({
                   label="Porta al tavolo"
                   disabled={busy || !board}
                   onClick={() => void bring([sheet])}
+                />
+              )}
+              {!own && (
+                <IconButton
+                  icon="group"
+                  label={
+                    piece?.companion
+                      ? "Togli dal gruppo"
+                      : "Fai entrare nel gruppo"
+                  }
+                  disabled={busy || !board}
+                  onClick={() => void enlist(sheet, piece)}
                 />
               )}
               {!own && (

@@ -17,6 +17,8 @@ export type Token = {
   /** The rest is missing on a table older than this page. */
   mine?: boolean;
   party?: boolean;
+  /** Only for a character of the masters: whether it is of the group. */
+  companion?: boolean;
   size?: number;
   /** Carries a light that counts in dark scenes. */
   torch?: boolean;

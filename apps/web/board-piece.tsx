@@ -653,9 +653,27 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
         menu: true,
         part: "sight",
         checked: token.torch,
+        // The torch of a hidden creature would give it away.
+        hint:
+          dm && !token.party && !pos.shared
+            ? "nascosta, non fa luce"
+            : undefined,
         disabled: busy,
         run: () =>
           void call("set_torch", { piece: token.id, lit: !token.torch }),
+      },
+    dm &&
+      token.companion !== undefined && {
+        label: token.companion ? "Togli dal gruppo" : "Fai entrare nel gruppo",
+        icon: "group",
+        menu: true,
+        part: "sight",
+        disabled: busy,
+        run: () =>
+          void call("set_companion", {
+            piece: token.id,
+            joined: !token.companion,
+          }),
       },
     // Only where what was seen stays on the map.
     dm &&

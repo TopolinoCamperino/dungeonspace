@@ -33,6 +33,8 @@ I pulsanti sono icone: fermati sopra con il mouse per leggerne il nome. Una case
 
 **Pedine fuori dalla mappa.** In fondo alla riga in alto il master trova quelle **da collocare**: scegline una, o **Tutto il gruppo**, e clicca la casella. I personaggi mostrano il ritratto della loro scheda.
 
+**Personaggi del master.** Un personaggio assegnato al master nasce come PNG: resta nascosto, non scopre la mappa e la sua torcia non fa luce finché è nascosto. Con **Fai entrare nel gruppo**, in **Pedine** o nella barra della sua pedina, si comporta come gli altri: compare a tutti, scopre la mappa, illumina con la torcia e i compagni gli passano accanto. Nelle mappe buie ciò che vede da solo compare in **Guarda come il gruppo**, non sullo schermo dei giocatori. **Togli dal gruppo** lo fa tornare un PNG.
+
 **Trascinare dal pannello.** In **Pedine** il master prende un personaggio, un PNG o una creatura trovata nel manuale e la lascia sulla casella: il riquadro mostra dove arriva e quanto occupa. Si trascinano anche **Porta tutto il gruppo**, **Aggiungi una copia** e **Aggiungi e colloca**, con nome, PF e numero di copie scritti nel modulo. Un PNG già sulla mappa ne aggiunge una copia. `Esc`, o lasciare fuori dalla mappa, annulla. Sul telefono si trascina dal ritratto o dal pulsante, il resto della riga scorre.
 
 **Attaccare.** Dalla pedina che attacca scegli **Attacca…**, clicca il bersaglio e poi l’arma. Oppure premi con il tasto destro sul bersaglio e scegli **Attacca con**, che usa la pedina scelta o il tuo personaggio.
