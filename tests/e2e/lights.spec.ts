@@ -270,3 +270,90 @@ test("nel buio la torcia si muove con la pedina", async ({ browser }) => {
   await expect.poll(() => tone(man, 8, 7)).toBeLessThan(night);
   await table.close();
 });
+
+test("ognuno vede con la sua torcia e le zone viste restano in grigio", async ({
+  browser,
+}) => {
+  test.setTimeout(90000);
+  const table = await openDatabase();
+  await prepare(table);
+  const { cid, rpc } = table;
+  const { dm, mara, ivo } = people;
+  const board = (await rpc(dm, "read_board", { cid })) as {
+    generation: number;
+    fog: { scene: string };
+  };
+  const scene = board.generation;
+  await rpc(dm, "set_dark", { cid, sid: board.fog.scene, dark: true });
+  const pieces: unknown[] = [];
+  for (const [n, cy] of [
+    [1, 2],
+    [2, 7],
+  ]) {
+    const piece = await rpc(dm, "place_piece", {
+      cid,
+      scene_name: "Tavolo",
+      model: "44000000-0000-0000-0000-00000000000" + n,
+      clone: false,
+    });
+    await rpc(dm, "board_place", { cid, scene, pieces: [piece], cx: 1, cy });
+    pieces.push(piece);
+  }
+  await rpc(ivo, "set_torch", { cid, piece: pieces[1], lit: true });
+  async function open(uid: string) {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: "reduce",
+    });
+    await table.sit(context, uid);
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.goto("/access");
+    await expect(page.locator(".pawn-piece").first()).toBeVisible();
+    return page;
+  }
+  const [master, elf, man] = await Promise.all([dm, mara, ivo].map(open));
+  for (const page of [elf, man])
+    await expect.poll(() => tone(page, 3, 7)).toBeGreaterThan(80);
+
+  // Each with its own: who carries none is in the dark.
+  await button(master, "Nebbia").click();
+  const own = button(master, "Ognuno con la sua torcia");
+  await expect(own).toHaveAttribute("aria-pressed", "false");
+  await own.click();
+  await expect(own).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => tone(elf, 3, 7)).toBeLessThan(night);
+  await expect(elf.locator(".pawn-piece")).toHaveCount(1);
+  expect(await tone(man, 3, 7)).toBeGreaterThan(80);
+  await expect(man.locator(".pawn-piece")).toHaveCount(2);
+
+  // Gone elsewhere, the room stays in grey, without who is still there.
+  const bright = await tone(man, 3, 7);
+  await button(master, "Ricorda le zone viste").click();
+  await expect(button(master, "Ricorda le zone viste")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await rpc(dm, "board_place", {
+    cid,
+    scene,
+    pieces: [pieces[1]],
+    cx: 17,
+    cy: 7,
+  });
+  await expect.poll(() => tone(man, 15, 7)).toBeGreaterThan(80);
+  await expect(man.locator(".pawn-piece")).toHaveCount(1);
+  const grey = await tone(man, 3, 7);
+  expect(grey).toBeGreaterThan(night + 20);
+  expect(grey).toBeLessThan(bright - 20);
+  // The other player has never seen where it is now.
+  expect(await tone(elf, 15, 7)).toBeLessThan(night);
+  if (process.env.DS_SHOTS)
+    for (const [name, page] of Object.entries({ master, elf, man }))
+      await page.screenshot({
+        path: `${process.env.DS_SHOTS}/vision-${name}.png`,
+      });
+  await button(master, "Ricorda le zone viste").click();
+  await expect.poll(() => tone(man, 3, 7)).toBeLessThan(night);
+  await table.close();
+});

@@ -8,6 +8,7 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Prepared } from "../../packages/domain/library-map";
 import { IconButton, type IconName } from "./board-icons";
+import { visions } from "./board-fog";
 import { Walls } from "./board-map";
 import type { Plan } from "../../packages/domain/plan-edit";
 import { inline, picture } from "./library-picture";
@@ -37,7 +38,10 @@ type Stage = Plan & {
   opened: number[];
   /** Missing on a database older than this page. */
   dark?: boolean;
+  own?: boolean;
+  recall?: boolean;
 };
+type Vision = { own?: boolean; recall?: boolean };
 type Piece = { id: string; label: string; size: number; party: boolean };
 
 /** At the table a button is an icon, on the page of the campaign its words. */
@@ -155,14 +159,17 @@ function Arrange({
       wait(false);
     }
   }
-  async function dim(dark: boolean) {
+  async function dim(change: { dark: boolean } | Vision) {
     if (busy) return;
     wait(true);
     warn("");
     try {
-      const { error } = await db.rpc("set_dark", { cid, sid: scene.id, dark });
+      const { error } = await db.rpc(
+        "dark" in change ? "set_dark" : "set_vision",
+        { cid, sid: scene.id, ...change },
+      );
       if (error) warn("Luce non cambiata. Riapri la scena e riprova.");
-      else set((now) => now && { ...now, dark });
+      else set((now) => now && { ...now, ...change });
     } catch {
       warn("Luce non cambiata. Controlla la connessione.");
     } finally {
@@ -275,8 +282,21 @@ function Arrange({
             words="Scena buia"
             aria-pressed={stage.dark}
             disabled={busy}
-            onClick={() => void dim(!stage.dark)}
+            onClick={() => void dim({ dark: !stage.dark })}
           />
+          {stage.dark &&
+            stage.own !== undefined &&
+            visions.map(({ key, icon, label }) => (
+              <Act
+                key={key}
+                icons={icons}
+                icon={icon}
+                words={label}
+                aria-pressed={stage[key]}
+                disabled={busy}
+                onClick={() => void dim({ [key]: !stage[key] })}
+              />
+            ))}
         </p>
       )}
       {message && <p role="alert">{message}</p>}

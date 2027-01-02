@@ -138,7 +138,8 @@ export function useDiscovered(board: Snapshot | null | undefined, cid: string) {
       set("");
       return;
     }
-    const seen = fog.seen;
+    // What is remembered has its picture too: a grey veil covers it.
+    const seen = fog.past ?? fog.seen;
     let active = true;
     let timer: number | undefined;
     const area = (i: number) => place(fog, i, now.step, now.width, now.height);
@@ -199,7 +200,7 @@ export function useDiscovered(board: Snapshot | null | undefined, cid: string) {
       active = false;
       clearTimeout(timer);
     };
-  }, [cid, fog?.key, fog?.seen, behind]);
+  }, [cid, fog?.key, fog?.past ?? fog?.seen, behind]);
   // The old picture is freed only when another one has taken its place.
   useEffect(() => {
     const old = shown.current;
@@ -229,6 +230,26 @@ export function Shroud({
   );
 }
 
+/** Seen before and not now, in a dark scene whose master lets it stay. */
+export function Memory({ board, who }: { board: Snapshot; who: string }) {
+  const { fog, step, width, height } = board;
+  const past = fog?.pasts?.[who] ?? fog?.past;
+  const seen = fog?.each?.[who] ?? fog?.seen ?? "";
+  const d = useMemo(
+    () =>
+      fog && past
+        ? outline(board, fog, (i) => !!has(past, i) && !has(seen, i))
+        : "",
+    [past, seen, fog?.key, step, width, height],
+  );
+  return d ? (
+    <g className="memory">
+      <path d={d} />
+      <path d={d} />
+    </g>
+  ) : null;
+}
+
 /** Half light in a dark scene: seen, but badly. */
 export function Dusk({ board }: { board: Snapshot }) {
   const { fog, step, width, height } = board;
@@ -256,12 +277,36 @@ function outline(
 /** The outline of the discovered tiles, or of the others. */
 export function useTilesPath(board: Snapshot, who: string, lit: boolean) {
   const { fog, step, width, height } = board;
-  const mask = fog && (fog.each?.[who] ?? fog.seen ?? "");
+  const mask =
+    fog &&
+    // What is remembered is not in the dark either: it has its own veil.
+    ((lit ? undefined : (fog.pasts?.[who] ?? fog.past)) ??
+      fog.each?.[who] ??
+      fog.seen ??
+      "");
   return useMemo(
     () => (fog ? outline(board, fog, (i) => !!has(mask!, i) === lit) : ""),
     [mask, fog?.key, step, width, height, lit],
   );
 }
+
+/** What a master may choose for a dark scene. */
+export const visions = [
+  {
+    key: "own",
+    icon: "torch",
+    label: "Ognuno con la sua torcia",
+    on: "Ogni giocatore vede con la propria torcia. Clicca per far valere le torce per tutti",
+    off: "Le torce valgono per tutti. Clicca perché ogni giocatore veda solo con la propria",
+  },
+  {
+    key: "recall",
+    icon: "past",
+    label: "Ricorda le zone viste",
+    on: "Le zone già viste restano sulla mappa in grigio. Clicca per farle tornare nere",
+    off: "Le zone già viste tornano nere. Clicca per lasciarle sulla mappa in grigio",
+  },
+] as const;
 
 export type Brush = { who: string; shown: boolean };
 
@@ -362,6 +407,24 @@ export function FogTools({
           }
         />
       )}
+      {board.fog.dark &&
+        board.fog.own !== undefined &&
+        visions.map(({ key, icon, label, on, off }) => (
+          <IconButton
+            key={key}
+            icon={icon}
+            label={label}
+            tip={board.fog![key] ? on : off}
+            aria-pressed={board.fog![key]}
+            disabled={busy}
+            onClick={() =>
+              call("set_vision", {
+                sid: board.fog!.scene,
+                [key]: !board.fog![key],
+              })
+            }
+          />
+        ))}
       <IconButton
         icon="sun"
         label="Scopri tutto"
