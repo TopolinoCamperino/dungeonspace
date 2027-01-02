@@ -984,7 +984,7 @@ export function Board({
       });
     // Characters roll for themselves, creatures at once.
     const foes = board?.tokens.filter(
-      (t) => targets.includes(t.id) && !t.party,
+      (t) => targets.includes(t.id) && (!t.party || t.companion),
     );
     if (dm && foes?.length)
       await rollSaves(

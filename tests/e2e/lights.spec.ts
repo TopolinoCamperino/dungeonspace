@@ -371,3 +371,89 @@ test("ognuno vede con la sua torcia e le zone viste restano in grigio", async ({
   expect(await tone(elf, 3, 7)).toBeGreaterThan(night + 20);
   await table.close();
 });
+
+test("un personaggio del master entra nel gruppo, fa luce e vede", async ({
+  browser,
+}) => {
+  test.setTimeout(90000);
+  const table = await openDatabase();
+  await prepare(table);
+  const { cid, rpc, db } = table;
+  const { dm, ivo } = people;
+  type Board = {
+    generation: number;
+    fog: { scene: string };
+    tokens: { id: string; sheet: string }[];
+  };
+  const read = async () => (await rpc(dm, "read_board", { cid })) as Board;
+  const { generation: scene, fog } = await read();
+  const { rows } = await db.query<{ data: { fields: object } }>(
+    "select data from ds_private.sheets where sheet_id='44000000-0000-0000-0000-000000000002'",
+  );
+  const guide = "44000000-0000-0000-0000-00000000000a";
+  await rpc(dm, "save_sheet", {
+    cid,
+    sid: guide,
+    expected: 0,
+    assignee: dm,
+    payload: {
+      formula: "manual-v1",
+      fields: { ...rows[0].data.fields, Nome: "Guida" },
+    },
+    motive: "Prova",
+  });
+  await rpc(dm, "set_dark", { cid, sid: fog.scene, dark: true });
+  const put = async (model: string, cx: number, cy: number) => {
+    const piece = await rpc(dm, "place_piece", {
+      cid,
+      scene_name: "Tavolo",
+      model,
+      clone: false,
+    });
+    await rpc(dm, "board_place", { cid, scene, pieces: [piece], cx, cy });
+    return piece;
+  };
+  await put("44000000-0000-0000-0000-000000000002", 1, 2);
+  const piece = await put(guide, 1, 7);
+  await rpc(dm, "set_torch", { cid, piece, lit: true });
+  async function open(uid: string) {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: "reduce",
+    });
+    await table.sit(context, uid);
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    await page.goto("/access");
+    await expect(page.locator(".pawn-piece").first()).toBeVisible();
+    return page;
+  }
+  const [master, man] = await Promise.all([dm, ivo].map(open));
+  // As made, it is a hidden creature: no light and nobody sees it.
+  await expect(man.locator(".pawn-piece")).toHaveCount(1);
+  await expect.poll(() => tone(man, 3, 7)).toBeLessThan(night);
+
+  await button(master, "Pedine").click();
+  const row = master.getByRole("listitem").filter({ hasText: "Guida" });
+  await expect(row).toContainText("PNG");
+  await row.getByRole("button", { name: "Fai entrare nel gruppo" }).click();
+  await expect(row).toContainText("PNG del gruppo");
+  await expect(man.locator(".pawn-piece")).toHaveCount(2);
+  await expect.poll(() => tone(man, 3, 7)).toBeGreaterThan(80);
+  if (process.env.DS_SHOTS)
+    for (const [name, page] of Object.entries({ master, man }))
+      await page.screenshot({
+        path: `${process.env.DS_SHOTS}/companion-${name}.png`,
+      });
+
+  // From its own bar it leaves again.
+  const plan = (await master.getByLabel("Mappa tattica").boundingBox())!;
+  await master.mouse.click(
+    plan.x + (1.5 * plan.width) / 20,
+    plan.y + (7.5 * plan.height) / 15,
+    { button: "right" },
+  );
+  await master.getByRole("menuitem", { name: "Togli dal gruppo" }).click();
+  await expect(row).not.toContainText("del gruppo");
+  await table.close();
+});

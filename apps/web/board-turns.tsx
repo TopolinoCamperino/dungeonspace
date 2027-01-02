@@ -109,9 +109,12 @@ export function Turns({
     );
   const placed = board.tokens.filter((t) => t.position);
   const waiting = placed.filter((t) => !ranks.has(t.id) && t.state !== "down");
-  const foes = waiting.filter((t) => !t.party);
+  // The master rolls for its own characters too, also those of the group.
+  const foes = waiting.filter((t) => !t.party || t.companion);
   const own = waiting.filter((t) => t.mine && !dm);
-  const missing = waiting.filter((t) => t.party).map((t) => t.label);
+  const missing = waiting
+    .filter((t) => t.party && !t.companion)
+    .map((t) => t.label);
   const away = dm ? board.tokens.filter((t) => !t.position) : [];
   // In a fight everyone in the order has a place, copies too.
   const row = [
