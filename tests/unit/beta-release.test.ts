@@ -146,9 +146,9 @@ test("la beta richiede tutte le versioni remote in ordine", () => {
         stdio: "pipe",
       },
     );
-  expect(verify(rows).toString()).toContain("52 migrazioni");
+  expect(verify(rows).toString()).toContain("53 migrazioni");
   const quoted = rows.map((row) => row.replace(/\d{14}/g, "`$&`"));
-  expect(verify(quoted).toString()).toContain("52 migrazioni");
+  expect(verify(quoted).toString()).toContain("53 migrazioni");
   expect(() => verify(quoted.slice(0, -1))).toThrow();
   expect(() => verify(rows.slice(0, -1))).toThrow();
   expect(() => verify([...rows, " | 20261221000000 | date"])).toThrow();
