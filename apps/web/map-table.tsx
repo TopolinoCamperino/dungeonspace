@@ -1,4 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   squares,
@@ -229,6 +236,7 @@ export function Prepare({
   row,
   db,
   fresh,
+  bring,
   onAligned,
   onClose,
 }: {
@@ -236,6 +244,8 @@ export function Prepare({
   db: SupabaseClient;
   /** The grid is still to be found. */
   fresh?: boolean;
+  /** At the table: what puts the map there, once it is saved. */
+  bring?: () => Promise<string | undefined>;
   onAligned: () => void;
   onClose: () => void;
 }) {
@@ -251,21 +261,37 @@ export function Prepare({
   );
   useEffect(() => {
     let active = true;
-    void db.rpc("plan_draft", { cid: null, mid: row.id }).then(({ data, error }) => {
-      if (!active) return;
-      fail(!!error);
-      find((data?.[0]?.data as Plan | undefined)?.step ?? 50);
-    });
+    void db
+      .rpc("plan_draft", { cid: null, mid: row.id })
+      .then(({ data, error }) => {
+        if (!active) return;
+        fail(!!error);
+        find((data?.[0]?.data as Plan | undefined)?.step ?? 50);
+      });
     return () => {
       active = false;
     };
   }, [db, row.id, version]);
+  const framed = (inside: ReactNode) =>
+    bring ? (
+      <div className="board-empty grid-first">
+        <h2>{row.title}</h2>
+        {inside}
+        <button type="button" onClick={onClose}>
+          Annulla
+        </button>
+      </div>
+    ) : (
+      <>{inside}</>
+    );
   if (src === null || failed)
-    return <p role="alert">Mappa non disponibile. Riaprila per riprovare.</p>;
+    return framed(
+      <p role="alert">Mappa non disponibile. Riaprila per riprovare.</p>,
+    );
   if (src === undefined || step === undefined)
-    return <p role="status">Caricamento della mappa…</p>;
+    return framed(<p role="status">Caricamento della mappa…</p>);
   if (aligning)
-    return (
+    return framed(
       <>
         <Grid
           key={version}
@@ -280,7 +306,7 @@ export function Prepare({
         <button type="button" onClick={() => align(false)}>
           Lascia la griglia com’è
         </button>
-      </>
+      </>,
     );
   return (
     <Suspense fallback={<p role="status">Apro l’editor…</p>}>
@@ -292,6 +318,7 @@ export function Prepare({
         src={src}
         db={db}
         used={row.campaigns > 0}
+        bring={bring}
         onAlign={() => align(true)}
         onClose={onClose}
       />

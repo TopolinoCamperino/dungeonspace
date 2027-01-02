@@ -279,20 +279,21 @@ function OwnMaps({
     <div className="library-maps">
       <details className="add-map" open={rows && !rows.length}>
         <summary>Carica una mappa</summary>
-      <p>
-        Carica le tue mappe in PNG, JPEG o WebP, fino a 40 MiB. Restano private:
-        le aprono solo il tuo account e i master delle campagne in cui le usi.
-      </p>
-      <Upload
-        uid={uid}
-        db={db}
-        done={(id, squares) => {
-          warn("");
-          void reload().then(() =>
-            view({ id, view: "table", fresh: !squares }),
-          );
-        }}
-      />
+        <p>
+          Carica le tue mappe in PNG, JPEG o WebP, fino a 40 MiB. Restano
+          private: le aprono solo il tuo account e i master delle campagne in
+          cui le usi.
+        </p>
+        <Upload
+          uid={uid}
+          db={db}
+          done={(id, squares) => {
+            warn("");
+            void reload().then(() =>
+              view({ id, view: "table", fresh: !squares }),
+            );
+          }}
+        />
       </details>
       {failed && (
         <p role="alert">
@@ -420,8 +421,8 @@ export function Maps({
   return (
     <div className="map-room">
       <p>
-        Con «Prepara» disegni muri, porte, luci e note. Da
-        quel momento la mappa è pronta in tutte le campagne di cui sei master.
+        Con «Prepara» disegni muri, porte, luci e note. Da quel momento la mappa
+        è pronta in tutte le campagne di cui sei master.
       </p>
       <div className="map-shelves" role="group" aria-label="Quali mappe">
         {(Object.keys(shelves) as (keyof typeof shelves)[]).map((name) => (

@@ -8,7 +8,12 @@ import {
 import { calm } from "./graphics";
 import "./home.css";
 
-export const sections = ["Personaggi", "Campagne", "Mappe", "Compendio"] as const;
+export const sections = [
+  "Personaggi",
+  "Campagne",
+  "Mappe",
+  "Compendio",
+] as const;
 export type Section = (typeof sections)[number];
 
 /** Four names and a hanging lantern, which lights the chosen one. */

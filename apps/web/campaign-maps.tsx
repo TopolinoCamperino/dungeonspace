@@ -6,12 +6,15 @@ import {
   type ButtonHTMLAttributes,
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Prepared } from "../../packages/domain/library-map";
+import type { LibraryMap, Prepared } from "../../packages/domain/library-map";
+import { bookOf, included, manuals } from "../../packages/domain/manuals";
 import { IconButton, type IconName } from "./board-icons";
 import { visions } from "./board-fog";
 import { Walls } from "./board-map";
 import type { Plan } from "../../packages/domain/plan-edit";
 import { inline, picture } from "./library-picture";
+import type { Bare } from "./map-ready";
+import { readBooks } from "./manuals";
 import { Thumb, useImage } from "./map-table";
 import { Relic } from "./relics";
 import { libraryMaps } from "./static-catalog";
@@ -29,6 +32,8 @@ export type CampaignMap = {
   placed: number;
   /** Prepared by who is asking, not by another master. */
   mine: boolean;
+  /** Without it the editor comes first. */
+  edited: boolean;
 };
 /** One map may still have more than one state, from when they were scenes. */
 const keyOf = (map: CampaignMap) => map.scene ?? map.id;
@@ -71,14 +76,17 @@ function Act({
 }
 
 /** Gets a map ready here, with its latest walls, and gives its state. */
-const ready = (db: SupabaseClient, cid: string, map: CampaignMap) =>
-  db.rpc("stage_map", { cid, mid: map.id, sid: map.scene });
+const ready = (
+  db: SupabaseClient,
+  cid: string,
+  map: Pick<CampaignMap, "id" | "scene">,
+) => db.rpc("stage_map", { cid, mid: map.id, sid: map.scene });
 
 /** Puts a map on the table. Returns what went wrong, if anything. */
 export async function openMap(
   db: SupabaseClient,
   cid: string,
-  map: CampaignMap,
+  map: Pick<CampaignMap, "id" | "scene">,
 ) {
   const made = await ready(db, cid, map);
   if (made.error)
@@ -390,6 +398,93 @@ function Arrange({
   );
 }
 
+const page = 12;
+/** The maps without walls: bringing one to the table opens the editor first. */
+function Unprepared({
+  rows,
+  manual,
+  icons,
+  busy,
+  onBare,
+}: {
+  rows: CampaignMap[];
+  manual: LibraryMap[];
+  icons?: boolean;
+  busy: boolean;
+  onBare: (map: Bare) => void;
+}) {
+  const [query, search] = useState("");
+  const [count, show] = useState(page);
+  const owned = new Set(rows.map((map) => map.picture));
+  const words = query.trim().toLowerCase();
+  const found = [
+    ...rows
+      .filter((map) => !map.edited)
+      .map((map) => ({
+        key: map.id,
+        picture: manual.find((m) => m.dm === map.picture)?.thumb ?? map.picture,
+        from: "Una delle tue mappe",
+        bare: { title: map.title, id: map.id } as Bare,
+      })),
+    ...manual
+      .filter((map) => !owned.has(map.dm))
+      .map((map) => ({
+        key: map.dm,
+        picture: map.thumb ?? null,
+        from: manuals[bookOf(map.source)] + " · " + map.chapter,
+        bare: { title: map.title, manual: map } as Bare,
+      })),
+  ].filter(({ bare, from }) =>
+    (bare.title + " " + from).toLowerCase().includes(words),
+  );
+  if (!found.length && !words) return null;
+  return (
+    <section className="unprepared" aria-label="Mappe da preparare">
+      <h4>Da preparare</h4>
+      <p>
+        Portandone una al tavolo si apre l’Editor. I giocatori continuano a
+        vedere la mappa di prima finché non la salvi.
+      </p>
+      <label>
+        Cerca una mappa da preparare
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => {
+            search(e.target.value);
+            show(page);
+          }}
+        />
+      </label>
+      {!found.length && <p role="status">Nessuna mappa con questo nome.</p>}
+      <ul className="map-cards">
+        {found.slice(0, count).map(({ key, picture, from, bare }) => (
+          <li key={key}>
+            <Thumb path={picture ?? undefined} />
+            <strong>{bare.title}</strong>
+            <small>{from}</small>
+            <div>
+              <Act
+                icons={icons}
+                icon="put"
+                words="Prepara e porta al tavolo"
+                label={"Prepara e porta al tavolo " + bare.title}
+                disabled={busy}
+                onClick={() => onBare(bare)}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {count < found.length && (
+        <button type="button" onClick={() => show(count + page)}>
+          Mostra altre mappe ({found.length - count})
+        </button>
+      )}
+    </section>
+  );
+}
+
 /**
  * The maps ready for a campaign, for its masters. It stands on its own, in
  * the campaign or at the table.
@@ -400,6 +495,7 @@ export function CampaignMaps({
   icons,
   onChange,
   onPrepare,
+  onBare,
 }: {
   db: SupabaseClient;
   cid: string;
@@ -409,6 +505,8 @@ export function CampaignMaps({
   onChange?: () => void;
   /** Goes where the maps get their walls. */
   onPrepare?: () => void;
+  /** Opens the editor at the table, for a map without walls. */
+  onBare: (map: Bare) => void;
 }) {
   const [rows, set] = useState<CampaignMap[] | null>();
   const [tick, refresh] = useState(0);
@@ -416,20 +514,21 @@ export function CampaignMaps({
   const [busy, wait] = useState(false);
   const [message, warn] = useState("");
   const [thumbs, know] = useState<Map<string, string>>();
+  const [manual, stock] = useState<LibraryMap[]>([]);
   useEffect(() => {
     let active = true;
     libraryMaps()
-      .then((maps) => {
-        if (active)
-          know(
-            new Map(maps.flatMap((m) => (m.thumb ? [[m.dm, m.thumb]] : []))),
-          );
+      .then(async (maps) => {
+        if (!active) return;
+        know(new Map(maps.flatMap((m) => (m.thumb ? [[m.dm, m.thumb]] : []))));
+        const books = await readBooks(db, cid);
+        if (active) stock(maps.filter((m) => included(m.source, books)));
       })
-      .catch(() => active && know(new Map()));
+      .catch(() => active && know((known) => known ?? new Map()));
     return () => {
       active = false;
     };
-  }, []);
+  }, [db, cid]);
   const viewer = useRef<HTMLDivElement>(null);
   const reload = useCallback(() => refresh((n) => n + 1), []);
   useEffect(() => {
@@ -473,12 +572,13 @@ export function CampaignMaps({
         </button>
       </p>
     );
+  const usable = rows.filter((map) => map.edited);
   return (
     <div className="scenes">
       <p>
-        {rows.length
+        {usable.length
           ? "Porta al tavolo la mappa che serve. Quella che lasci conserva pedine, porte aperte e viste, e la ritrovi com’era."
-          : "Nessuna mappa pronta. Apri Mappe nella home e premi «Prepara» su una mappa: comparirà qui."}
+          : "Nessuna mappa pronta. Scegline una da preparare qui sotto, oppure preparala prima in Mappe, nella home."}
         {onPrepare && (
           <>
             {" "}
@@ -490,7 +590,7 @@ export function CampaignMaps({
       </p>
       {message && <p role="alert">{message}</p>}
       <ul className="map-cards">
-        {rows.map((map) => (
+        {usable.map((map) => (
           <li key={keyOf(map)} className={map.live ? "live" : undefined}>
             <Thumb
               path={
@@ -588,6 +688,7 @@ export function CampaignMaps({
           </section>
         )}
       </div>
+      <Unprepared {...{ rows, manual, icons, busy, onBare }} />
     </div>
   );
 }
@@ -597,6 +698,7 @@ export function MapChapter(props: {
   db: SupabaseClient;
   cid: string;
   onPrepare: () => void;
+  onBare: (map: Bare) => void;
 }) {
   const [open, toggle] = useState(false);
   return (

@@ -52,14 +52,7 @@ import {
   type Shown,
   type Trial,
 } from "./editor-paint";
-import {
-  Check,
-  Guide,
-  Measures,
-  Past,
-  Solid,
-  Squares,
-} from "./editor-panels";
+import { Check, Guide, Measures, Past, Solid, Squares } from "./editor-panels";
 import {
   Stage,
   type Chosen,
@@ -138,6 +131,7 @@ export function Editor({
   db,
   src,
   live,
+  bring,
   used,
   onAlign,
   onClose,
@@ -150,12 +144,16 @@ export function Editor({
   src: string;
   /** At the table: part of its page, with the pieces where they are. */
   live?: { pieces: Pawn[] };
+  /** At the table, before the players see the map: what puts it there. */
+  bring?: () => Promise<string | undefined>;
   /** Some campaign already has pieces on this map. */
   used?: boolean;
   /** Opens the form that also moves the lines of the grid. */
   onAlign?: () => void;
   onClose: () => void;
 }) {
+  // Part of the page of the table, and not a window of its own.
+  const inline = !!live || !!bring;
   const root = useRef<HTMLElement>(null),
     stage = useRef<StageApi>(null);
   const [picture, load] = useState<HTMLImageElement | null>();
@@ -436,10 +434,20 @@ export function Editor({
 
   /** From now on the campaigns can use it, walls or not. */
   async function finish() {
+    if (
+      bring &&
+      !draft.edges.length &&
+      !confirm(
+        "Non hai disegnato muri né luci. Portare la mappa al tavolo così?",
+      )
+    )
+      return;
     if (desk.dirty && !(await desk.save()))
       return tell("Modifiche non salvate: la mappa resta aperta");
     const { error } = await db.rpc("approve_map", { mid });
     if (error) return tell("Non riuscito. Controlla la connessione e riprova");
+    const problem = await bring?.();
+    if (problem) return tell(problem);
     onClose();
   }
 
@@ -448,7 +456,7 @@ export function Editor({
     if (event.defaultPrevented) return;
     // At the table the chat, the sheets and the menus keep their own keys.
     if (
-      live &&
+      inline &&
       ((target !== document.body && !root.current?.contains(target)) ||
         document.querySelector("dialog[open], .user-menu.open"))
     )
@@ -542,6 +550,10 @@ export function Editor({
     }
     event.preventDefault();
   }
+  // At the table the button that opened the editor would keep the keyboard.
+  useEffect(() => {
+    if (inline && ready) stage.current?.focus();
+  }, [inline, ready]);
   // On the page and not on the dialog: a button that goes away with its focus
   // must not take the keyboard with it.
   const keyed = useRef(key);
@@ -1081,12 +1093,18 @@ export function Editor({
       <div className="editor-top">
         <IconButton
           icon={live ? "check" : "back"}
-          label={live ? "Torna alle pedine" : "Chiudi l’editor"}
+          label={
+            live
+              ? "Torna alle pedine"
+              : bring
+                ? "Annulla: resta la mappa di prima"
+                : "Chiudi l’editor"
+          }
           className={live && "lit"}
           onClick={() => void leave()}
         />
         <div className="editor-name">
-          <h2>{live ? "Editor" : title}</h2>
+          <h2>{live ? "Editor" : bring ? "Prepara " + title : title}</h2>
           <p role="status" data-saving={saving}>
             {(live && atTable[saving]) || states[saving]}
             {!live && saving === "saved" && !!revision && " · v" + revision}
@@ -1123,15 +1141,26 @@ export function Editor({
           disabled={!ready}
           onClick={attempt}
         />
-        {live
-          ? sides
-          : <IconButton
-              icon="check"
-              label="Fatto: usala nelle campagne"
-              className="lit"
-              disabled={!ready || saving === "saving"}
-              onClick={() => void finish()}
-            />}
+        {inline && sides}
+        {bring && (
+          <button
+            type="button"
+            className="bring"
+            disabled={!ready || saving === "saving"}
+            onClick={() => void finish()}
+          >
+            Salva e porta al tavolo
+          </button>
+        )}
+        {!inline && (
+          <IconButton
+            icon="check"
+            label="Fatto: usala nelle campagne"
+            className="lit"
+            disabled={!ready || saving === "saving"}
+            onClick={() => void finish()}
+          />
+        )}
       </div>
       <div
         className="editor-tools"
@@ -1234,10 +1263,7 @@ export function Editor({
         {bar()}
       </div>
       {panel && (
-        <aside
-          className="editor-panel"
-          aria-label={panels[panel][0]}
-        >
+        <aside className="editor-panel" aria-label={panels[panel][0]}>
           <h3>{panels[panel][0]}</h3>
           {ready && size && (
             <>
@@ -1304,7 +1330,7 @@ export function Editor({
           )}
         </aside>
       )}
-      {!live && (
+      {!inline && (
         <div
           className="editor-side"
           role="toolbar"
@@ -1370,7 +1396,7 @@ export function Editor({
       )}
     </>
   );
-  if (live)
+  if (inline)
     return (
       <section
         ref={root}

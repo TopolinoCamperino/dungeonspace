@@ -29,6 +29,7 @@ import { Rooms, Selector, type Section } from "./home";
 import { Join } from "./join";
 import { CampaignManuals, NewCampaign } from "./manuals";
 import { MapChapter } from "./campaign-maps";
+import { toPrepare } from "./map-ready";
 import { clearDiscarded } from "./map-upload";
 import { UserMenu } from "./user-menu";
 import { places, View } from "./view";
@@ -868,6 +869,10 @@ function Lobby({
                     onPrepare={() => {
                       choose(null);
                       visit("Mappe");
+                    }}
+                    onBare={(map) => {
+                      toPrepare.set(c.id, map);
+                      open("board:" + c.id);
                     }}
                   />
                 </>

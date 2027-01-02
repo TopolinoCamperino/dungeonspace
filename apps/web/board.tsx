@@ -105,6 +105,7 @@ import {
 } from "./board-fog";
 import { within } from "../../packages/domain/tiles";
 import { CampaignMaps, openMap, type CampaignMap } from "./campaign-maps";
+import { PrepareHere, toPrepare, type Bare } from "./map-ready";
 import { Editor } from "./map-table";
 import { Shelf } from "./compendium";
 import { UserMenu } from "./user-menu";
@@ -217,6 +218,10 @@ export function Board({
   const [held, grab] = useState("");
   /** The master is changing walls and lights, and everybody sees it. */
   const [walling, wall] = useState(false);
+  /** A map without walls, on its way to the table. */
+  const [bare, strip] = useState<Bare | undefined>(() => toPrepare.get(cid));
+  useEffect(() => void toPrepare.delete(cid), [cid]);
+  const editing = walling || !!bare;
   const [slide, setSlide] = useState<{ id: string; x: number; y: number }>();
   const [scenes, list] = useState<CampaignMap[]>([]);
   // A pull moves the map, or the piece it started from.
@@ -330,6 +335,16 @@ export function Board({
     live.refresh();
     void survey();
   };
+  function prepareHere(map: Bare) {
+    if (board?.combat)
+      return warn(
+        "Il tavolo è occupato: concludi lo scontro in corso, poi riprova.",
+      );
+    take("Seleziona");
+    select("");
+    if (mobile) show("");
+    strip(map);
+  }
   const chosen =
     board?.tokens.filter((t) => t.position && group.includes(t.id)) ?? [];
   const grouped = dm && chosen.length > 1;
@@ -1075,16 +1090,22 @@ export function Board({
                 : ""),
             icon: "scene",
             checked: one.live,
-            hint: one.placed ? String(one.placed) : undefined,
+            hint: !one.edited
+              ? "da preparare"
+              : one.placed
+                ? String(one.placed)
+                : undefined,
             run: () =>
-              void (
-                one.live
-                  ? Promise.resolve(undefined)
-                  : openMap(db, cid, one)
-              ).then((problem) => {
-                if (problem) warn(problem);
-                changed();
-              }),
+              !one.edited
+                ? prepareHere(one)
+                : void (
+                    one.live
+                      ? Promise.resolve(undefined)
+                      : openMap(db, cid, one)
+                  ).then((problem) => {
+                    if (problem) warn(problem);
+                    changed();
+                  }),
           })),
           {
             label: "Tutte le mappe",
@@ -1423,7 +1444,7 @@ export function Board({
   const keys = useRef<(event: KeyboardEvent) => void>(() => {});
   keys.current = (event) => {
     // The editor has its own keys.
-    if (walling) return;
+    if (editing) return;
     const target = event.target as Element;
     // A pressed button may lose the focus, and the menu would not hear the key.
     if (popup && event.key === "Escape" && !event.defaultPrevented)
@@ -1709,7 +1730,7 @@ export function Board({
     }
     area.addEventListener("wheel", wheel, { passive: false });
     return () => area.removeEventListener("wheel", wheel);
-  }, [present, walling]);
+  }, [present, editing]);
   useLayoutEffect(() => {
     const area = scroll.current,
       kept = anchor.current,
@@ -1774,7 +1795,17 @@ export function Board({
         <UserMenu db={db} user={user} />
       </header>
       <main>
-        {!board ? (
+        {bare && dm && board !== undefined ? (
+          <PrepareHere
+            key={bare.id ?? bare.manual?.dm}
+            {...{ db, bare }}
+            bring={(id) => openMap(db, cid, { id, scene: null })}
+            onClose={() => {
+              strip(undefined);
+              changed();
+            }}
+          />
+        ) : !board ? (
           <div className="board-empty">
             <h2>
               {failed
@@ -1787,7 +1818,7 @@ export function Board({
               {failed
                 ? "Verifica la connessione e l’accesso alla campagna."
                 : dm
-                  ? "Porta al tavolo una mappa. Si preparano in Mappe, nella home. Chat, schede e sessione funzionano già qui accanto."
+                  ? "Porta al tavolo una mappa. Se non ha ancora muri e luci si apre l’Editor. Chat, schede e sessione funzionano già qui accanto."
                   : "Il master non ha ancora mostrato una mappa. Chat, scheda e diario funzionano già qui accanto."}
             </p>
             <IconButton
@@ -1796,7 +1827,13 @@ export function Board({
               onClick={live.refresh}
             />
             {dm && board === null && !failed && tab !== "Mappe" && (
-              <CampaignMaps icons db={db} cid={cid} onChange={changed} />
+              <CampaignMaps
+                icons
+                db={db}
+                cid={cid}
+                onChange={changed}
+                onBare={prepareHere}
+              />
             )}
           </div>
         ) : walling && dm ? (
@@ -2768,7 +2805,13 @@ export function Board({
               />
             )}
             {tab === "Mappe" && (
-              <CampaignMaps icons db={db} cid={cid} onChange={changed} />
+              <CampaignMaps
+                icons
+                db={db}
+                cid={cid}
+                onChange={changed}
+                onBare={prepareHere}
+              />
             )}
             {tab === "Bottino" && (
               <LootPanel

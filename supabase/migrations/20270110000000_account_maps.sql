@@ -319,17 +319,17 @@ end $$;
 -- What a master can bring to the table: the maps already used here and those
 -- prepared by its account.
 create function public.campaign_maps(cid uuid) returns table(
- id uuid,scene uuid,title text,picture text,live boolean,placed int,mine boolean)
+ id uuid,scene uuid,title text,picture text,live boolean,placed int,mine boolean,edited boolean)
 language sql stable security definer set search_path='' as $$
  select * from (
   select m.id,s.id as scene,s.title,coalesce(m.library->>'thumb',m.library->>'dm') as picture,coalesce(b.scene=s.id,false) as live,
    (select count(*)::int from jsonb_object_keys(ds_private.known_positions(cid,case when b.scene=s.id then b.positions else s.positions end))) as placed,
-   m.owner=auth.uid() as mine
+   m.owner=auth.uid() as mine,true as edited
   from ds_private.scenes s join ds_private.maps m on m.id=s.map_id left join ds_private.published b on b.campaign_id=s.campaign_id
   where s.campaign_id=cid
   union all
-  select m.id,null,left(m.title,80),coalesce(m.library->>'thumb',m.library->>'dm'),false,0,true from ds_private.maps m
-  where m.owner=auth.uid() and m.edited and m.ready and not m.spare and (m.library is not null or m.variant is not null)
+  select m.id,null,left(m.title,80),coalesce(m.library->>'thumb',m.library->>'dm'),false,0,true,m.edited from ds_private.maps m
+  where m.owner=auth.uid() and m.ready and not m.spare and (m.library is not null or m.edited and m.variant is not null)
   and not exists(select from ds_private.scenes s where s.campaign_id=cid and s.map_id=m.id)
  ) r where ds_private.leads(cid) order by r.live desc,r.scene is null,r.title,r.id
 $$;

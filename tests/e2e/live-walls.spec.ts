@@ -141,9 +141,14 @@ test("una mappa preparata vale in tutte le campagne dellâ€™account e in nessunâ€
   })) as string;
   const titles = async (uid: string, cid: string) =>
     (
-      (await rpc(uid, "campaign_maps", { cid })) as { title: string }[]
-    ).map(({ title }) => title);
-  // As it came from the disk, no campaign can use it.
+      (await rpc(uid, "campaign_maps", { cid })) as {
+        title: string;
+        edited: boolean;
+      }[]
+    )
+      .filter(({ edited }) => edited)
+      .map(({ title }) => title);
+  // As it came from the disk, it is not ready for any campaign.
   expect(await titles(dm, second)).not.toContain("Il mulino");
   await rpc(dm, "save_plan", {
     cid: null,
@@ -181,9 +186,14 @@ test("una mappa preparata vale in tutte le campagne dellâ€™account e in nessunâ€
   await button(page, "Vedi originale di Il mulino").scrollIntoViewIfNeeded();
   await expect(page.locator(".map-thumb img")).not.toHaveCount(0);
   if (process.env.DS_SHOTS)
-    await page.screenshot({ path: process.env.DS_SHOTS + "/maps.png", fullPage: true });
+    await page.screenshot({
+      path: process.env.DS_SHOTS + "/maps.png",
+      fullPage: true,
+    });
   await page.getByRole("tab", { name: "Campagne" }).click();
-  await button(page, /Seconda campagna/).first().click();
+  await button(page, /Seconda campagna/)
+    .first()
+    .click();
   // A side door comes to the middle first.
   const main = page.locator(".place.main");
   await expect(main).toContainText("Seconda campagna");
@@ -193,6 +203,79 @@ test("una mappa preparata vale in tutte le campagne dellâ€™account e in nessunâ€
   await button(page, "Porta al tavolo Il mulino").click();
   await expect(page.getByText("Al tavolo ora")).toBeVisible();
   if (process.env.DS_SHOTS)
-    await page.screenshot({ path: process.env.DS_SHOTS + "/desk.png", fullPage: true });
+    await page.screenshot({
+      path: process.env.DS_SHOTS + "/desk.png",
+      fullPage: true,
+    });
+  await context.close();
+});
+
+test("una mappa da preparare apre lâ€™Editor e i giocatori la vedono solo salvata", async ({
+  browser,
+}) => {
+  test.setTimeout(60000);
+  const { cid, rpc } = base;
+  const { dm } = people;
+  await upload(base, dm, "La palude", {
+    width: 160,
+    height: 120,
+    data: new Uint8ClampedArray(160 * 120 * 4).fill(90),
+    step: 20,
+  });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: process.env.DS_SHOTS ? 2 : 1,
+  });
+  await base.sit(context, dm);
+  await context.addInitScript(() => sessionStorage.clear());
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(8000);
+  const played = async () =>
+    ((await rpc(dm, "read_board", { cid })) as { image: string }).image;
+  const before = await played();
+
+  // From the desk of the campaign one lands at the table, in the editor.
+  await page.goto("/access");
+  const main = page.locator(".place.main");
+  await expect(main).toBeVisible();
+  if (!(await main.getByText("La cripta di prova").count()))
+    await button(page, /La cripta di prova/)
+      .first()
+      .click();
+  await expect(main).toContainText("La cripta di prova");
+  await main.getByRole("button", { name: "Apri la campagna" }).click();
+  await page.locator("summary").getByText("Mappe", { exact: true }).click();
+  await expect(button(page, "Porta al tavolo La palude")).toHaveCount(0);
+  const go = button(page, "Prepara e porta al tavolo La palude");
+  if (process.env.DS_SHOTS) {
+    await go.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: process.env.DS_SHOTS + "/bare.png" });
+  }
+  await go.click();
+  let hand = await editor(page, "La palude", [8, 6], true);
+  // Giving up leaves everything as it was.
+  await hand.button("Annulla: resta la mappa di prima").click();
+  await expect(page.locator(".board-scroll")).toBeVisible();
+  expect(await played()).toBe(before);
+
+  // The same from the name of the map.
+  await button(page, /^Mappa al tavolo: /).click();
+  await page.getByRole("menuitemcheckbox", { name: "La palude" }).click();
+  hand = await editor(page, "La palude", [8, 6], true);
+  await page.keyboard.press("m");
+  await hand.click(2, 1);
+  await hand.click(2, 5);
+  await page.keyboard.press("Enter");
+  await expect.poll(hand.walls).toBe(1);
+  expect(await played()).toBe(before);
+  if (process.env.DS_SHOTS)
+    await page.screenshot({ path: process.env.DS_SHOTS + "/prepare.png" });
+  await hand.button("Salva e porta al tavolo").click();
+  await expect(button(page, "Mappa al tavolo: La palude")).toBeVisible();
+  await expect(hand.box).toHaveCount(0);
+  expect(await played()).not.toBe(before);
+  expect(errors).toEqual([]);
   await context.close();
 });

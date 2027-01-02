@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  frame,
   type AtlasRow,
   type LibraryMap,
   type Prepared,
 } from "../../packages/domain/library-map";
 import { bookOf, manuals } from "../../packages/domain/manuals";
-import { measure } from "./library-picture";
+import { claim } from "./map-ready";
 import { Picture, Prepare, Thumb } from "./map-table";
 import { dropMap, Ready, type Atlas } from "./maps";
 import { libraryMaps } from "./static-catalog";
@@ -94,16 +93,7 @@ export function LibraryMaps({
     wait(true);
     warn("");
     try {
-      const { width, height } = await measure(map.dm);
-      const { step, ...part } = frame(width, height, map.grid);
-      const { error } = await db.rpc("add_library_map", {
-        cid: null,
-        heading: map.title.slice(0, 120),
-        book: bookOf(map.source),
-        image: { ...part, dm: map.dm, player: map.player ?? map.dm },
-        step,
-      });
-      if (error) throw error;
+      await claim(db, map);
       await reload();
       view({ map, version: "table", fresh: !map.grid });
     } catch {
@@ -193,7 +183,8 @@ export function LibraryMaps({
                 {shown.map.grid
                   ? "La griglia è già allineata a quella del manuale. "
                   : ""}
-                Disegna muri, porte e luci: la mappa sarà pronta nelle tue campagne.
+                Disegna muri, porte e luci: la mappa sarà pronta nelle tue
+                campagne.
                 {!shown.map.player &&
                   " Manca una versione per i giocatori: vedranno questa stessa immagine nelle zone che riveli."}
               </p>

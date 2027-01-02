@@ -27,15 +27,15 @@ begin
  perform set_config('request.jwt.claim.sub','',true);
  begin perform public.add_library_map(null,'Torre','XDMG',book,20);raise exception 'nessuno';exception when insufficient_privilege then null;end;
 
- -- Without walls a map stays out of the campaigns. With them it is in all those of the account.
+ -- Without walls a map can only be prepared. With them it is in all those of the account.
  perform set_config('request.jwt.claim.sub',me,true);
  mid:=public.add_library_map(null,'Torre','XDMG',book,20);
  assert public.add_library_map(one,'Torre','XDMG',book,20)=mid;
- assert (select not edited and campaigns=0 from public.atlas()) and not exists(select from public.campaign_maps(one));
+ assert (select not edited and campaigns=0 from public.atlas()) and (select id=mid and not x.edited and scene is null from public.campaign_maps(one) x);
  begin perform public.stage_map(one,mid);raise exception 'intatta';exception when invalid_parameter_value then null;end;
  perform public.save_plan(null,mid,1,jsonb_build_object('step',20,'edges',jsonb_build_array(door)));
  assert (select edited from public.atlas());
- assert (select id=mid and scene is null and x.mine and not x.live from public.campaign_maps(one) x) and (select id=mid from public.campaign_maps(two));
+ assert (select id=mid and scene is null and x.mine and x.edited and not x.live from public.campaign_maps(one) x) and (select id=mid from public.campaign_maps(two));
  meadow:=public.add_campaign_map(null,'Prato','Uso privato',image,20,false);
  assert public.campaign_map_access(me::uuid,meadow,'dm',true) and not exists(select from public.atlas() x where x.id=meadow);
  perform public.finish_campaign_map(null,meadow);
