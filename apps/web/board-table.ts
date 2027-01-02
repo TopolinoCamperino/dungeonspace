@@ -65,6 +65,13 @@ export type Fog = FogGrid & {
   dark?: boolean;
   /** Among the tiles seen in the dark, those in half light. */
   dim?: string;
+  /** In the dark: each player sees by its own torches, not by those of others. */
+  own?: boolean;
+  /** In the dark: what was already seen stays on the map, in grey. */
+  recall?: boolean;
+  /** With that choice, all that was seen, and what is seen now among it. */
+  past?: string;
+  pasts?: Record<string, string>;
   /** Players who know something different from the group. */
   each?: Record<string, string>;
 };

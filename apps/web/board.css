@@ -1925,6 +1925,17 @@
   fill-opacity: 0.5;
   pointer-events: none;
 }
+/* First without colours, then darker. */
+.memory path {
+  fill: #808080;
+  mix-blend-mode: saturation;
+  pointer-events: none;
+}
+.memory path + path {
+  fill: #242229;
+  fill-opacity: 0.62;
+  mix-blend-mode: normal;
+}
 .fog-brush {
   fill: #efb85033;
   stroke: #efb850;

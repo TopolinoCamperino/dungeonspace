@@ -96,6 +96,7 @@ import { LootPanel } from "./board-loot";
 import {
   FogTools,
   Dusk,
+  Memory,
   Shroud,
   useDiscovered,
   useTiles,
@@ -2191,6 +2192,10 @@ export function Board({
                     solid={glance}
                   />
                 )}
+                <Memory
+                  board={board}
+                  who={dm && mode === "Nebbia" ? brush.who : ""}
+                />
                 {!(dm && mode === "Nebbia" && brush.who) && (
                   <Dusk board={board} />
                 )}
