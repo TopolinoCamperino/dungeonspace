@@ -164,6 +164,9 @@ export async function verifyScope({
   await master.getByRole("button", { name: "Le mie campagne" }).click();
   await master.getByRole("tab", { name: "Mappe" }).click();
   await master.getByRole("button", { name: "Le tue", exact: true }).click();
+  // There is a map already: the form waits under its title.
+  await expect(master.locator(".library-maps .map-cards li").first()).toBeVisible();
+  await master.locator("summary").getByText("Carica una mappa", { exact: true }).click();
   const form = master
     .locator("form")
     .filter({ has: master.locator('input[name="original"]') });
@@ -224,7 +227,7 @@ export async function verifyScope({
   const [stored] = await rpc("library_maps", {});
   for (const who of [player, second])
     assert.equal(
-      await rpc("campaign_map_access", { mid: stored.id, part: "dm" }, who),
+      await rpc("campaign_map_access", { cid: owner.user.id, mid: stored.id, part: "dm" }, who),
       false,
     );
   await button("Fatto: usala nelle campagne").click();
@@ -236,7 +239,9 @@ export async function verifyScope({
   await master
     .getByRole("button", { name: "Porta al tavolo Piano", exact: true })
     .click();
-  await expect(master.getByText("Al tavolo ora")).toBeVisible();
+  await expect(
+    master.locator(".map-cards li").filter({ hasText: "Piano" }),
+  ).toContainText("Al tavolo ora");
   const [{ generation }] = await rpc("scene_version", {});
   const model = (await rpc("sheets", {}, player)).find(
     (s) => s.data.fields.Nome === "Esploratrice",
