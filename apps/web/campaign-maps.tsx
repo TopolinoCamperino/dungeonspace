@@ -478,7 +478,7 @@ export function CampaignMaps({
       <p>
         {rows.length
           ? "Porta al tavolo la mappa che serve. Quella che lasci conserva pedine, porte aperte e viste, e la ritrovi com’era."
-          : "Nessuna mappa pronta. Apri Mappe nella home e disegna «Muri e luci» su una mappa: comparirà qui."}
+          : "Nessuna mappa pronta. Apri Mappe nella home e premi «Prepara» su una mappa: comparirà qui."}
         {onPrepare && (
           <>
             {" "}

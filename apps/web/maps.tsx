@@ -367,10 +367,10 @@ function OwnMaps({
               <button
                 type="button"
                 className="to-table"
-                aria-label={"Muri e luci di " + map.title}
+                aria-label={"Prepara " + map.title}
                 onClick={() => view({ id: map.id, view: "table" })}
               >
-                Muri e luci
+                Prepara
               </button>
               <button
                 type="button"
@@ -420,7 +420,7 @@ export function Maps({
   return (
     <div className="map-room">
       <p>
-        Con «Muri e luci» disegni muri, porte, luci e note. Da
+        Con «Prepara» disegni muri, porte, luci e note. Da
         quel momento la mappa è pronta in tutte le campagne di cui sei master.
       </p>
       <div className="map-shelves" role="group" aria-label="Quali mappe">

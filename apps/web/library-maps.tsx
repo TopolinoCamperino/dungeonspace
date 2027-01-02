@@ -239,11 +239,11 @@ export function LibraryMaps({
               <button
                 type="button"
                 className="to-table"
-                aria-label={"Muri e luci di " + map.title}
+                aria-label={"Prepara " + map.title}
                 disabled={busy}
                 onClick={() => void prepare(map)}
               >
-                Muri e luci
+                Prepara
               </button>
               <button
                 type="button"

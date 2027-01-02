@@ -1086,7 +1086,7 @@ export function Editor({
           onClick={() => void leave()}
         />
         <div className="editor-name">
-          <h2>{live ? "Muri e luci" : title}</h2>
+          <h2>{live ? "Editor" : title}</h2>
           <p role="status" data-saving={saving}>
             {(live && atTable[saving]) || states[saving]}
             {!live && saving === "saved" && !!revision && " · v" + revision}
@@ -1375,7 +1375,7 @@ export function Editor({
       <section
         ref={root}
         className="board-area map-editor live-editor"
-        aria-label={"Muri e luci di " + title}
+        aria-label={"Editor di " + title}
       >
         {inside}
       </section>

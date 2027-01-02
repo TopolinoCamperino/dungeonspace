@@ -229,7 +229,7 @@ test("una mappa dei manuali si prepara nella home e arriva al tavolo", async ({
 
   await maps.getByLabel("Cerca una mappa").fill("santu");
   await expect(maps.getByRole("status").first()).toHaveText("1 mappa");
-  await maps.getByRole("button", { name: "Muri e luci di Santuario" }).click();
+  await maps.getByRole("button", { name: "Prepara Santuario" }).click();
   const editor = page.getByRole("dialog", { name: "Editor di Santuario" });
   await expect(editor.getByLabel("Mappa di Santuario")).toBeVisible();
   expect(calls.find(([name]) => name === "add_library_map")?.[1]).toEqual({

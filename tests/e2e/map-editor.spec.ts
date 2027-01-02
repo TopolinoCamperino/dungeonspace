@@ -133,7 +133,7 @@ test("il master disegna muri, porte, luci e note e li porta al tavolo", async ({
   await button("Fatto: usala nelle campagne").click();
   await expect(box).toHaveCount(0);
   await expect(page.getByText("Pronta per le campagne")).toBeVisible();
-  await page.getByRole("button", { name: "Muri e luci di La cripta" }).click();
+  await page.getByRole("button", { name: "Prepara La cripta" }).click();
   const again = await editor(page, "La cripta");
   await expect.poll(again.walls).toBe(before);
   await again.button("Chiudi l’editor").click();

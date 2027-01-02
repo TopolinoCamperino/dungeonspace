@@ -1803,7 +1803,7 @@ export function Board({
           <Suspense
             fallback={
               <p className="board-empty" role="status">
-                Apro muri e luci…
+                Apro l’editor…
               </p>
             }
           >

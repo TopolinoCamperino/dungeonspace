@@ -616,8 +616,8 @@ export function LayerPanel({
           <button type="button" className="layer" onClick={walls}>
             <Icon name="wall" size={20} />
             <span>
-              Muri e luci
-              <small>Modifica la mappa mentre giocate</small>
+              Editor
+              <small>Sposta muri, porte e luci mentre giocate</small>
             </span>
           </button>
         </li>

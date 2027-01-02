@@ -41,7 +41,7 @@ export async function edit(
   await page.goto("/access");
   await page.getByRole("tab", { name: "Mappe" }).click();
   await page.getByRole("button", { name: "Le tue" }).click();
-  await page.getByRole("button", { name: "Muri e luci di " + title }).click();
+  await page.getByRole("button", { name: "Prepara " + title }).click();
   return editor(page, title, squares);
 }
 
@@ -54,7 +54,7 @@ export async function editor(
   live = false,
 ) {
   const box = live
-    ? page.getByRole("region", { name: "Muri e luci di " + title })
+    ? page.getByRole("region", { name: "Editor di " + title })
     : page.getByRole("dialog", { name: "Editor di " + title });
   const map = box.getByLabel("Mappa di " + title);
   await expect(map).toBeVisible({ timeout: 20000 });

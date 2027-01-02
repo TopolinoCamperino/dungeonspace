@@ -62,7 +62,7 @@ test("il master cambia muri e luci mentre si gioca e i giocatori li vedono subit
   };
   const [master, player] = await Promise.all([open(dm), open(mara)]);
   await button(master, /^Layer: /).click();
-  await master.locator(".layer").filter({ hasText: "Muri e luci" }).click();
+  await master.locator(".layer").filter({ hasText: "Editor" }).click();
   const hand = await editor(master, "La cripta", [20, 15], true);
   await expect.poll(hand.walls).toBe(3);
   // The turns and the panel stay where they were.
@@ -110,7 +110,7 @@ test("il master cambia muri e luci mentre si gioca e i giocatori li vedono subit
   // The same on a phone.
   const phone = await open(dm, true);
   await button(phone, /^Layer: /).click();
-  await phone.locator(".layer").filter({ hasText: "Muri e luci" }).click();
+  await phone.locator(".layer").filter({ hasText: "Editor" }).click();
   const thumb = await editor(phone, "La cripta", [20, 15], true);
   await expect.poll(thumb.walls).toBe(4);
   expect(await phone.evaluate(() => document.body.scrollWidth)).toBe(390);
