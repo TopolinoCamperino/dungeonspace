@@ -657,6 +657,27 @@ export function pieceItems(token: Token, hold: Hold): Item[] {
         run: () =>
           void call("set_torch", { piece: token.id, lit: !token.torch }),
       },
+    // Only where what was seen stays on the map.
+    dm &&
+      token.party &&
+      !!board?.fog?.dark &&
+      !!board.fog.recall && {
+        label: "Azzera le zone esplorate",
+        icon: "past",
+        menu: true,
+        part: "sight",
+        disabled: busy,
+        run: () => {
+          if (
+            confirm(
+              "Azzerare ciò che " +
+                token.label +
+                " ha esplorato in questa scena? Resta in vista solo ciò che vede ora.",
+            )
+          )
+            void call("forget_seen", { piece: token.id });
+        },
+      },
     legible && {
       label: "Apri la scheda",
       icon: "sheet",
